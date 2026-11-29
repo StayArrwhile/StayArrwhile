@@ -1,6 +1,30 @@
 > [!NOTE]
 > **An early test build, just for friends.** Things will occasionally break. When they do, [open an issue](https://github.com/StayArrwhile/StayArrwhile/issues/new/choose): that's exactly what this is for.
 
+## Before you start
+
+**You'll need:**
+
+| | What | Notes |
+|---|---|---|
+| ✔ | **Docker** | Windows 10 or 11: [Docker Desktop](https://www.docker.com/products/docker-desktop/) (uses WSL 2; the installer will offer it). Linux, Unraid or a NAS: Docker with Compose. |
+| ✔ | **A 64-bit Intel or AMD machine** | x86-64 only for now. There's no ARM build yet, so no Raspberry Pi or Apple Silicon. |
+| ✔ | **About 1 GB of free disk and 512 MB of memory** | For StayArrwhile itself. Your media lives wherever it already lives. |
+| ✔ | **A download client** | **qBittorrent** for torrents, or **SABnzbd** for Usenet, reachable from the machine running StayArrwhile. |
+| ✔ | **A free TMDB API key** | From [themoviedb.org](https://www.themoviedb.org/settings/api) (a free account). It provides posters, titles and descriptions. |
+| ✔ | **Port 6262 free** | Or pick another during install. |
+
+**Good to have:**
+
+| | What | Why |
+|---|---|---|
+| ○ | **Plex or Jellyfin** | To watch things. StayArrwhile manages the library, and **Play** hands off to your media server. |
+| ○ | **Your media folder's location** | A local folder or a network share (for example `//nas/share/Media`). For a share, you'll need its username and password. |
+| ○ | **Your Radarr and Sonarr API keys** | Only if you want to bring your existing library over (Settings → General in each app). They're only read, never changed. |
+| ○ | **Indexer accounts** | 559 sites are built in. Public ones work straight away; private trackers need your own login or API key. |
+| ○ | **An OpenSubtitles.com account** | For automatic subtitles (free, with a daily download allowance). |
+| ○ | **A VPN on your download client** | StayArrwhile's VPN guard can pause torrents if it drops. |
+
 ## 1 · Download
 
 | You need | File |
