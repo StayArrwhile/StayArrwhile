@@ -22,6 +22,7 @@
 | ○ | **Your media folder's location** | A local folder or a network share (for example `//nas/share/Media`). For a share, you'll need its username and password. |
 | ○ | **Your Radarr and Sonarr API keys** | Only if you want to bring your existing library over (Settings → General in each app). They're only read, never changed. |
 | ○ | **Indexer accounts** | 559 sites are built in. Public ones work straight away; private trackers need your own login or API key. |
+| ○ | **[FlareSolverr](https://github.com/FlareSolverr/FlareSolverr)** | Some indexer sites sit behind a Cloudflare "checking your browser" page. FlareSolverr gets past it, and StayArrwhile uses it automatically once it's added under Settings → Indexers. Run it as its own Docker container. |
 | ○ | **An OpenSubtitles.com account** | For automatic subtitles (free, with a daily download allowance). |
 | ○ | **A VPN on your download client** | StayArrwhile's VPN guard can pause torrents if it drops. |
 
