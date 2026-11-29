@@ -1,6 +1,20 @@
 **The first release for friends.** New here? Start with the [README](https://github.com/StayArrwhile/StayArrwhile#readme): what to install on, how, and how to check the download. This is a pre-release alpha, so please [report what you find](https://github.com/StayArrwhile/StayArrwhile/issues/new/choose).
 
-**Download:** `stayarrwhile-v0.4.1-windows-amd64.zip` (the Windows installer and the Docker image, for any amd64 Docker host). The other files check it: `SHA256SUMS` and its signature, the security report and the SBOMs.
+**Download:** `stayarrwhile-v0.4.2-windows-amd64.zip` (the Windows installer and the Docker image, for any amd64 Docker host). The other files check it: `SHA256SUMS` and its signature, the security report and the SBOMs.
+
+These notes cover v0.4.2 and the v0.4.1 release before it, since this is your first build.
+
+## New in v0.4.2
+
+v0.4.2 is the same app as v0.4.1, made ready for other people's homes, plus two fixes. The database is the same as v0.4.1's.
+
+- **The installer suggests nothing in particular.** When it asks for your media folder, it shows an example, `//nas/share/Media`: type your own NAS path in the `//server/share/folder` form. The share user name's example is `you`, or `NAS\you`. The bundle's README and the popular-albums script use neutral examples too.
+- **Every release checks itself before it's signed.** It reads everything that ships (the bundle, opened; the security report; both SBOMs; the image's program and settings) and stops if it finds a home-network address other than the app's own placeholders, a Windows profile folder, or anyone's personal details.
+- **The upgrade test runs the installer as you do,** so a question it shouldn't ask fails the release.
+- **Fixed: the banner on Films and Series could land on the wrong slide.** Next then Previous in quick succession, while the first change was still moving, could end on Next's slide. It now always ends on the slide you asked for.
+- **Fixed: a replaced indexer could clear its successor's rest.** Delete an indexer and add another while a search was still out on the first, and the new one could take over the old one's answer: a success there cleared a rest the new indexer had asked for after a "too many requests". Answers about an indexer that's gone are now dropped.
+
+## New in v0.4.1
 
 v0.4.1 brings two library tools, design passes for four screens, a new look, and a round of fixes from real use.
 
@@ -9,7 +23,7 @@ v0.4.1 brings two library tools, design passes for four screens, a new look, and
 - **Fixes**, first among them: a complete album could be downloaded again after a daily refresh.
 - **Design passes:** sign-in, System's health checks, quiet hours and the episode list. **The new look:** the anchored sofa.
 
-## What it does by itself
+## What v0.4.1 does by itself
 
 | What | How it works (and how to change it) |
 |---|---|
@@ -71,7 +85,7 @@ The anchored sofa: a sofa on a wave, with the wordmark in lowercase Fraunces ("a
 
 ## Upgrading from an earlier build
 
-If you had a build before v0.4.1:
+From v0.4.1, nothing changes in the database. If you had a build before v0.4.1:
 - **Two database migrations** run by themselves at start, after the usual backup: one rebuilds the History table with one more kind of line ("changed", for bulk changes), keeping every row; the other adds Found on disk.
 - **New setting to look at:** Files and naming · **Found on disk**: Off, Ask me (the default) or Automatic.
 - Upgrade as the README says: on Windows, run the new bundle's `install.cmd`.

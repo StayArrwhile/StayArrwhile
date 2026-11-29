@@ -1,6 +1,6 @@
 # Credits and licences
 
-StayArrwhile stands on a lot of other people's work. This page lists what each release ships and under which licence, built from the release's SBOMs (software bills of materials), which are attached to every release. It describes **v0.4.1**. It's a careful reading, not legal advice; if something here is wrong or missing, please open an issue.
+StayArrwhile stands on a lot of other people's work. This page lists what each release ships and under which licence, built from the release's SBOMs (software bills of materials), which are attached to every release. It describes **v0.4.2**. It's a careful reading, not legal advice; if something here is wrong or missing, please open an issue.
 
 - [StayArrwhile itself](#stayarrwhile-itself)
 - [The image: Alpine Linux packages](#the-image-alpine-linux-packages), with ffmpeg

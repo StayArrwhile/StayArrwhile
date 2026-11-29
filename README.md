@@ -46,7 +46,7 @@ Your media can be on the same machine or on a network share. Put the library and
 
 ## Install
 
-Download `stayarrwhile-v0.4.1-windows-amd64.zip` from the [latest release](../../releases), and [check it](#check-a-download) if you like.
+Download `stayarrwhile-v0.4.2-windows-amd64.zip` from the [latest release](../../releases), and [check it](#check-a-download) if you like.
 
 ### On Windows
 
@@ -63,9 +63,9 @@ The bundle's own `README.md` has the details: where things live, connecting qBit
 ### On any Docker host
 
 ```sh
-unzip stayarrwhile-v0.4.1-windows-amd64.zip -d stayarrwhile
+unzip stayarrwhile-v0.4.2-windows-amd64.zip -d stayarrwhile
 cd stayarrwhile
-docker load -i stayarrwhile-v0.4.1-windows-amd64.tar.gz      # gives the image stayarrwhile:v0.4.1
+docker load -i stayarrwhile-v0.4.2-windows-amd64.tar.gz      # gives the image stayarrwhile:v0.4.2
 ```
 
 The bundle's `docker-compose.yml` takes its settings from a `.env` file beside it, and your media from a Docker volume called `stayarrwhile-media`. Make both, then start it:
@@ -73,7 +73,7 @@ The bundle's `docker-compose.yml` takes its settings from a `.env` file beside i
 ```sh
 mkdir -p backups
 cat > .env <<'EOF'
-STAYARR_IMAGE=stayarrwhile:v0.4.1
+STAYARR_IMAGE=stayarrwhile:v0.4.2
 STAYARR_BACKUPS_DIR=./backups
 TZ=Europe/London
 # optional: a downloads folder outside your media folder
@@ -123,15 +123,15 @@ Put the files you downloaded and `cosign.pub` in one folder, then:
 ```sh
 # 1. The checksums file is signed by StayArrwhile's key
 cosign verify-blob --key cosign.pub \
-  --bundle stayarrwhile-v0.4.1-windows-amd64-SHA256SUMS.txt.sigstore.json \
+  --bundle stayarrwhile-v0.4.2-windows-amd64-SHA256SUMS.txt.sigstore.json \
   --insecure-ignore-tlog=true \
-  stayarrwhile-v0.4.1-windows-amd64-SHA256SUMS.txt
+  stayarrwhile-v0.4.2-windows-amd64-SHA256SUMS.txt
 
 # 2. Your files match it (--ignore-missing skips files you didn't download)
-sha256sum -c --ignore-missing stayarrwhile-v0.4.1-windows-amd64-SHA256SUMS.txt
+sha256sum -c --ignore-missing stayarrwhile-v0.4.2-windows-amd64-SHA256SUMS.txt
 ```
 
-You want `Verified OK`, then `OK` beside each file. On Windows, Git Bash has `sha256sum`; or compare `Get-FileHash .\stayarrwhile-v0.4.1-windows-amd64.zip` with the zip's line in the file. The Windows installer also checks the image file inside the zip before loading it.
+You want `Verified OK`, then `OK` beside each file. On Windows, Git Bash has `sha256sum`; or compare `Get-FileHash .\stayarrwhile-v0.4.2-windows-amd64.zip` with the zip's line in the file. The Windows installer also checks the image file inside the zip before loading it.
 
 <br>
 
