@@ -1,0 +1,22 @@
+name: Idea
+description: Something StayArrwhile could do, or do better.
+title: "Idea: "
+labels: ["idea"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What you'd like
+      description: What you're trying to do, and what gets in the way today. A real example helps most.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: How it could work
+      description: Optional. A sketch, a screenshot from another app, or a few words.
+  - type: textarea
+    id: today
+    attributes:
+      label: What you do now
+      description: Optional. How you manage today, in StayArrwhile or in the old *arr apps.

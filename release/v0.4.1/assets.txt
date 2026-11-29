@@ -1,0 +1,23 @@
+# StayArrwhile v0.4.1: the release's assets, for the GitHub pre-release
+# Tag v0.4.1 (commit 04753cf), title "StayArrwhile v0.4.1", marked pre-release,
+# notes from release/v0.4.1/notes.md.
+#
+# Every path is in the dev checkout's dist folder. All but SHA256SUMS and its
+# signature are listed in SHA256SUMS; `sha256sum -c` passed on all six on
+# 29 Nov 2026, and the file ends in a Unix line ending (no CR anywhere).
+#
+# sha256                                                            bytes     file
+0d0b9de48e3bf956612bac3d4f32dfd59fd87be6e15e60a86522361608333c04  68517334  dist\stayarrwhile-v0.4.1-windows-amd64.zip
+(signed list)                                                          660  dist\stayarrwhile-v0.4.1-windows-amd64-SHA256SUMS.txt
+(signature)                                                            383  dist\stayarrwhile-v0.4.1-windows-amd64-SHA256SUMS.txt.sigstore.json
+96be9379154a574b48b6407f367c9e9561a432fc2d3d79f57905de8b6da83414      5716  dist\stayarrwhile-v0.4.1-security.md
+e057eb8bcabac5f9d7486782c779159dedfb1b79706e982ff803f655771ce21c     11887  dist\stayarrwhile-v0.4.1-security.json
+afb29907b3cd9e37d4d5a51db7019969920324ca9c17f0c753be8df558a9863a    799849  dist\stayarrwhile-v0.4.1-windows-amd64-sbom-image.cdx.json
+909f78f4895900873e46139253edd6f8e0563398f02d78d0fb93633eb97c8693     21376  dist\stayarrwhile-v0.4.1-windows-amd64-sbom-binary.cdx.json
+613a1246776254dacd34ca315194e48961135073270b105ddb383469e11765a5        92  dist\stayarrwhile-v0.4.1-windows-amd64-image-digest.txt
+#
+# security.json is in SHA256SUMS, so it goes up too: without it, a plain
+# `sha256sum -c` (no --ignore-missing) reports one file missing.
+# The image inside the zip: stayarrwhile:v0.4.1, digest
+# sha256:3139a7bcd9de13ce91ffa3984fec403c1b89c0968ff15a54adf7a303f1f0a4ed;
+# the tarball's sha256 67ff27be…2354a3 matches the zip's bundle.json.

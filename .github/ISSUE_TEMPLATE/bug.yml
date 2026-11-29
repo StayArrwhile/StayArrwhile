@@ -1,0 +1,75 @@
+name: Bug report
+description: Something doesn't work, or works in a surprising way.
+title: "Bug: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for trying StayArrwhile and for writing this up.
+
+        **Before you paste anything:** StayArrwhile hides API keys and passwords in its logs, but your own IP addresses, host names, folder paths, user names and email addresses are yours to remove. Replace them with something like `192.168.x.x`, `/media/…` or `me`.
+
+        A security problem? Please don't open an issue: see SECURITY.md.
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: System · About shows it.
+      placeholder: v0.4.1
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: How you installed it
+      options:
+        - Windows bundle (install.cmd, Docker Desktop)
+        - Docker host (the image tarball and docker-compose.yml)
+        - Something else (say below)
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to make it happen
+      description: As exact as you can. Say if it happens every time or only sometimes.
+      placeholder: |
+        1. Open Films and pick a film
+        2. Press Search
+        3. …
+    validations:
+      required: true
+  - type: textarea
+    id: health
+    attributes:
+      label: System · Health
+      description: Copy the lines that aren't ● OK, or say they all are.
+      render: text
+  - type: textarea
+    id: logs
+    attributes:
+      label: Log excerpt
+      description: |
+        From around the time it happened: `docker logs stayarrwhile --since 30m`.
+        Remove your IP addresses, paths, names and email addresses first.
+      render: text
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots
+      description: Drag images here if they help. Check them for your details first.
+  - type: checkboxes
+    id: redacted
+    attributes:
+      label: Your details
+      options:
+        - label: I've removed my IP addresses, host names, paths, user names and email addresses from the logs and screenshots above.
+          required: true
