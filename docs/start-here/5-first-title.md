@@ -11,7 +11,7 @@
    - **○ Waiting:** searching, or waiting for a release that fits;
    - **◐ At sea:** downloading, with how far it's got;
    - **◐ Unloading:** being imported, renamed and filed;
-   - **● Docked:** in the library.
+   - then the card's line says **Docked** and when ("Docked today 09:05 · 2160p"): it's in the library. A better copy that replaced it says **Upgraded**.
 5. Open the film's page. **Your copy** says what the file is in plain words: resolution, source, audio, languages and size. Press **Play** to watch it in Plex or Jellyfin.
 
 Series and music work the same way: a series asks which seasons to get, and an artist which albums to follow.
