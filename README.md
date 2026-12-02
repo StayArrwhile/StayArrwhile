@@ -8,6 +8,7 @@
 <p align="center"><b>One app instead of six.</b> Films, series and music: found, fetched, subtitled, sorted.</p>
 
 <p align="center">
+  <a href="#before-you-start">Before you start</a> ·
   <a href="#install"><b>Install</b></a> ·
   <a href="#upgrade">Upgrade</a> ·
   <a href="#check-a-download">Check a download</a> ·
@@ -26,7 +27,7 @@ It manages media; it doesn't play it. **Play** hands off to Plex or Jellyfin.
 > **This is a pre-release alpha, for friends.** It runs every day on one homelab, and now on yours. Expect rough edges and the odd bug, and tell me about them: that's what this repo is for.
 > - Keep your old \*arr apps until you're happy. StayArrwhile's import reads from them and never writes to them.
 > - It renames and moves files into your library folders, the way Radarr and Sonarr do. Back up anything you can't replace.
-> - Releases land here as pre-releases. There's no source code in this repo yet; it comes with the public beta.
+> - Releases land here, each with a short list of what's added and fixed. There's no source code in this repo yet; it comes with the public beta.
 
 <br>
 
@@ -41,6 +42,31 @@ It manages media; it doesn't play it. **Play** hands off to Plex or Jellyfin.
 | Port | `6262`, for the web app and every API. |
 
 Your media can be on the same machine or on a network share. Put the library and the download client's finished folder on **one filesystem** if you can: then an import is an instant hardlink instead of a copy.
+
+<br>
+
+## Before you start
+
+**You'll need:**
+
+| | What | Notes |
+|---|---|---|
+| ✔ | **Docker** | Windows 10 or 11: [Docker Desktop](https://www.docker.com/products/docker-desktop/) (uses WSL 2; the installer will offer it). Linux, Unraid or a NAS: Docker with Compose. |
+| ✔ | **About 1 GB of free disk** | For StayArrwhile itself. Your media lives wherever it already lives. |
+| ✔ | **A download client** | **qBittorrent** for torrents, or **SABnzbd** for Usenet, reachable from the machine running StayArrwhile. |
+| ✔ | **A free TMDB API key** | From [themoviedb.org](https://www.themoviedb.org/settings/api) (a free account). It provides posters, titles and descriptions. |
+
+**Good to have:**
+
+| | What | Why |
+|---|---|---|
+| ○ | **Plex or Jellyfin** | To watch things. StayArrwhile manages the library, and **Play** hands off to your media server. |
+| ○ | **Your media folder's location** | A local folder or a network share (for example `//nas/share/Media`). For a share, you'll need its username and password. |
+| ○ | **Your Radarr and Sonarr API keys** | Only if you want to bring your existing library over (Settings → General in each app). They're only read, never changed. |
+| ○ | **Indexer accounts** | 559 sites are built in. Public ones work straight away; private trackers need your own login or API key. |
+| ○ | **[FlareSolverr](https://github.com/FlareSolverr/FlareSolverr)** | Some indexer sites sit behind a Cloudflare "checking your browser" page. FlareSolverr gets past it, and StayArrwhile uses it automatically once it's added under Settings → Indexers. Run it as its own Docker container. |
+| ○ | **An OpenSubtitles.com account** | For automatic subtitles (free, with a daily download allowance). |
+| ○ | **A VPN on your download client** | StayArrwhile's VPN guard can pause torrents if it drops. |
 
 <br>
 
@@ -91,7 +117,18 @@ docker compose -p stayarrwhile --env-file .env up -d
 
 ### First run
 
-A new install opens **setup**: your owner account, your media servers (Plex, Jellyfin), download clients, bringing your \*arr library over (read-only), and paths and naming. Every step after the first can be skipped and done later in Settings. You'll want a free TMDB API key from themoviedb.org for films and series.
+Open **`http://localhost:6262`** (or your server's address and port). A new install starts the setup wizard by itself:
+
+| Step | What you do |
+|:-:|---|
+| **1 · Welcome** | Create your owner account: your username and password. |
+| **2 · Media server** | Connect **Plex** or **Jellyfin**, where you'll actually watch things. |
+| **3 · Download clients** | Connect **qBittorrent** or **SABnzbd**. |
+| **4 · Bring your library** | *Optional.* Import from your existing Radarr and Sonarr. It only reads them and never changes them. |
+| **5 · Paths and naming** | Where films, series and music live, and how files are named. |
+| **6 · Ready** | You're in. |
+
+Every step after the first can be skipped and finished later in **Settings**. When it asks, add your free **TMDB API key**: it's what fills in the posters, titles and descriptions.
 
 <br>
 
