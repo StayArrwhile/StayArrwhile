@@ -18,6 +18,7 @@
   <a href="#-the-course-ahead">Roadmap</a> ·
   <a href="#before-you-start">Before you start</a> ·
   <a href="#install"><b>Install</b></a> ·
+  <a href="docs/start-here/README.md"><b>Start here</b></a> ·
   <a href="#if-it-doesnt-work">If it doesn't work</a> ·
   <a href="#found-a-bug">Found a bug?</a> ·
   <a href="SECURITY.md">Security</a>
@@ -380,6 +381,9 @@ Your media can be on the same machine or on a network share. Put the library and
 <br>
 
 ## Install
+
+> [!TIP]
+> **New to all this? Follow [Start here](docs/start-here/README.md):** five short pages, from installing to your first film in Plex or Jellyfin, each with what to do if something doesn't work.
 
 Download `stayarrwhile-v0.4.2-windows-amd64.zip` from the [latest release](../../releases), and [check it](#check-a-download) if you like.
 
