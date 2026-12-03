@@ -1,0 +1,21 @@
+# StayArrwhile v0.4.3: the release's assets, for the GitHub pre-release
+# Tag v0.4.3 (commit 26ca755), title "StayArrwhile v0.4.3 - [Alpha]",
+# notes from release/v0.4.3/notes.md.
+#
+# Every path is in the dev checkout's dist folder. All but SHA256SUMS and its
+# signature are listed in SHA256SUMS; `sha256sum -c` passed on all six on
+# 3 Dec 2026, the signature verified with cosign.pub, and the file ends in a
+# Unix line ending (no CR anywhere).
+#
+# sha256                                                            bytes     file
+ef80e5eb288d2a210a320662357946ac1597e123dbf842ffc938856547bb9b85  69308431  dist\stayarrwhile-v0.4.3-windows-amd64.zip
+(signed list)                                                          660  dist\stayarrwhile-v0.4.3-windows-amd64-SHA256SUMS.txt
+(signature)                                                            383  dist\stayarrwhile-v0.4.3-windows-amd64-SHA256SUMS.txt.sigstore.json
+96002a93816268c60979a7efd20ea337f972b2e29f384d62dec20cc58e44be4a      7375  dist\stayarrwhile-v0.4.3-security.md
+7ece62ee41de9b942e8d0cb154ceaacdd06ae284a1dcae988413d97cf9c5db88     15003  dist\stayarrwhile-v0.4.3-security.json
+9c0a0dc806acca1a014e9ba5080b87fac0df5af5db3421957866d12ee9c02e4a    799878  dist\stayarrwhile-v0.4.3-windows-amd64-sbom-image.cdx.json
+40a72342cd13eccb6e5a463bf33c0e499823d1c7a818654bc2caf6a001769b87     21376  dist\stayarrwhile-v0.4.3-windows-amd64-sbom-binary.cdx.json
+a6074e727d39eea9b8d45707eaa5695aeba633c0ad1b990690c8794ebfdffb7c        92  dist\stayarrwhile-v0.4.3-windows-amd64-image-digest.txt
+#
+# The image inside the zip: stayarrwhile:v0.4.3, digest
+# sha256:9dbc158b850894d2de5637a498d426547084e31bbd609669ac3643819451fa83.

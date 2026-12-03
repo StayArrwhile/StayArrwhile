@@ -1,6 +1,6 @@
 # Credits and licences
 
-StayArrwhile stands on a lot of other people's work. This page lists what each release ships and under which licence, built from the release's SBOMs (software bills of materials), which are attached to every release. It describes **v0.4.2**. It's a careful reading, not legal advice; if something here is wrong or missing, please open an issue.
+StayArrwhile stands on a lot of other people's work. This page lists what each release ships and under which licence, built from the release's SBOMs (software bills of materials), which are attached to every release. It describes **v0.4.3**. It's a careful reading, not legal advice; if something here is wrong or missing, please open an issue.
 
 - [StayArrwhile itself](#stayarrwhile-itself)
 - [The image: Alpine Linux packages](#the-image-alpine-linux-packages), with ffmpeg
@@ -40,8 +40,8 @@ Packages marked **(copyleft)** are under the GPL or LGPL; their source is also a
 | aom-libs | 3.12.1-r0 | BSD-2-Clause AND custom |
 | apk-tools | 2.14.13-r0 | GPL-2.0-only **(copyleft)** |
 | brotli-libs | 1.1.1-r0 | MIT |
-| busybox | 1.37.0-r20 | GPL-2.0-only **(copyleft)** |
-| busybox-binsh | 1.37.0-r20 | GPL-2.0-only **(copyleft)** |
+| busybox | 1.37.0-r21 | GPL-2.0-only **(copyleft)** |
+| busybox-binsh | 1.37.0-r21 | GPL-2.0-only **(copyleft)** |
 | ca-certificates | 20261020-r0 | MPL-2.0 AND MIT |
 | ca-certificates-bundle | 20261020-r0 | MPL-2.0 AND MIT |
 | cjson | 1.7.19-r0 | MIT |
@@ -74,7 +74,7 @@ Packages marked **(copyleft)** are under the GPL or LGPL; their source is also a
 | libbluray | 1.3.4-r1 | LGPL-2.1-or-later **(copyleft)** |
 | libbsd | 0.12.2-r0 | BSD-3-Clause |
 | libbz2 | 1.0.8-r6 | bzip2-1.0.6 |
-| libcrypto3 | 3.5.9-r2 | Apache-2.0 |
+| libcrypto3 | 3.5.10-r0 | Apache-2.0 |
 | libdav1d | 1.5.1-r0 | BSD-2-Clause |
 | libdeflate | 1.23-r0 | MIT |
 | libdovi | 3.3.1-r1 | MIT |
@@ -104,7 +104,7 @@ Packages marked **(copyleft)** are under the GPL or LGPL; their source is also a
 | libsodium | 1.0.20-r1 | ISC |
 | libsrt | 1.5.3-r1 | MPL-2.0 |
 | libssh | 0.11.2-r0 | BSD-2-Clause LGPL-2.1-or-later **(copyleft)** |
-| libssl3 | 3.5.9-r2 | Apache-2.0 |
+| libssl3 | 3.5.10-r0 | Apache-2.0 |
 | libstdc++ | 14.2.0-r6 | GPL-2.0-or-later AND LGPL-2.1-or-later **(copyleft)** |
 | libSvtAv1Enc | 2.3.0-r0 | BSD-3-Clause-Clear |
 | libtheora | 1.1.1-r18 | BSD-3-Clause |
@@ -148,7 +148,7 @@ Packages marked **(copyleft)** are under the GPL or LGPL; their source is also a
 | speexdsp | 1.2.1-r2 | BSD-3-Clause |
 | spirv-tools | 1.4.313.0-r0 | Apache-2.0 |
 | sratom | 0.6.18-r0 | ISC |
-| ssl_client | 1.37.0-r20 | GPL-2.0-only **(copyleft)** |
+| ssl_client | 1.37.0-r21 | GPL-2.0-only **(copyleft)** |
 | tdb-libs | 1.4.12-r0 | LGPL-3.0-or-later **(copyleft)** |
 | tzdata | 2026f-r0 | Public-Domain |
 | v4l-utils-libs | 1.28.1-r1 | LGPL-2.0-or-later **(copyleft)** |

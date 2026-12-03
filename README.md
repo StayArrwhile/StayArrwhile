@@ -8,7 +8,7 @@
 <p align="center"><b>One app instead of six.</b> Films, series and music: found, fetched, subtitled, sorted.</p>
 
 <p align="center">
-  <img alt="Version v0.4.2, pre-release" src="https://img.shields.io/badge/v0.4.2-pre--release-e8b04b?style=flat&labelColor=111815">
+  <img alt="Version v0.4.3, pre-release" src="https://img.shields.io/badge/v0.4.3-pre--release-e8b04b?style=flat&labelColor=111815">
 </p>
 
 <p align="center">
@@ -42,13 +42,13 @@ It manages media; it doesn't play it. **Play** hands off to Plex or Jellyfin.
 
 | | Measured | How |
 |---|---|---|
-| **Download** | **68.5 MB** | The v0.4.1 image, compressed (`docker image ls`, linux/amd64) |
-| **On disk** | 252 MB | The same image unpacked, with ffmpeg, ffprobe and alass inside |
-| **Memory at rest** | **52 MiB** | A fresh v0.4.1 container, idle for two minutes (`docker stats`, three readings) |
+| **Download** | **69.3 MB** | The v0.4.3 image, compressed (`docker image ls`, linux/amd64) |
+| **On disk** | 254 MB | The same image unpacked, with ffmpeg, ffprobe and alass inside |
+| **Memory at rest** | **24 MiB** | A fresh v0.4.3 container, idle for two minutes (`docker stats`, three readings) |
 | **Indexer sites built in** | 559 | 558 Cardigann definitions from Prowlarr/Indexers, plus EXT |
 | **Apps, databases, web interfaces** | 1 · 1 · 1 | One program, one SQLite file, one interface |
 
-<sub>Measured on 28 Nov 2026 on a Windows 11 PC with Docker Desktop. Memory at rest moves between runs (24 to 52 MiB in two runs of the same image); the higher is shown. Your library's size changes it too.</sub>
+<sub>Measured on 3 Dec 2026 on a Windows 11 PC with Docker Desktop. Memory at rest moves between runs (23 and 24 MiB in two runs of the same image); the higher is shown. Your library's size changes it too.</sub>
 
 <br>
 
@@ -306,8 +306,8 @@ Where StayArrwhile has been, and where it's sailing next. Every automation on th
 | ✅ | **v0.4.0** | Stalled-download rescue, a self-healing "Needs you", a VPN guard, and **security checks on every release** from here on. Plus faster releases, steadier searches through FlareSolverr, subtitle fixes, search on a phone's Discover, the top bar clear of an iPhone's status bar and whole at laptop widths, and posters kept on held-up imports |
 | ✅ | **v0.4.1** | Fixes from the first days on v0.4.0, select many titles and change them together, files found on disk, a calmer sign-in page and settings, and a new look: the anchored sofa |
 | ✅ | **v0.4.2** | The first build for friends: generic install defaults, and a privacy check on every release so the bundle never names anyone's own setup. Plus two small fixes: the banner's slides, and indexer rests |
-| ⚓ | **v0.4.3** | Quality fallback over time, disk-aware choices, one set of poster badges, subtitles only for what you can't understand, a warning when the download client deletes files before they're imported, install and getting-started guides, fixes from the first days on v0.4.1, and the bugs a full code audit found |
-| 🌊 | **v0.4.4** | A weekly autopilot report, download windows |
+| ✅ | **v0.4.3** | A full code review, with every bug it found fixed, security and lost files first. Plus **Lower the bar** when nothing good turns up for a while, **Save disk space** as disks fill, one set of poster badges, subtitles only for what you can't understand, moving titles between folders, music on Found on disk, a calmer weekly digest, and getting-started guides |
+| ⚓ | **v0.4.4** | A weekly autopilot report, download windows, the installer asking for a memory limit, and artists added back keeping the albums already in their folder |
 | 🌊 | **v0.5.0** | Library clean-up rules: Leaving soon, based on watch history |
 | 🌊 | **v0.5.1** | TRaSH Guides sync, indexers that look after themselves |
 | 🌊 | **v0.6.0** | Import lists and automation profiles (follow an actor, or "rated 8 and up"), smarter auto-approve, **a native Discord bot** |
@@ -330,7 +330,6 @@ Where StayArrwhile has been, and where it's sailing next. Every automation on th
 Honest limits for a pre-release. Anything with a version is on [the roadmap](#-the-course-ahead).
 
 - **Play anything.** By design: **Play** hands off to Plex or Jellyfin.
-- **Fall back on quality over time, or choose by free disk space.** v0.4.3.
 - **A weekly autopilot report, or download windows.** v0.4.4.
 - **Clean up the library by what's been watched.** v0.5.0.
 - **Sync TRaSH Guides by itself.** v0.5.1. Recyclarr works today, through the Radarr v3 API.
@@ -385,7 +384,7 @@ Your media can be on the same machine or on a network share. Put the library and
 > [!TIP]
 > **New to all this? Follow [Start here](docs/start-here/README.md):** five short pages, from installing to your first film in Plex or Jellyfin, each with what to do if something doesn't work.
 
-Download `stayarrwhile-v0.4.2-windows-amd64.zip` from the [latest release](../../releases), and [check it](#check-a-download) if you like.
+Download `stayarrwhile-v0.4.3-windows-amd64.zip` from the [latest release](../../releases), and [check it](#check-a-download) if you like.
 
 ### On Windows
 
@@ -402,9 +401,9 @@ The bundle's own `README.md` has the details: where things live, connecting qBit
 ### On any Docker host
 
 ```sh
-unzip stayarrwhile-v0.4.2-windows-amd64.zip -d stayarrwhile
+unzip stayarrwhile-v0.4.3-windows-amd64.zip -d stayarrwhile
 cd stayarrwhile
-docker load -i stayarrwhile-v0.4.2-windows-amd64.tar.gz      # gives the image stayarrwhile:v0.4.2
+docker load -i stayarrwhile-v0.4.3-windows-amd64.tar.gz      # gives the image stayarrwhile:v0.4.3
 ```
 
 The bundle's `docker-compose.yml` takes its settings from a `.env` file beside it, and your media from a Docker volume called `stayarrwhile-media`. Make both, then start it:
@@ -412,7 +411,7 @@ The bundle's `docker-compose.yml` takes its settings from a `.env` file beside i
 ```sh
 mkdir -p backups
 cat > .env <<'EOF'
-STAYARR_IMAGE=stayarrwhile:v0.4.2
+STAYARR_IMAGE=stayarrwhile:v0.4.3
 STAYARR_BACKUPS_DIR=./backups
 TZ=Europe/London
 # optional: a downloads folder outside your media folder
@@ -532,15 +531,15 @@ Put the files you downloaded and `cosign.pub` in one folder, then:
 ```sh
 # 1. The checksums file is signed by StayArrwhile's key
 cosign verify-blob --key cosign.pub \
-  --bundle stayarrwhile-v0.4.2-windows-amd64-SHA256SUMS.txt.sigstore.json \
+  --bundle stayarrwhile-v0.4.3-windows-amd64-SHA256SUMS.txt.sigstore.json \
   --insecure-ignore-tlog=true \
-  stayarrwhile-v0.4.2-windows-amd64-SHA256SUMS.txt
+  stayarrwhile-v0.4.3-windows-amd64-SHA256SUMS.txt
 
 # 2. Your files match it (--ignore-missing skips files you didn't download)
-sha256sum -c --ignore-missing stayarrwhile-v0.4.2-windows-amd64-SHA256SUMS.txt
+sha256sum -c --ignore-missing stayarrwhile-v0.4.3-windows-amd64-SHA256SUMS.txt
 ```
 
-You want `Verified OK`, then `OK` beside each file. On Windows, Git Bash has `sha256sum`; or compare `Get-FileHash .\stayarrwhile-v0.4.2-windows-amd64.zip` with the zip's line in the file. The Windows installer also checks the image file inside the zip before loading it.
+You want `Verified OK`, then `OK` beside each file. On Windows, Git Bash has `sha256sum`; or compare `Get-FileHash .\stayarrwhile-v0.4.3-windows-amd64.zip` with the zip's line in the file. The Windows installer also checks the image file inside the zip before loading it.
 
 <br>
 
