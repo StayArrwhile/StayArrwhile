@@ -1,8 +1,5 @@
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: light)" srcset="assets/hero-light.png">
-    <img src="assets/hero.png" width="100%" alt="StayArrwhile: a line-drawn sofa on a teal wave above the name in lowercase serif letters, with arr in brass italic and the i drawn as an anchor. Drop anchor. Stay a while.">
-  </picture>
+  <img src="assets/hero.png" width="100%" alt="StayArrwhile: a line-drawn sofa on a teal wave above the name in lowercase serif letters, with arr in brass italic and the i drawn as an anchor. Drop anchor. Stay a while.">
 </p>
 
 <p align="center"><b>One app instead of six.</b> Films, series and music: found, fetched, subtitled, sorted.</p>
@@ -474,11 +471,7 @@ Security problems are different: please don't open an issue. See [SECURITY.md](S
 <br>
 
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/stayarrwhile-lockup-stacked-tagline.png">
-    <source media="(prefers-color-scheme: light)" srcset="assets/stayarrwhile-lockup-stacked-tagline-light.png">
-    <img src="assets/stayarrwhile-lockup-stacked-tagline.png" width="240" alt="StayArrwhile. Drop anchor. Stay a while.">
-  </picture>
+  <img src="assets/hero.png" width="360" alt="StayArrwhile. Drop anchor. Stay a while.">
   <br>
   <sub>StayArrwhile is GPL-3.0-or-later. Credits and licences of everything the bundle ships: <a href="THIRD-PARTY.md">THIRD-PARTY.md</a>.</sub>
   <br>
