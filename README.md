@@ -6,6 +6,8 @@
 
 <p align="center">
   <img alt="Version v0.4.3, pre-release" src="https://img.shields.io/badge/v0.4.3-pre--release-e8b04b?style=flat&labelColor=111815">
+  <a href="PRIVACY.md"><img alt="Telemetry: none. Read the privacy promises." src="https://img.shields.io/badge/telemetry-none-6fd6c8?style=flat&labelColor=111815"></a>
+  <a href="#check-a-download"><img alt="Releases: signed. How to check a download." src="https://img.shields.io/badge/releases-signed-6fd6c8?style=flat&labelColor=111815"></a>
 </p>
 
 <p align="center">
