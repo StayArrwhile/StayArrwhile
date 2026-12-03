@@ -4,6 +4,21 @@ StayArrwhile is built to keep your library to yourself. There is **no telemetry*
 
 StayArrwhile only connects to the services **you** set up. Each one is listed below with what it's used for. If you don't set up a service, StayArrwhile never contacts it.
 
+## The promises, and how you know
+
+| | Promise | How you know |
+|:-:|---|---|
+| ● Today | **Zero telemetry** | Every outside connection is to a service you configured. The full list is [below](#the-services-it-can-talk-to). |
+| ● Today | **Secrets locked down** | API keys, passwords and tokens are encrypted at rest, redacted from logs and from exported settings, and never written in plain text. |
+| ● Today | **A good neighbour** | MusicBrainz, indexers and every outside service are rate-limited and backed off politely. Your accounts won't get banned for hammering. |
+| ● Today | **Moving in touches nothing** | Importing from your *arr apps is strictly read-only: not a single write to the old stack. |
+| ● Today | **Checked at every release** | Security linting, race detection and a secret scan run on every release, and nothing ships if they fail. |
+| ● Today | **Verified, not promised** | Every release runs StayArrwhile with the network locked down and captures every packet: a new install sends nothing at all, and once set up it reaches only what you configured. Anything else fails the release. |
+| ● Today | **Zero known vulnerabilities** | Code, dependencies and the Docker image are scanned for known vulnerabilities on every release, and a finding stops it. The report comes with each release, beside the Windows bundle and inside it. |
+| ● Today | **Signed and listed** | Every release comes with a checksum file signed with the project's own key ([`cosign.pub`](cosign.pub)) and a full bill of materials (SBOM). You can see exactly what's inside and [prove it's ours](README.md#check-a-download). |
+| ○ Planned | **See it for yourself** *(by v0.7.0)* | An in-app **Outbound connections** page lists every outside host StayArrwhile contacted in the last 24 hours. Don't trust us: watch it. |
+| ○ Planned | **Open source** *(the public beta, around v0.7)* | Read every line. GPL-3.0. |
+
 ## The services it can talk to
 
 | Service | When | What it sends |

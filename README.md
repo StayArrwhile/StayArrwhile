@@ -14,13 +14,13 @@
 <p align="center">
   <a href="#a-look-around">A look around</a> ·
   <a href="#what-comes-aboard">Features</a> ·
-  <a href="#your-harbour-your-rules">Privacy</a> ·
-  <a href="#-the-course-ahead">Roadmap</a> ·
   <a href="#before-you-start">Before you start</a> ·
   <a href="#install"><b>Install</b></a> ·
   <a href="docs/start-here/README.md"><b>Start here</b></a> ·
   <a href="#if-it-doesnt-work">If it doesn't work</a> ·
   <a href="#found-a-bug">Found a bug?</a> ·
+  <a href="ROADMAP.md">Roadmap</a> ·
+  <a href="PRIVACY.md">Privacy</a> ·
   <a href="SECURITY.md">Security</a>
 </p>
 
@@ -238,96 +238,9 @@ Your phone apps, Recyclarr, Home Assistant and request tools keep working. StayA
 
 <br>
 
-## Your harbour. Your rules.
-
-**StayArrwhile never phones home.** It talks only to the services *you* add (TMDB, your indexers, your download client, your media server), and nothing about your library ever leaves the box.
-
-● **No telemetry:** no analytics, crash reports or "anonymous usage data". Not even a font from Google.<br>
-● **Secrets encrypted at rest,** and kept out of logs and exported settings.<br>
-● **Signed releases,** each checked for leaks and known vulnerabilities before it ships.
-
-<details>
-<summary><b>All the promises, and how you know</b></summary>
-<br>
-
-| | Promise | How you know |
-|:-:|---|---|
-| ● Today | **Zero telemetry** | Every outside connection is to a service you configured. The full list is in [PRIVACY.md](PRIVACY.md). |
-| ● Today | **Secrets locked down** | API keys, passwords and tokens are encrypted at rest, redacted from logs and from exported settings, and never written in plain text. |
-| ● Today | **A good neighbour** | MusicBrainz, indexers and every outside service are rate-limited and backed off politely. Your accounts won't get banned for hammering. |
-| ● Today | **Moving in touches nothing** | Importing from your *arr apps is strictly read-only: not a single write to the old stack. |
-| ● Today | **Checked at every release** | Security linting, race detection and a secret scan run on every release, and nothing ships if they fail. |
-| ● Today | **Verified, not promised** | Every release runs StayArrwhile with the network locked down and captures every packet: a new install sends nothing at all, and once set up it reaches only what you configured. Anything else fails the release. |
-| ● Today | **Zero known vulnerabilities** | Code, dependencies and the Docker image are scanned for known vulnerabilities on every release, and a finding stops it. The report comes with each release, beside the Windows bundle and inside it. |
-| ● Today | **Signed and listed** | Every release comes with a checksum file signed with the project's own key ([`cosign.pub`](cosign.pub)) and a full bill of materials (SBOM). You can see exactly what's inside and [prove it's ours](#check-a-download). |
-| ○ Planned | **See it for yourself** *(by v0.7.0)* | An in-app **Outbound connections** page lists every outside host StayArrwhile contacted in the last 24 hours. Don't trust us: watch it. |
-| ○ Planned | **Open source** *(the public beta, around v0.7)* | Read every line. GPL-3.0. |
-
-</details>
-
-Found a security problem? Please tell me privately, not in an issue: see [SECURITY.md](SECURITY.md).
-
-<br>
-
-## ⛵ The course ahead
-
-Where StayArrwhile has been, and where it's sailing next. Every automation on the way gets **Off / Ask me / Automatic**, and the manual way always stays.
-
-<p align="center">
-  <sub>✅ <b>Docked</b>: released &nbsp;·&nbsp; 🔨 <b>In the yard</b>: being built &nbsp;·&nbsp; ⚓ <b>Next to sail</b>: queued &nbsp;·&nbsp; 🌊 <b>On the horizon</b>: planned</sub>
-</p>
-
-### Shakedown cruise: the pre-releases
-
-| | Version | What came aboard |
-|:-:|---|---|
-| ✅ | **v0.1.x** | Films, series and music end to end, the *arr import, subtitles, the Forecast and backups |
-| ✅ | **v0.2.0** | Discover and requesting, plus the Popcorn Galleon |
-| ✅ | **v0.2.1** | Minimum seeders, nine default profiles, page access per person |
-| ✅ | **v0.2.2** | The cinematic Overview with the harbour board, and off-site backups |
-| ✅ | **v0.2.3** | Hardening: fixes for things that could undo each other, a stress run, one-command releases |
-| ✅ | **v0.2.4** | The phone pass: layouts at every size, new tab icons, a Filters sheet |
-| ✅ | **v0.2.5** | Search reliability: single episodes when a pack won't do, no indexer benched after one hiccup |
-| ✅ | **v0.2.6** | Cream Play beside brass Add, tidy phone tiles, an icon for every section |
-
-### A new look
-
-| | Version | What came aboard |
-|:-:|---|---|
-| ✅ | **v0.3.0** | A top bar with The bridge, one motion system, everyone lands on Home, Discover and the library as rows with preview cards |
-| ✅ | **v0.3.1** | Gentler subtitle syncing, qBittorrent "409", indexers that rest for hours, no test files in a NAS bin, and an EXT (ext.to) definition |
-| ✅ | **v0.3.2** | Film and series pages with cast, your copy's file details and a clear season picker, plus "Add with…" and Collections |
-| ✅ | **v0.3.3** | One card for anything in flight, the owner's Home with Needs you second, Activity and Requests, the admin pages laid out for clarity, and an Add indexer picker you can search |
-
-### Autopilot: hands off, by choice
-
-| | Version | What's coming aboard |
-|:-:|---|---|
-| ✅ | **v0.4.0** | Stalled-download rescue, a self-healing "Needs you", a VPN guard, and **security checks on every release** from here on. Plus faster releases, steadier searches through FlareSolverr, subtitle fixes, search on a phone's Discover, the top bar clear of an iPhone's status bar and whole at laptop widths, and posters kept on held-up imports |
-| ✅ | **v0.4.1** | Fixes from the first days on v0.4.0, select many titles and change them together, files found on disk, a calmer sign-in page and settings, and a new look: the anchored sofa |
-| ✅ | **v0.4.2** | The first build for friends: generic install defaults, and a privacy check on every release so the bundle never names anyone's own setup. Plus two small fixes: the banner's slides, and indexer rests |
-| ✅ | **v0.4.3** | A full code review, with every bug it found fixed, security and lost files first. Plus **Lower the bar** when nothing good turns up for a while, **Save disk space** as disks fill, one set of poster badges, subtitles only for what you can't understand, moving titles between folders, music on Found on disk, a calmer weekly digest, and getting-started guides |
-| ⚓ | **v0.4.4** | A weekly autopilot report, download windows, the installer asking for a memory limit, and artists added back keeping the albums already in their folder |
-| 🌊 | **v0.5.0** | Library clean-up rules: Leaving soon, based on watch history |
-| 🌊 | **v0.5.1** | TRaSH Guides sync, indexers that look after themselves |
-| 🌊 | **v0.6.0** | Import lists and automation profiles (follow an actor, or "rated 8 and up"), smarter auto-approve, **a native Discord bot** |
-| 🌊 | **v0.6.1** | Collections and finishing franchises |
-| 🌊 | **v0.6.2** | StayArrwhile in your language (English and Hungarian first, then most of Europe), and downloads in it: your language's audio, or its subtitles when there's no dub |
-| 🌊 | **v0.7.0** | "When this happens, do that" rules. **The public beta, with the code open,** around the new year |
-
-### Open waters
-
-| | Version | What's coming aboard |
-|:-:|---|---|
-| 🌊 | **v1.0.0** | The stable release |
-
-<sub>Each release ticks its row here when it's shared.</sub>
-
-<br>
-
 ## What it doesn't do yet
 
-Honest limits for a pre-release. Anything with a version is on [the roadmap](#-the-course-ahead).
+Honest limits for a pre-release. Anything with a version is on [the roadmap](ROADMAP.md).
 
 - **Play anything.** By design: **Play** hands off to Plex or Jellyfin.
 - **A weekly autopilot report, or download windows.** v0.4.4.
