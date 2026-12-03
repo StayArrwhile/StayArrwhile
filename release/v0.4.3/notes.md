@@ -1,44 +1,81 @@
 ## Added
 
-- Lower the bar: after two weeks with nothing good, a title settles for a step lower, then upgrades.
-- Save disk space: as a disk fills, smaller releases come first, then upgrades pause.
-- Subtitles only for what you can't understand.
-- Move titles to another library folder, one at a time or many at once.
-- Music on Found on disk, and "On Plex" on a title's page.
-- Change your own password, and set a new one for a household member.
-- One set of poster badges, the same everywhere.
-- A clearer weekly digest, by email or Discord.
-- Search's "Ask for it" shows the title before anything is asked.
-- The Memory gauge shows what the app uses, with the file cache apart.
-- Leftover download folders are listed, and can be cleared.
-- Getting-started guides, from installing to your first film.
+- Lower the bar: after two weeks with nothing good, a title settles for a step lower, then upgrades. (#60)
+- Save disk space: as a disk fills, smaller releases come first, then upgrades pause. (#61)
+- Subtitles only for what you can't understand. (#62)
+- One set of poster badges, the same everywhere. (#63)
+- Move titles to another library folder, one at a time or many at once. (#64)
+- Music on Found on disk, and "On Plex" on a title's page. (#65)
+- A clearer weekly digest, by email or Discord. (#66)
+- Getting-started guides, from installing to your first film. (#67)
+- Change your own password, and set a new one for a household member. (#87)
 
 ## Fixed
 
-- Admins can no longer act as the owner.
-- Household accounts see only what their own pages show.
-- Webhook and Discord secrets never reach the logs.
-- The sign-in lockout holds against many tries at once.
-- Only the owner changes backup settings.
-- The recycle bin can't be set to a library folder.
-- A VPN drop no longer ends seeding early.
-- Cleaning up finished downloads never touches files another download is still using.
-- An import cut short by a restart still records its files.
-- Two imports of the same title no longer race each other.
-- Albums you already have aren't downloaded again after a refresh.
-- A rescued download isn't grabbed again from another indexer.
-- Requests from Overseerr or Jellyseerr download only what was asked for.
-- Moving from Sonarr no longer downloads again a library it can't see.
-- Reconnecting Plex doesn't ask for your whole watchlist again.
-- "Language: Not Original" formats no longer reject every release.
-- A series' delay profile holds back every episode, not just one.
-- Private trackers' request spacing is respected.
-- Subtitles no longer use up the daily download allowance in loops.
-- SABnzbd grabs land in the right category, and are removed with their files.
-- qBittorrent 5 starts grabs as it should.
-- Plex and Jellyfin refresh every folder of a library.
-- A broken indexer page can't stop the app.
-- Discover no longer repeats titles as you scroll.
-- "Pokémon the Movie 2000 (1999)" keeps its 2000.
-- Storm warnings clear when their problem goes.
-- Buttons on a phone keep enough room between them.
+- Security: admins can no longer act as the owner. (#87)
+- Security: household accounts see only what their own pages show, and lose access as soon as their rights change. (#87)
+- Security: webhook and Discord secrets never reach the logs. (#87)
+- Security: the sign-in lockout holds against many tries at once. (#87)
+- Security: only the owner changes backup settings. (#87)
+- Security: the recycle bin can't be set to a library folder. (#87)
+- Security: the queue API used by Overseerr can't remove the wrong download. (#87)
+- Security: a broken indexer page can't stop the app. (#87)
+- A download qBittorrent deleted before it was imported no longer gets stuck, and can be removed. (#1)
+- "Language: Not Original" no longer rejects every release, and remux formats no longer match every Blu-ray. (#2)
+- Albums you already have no longer show missing tracks or download again. (#3)
+- Reconnecting Plex no longer asks for your whole watchlist again. (#4)
+- "Remove after import" no longer deletes torrents the VPN guard paused while seeding. (#5)
+- Finished downloads no longer leave their files behind, and leftover folders can be listed and cleared. (#6)
+- Moving from Sonarr or Lidarr no longer marks the whole library missing when a folder can't be seen. (#7)
+- Changing a download client's category, or removing the client, no longer downloads everything again. (#8)
+- A title is no longer downloaded twice, while it downloads or just after it imports. (#9)
+- SABnzbd grabs land in the right category instead of vanishing and repeating. (#10)
+- Two qBittorrent settings no longer break grabs or imports, and qBittorrent 5 starts grabs as it should. (#11)
+- Requests from Overseerr or Jellyseerr download only what was asked for. (#12)
+- A series' delay profile holds back every episode, and nothing held is grabbed after you unmonitor. (#13)
+- Upgrade decisions judge the file you already have correctly. (#14)
+- Music no longer accepts another album as the one you want, or rejects every vinyl rip. (#15)
+- "Only albums released from now on" no longer monitors an artist's whole back catalogue. (#16)
+- A rescued stalled torrent isn't grabbed again from another indexer. (#17)
+- Series searches no longer spend their turn on the same few series. (#18)
+- The missing-album search no longer skips albums. (#19)
+- An import cut short by a restart still records its files. (#20)
+- Upgrades no longer leave the old file behind. (#21)
+- Imports and disk scans running at once no longer lose track of a file. (#22)
+- A single-file import no longer picks up other downloads' subtitles and NFOs. (#23)
+- Removing a title no longer leaves pieces behind for the next title you add. (#24)
+- Subtitle searches no longer use up the provider's daily allowance. (#25)
+- Subtitle provider errors no longer stall a run on one file or blame the wrong setting. (#26)
+- A subtitle still syncing during an upgrade is placed for the new file. (#27)
+- Words in an episode's title are no longer read as release tags. (#28)
+- A year inside a title no longer confuses matching: "Pokémon the Movie 2000 (1999)" keeps its 2000. (#29)
+- When a search finds nothing acceptable, its summary names the right release. (#30)
+- System health shows when most indexers are resting. (#31)
+- Searches no longer queue themselves again while an indexer can't be reached. (#32)
+- Private trackers' request spacing holds across searches. (#33)
+- An indexer's error page is no longer sent to the download client. (#34)
+- Magnet grabs count toward indexer limits, and a new indexer doesn't inherit a deleted one's rest. (#35)
+- One series or artist that can't be created no longer stops a move from the *arrs. (#36)
+- Undo on an approved series request no longer deletes the series while it downloads. (#37)
+- Requests imported from Seerr get their titles instead of "Unknown title". (#38)
+- Notifications say the right thing. (#39)
+- Plex and Jellyfin are refreshed after every import, in every folder of a library. (#40)
+- Storm warnings clear when their problem goes, and come back if it returns. (#41)
+- An album shared by two artists no longer breaks the second, and big albums keep all their editions. (#42)
+- "Import the matches anyway" explains itself when an album has no matched tracks. (#43)
+- A cover lookup that fails once is tried again. (#44)
+- The nightly music refresh waits for MusicBrainz instead of giving up. (#45)
+- Settings dialogs save only what you changed. (#46)
+- Pages update without a reload. (#47)
+- Plex and Jellyfin sign-in retries finish, and empty fields say what's missing. (#48)
+- Keyboard focus stays in place when dialogs close and buttons save. (#49)
+- A film's Releases tab shows fresh results, and good releases with "Show rejected" off. (#50)
+- The bulk confirm dialog on Films keeps what you're typing. (#51)
+- A member's Requests page shows their real quota period. (#52)
+- Small slips on the settings pages. (#53)
+- Discover's genre pages no longer show titles twice as you scroll. (#54)
+- "Ask for it" from search works on the first tap and shows the title first. (#55)
+- The Memory gauge shows what the app uses, with the file cache apart. (#56)
+- Leaving a page while it loads no longer logs an error. (#57)
+- Importing from the *arrs no longer overwrites a quality profile in use. (#58)
+- Removing a person keeps the requests others said "Me too" to. (#59)
