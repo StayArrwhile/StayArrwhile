@@ -4,11 +4,11 @@
 
 ## Fixed
 
-- Security, finished: the API key can no longer act as the owner, including through connecting Plex. (#NOTICE)
-- Security: changing or resetting a password also ends a sign-in already in progress with the old one. (#NOTICE)
-- Security: household accounts no longer see which folder a title is being moved to. (#NOTICE)
-- Security: kids accounts, and accounts without Discover, no longer get play links for titles outside the library. (#NOTICE)
-- Security: deciding someone else's request checks the permission first, as everywhere else. (#NOTICE)
+- Security, finished: the API key can no longer gain the owner's rights, including by linking a media server account. (#123)
+- Security: changing or resetting a password also ends a sign-in already in progress with the old one. (#123)
+- Security: household accounts no longer see which folder a title is being moved to. (#123)
+- Security: kids accounts, and accounts without Discover, no longer get play links for titles outside the library. (#123)
+- Security: deciding someone else's request checks the permission first, as everywhere else. (#123)
 - Finished: a download qBittorrent removed before it was imported no longer gets stuck, including a single file inside a folder. (#1)
 - Finished: a search no longer grabs a film again while its import is finishing. (#9)
 - Finished: an import no longer records a guessed source below the one grabbed, so the film isn't downloaded again. (#14)
