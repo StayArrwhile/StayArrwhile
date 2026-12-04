@@ -3,3 +3,6 @@ contact_links:
   - name: A security problem
     url: https://github.com/StayArrwhile/StayArrwhile/blob/main/SECURITY.md
     about: Please report it privately, not as an issue. This says how.
+  - name: A question, or stuck setting up
+    url: https://github.com/StayArrwhile/StayArrwhile/blob/main/docs/start-here/README.md
+    about: Start here walks through installing and connecting everything, with what to do when a step doesn't work. Still stuck? Open a bug report.
