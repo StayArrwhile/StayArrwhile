@@ -5,7 +5,7 @@
 <p align="center"><b>One app instead of six.</b> Films, series and music: found, fetched, subtitled, sorted.</p>
 
 <p align="center">
-  <img alt="Version v0.4.3, pre-release" src="https://img.shields.io/badge/v0.4.3-pre--release-e8b04b?style=flat&labelColor=111815">
+  <img alt="Version v0.4.4, pre-release" src="https://img.shields.io/badge/v0.4.4-pre--release-e8b04b?style=flat&labelColor=111815">
   <a href="PRIVACY.md"><img alt="Telemetry: none. Read the privacy promises." src="https://img.shields.io/badge/telemetry-none-6fd6c8?style=flat&labelColor=111815"></a>
   <a href="#check-a-download"><img alt="Releases: signed. How to check a download." src="https://img.shields.io/badge/releases-signed-6fd6c8?style=flat&labelColor=111815"></a>
 </p>
@@ -41,13 +41,13 @@ It manages media; it doesn't play it. **Play** hands off to Plex or Jellyfin.
 
 | | Measured | How |
 |---|---|---|
-| **Download** | **69.3 MB** | The v0.4.3 image, compressed (`docker image ls`, linux/amd64) |
-| **On disk** | 254 MB | The same image unpacked, with ffmpeg, ffprobe and alass inside |
-| **Memory at rest** | **24 MiB** | A fresh v0.4.3 container, idle for two minutes (`docker stats`, three readings) |
+| **Download** | **73 MB** | The v0.4.4 image, compressed (`docker image ls`, linux/amd64) |
+| **On disk** | 264 MB | The same image unpacked, with ffmpeg, ffprobe and alass inside |
+| **Memory at rest** | **24 MiB** | A fresh v0.4.4 container, idle for two minutes (`docker stats`, three readings) |
 | **Indexer sites built in** | 559 | 558 Cardigann definitions from Prowlarr/Indexers, plus EXT |
 | **Apps, databases, web interfaces** | 1 · 1 · 1 | One program, one SQLite file, one interface |
 
-<sub>Measured on 3 Dec 2026 on a Windows 11 PC with Docker Desktop. Memory at rest moves between runs (23 and 24 MiB in two runs of the same image); the higher is shown. Your library's size changes it too.</sub>
+<sub>Measured on 4 Dec 2026 on a Windows 11 PC with Docker Desktop. Memory at rest moves between runs (two runs of the same image gave 24 MiB each). Your library's size changes it too.</sub>
 
 <br>
 
@@ -242,7 +242,7 @@ Your phone apps, Recyclarr, Home Assistant and request tools keep working. StayA
 Honest limits for a pre-release. Anything with a version is on [the roadmap](ROADMAP.md).
 
 - **Play anything.** By design: **Play** hands off to Plex or Jellyfin.
-- **A weekly autopilot report, or download windows.** v0.4.4.
+- **A weekly autopilot report, or download windows.** v0.4.6.
 - **Clean up the library by what's been watched.** v0.5.0.
 - **Sync TRaSH Guides by itself.** v0.5.1. Recyclarr works today, through the Radarr v3 API.
 - **Import lists, or a Discord bot.** v0.6.0.
@@ -296,7 +296,7 @@ Your media can be on the same machine or on a network share. Put the library and
 > [!TIP]
 > **New to all this? Follow [Start here](docs/start-here/README.md):** five short pages, from installing to your first film in Plex or Jellyfin, each with what to do if something doesn't work.
 
-Download `stayarrwhile-v0.4.3-windows-amd64.zip` from the [latest release](../../releases), and [check it](#check-a-download) if you like.
+Download `stayarrwhile-v0.4.4-windows-amd64.zip` from the [latest release](../../releases), and [check it](#check-a-download) if you like.
 
 ### On Windows
 
@@ -313,9 +313,9 @@ The bundle's own `README.md` has the details: where things live, connecting qBit
 ### On any Docker host
 
 ```sh
-unzip stayarrwhile-v0.4.3-windows-amd64.zip -d stayarrwhile
+unzip stayarrwhile-v0.4.4-windows-amd64.zip -d stayarrwhile
 cd stayarrwhile
-docker load -i stayarrwhile-v0.4.3-windows-amd64.tar.gz      # gives the image stayarrwhile:v0.4.3
+docker load -i stayarrwhile-v0.4.4-windows-amd64.tar.gz      # gives the image stayarrwhile:v0.4.4
 ```
 
 The bundle's `docker-compose.yml` takes its settings from a `.env` file beside it, and your media from a Docker volume called `stayarrwhile-media`. Make both, then start it:
@@ -323,7 +323,7 @@ The bundle's `docker-compose.yml` takes its settings from a `.env` file beside i
 ```sh
 mkdir -p backups
 cat > .env <<'EOF'
-STAYARR_IMAGE=stayarrwhile:v0.4.3
+STAYARR_IMAGE=stayarrwhile:v0.4.4
 STAYARR_BACKUPS_DIR=./backups
 TZ=Europe/London
 # optional: a downloads folder outside your media folder
@@ -443,15 +443,15 @@ Put the files you downloaded and `cosign.pub` in one folder, then:
 ```sh
 # 1. The checksums file is signed by StayArrwhile's key
 cosign verify-blob --key cosign.pub \
-  --bundle stayarrwhile-v0.4.3-windows-amd64-SHA256SUMS.txt.sigstore.json \
+  --bundle stayarrwhile-v0.4.4-windows-amd64-SHA256SUMS.txt.sigstore.json \
   --insecure-ignore-tlog=true \
-  stayarrwhile-v0.4.3-windows-amd64-SHA256SUMS.txt
+  stayarrwhile-v0.4.4-windows-amd64-SHA256SUMS.txt
 
 # 2. Your files match it (--ignore-missing skips files you didn't download)
-sha256sum -c --ignore-missing stayarrwhile-v0.4.3-windows-amd64-SHA256SUMS.txt
+sha256sum -c --ignore-missing stayarrwhile-v0.4.4-windows-amd64-SHA256SUMS.txt
 ```
 
-You want `Verified OK`, then `OK` beside each file. On Windows, Git Bash has `sha256sum`; or compare `Get-FileHash .\stayarrwhile-v0.4.3-windows-amd64.zip` with the zip's line in the file. The Windows installer also checks the image file inside the zip before loading it.
+You want `Verified OK`, then `OK` beside each file. On Windows, Git Bash has `sha256sum`; or compare `Get-FileHash .\stayarrwhile-v0.4.4-windows-amd64.zip` with the zip's line in the file. The Windows installer also checks the image file inside the zip before loading it.
 
 <br>
 

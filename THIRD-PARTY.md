@@ -1,6 +1,6 @@
 # Credits and licences
 
-StayArrwhile stands on a lot of other people's work. This page lists what each release ships and under which licence, built from the release's SBOMs (software bills of materials), which are attached to every release. It describes **v0.4.3**. It's a careful reading, not legal advice; if something here is wrong or missing, please open an issue.
+StayArrwhile stands on a lot of other people's work. This page lists what each release ships and under which licence, built from the release's SBOMs (software bills of materials), which are attached to every release. It describes **v0.4.4**. It's a careful reading, not legal advice; if something here is wrong or missing, please open an issue.
 
 - [StayArrwhile itself](#stayarrwhile-itself)
 - [The image: Alpine Linux packages](#the-image-alpine-linux-packages), with ffmpeg
@@ -22,145 +22,140 @@ StayArrwhile stands on a lot of other people's work. This page lists what each r
 
 ## The image: Alpine Linux packages
 
-The Docker image is built on **Alpine Linux 3.22.8**. It holds these 130 Alpine packages, with the licences Alpine records for them. Each package's source, and the build script and patches Alpine applied, are in Alpine's aports repository on the `3.22-stable` branch (`https://gitlab.alpinelinux.org/alpine/aports`, under `main/<package>` or `community/<package>`), at the version shown. The original source archives Alpine built from are kept at `https://distfiles.alpinelinux.org/distfiles/v3.22/`.
+The Docker image is built on **Alpine Linux 3.24.4**. It holds these 125 Alpine packages, with the licences Alpine records for them. Each package's source, and the build script and patches Alpine applied, are in Alpine's aports repository on the `3.24-stable` branch (`https://gitlab.alpinelinux.org/alpine/aports`, under `main/<package>` or `community/<package>`), at the version shown. The original source archives Alpine built from are kept at `https://distfiles.alpinelinux.org/distfiles/v3.24/`.
 
-**ffmpeg** (with ffprobe) is the one StayArrwhile calls directly: it reads what's inside a video file and pulls embedded subtitles. Alpine builds it with x264, x265 and other GPL parts, so this build is under the **GPL-2.0-or-later**. Its source is FFmpeg 6.1.2 (`https://ffmpeg.org/releases/ffmpeg-6.1.2.tar.xz`) with Alpine's `community/ffmpeg` build at 6.1.2-r2.
+**ffmpeg** (with ffprobe) is the one StayArrwhile calls directly: it reads what's inside a video file and pulls embedded subtitles. Alpine builds it with x264, x265 and other GPL parts, and with `--enable-version3`, so this build is under the **GPL-3.0-or-later** (`ffmpeg -L` says so). Its source is FFmpeg 8.1.4 (`https://ffmpeg.org/releases/ffmpeg-8.1.4.tar.xz`) with Alpine's `community/ffmpeg` build at 8.1.4-r0.
 
 Packages marked **(copyleft)** are under the GPL or LGPL; their source is also available from me on request, the same way as StayArrwhile's.
 
-<details><summary>All 130 Alpine packages</summary>
+<details><summary>All 125 Alpine packages</summary>
 
 | Package | Version | Licence |
 |---|---|---|
-| alpine-baselayout | 3.7.0-r0 | GPL-2.0-only **(copyleft)** |
-| alpine-baselayout-data | 3.7.0-r0 | GPL-2.0-only **(copyleft)** |
-| alpine-keys | 2.5-r0 | MIT |
-| alpine-release | 3.22.8-r0 | MIT |
-| alsa-lib | 1.2.14-r0 | LGPL-2.1-or-later **(copyleft)** |
-| aom-libs | 3.12.1-r0 | BSD-2-Clause AND custom |
-| apk-tools | 2.14.13-r0 | GPL-2.0-only **(copyleft)** |
-| brotli-libs | 1.1.1-r0 | MIT |
-| busybox | 1.37.0-r21 | GPL-2.0-only **(copyleft)** |
-| busybox-binsh | 1.37.0-r21 | GPL-2.0-only **(copyleft)** |
+| alpine-baselayout | 3.7.2-r1 | GPL-2.0-only **(copyleft)** |
+| alpine-baselayout-data | 3.7.2-r1 | GPL-2.0-only **(copyleft)** |
+| alpine-keys | 2.6-r0 | MIT |
+| alpine-release | 3.24.4-r0 | MIT |
+| alsa-lib | 1.2.15.3-r0 | LGPL-2.1-or-later **(copyleft)** |
+| aom-libs | 3.14.1-r0 | BSD-2-Clause AND custom |
+| apk-tools | 3.0.11-r0 | GPL-2.0-only **(copyleft)** |
+| brotli-libs | 1.2.1-r0 | MIT |
+| busybox | 1.37.0-r32 | GPL-2.0-only **(copyleft)** |
+| busybox-binsh | 1.37.0-r32 | GPL-2.0-only **(copyleft)** |
 | ca-certificates | 20261020-r0 | MPL-2.0 AND MIT |
 | ca-certificates-bundle | 20261020-r0 | MPL-2.0 AND MIT |
-| cjson | 1.7.19-r0 | MIT |
-| dbus-libs | 1.16.2-r1 | AFL-2.1 OR GPL-2.0-or-later **(copyleft)** |
-| ffmpeg | 6.1.2-r2 | GPL-2.0-or-later AND LGPL-2.1-or-later **(copyleft)** |
-| ffmpeg-libavcodec | 6.1.2-r2 | GPL-2.0-or-later AND LGPL-2.1-or-later **(copyleft)** |
-| ffmpeg-libavdevice | 6.1.2-r2 | GPL-2.0-or-later AND LGPL-2.1-or-later **(copyleft)** |
-| ffmpeg-libavfilter | 6.1.2-r2 | GPL-2.0-or-later AND LGPL-2.1-or-later **(copyleft)** |
-| ffmpeg-libavformat | 6.1.2-r2 | GPL-2.0-or-later AND LGPL-2.1-or-later **(copyleft)** |
-| ffmpeg-libavutil | 6.1.2-r2 | GPL-2.0-or-later AND LGPL-2.1-or-later **(copyleft)** |
-| ffmpeg-libpostproc | 6.1.2-r2 | GPL-2.0-or-later AND LGPL-2.1-or-later **(copyleft)** |
-| ffmpeg-libswresample | 6.1.2-r2 | GPL-2.0-or-later AND LGPL-2.1-or-later **(copyleft)** |
-| ffmpeg-libswscale | 6.1.2-r2 | GPL-2.0-or-later AND LGPL-2.1-or-later **(copyleft)** |
-| fontconfig | 2.15.0-r3 | MIT |
-| freetype | 2.13.3-r0 | FTL OR GPL-2.0-or-later **(copyleft)** |
-| fribidi | 1.0.16-r1 | LGPL-2.1-or-later **(copyleft)** |
-| giflib | 5.2.2-r2 | MIT |
-| glib | 2.84.4-r0 | LGPL-2.1-or-later **(copyleft)** |
-| glslang-libs | 1.4.309.0-r0 | BSD-3-Clause AND BSD-2-Clause AND MIT AND Apache-2.0 AND GPL-3.0-or-later **(copyleft)** |
+| cjson | 1.7.19-r1 | MIT |
+| dbus-libs | 1.16.2-r2 | AFL-2.1 OR GPL-2.0-or-later **(copyleft)** |
+| ffmpeg | 8.1.4-r0 | GPL-2.0-or-later AND LGPL-2.1-or-later **(copyleft)** |
+| ffmpeg-libavcodec | 8.1.4-r0 | GPL-2.0-or-later AND LGPL-2.1-or-later **(copyleft)** |
+| ffmpeg-libavdevice | 8.1.4-r0 | GPL-2.0-or-later AND LGPL-2.1-or-later **(copyleft)** |
+| ffmpeg-libavfilter | 8.1.4-r0 | GPL-2.0-or-later AND LGPL-2.1-or-later **(copyleft)** |
+| ffmpeg-libavformat | 8.1.4-r0 | GPL-2.0-or-later AND LGPL-2.1-or-later **(copyleft)** |
+| ffmpeg-libavutil | 8.1.4-r0 | GPL-2.0-or-later AND LGPL-2.1-or-later **(copyleft)** |
+| ffmpeg-libswresample | 8.1.4-r0 | GPL-2.0-or-later AND LGPL-2.1-or-later **(copyleft)** |
+| ffmpeg-libswscale | 8.1.4-r0 | GPL-2.0-or-later AND LGPL-2.1-or-later **(copyleft)** |
+| fontconfig | 2.17.1-r1 | MIT |
+| freetype | 2.14.3-r0 | FTL OR GPL-2.0-or-later **(copyleft)** |
+| fribidi | 1.0.16-r3 | LGPL-2.1-or-later **(copyleft)** |
+| glib | 2.88.4-r0 | LGPL-2.1-or-later **(copyleft)** |
+| glslang-libs | 1.4.341.0-r0 | BSD-3-Clause AND BSD-2-Clause AND MIT AND Apache-2.0 AND GPL-3.0-or-later **(copyleft)** |
 | graphite2 | 1.3.14-r6 | LGPL-2.1-or-later OR MPL-1.1 **(copyleft)** |
-| harfbuzz | 11.2.1-r0 | MIT |
-| hwdata-pci | 0.395-r0 | GPL-2.0-or-later OR XFree86-1.1 **(copyleft)** |
-| imath | 3.1.12-r0 | BSD-3-Clause |
+| harfbuzz | 13.2.1-r0 | MIT |
+| hwdata-pci | 0.408-r0 | GPL-2.0-or-later OR XFree86-1.1 **(copyleft)** |
+| json-c | 0.18-r1 | MIT |
 | lame-libs | 3.100-r5 | LGPL-2.0-or-later **(copyleft)** |
 | lcms2 | 2.19-r0 | MIT |
-| libapk2 | 2.14.13-r0 | GPL-2.0-only **(copyleft)** |
-| libass | 0.17.3-r0 | ISC |
-| libasyncns | 0.8-r4 | LGPL-2.0-or-later **(copyleft)** |
-| libblkid | 2.41.6-r1 | LGPL-2.1-or-later **(copyleft)** |
-| libbluray | 1.3.4-r1 | LGPL-2.1-or-later **(copyleft)** |
+| libapk | 3.0.11-r0 | GPL-2.0-only **(copyleft)** |
+| libass | 0.17.4-r1 | ISC |
+| libasyncns | 0.8-r5 | LGPL-2.0-or-later **(copyleft)** |
+| libblkid | 2.42.3-r1 | LGPL-2.1-or-later **(copyleft)** |
+| libbluray | 1.4.0-r0 | LGPL-2.1-or-later **(copyleft)** |
 | libbsd | 0.12.2-r0 | BSD-3-Clause |
 | libbz2 | 1.0.8-r6 | bzip2-1.0.6 |
 | libcrypto3 | 3.5.10-r0 | Apache-2.0 |
-| libdav1d | 1.5.1-r0 | BSD-2-Clause |
-| libdeflate | 1.23-r0 | MIT |
-| libdovi | 3.3.1-r1 | MIT |
-| libdrm | 2.4.124-r0 | MIT |
-| libeconf | 0.6.3-r0 | MIT |
+| libdav1d | 1.5.3-r0 | BSD-2-Clause |
+| libdovi | 3.3.2-r0 | MIT |
+| libdrm | 2.4.134-r0 | MIT |
+| libdvdcss | 1.4.3-r0 | GPL-2.0-or-later **(copyleft)** |
+| libdvdnav | 6.1.1-r1 | GPL-2.0-or-later **(copyleft)** |
+| libdvdread | 6.1.3-r2 | GPL-2.0-or-later **(copyleft)** |
+| libeconf | 0.8.3-r0 | MIT |
 | libexpat | 2.11.0-r0 | MIT |
 | libffi | 3.8.2-r0 | MIT |
-| libflac | 1.4.3-r1 | BSD-3-Clause AND GPL-2.0-or-later **(copyleft)** |
-| libgcc | 14.2.0-r6 | GPL-2.0-or-later AND LGPL-2.1-or-later **(copyleft)** |
-| libgomp | 14.2.0-r6 | GPL-2.0-or-later AND LGPL-2.1-or-later **(copyleft)** |
-| libhwy | 1.0.7-r1 | Apache-2.0 |
-| libintl | 0.24.1-r0 | LGPL-2.1-or-later **(copyleft)** |
-| libjpeg-turbo | 3.1.0-r0 | BSD-3-Clause AND IJG AND Zlib |
-| libjxl | 0.10.3-r2 | Apache-2.0 |
-| libltdl | 2.5.4-r1 | LGPL-2.0-or-later AND GPL-2.0-or-later **(copyleft)** |
-| libmd | 1.1.0-r0 | BSD-2-Clause BSD-3-Clause Beerware ISC AND Domain Public |
-| libmount | 2.41.6-r1 | LGPL-2.1-or-later **(copyleft)** |
-| libogg | 1.3.5-r5 | BSD-3-Clause |
-| libopenmpt | 0.7.15-r0 | BSD-3-Clause |
-| libpciaccess | 0.18.1-r0 | X11 |
-| libplacebo | 6.338.2-r3 | LGPL-2.1-or-later **(copyleft)** |
+| libflac | 1.4.3-r2 | BSD-3-Clause AND GPL-2.0-or-later **(copyleft)** |
+| libgcc | 15.2.0-r5 | GPL-2.0-or-later AND LGPL-2.1-or-later **(copyleft)** |
+| libgomp | 15.2.0-r5 | GPL-2.0-or-later AND LGPL-2.1-or-later **(copyleft)** |
+| libhwy | 1.3.0-r0 | Apache-2.0 |
+| libintl | 1.0-r0 | LGPL-2.1-or-later **(copyleft)** |
+| libjpeg-turbo | 3.1.3-r0 | BSD-3-Clause AND IJG AND Zlib |
+| libjxl | 0.11.2-r1 | Apache-2.0 |
+| libltdl | 2.6.0-r1 | LGPL-2.0-or-later AND GPL-2.0-or-later **(copyleft)** |
+| libmd | 1.2.0-r0 | BSD-2-Clause BSD-3-Clause Beerware ISC AND Domain Public |
+| libmount | 2.42.3-r1 | LGPL-2.1-or-later **(copyleft)** |
+| libogg | 1.3.6-r0 | BSD-3-Clause |
+| libopenmpt | 0.8.10-r0 | BSD-3-Clause |
+| libpciaccess | 0.19-r0 | X11 |
+| libplacebo | 7.360.1-r0 | LGPL-2.1-or-later **(copyleft)** |
 | libpng | 1.6.59-r0 | Libpng |
-| libpulse | 17.0-r5 | LGPL-2.1-or-later **(copyleft)** |
-| librist | 0.2.10-r1 | BSD-2-Clause |
-| libsharpyuv | 1.5.0-r0 | BSD-3-Clause |
+| libpulse | 17.0-r7 | LGPL-2.1-or-later **(copyleft)** |
+| librist | 0.2.15-r0 | BSD-2-Clause |
+| libsharpyuv | 1.6.0-r0 | BSD-3-Clause |
 | libsndfile | 1.2.2-r2 | LGPL-2.1-or-later **(copyleft)** |
-| libsodium | 1.0.20-r1 | ISC |
+| libsodium | 1.0.22-r0 | ISC |
 | libsrt | 1.5.3-r1 | MPL-2.0 |
-| libssh | 0.11.2-r0 | BSD-2-Clause LGPL-2.1-or-later **(copyleft)** |
+| libssh | 0.12.2-r0 | BSD-2-Clause LGPL-2.1-or-later **(copyleft)** |
 | libssl3 | 3.5.10-r0 | Apache-2.0 |
-| libstdc++ | 14.2.0-r6 | GPL-2.0-or-later AND LGPL-2.1-or-later **(copyleft)** |
-| libSvtAv1Enc | 2.3.0-r0 | BSD-3-Clause-Clear |
-| libtheora | 1.1.1-r18 | BSD-3-Clause |
+| libstdc++ | 15.2.0-r5 | GPL-2.0-or-later AND LGPL-2.1-or-later **(copyleft)** |
+| libSvtAv1Enc | 4.1.0-r0 | BSD-3-Clause-Clear |
+| libtheora | 1.2.0-r1 | BSD-3-Clause |
+| libudfread | 1.2.0-r1 | LGPL-2.1-or-later **(copyleft)** |
 | libunibreak | 6.1-r0 | Zlib |
-| libva | 2.22.0-r1 | MIT |
+| libva | 2.23.0-r0 | MIT |
 | libvdpau | 1.5-r4 | MIT |
 | libvorbis | 1.3.7-r2 | BSD-3-Clause |
-| libvpx | 1.15.0-r0 | BSD-3-Clause |
-| libwebp | 1.5.0-r0 | BSD-3-Clause |
-| libwebpmux | 1.5.0-r0 | BSD-3-Clause |
-| libx11 | 1.8.11-r0 | X11 |
+| libvpl | 2.15.0-r1 | MIT |
+| libvpx | 1.15.2-r1 | BSD-3-Clause |
+| libwebp | 1.6.0-r0 | BSD-3-Clause |
+| libwebpmux | 1.6.0-r0 | BSD-3-Clause |
+| libx11 | 1.8.14-r0 | X11 |
 | libxau | 1.0.12-r0 | MIT |
-| libxcb | 1.17.0-r0 | MIT |
+| libxcb | 1.17.0-r2 | MIT |
 | libxdmcp | 1.1.5-r1 | MIT |
-| libxext | 1.3.6-r2 | MIT |
-| libxfixes | 6.0.1-r4 | MIT |
-| libxml2 | 2.13.9-r2 | MIT |
+| libxext | 1.3.7-r0 | MIT |
+| libxfixes | 6.0.2-r0 | MIT |
+| libxml2 | 2.13.9-r5 | MIT |
 | libzmq | 4.3.5-r2 | MPL-2.0 |
-| lilv-libs | 0.24.26-r0 | ISC |
-| mbedtls | 3.6.8-r0 | Apache-2.0 OR GPL-2.0-or-later **(copyleft)** |
-| mpg123-libs | 1.32.10-r0 | LGPL-2.1-only **(copyleft)** |
-| musl | 1.2.5-r13 | MIT |
-| musl-utils | 1.2.5-r13 | MIT AND BSD-2-Clause AND GPL-2.0-or-later **(copyleft)** |
-| numactl | 2.0.18-r0 | LGPL-2.1-only **(copyleft)** |
-| onevpl-libs | 2023.3.1-r2 | MIT |
-| openexr-libiex | 3.3.11-r0 | BSD-3-Clause |
-| openexr-libilmthread | 3.3.11-r0 | BSD-3-Clause |
-| openexr-libopenexr | 3.3.11-r0 | BSD-3-Clause |
-| openexr-libopenexrcore | 3.3.11-r0 | BSD-3-Clause |
-| opus | 1.5.2-r1 | BSD-3-Clause |
-| orc | 0.4.40-r1 | BSD-2-Clause |
-| pcre2 | 10.46-r1 | BSD-3-Clause |
-| rav1e-libs | 0.7.1-r2 | BSD-2-Clause custom |
-| scanelf | 1.3.8-r1 | GPL-2.0-only **(copyleft)** |
-| sdl2-compat | 2.32.56-r0 | Zlib |
-| sdl3 | 3.2.16-r0 | Zlib |
-| serd-libs | 0.32.4-r0 | ISC |
-| shaderc | 2024.4-r0 | Apache-2.0 |
-| sord-libs | 0.16.18-r0 | ISC |
+| lilv-libs | 0.24.26-r1 | ISC |
+| mbedtls3 | 3.6.8-r0 | Apache-2.0 OR GPL-2.0-or-later **(copyleft)** |
+| mpg123-libs | 1.33.5-r0 | LGPL-2.1-only **(copyleft)** |
+| musl | 1.2.6-r3 | MIT |
+| musl-utils | 1.2.6-r3 | MIT AND BSD-2-Clause AND GPL-2.0-or-later **(copyleft)** |
+| numactl | 2.0.19-r0 | LGPL-2.1-only **(copyleft)** |
+| opus | 1.6.1-r0 | BSD-3-Clause |
+| orc | 0.4.41-r0 | BSD-2-Clause |
+| pcre2 | 10.49-r0 | BSD-3-Clause |
+| rav1e-libs | 0.8.1-r0 | BSD-2-Clause custom |
+| scanelf | 1.3.9-r1 | GPL-2.0-only **(copyleft)** |
+| serd-libs | 0.32.8-r0 | ISC |
+| shaderc | 2026.1-r0 | Apache-2.0 |
+| sord-libs | 0.16.22-r0 | ISC |
 | soxr | 0.1.3-r7 | LGPL-2.1-or-later **(copyleft)** |
 | speexdsp | 1.2.1-r2 | BSD-3-Clause |
-| spirv-tools | 1.4.313.0-r0 | Apache-2.0 |
-| sratom | 0.6.18-r0 | ISC |
-| ssl_client | 1.37.0-r21 | GPL-2.0-only **(copyleft)** |
-| tdb-libs | 1.4.12-r0 | LGPL-3.0-or-later **(copyleft)** |
+| spirv-tools | 1.4.341.0-r0 | Apache-2.0 |
+| sratom | 0.6.20-r0 | ISC |
+| ssl_client | 1.37.0-r32 | GPL-2.0-only **(copyleft)** |
+| tdb-libs | 1.4.15-r1 | LGPL-3.0-or-later **(copyleft)** |
 | tzdata | 2026f-r0 | Public-Domain |
-| v4l-utils-libs | 1.28.1-r1 | LGPL-2.0-or-later **(copyleft)** |
+| v4l-utils-libs | 1.32.0-r1 | LGPL-2.0-or-later **(copyleft)** |
 | vidstab | 1.1.1-r0 | GPL-2.0-or-later **(copyleft)** |
-| vulkan-loader | 1.4.313.0-r0 | Apache-2.0 |
-| wayland-libs-client | 1.23.1-r3 | MIT |
-| x264-libs | 0.164.3108-r0 | GPL-2.0-or-later **(copyleft)** |
-| x265-libs | 3.6-r0 | GPL-2.0-or-later **(copyleft)** |
+| vulkan-loader | 1.4.347-r0 | Apache-2.0 |
+| wayland-libs-client | 1.25.0-r0 | MIT |
+| x264-libs | 0.164.3108-r1 | GPL-2.0-or-later **(copyleft)** |
+| x265-libs | 4.1-r0 | GPL-2.0-or-later **(copyleft)** |
 | xvidcore | 1.3.7-r2 | GPL-2.0-or-later **(copyleft)** |
 | xz-libs | 5.8.4-r0 | 0BSD GPL-2.0-or-later LGPL-2.1-or-later AND Public-Domain **(copyleft)** |
-| zimg | 3.0.5-r3 | WTFPL |
-| zix-libs | 0.6.2-r0 | ISC |
+| zimg | 3.0.6-r0 | WTFPL |
+| zix-libs | 0.8.0-r0 | ISC |
 | zlib | 1.4-r0 | Zlib |
 
 </details>
@@ -171,11 +166,11 @@ Packages marked **(copyleft)** are under the GPL or LGPL; their source is also a
 - **Licence: GPL-3.0.** The image holds `alass-cli` 2.0.0, built from crates.io with `cargo install alass-cli --version 2.0.0 --locked`.
 - **Source:** `https://github.com/kaegi/alass` (v2.0.0), and the `alass-cli` 2.0.0 crate on crates.io with its locked dependencies.
 
-The SBOM also finds these 90 Rust crates compiled into the image's binaries (alass, and Alpine's rav1e and libdovi libraries). Each crate's licence is on its crates.io page.
+The SBOM also finds these 95 Rust crates compiled into the image's binaries (alass, and Alpine's rav1e and libdovi libraries). Each crate's licence is on its crates.io page.
 
 <details><summary>Rust crates</summary>
 
-anstream 0.6.8, anstyle 1.0.4, anstyle-parse 0.2.3, anstyle-query 1.0.2, anyhow 1.0.79, anyhow 1.0.98, arg_enum_proc_macro 0.3.4, arrayvec 0.7.4, av-metrics 0.9.1, av1-grain 0.2.3, bitflags 2.4.1, bitstream-io 2.2.0, bitstream-io 2.6.0, bitvec 1.0.1, bitvec_helpers 3.1.6, cfg-if 1.0.0, clap 4.4.14, clap_builder 4.4.14, clap_complete 4.4.6, clap_derive 4.4.7, clap_lex 0.6.0, colorchoice 1.0.0, console 0.15.8, crc 3.3.0, crc-catalog 2.4.0, crossbeam 0.8.4, crossbeam-channel 0.5.14, crossbeam-deque 0.8.5, crossbeam-epoch 0.9.18, crossbeam-queue 0.3.11, crossbeam-utils 0.8.19, dolby_vision 3.3.1, either 1.9.0, errno 0.3.8, fern 0.6.2, funty 2.0.0, getrandom 0.2.12, heck 0.4.1, interpolate_name 0.2.4, itertools 0.10.5, itertools 0.12.0, ivf 0.1.3, lab 0.11.0, lazy_static 1.4.0, libc 0.2.155, libc 0.2.172, linux-raw-sys 0.4.12, log 0.4.20, maybe-rayon 0.1.1, memchr 2.7.1, minimal-lexical 0.2.1, new_debug_unreachable 1.0.4, nom 7.1.3, noop_proc_macro 0.3.0, num-bigint 0.4.4, num-derive 0.4.1, num-integer 0.1.45, num-rational 0.4.1, num-traits 0.2.17, once_cell 1.19.0, paste 1.0.14, ppv-lite86 0.2.17, proc-macro2 1.0.76, profiling 1.0.13, profiling-procmacros 1.0.13, quote 1.0.35, radium 0.7.0, rand 0.8.5, rand_chacha 0.3.1, rand_core 0.6.4, rav1e 0.7.1, rayon 1.8.0, rayon-core 1.12.0, rustix 0.38.28, scan_fmt 0.2.6, signal-hook 0.3.17, signal-hook-registry 1.4.1, simd_helpers 0.1.0, syn 2.0.48, tap 1.0.1, terminal_size 0.3.0, thiserror 1.0.56, thiserror-impl 1.0.56, tinyvec 1.9.0, unicode-ident 1.0.12, unicode-width 0.1.11, utf8parse 0.2.1, v_frame 0.3.7, wyz 0.5.1, y4m 0.8.0
+aligned 0.4.2, aligned-vec 0.6.4, anstream 0.6.19, anstyle 1.0.11, anstyle-parse 0.2.7, anstyle-query 1.1.3, anyhow 1.0.98, arg_enum_proc_macro 0.3.4, arrayvec 0.7.6, as-slice 0.2.1, av-metrics 0.9.1, av-scenechange 0.14.1, av1-grain 0.2.4, bitflags 2.9.1, bitstream-io 2.6.0, bitstream-io 4.2.0, bitvec 1.0.1, bitvec_helpers 3.1.6, cfg-if 1.0.1, clap 4.5.40, clap_builder 4.5.40, clap_complete 4.5.54, clap_lex 0.7.5, colorchoice 1.0.4, console 0.15.11, core2 0.4.0, crc 3.3.0, crc-catalog 2.4.0, crossbeam 0.8.4, crossbeam-channel 0.5.15, crossbeam-deque 0.8.6, crossbeam-epoch 0.9.18, crossbeam-queue 0.3.12, crossbeam-utils 0.8.21, dolby_vision 3.3.2, either 1.15.0, equator 0.4.2, errno 0.3.12, fern 0.7.1, funty 2.0.0, getrandom 0.3.3, interpolate_name 0.2.4, is_terminal_polyfill 1.70.1, itertools 0.10.5, itertools 0.14.0, ivf 0.1.4, lab 0.11.0, libc 0.2.172, linux-raw-sys 0.9.4, log 0.4.27, maybe-rayon 0.1.1, memchr 2.7.5, minimal-lexical 0.2.1, new_debug_unreachable 1.0.6, nom 7.1.3, nom 8.0.0, noop_proc_macro 0.3.0, num-bigint 0.4.6, num-derive 0.4.2, num-integer 0.1.46, num-rational 0.4.2, num-traits 0.2.19, once_cell 1.21.3, paste 1.0.15, pastey 0.1.0, ppv-lite86 0.2.21, proc-macro2 1.0.95, profiling 1.0.16, quote 1.0.40, radium 0.7.0, rand 0.9.1, rand_chacha 0.9.0, rand_core 0.9.3, rav1e 0.8.1, rayon 1.10.0, rayon-core 1.12.1, rustix 1.0.7, scan_fmt 0.2.6, signal-hook 0.3.18, signal-hook-registry 1.4.5, simd_helpers 0.1.0, stable_deref_trait 1.2.0, syn 2.0.102, tap 1.0.1, terminal_size 0.4.2, thiserror 1.0.69, thiserror 2.0.12, tinyvec 1.9.0, unicode-ident 1.0.18, unicode-width 0.2.1, utf8parse 0.2.2, v_frame 0.3.9, wyz 0.5.1, y4m 0.8.0, zerocopy 0.8.25
 
 </details>
 
@@ -190,10 +185,9 @@ StayArrwhile is one Go program. These are compiled into it. Their licence texts 
 | github.com/dustin/go-humanize | v1.1.0 | MIT |
 | github.com/google/uuid | v1.6.0 | BSD-3-Clause |
 | github.com/mfridman/interpolate | v0.2.0 | MIT |
-| github.com/oapi-codegen/runtime | v1.9.0 | Apache-2.0 |
-| github.com/pressly/goose/v3 | v3.30.1 | MIT |
+| github.com/oapi-codegen/runtime | v1.9.1 | Apache-2.0 |
+| github.com/pressly/goose/v3 | v3.30.2 | MIT |
 | github.com/remyoudompheng/bigfft | v0.0.0-20230129092748-24d4a6f8daec | BSD-3-Clause |
-| github.com/sethvargo/go-retry | v0.5.0 | Apache-2.0 |
 | go.uber.org/multierr | v1.11.0 | MIT |
 | golang.org/x/crypto | v0.59.0 | BSD-3-Clause |
 | golang.org/x/sync | v0.25.0 | BSD-3-Clause |
@@ -204,7 +198,7 @@ StayArrwhile is one Go program. These are compiled into it. Their licence texts 
 | modernc.org/libc | v1.80.2 | BSD-3-Clause |
 | modernc.org/mathutil | v1.7.1 | BSD-3-Clause |
 | modernc.org/memory | v1.12.1 | BSD-3-Clause |
-| modernc.org/sqlite | v1.62.0 | BSD-3-Clause |
+| modernc.org/sqlite | v1.63.0 | BSD-3-Clause |
 | Go standard library | go1.26.11 | BSD-3-Clause |
 
 `modernc.org/sqlite` is SQLite (public domain) translated to Go; `modernc.org/libc` includes parts of musl (MIT) and Go; their third-party notices are in the licence texts.
@@ -215,7 +209,7 @@ The interface is built in, served by the program itself. It is built from these 
 
 **0BSD** (1): tslib 2.9.1
 
-**MIT** (96): @floating-ui/core 1.8.0, @floating-ui/dom 1.8.0, @floating-ui/react-dom 2.1.9, @floating-ui/utils 0.2.12, @radix-ui/number 1.1.3, @radix-ui/primitive 1.2.0, @radix-ui/react-accessible-icon 1.2.0, @radix-ui/react-accordion 1.3.1, @radix-ui/react-alert-dialog 1.2.1, @radix-ui/react-arrow 1.1.17, @radix-ui/react-aspect-ratio 1.2.0, @radix-ui/react-avatar 1.3.1, @radix-ui/react-checkbox 1.4.1, @radix-ui/react-collapsible 1.2.1, @radix-ui/react-collection 1.2.0, @radix-ui/react-compose-refs 1.1.5, @radix-ui/react-context 1.3.0, @radix-ui/react-context-menu 2.4.1, @radix-ui/react-dialog 1.3.1, @radix-ui/react-direction 1.2.0, @radix-ui/react-dismissable-layer 1.2.1, @radix-ui/react-dropdown-menu 2.2.1, @radix-ui/react-focus-guards 1.2.0, @radix-ui/react-focus-scope 1.3.1, @radix-ui/react-form 0.3.0, @radix-ui/react-hover-card 1.2.1, @radix-ui/react-id 1.1.4, @radix-ui/react-label 2.1.17, @radix-ui/react-menu 2.2.1, @radix-ui/react-menubar 1.2.1, @radix-ui/react-navigation-menu 1.4.1, @radix-ui/react-one-time-password-field 0.2.1, @radix-ui/react-password-toggle-field 0.2.1, @radix-ui/react-popover 1.3.1, @radix-ui/react-popper 1.4.0, @radix-ui/react-portal 1.2.0, @radix-ui/react-presence 1.1.11, @radix-ui/react-primitive 2.2.0, @radix-ui/react-progress 1.2.1, @radix-ui/react-radio-group 1.5.1, @radix-ui/react-roving-focus 1.2.1, @radix-ui/react-scroll-area 1.4.0, @radix-ui/react-select 2.4.1, @radix-ui/react-separator 1.2.0, @radix-ui/react-slider 1.6.1, @radix-ui/react-slot 1.5.0, @radix-ui/react-switch 1.4.1, @radix-ui/react-tabs 1.2.1, @radix-ui/react-toast 1.3.1, @radix-ui/react-toggle 1.2.1, @radix-ui/react-toggle-group 1.2.1, @radix-ui/react-toolbar 1.2.1, @radix-ui/react-tooltip 1.4.1, @radix-ui/react-use-callback-ref 1.1.5, @radix-ui/react-use-controllable-state 1.3.0, @radix-ui/react-use-effect-event 0.0.5, @radix-ui/react-use-escape-keydown 1.1.6, @radix-ui/react-use-is-hydrated 0.1.3, @radix-ui/react-use-layout-effect 1.1.4, @radix-ui/react-use-previous 1.1.4, @radix-ui/react-use-rect 1.1.4, @radix-ui/react-use-size 1.1.5, @radix-ui/react-visually-hidden 1.2.13, @radix-ui/rect 1.1.3, @tanstack/history 1.162.5, @tanstack/query-core 5.108.1, @tanstack/react-query 5.108.1, @tanstack/react-router 1.170.46, @tanstack/react-store 0.11.2, @tanstack/react-virtual 3.14.26, @tanstack/router-core 1.171.39, @tanstack/store 0.11.2, @tanstack/virtual-core 3.19.11, aria-hidden 1.2.6, cmdk 1.1.1, cookie-es 3.1.1, detect-node-es 1.1.0, framer-motion 14.14.0, get-nonce 1.0.1, motion 14.14.0, motion-dom 14.14.0, motion-utils 14.7.0, openapi-fetch 0.17.0, openapi-typescript-helpers 0.1.0, radix-ui 1.8.1, react 19.3.1, react-dom 19.3.1, react-remove-scroll 2.7.2, react-remove-scroll-bar 2.3.8, react-style-singleton 2.2.3, scheduler 0.28.0, seroval 1.8.2, seroval-plugins 1.8.0, use-callback-ref 1.3.3, use-sidecar 1.1.3, use-sync-external-store 1.7.0
+**MIT** (96): @floating-ui/core 1.8.0, @floating-ui/dom 1.8.0, @floating-ui/react-dom 2.1.9, @floating-ui/utils 0.2.12, @radix-ui/number 1.1.3, @radix-ui/primitive 1.2.0, @radix-ui/react-accessible-icon 1.2.0, @radix-ui/react-accordion 1.3.1, @radix-ui/react-alert-dialog 1.2.1, @radix-ui/react-arrow 1.1.17, @radix-ui/react-aspect-ratio 1.2.0, @radix-ui/react-avatar 1.3.1, @radix-ui/react-checkbox 1.4.1, @radix-ui/react-collapsible 1.2.1, @radix-ui/react-collection 1.2.0, @radix-ui/react-compose-refs 1.1.5, @radix-ui/react-context 1.3.0, @radix-ui/react-context-menu 2.4.1, @radix-ui/react-dialog 1.3.1, @radix-ui/react-direction 1.2.0, @radix-ui/react-dismissable-layer 1.2.1, @radix-ui/react-dropdown-menu 2.2.1, @radix-ui/react-focus-guards 1.2.0, @radix-ui/react-focus-scope 1.3.1, @radix-ui/react-form 0.3.0, @radix-ui/react-hover-card 1.2.1, @radix-ui/react-id 1.1.4, @radix-ui/react-label 2.1.17, @radix-ui/react-menu 2.2.1, @radix-ui/react-menubar 1.2.1, @radix-ui/react-navigation-menu 1.4.1, @radix-ui/react-one-time-password-field 0.2.1, @radix-ui/react-password-toggle-field 0.2.1, @radix-ui/react-popover 1.3.1, @radix-ui/react-popper 1.4.0, @radix-ui/react-portal 1.2.0, @radix-ui/react-presence 1.1.11, @radix-ui/react-primitive 2.2.0, @radix-ui/react-progress 1.2.1, @radix-ui/react-radio-group 1.5.1, @radix-ui/react-roving-focus 1.2.1, @radix-ui/react-scroll-area 1.4.0, @radix-ui/react-select 2.4.1, @radix-ui/react-separator 1.2.0, @radix-ui/react-slider 1.6.1, @radix-ui/react-slot 1.5.0, @radix-ui/react-switch 1.4.1, @radix-ui/react-tabs 1.2.1, @radix-ui/react-toast 1.3.1, @radix-ui/react-toggle 1.2.1, @radix-ui/react-toggle-group 1.2.1, @radix-ui/react-toolbar 1.2.1, @radix-ui/react-tooltip 1.4.1, @radix-ui/react-use-callback-ref 1.1.5, @radix-ui/react-use-controllable-state 1.3.0, @radix-ui/react-use-effect-event 0.0.5, @radix-ui/react-use-escape-keydown 1.1.6, @radix-ui/react-use-is-hydrated 0.1.3, @radix-ui/react-use-layout-effect 1.1.4, @radix-ui/react-use-previous 1.1.4, @radix-ui/react-use-rect 1.1.4, @radix-ui/react-use-size 1.1.5, @radix-ui/react-visually-hidden 1.2.13, @radix-ui/rect 1.1.3, @tanstack/history 1.162.5, @tanstack/query-core 5.108.4, @tanstack/react-query 5.108.4, @tanstack/react-router 1.170.46, @tanstack/react-store 0.11.2, @tanstack/react-virtual 3.14.30, @tanstack/router-core 1.171.39, @tanstack/store 0.11.2, @tanstack/virtual-core 3.19.15, aria-hidden 1.2.6, cmdk 1.1.1, cookie-es 3.1.1, detect-node-es 1.1.0, framer-motion 14.14.0, get-nonce 1.0.1, motion 14.14.0, motion-dom 14.14.0, motion-utils 14.7.0, openapi-fetch 0.17.0, openapi-typescript-helpers 0.1.0, radix-ui 1.8.1, react 19.3.1, react-dom 19.3.1, react-remove-scroll 2.7.2, react-remove-scroll-bar 2.3.8, react-style-singleton 2.2.3, scheduler 0.28.0, seroval 1.8.2, seroval-plugins 1.8.0, use-callback-ref 1.3.3, use-sidecar 1.1.3, use-sync-external-store 1.7.0
 
 **Unlicense** (1): isbot 5.2.3
 
@@ -273,7 +267,7 @@ PERFORMANCE OF THIS SOFTWARE.
 
 </details>
 
-<details><summary>Apache-2.0: github.com/oapi-codegen/runtime v1.9.0, github.com/sethvargo/go-retry v0.5.0</summary>
+<details><summary>Apache-2.0: github.com/oapi-codegen/runtime v1.9.1</summary>
 
 ```text
 Apache License
@@ -772,7 +766,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 </details>
 
-<details><summary>BSD-3-Clause: modernc.org/sqlite v1.62.0</summary>
+<details><summary>BSD-3-Clause: modernc.org/sqlite v1.63.0</summary>
 
 ```text
 Copyright (c) 2017 The Sqlite Authors. All rights reserved.
@@ -870,9 +864,9 @@ SOFTWARE.
 
 </details>
 
-<details><summary>MIT: @tanstack/history 1.162.5, @tanstack/query-core 5.108.1, @tanstack/react-query 5.108.1 and 4 more</summary>
+<details><summary>MIT: @tanstack/history 1.162.5, @tanstack/query-core 5.108.4, @tanstack/react-query 5.108.4 and 4 more</summary>
 
-Used by: @tanstack/history 1.162.5, @tanstack/query-core 5.108.1, @tanstack/react-query 5.108.1, @tanstack/react-router 1.170.46, @tanstack/react-virtual 3.14.26, @tanstack/router-core 1.171.39, @tanstack/virtual-core 3.19.11
+Used by: @tanstack/history 1.162.5, @tanstack/query-core 5.108.4, @tanstack/react-query 5.108.4, @tanstack/react-router 1.170.46, @tanstack/react-virtual 3.14.30, @tanstack/router-core 1.171.39, @tanstack/virtual-core 3.19.15
 
 ```text
 MIT License
@@ -1219,7 +1213,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 </details>
 
-<details><summary>MIT: github.com/pressly/goose/v3 v3.30.1</summary>
+<details><summary>MIT: github.com/pressly/goose/v3 v3.30.2</summary>
 
 ```text
 MIT License
@@ -1585,7 +1579,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 </details>
 
-<details><summary>MIT: modernc.org/sqlite v1.62.0 (LICENSE-SQLITE_VEC)</summary>
+<details><summary>MIT: modernc.org/sqlite v1.63.0 (LICENSE-SQLITE_VEC)</summary>
 
 ```text
 MIT License
@@ -1767,7 +1761,7 @@ limitations under the License.
 
 </details>
 
-<details><summary>MIT and Apache-2.0: modernc.org/sqlite v1.62.0 (LICENSE-3RD-PARTY.md)</summary>
+<details><summary>MIT and Apache-2.0: modernc.org/sqlite v1.63.0 (LICENSE-3RD-PARTY.md)</summary>
 
 ```text
 # Third-Party Licenses
@@ -3481,7 +3475,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
 </details>
 
-<details><summary>Public domain (SQLite): modernc.org/sqlite v1.62.0 (LICENSE-SQLITE)</summary>
+<details><summary>Public domain (SQLite): modernc.org/sqlite v1.63.0 (LICENSE-SQLITE)</summary>
 
 ```text
 SQLite Is Public Domain

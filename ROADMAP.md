@@ -36,7 +36,10 @@ Where StayArrwhile has been, and where it's sailing next. Every automation on th
 | ✅ | **v0.4.1** | Fixes from the first days on v0.4.0, select many titles and change them together, files found on disk, a calmer sign-in page and settings, and a new look: the anchored sofa |
 | ✅ | **v0.4.2** | The first build for friends: generic install defaults, and a privacy check on every release so the bundle never names anyone's own setup. Plus two small fixes: the banner's slides, and indexer rests |
 | ✅ | **v0.4.3** | A full code review, with every bug it found fixed, security and lost files first. Plus **Lower the bar** when nothing good turns up for a while, **Save disk space** as disks fill, one set of poster badges, subtitles only for what you can't understand, moving titles between folders, music on Found on disk, a calmer weekly digest, and getting-started guides |
-| ⚓ | **v0.4.4** | A weekly autopilot report, download windows, the installer asking for a memory limit, and artists added back keeping the albums already in their folder |
+| ✅ | **v0.4.4** | A review of v0.4.3's new code, with every bug it found fixed, security first. Plus artists added back keeping the albums already in their folder, an album folder in the Music folder read as an album, Various Artists folders taken one compilation at a time, films whose original language isn't the one they're spoken in, and the installer keeping your memory limit |
+| ⚓ | **v0.4.5** | The music inbox: drop unsorted music in, and it comes out sorted. Plus RuTracker built in, for music especially, and **Add all** on Found on disk |
+| 🌊 | **v0.4.6** | A weekly autopilot report, and download windows |
+| 🌊 | **v0.4.7** | Music on Discover: what's trending, by week, month and year |
 | 🌊 | **v0.5.0** | Library clean-up rules: Leaving soon, based on watch history |
 | 🌊 | **v0.5.1** | TRaSH Guides sync, indexers that look after themselves |
 | 🌊 | **v0.6.0** | Import lists and automation profiles (follow an actor, or "rated 8 and up"), smarter auto-approve, **a native Discord bot** |
