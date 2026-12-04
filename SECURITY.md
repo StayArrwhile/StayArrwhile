@@ -1,17 +1,41 @@
 # Security
 
-## Reporting a problem
+StayArrwhile runs on your own server, holds the keys to your indexers and download clients, and can rename and delete files in your library. A security problem in it can reach all of that, so reports are welcome and taken seriously.
 
-If you find a way past StayArrwhile's sign-in, a way to read or change what you shouldn't, a secret that shows up somewhere, or anything else that could put someone's server at risk, **please tell me privately. Don't open an issue**: everyone invited to this repo can read issues.
+## Reporting a vulnerability
 
-- **Message me directly,** the way you'd usually reach me: in person, by text or chat. Say what you found, what version you're on, and how to make it happen.
-- GitHub's private vulnerability reporting isn't available on a private repo. When StayArrwhile goes public, it will be switched on and this page will say so.
+If you find a way past the sign-in, a way for one account to see or change what it shouldn't, a secret that turns up where it shouldn't (a log, an export, an API answer), a way to make it read or write files outside its folders, or anything else that could put someone's server at risk, **please report it privately. Don't open a public issue.**
 
-I'll reply as soon as I can, fix it in the next release, and say in its notes what changed (crediting you, if you'd like).
+- **While this repository is private** (today), message the maintainer directly, the way you were invited: in person, by text or chat.
+- **Once it's public**, use GitHub's private vulnerability reporting: [Report a vulnerability](https://github.com/StayArrwhile/StayArrwhile/security/advisories/new). Only you and the maintainer see the report.
 
-## Which versions
+Please include:
 
-Only the latest release gets fixes. These are pre-releases, so please keep up to date.
+- the version (System · About) and how it's installed (the Windows bundle or a Docker host);
+- what you found, and what someone could do with it;
+- the steps to make it happen, as exact as you can;
+- anything else that helps, such as a log excerpt or a proof of concept, with your own addresses, paths and names removed.
+
+You don't need a fix or a full write-up. A clear description is enough.
+
+## What happens next
+
+| When | What |
+|---|---|
+| **Within 3 days** | A reply saying the report has arrived and is being looked at. |
+| **Within 10 days** | A first assessment: whether it's a vulnerability, how serious it is, and which versions it affects. If it isn't one, why not. |
+| **Within 30 days** | A fixed release, for most problems. A serious one gets its own patch release as soon as the fix is ready. If a fix needs longer, you'll hear why and when to expect it. |
+| **With the fix** | A security notice that says what was fixed and which versions it affects, linked from the release notes. Once the repository is public, a GitHub security advisory too, with a CVE where one applies. |
+
+You'll hear how it's going at each step, and you're welcome to ask. You'll be credited in the notice and the release notes by the name you choose, or not at all if you prefer.
+
+**Disclosure.** Please give the fix a chance to ship before you tell anyone else: up to 90 days from your report, or less once a fixed release is out. If you think it's already being exploited, say so in the report and it will be treated as urgent.
+
+**Good faith.** Testing your own install to find and report a problem is welcome. Please don't touch other people's servers or data, and don't run tests that could harm someone else's service, such as hammering an indexer.
+
+## Which versions get fixes
+
+Only the latest release. These are pre-releases, so please keep up to date: the app tells you when a new version is out.
 
 ## What each release is checked for
 
@@ -23,11 +47,12 @@ Every release comes with a security report (`stayarrwhile-<version>-security.md`
 - a test that a new install contacts nothing at all, and that a set-up one reaches only the services it was given;
 - checks that it runs as a non-root user, on a read-only root filesystem, with every Linux capability dropped.
 
-A finding fails the release unless it's been reviewed and listed with a reason and an expiry date, and those are in the report.
+A finding fails the release unless it's been reviewed and listed with a reason and an expiry date, and those are in the report. Releases are signed: see [Check a download](README.md#check-a-download).
 
 ## Keeping your install safe
 
-- Give each person in the house their own account (Settings · People) rather than sharing the owner's.
+- Give each person in the house their own account (The bridge · People) rather than sharing the owner's.
 - If you open it to the internet, put it behind a reverse proxy with HTTPS, or reach it over a VPN or Tailscale instead.
 - API keys and passwords you give it are stored encrypted, and hidden in its logs and in exported settings.
+- Backups hold the key that opens your saved passwords, so keep downloaded backups private.
 - [Check each download](README.md#check-a-download) against the signed checksums.
