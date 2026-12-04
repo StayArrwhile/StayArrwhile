@@ -22,7 +22,7 @@
 
 ## If it doesn't work
 
-| You see | Usually because | Do this |
+| What you see | Usually because | The fix |
 |---|---|---|
 | The setup wizard says a folder isn't writable | The share's user can only read (a guest sign-in, say) | Run `install.cmd -Reconfigure` and give a user name and password that can write to the share |
 | Imports copy instead of hardlink, and the disk fills twice | Downloads and the library are on different filesystems | Use the fast layout, or accept the copy; System says which you have |
@@ -40,4 +40,4 @@
 
 - Before: [1 · Install](1-install.md)
 - Next: [3 · First run](3-first-run.md)
-- [What it runs on](../../README.md#what-it-runs-on)
+- [Before you start](../../README.md#before-you-start): what it runs on

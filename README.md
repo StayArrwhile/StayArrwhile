@@ -1,62 +1,154 @@
 <p align="center">
-  <img src="assets/hero.png" width="100%" alt="StayArrwhile: a line-drawn sofa on a teal wave above the name in lowercase serif letters, with arr in brass italic and the i drawn as an anchor. Drop anchor. Stay a while.">
+  <img src="assets/hero.png" width="80%" alt="StayArrwhile: a line-drawn sofa on a teal wave above the name in lowercase serif letters, with arr in brass italic and the i drawn as an anchor. Drop anchor. Stay a while.">
 </p>
 
-<p align="center"><b>One app instead of six.</b> Films, series and music: found, fetched, subtitled, sorted.</p>
+<p align="center"><b>The whole *arr fleet in one ship.</b> Films, series and music: found, fetched, subtitled, sorted.</p>
 
 <p align="center">
-  <img alt="Version v0.4.4, pre-release" src="https://img.shields.io/badge/v0.4.4-pre--release-e8b04b?style=flat&labelColor=111815">
+  <img alt="Version v0.4.4, alpha pre-release" src="https://img.shields.io/badge/v0.4.4-alpha-e8b04b?style=flat&labelColor=111815">
   <a href="PRIVACY.md"><img alt="Telemetry: none. Read the privacy promises." src="https://img.shields.io/badge/telemetry-none-6fd6c8?style=flat&labelColor=111815"></a>
   <a href="#check-a-download"><img alt="Releases: signed. How to check a download." src="https://img.shields.io/badge/releases-signed-6fd6c8?style=flat&labelColor=111815"></a>
 </p>
 
 <p align="center">
-  <a href="#a-look-around">A look around</a> ·
-  <a href="#what-comes-aboard">Features</a> ·
-  <a href="#before-you-start">Before you start</a> ·
+  <a href="#built-in-not-bolted-on">Built in</a> ·
   <a href="#install"><b>Install</b></a> ·
   <a href="docs/start-here/README.md"><b>Start here</b></a> ·
-  <a href="#if-it-doesnt-work">If it doesn't work</a> ·
-  <a href="#found-a-bug">Found a bug?</a> ·
+  <a href="#switching-from-the-arrs">Switching from the *arrs</a> ·
+  <a href="#faq">FAQ</a> ·
   <a href="ROADMAP.md">Roadmap</a> ·
   <a href="PRIVACY.md">Privacy</a> ·
   <a href="SECURITY.md">Security</a>
 </p>
 
+<p align="center">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="assets/showcase/home.webp">
+    <img src="assets/hero-reel.webp" width="100%" alt="A short tour of StayArrwhile: Home from its backdrop down to Needs you and the harbour board, Discover with a preview card and a row sliding along, Shōgun from its logo down to season 1 and its episodes, the Films grid, Daft Punk’s albums, Ctrl K finding Dune: Part Two, the VPN guard pausing and resuming downloads, a whole library’s quality profile change, and the app on three phones, each in turn scrolling down, up and down again, then approving a request, opening Breaking Bad’s preview and opening Dune: Part Two’s menu.">
+  </picture>
+</p>
+<p align="center"><sub>A short compilation of some of StayArrwhile's screens and features.</sub></p>
+
+**StayArrwhile runs your whole media library from a single app on your own server.** It finds, grabs, imports, renames, subtitles and organises your films, series and music, and lets the household ask for more. **Play** hands off to Plex or Jellyfin.
+
+<p align="center">
+  <b>Films</b> instead of Radarr ·
+  <b>Series</b> instead of Sonarr ·
+  <b>Music</b> instead of Lidarr ·
+  <b>Indexers</b> instead of Prowlarr ·
+  <b>Subtitles</b> instead of Bazarr ·
+  <b>Requests</b> instead of Seerr
+</p>
+
 <br>
 
-**StayArrwhile is the whole \*arr stack in one self-hosted app.** It does the work of Radarr, Sonarr, Lidarr, Prowlarr, Bazarr and Overseerr/Jellyseerr: it finds, grabs, imports, renames, subtitles and organises your films, series and music, and lets the household browse and ask for more. One program with the interface built in, one Docker image, one database, one set of settings and one place to look when something needs you.
+## The story behind it
 
-It manages media; it doesn't play it. **Play** hands off to Plex or Jellyfin.
+My home library is over 12 TB, and my family (plus a few friends) always have something new to ask for. On the usual \*arr stack, that meant six or seven services, and any one of them could bring the whole lot to a halt. Often.
+
+I wanted one place to run all of it, and most of all, I wanted it to run itself. Every chore that used to need an add-on or a script is built in here, each one set to **Off**, **Ask me** or **Automatic**, and it tells me what it did and why.
+
+These days, my part is mostly approving requests and watching things arrive.
 
 > [!WARNING]
-> **This is a pre-release alpha, for friends.** It runs every day on one homelab, and now on yours. Expect rough edges and the odd bug, and tell me about them: that's what this repo is for.
-> - Keep your old \*arr apps until you're happy. StayArrwhile's import reads from them and never writes to them.
-> - It renames and moves files into your library folders, the way Radarr and Sonarr do. Back up anything you can't replace.
-> - Releases land here, each with a short list of what's added and fixed. There's no source code in this repo yet; it comes with the public beta.
+> **Alpha.** It runs every day on a real homelab, but it's young, so [tell us](#found-a-bug) about the rough edges. **Back up first:** it renames and moves files in your library, as Radarr and Sonarr do. Leave your old \*arr apps running for now: the import never writes to them.
 
 <br>
 
-## By the numbers
+## Built in, not bolted on
 
-| | Measured | How |
+### A download gets stuck. It's rescued, and you're told why.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="assets/clips/rescue-still.webp">
+    <img src="assets/clips/rescue.webp" width="100%" alt="Two cards in Activity's Needs you. The second says Furiosa: A Mad Max Saga (2024) is stuck: no seeders for 5 minutes, your rule is 5 minutes, with Rescue now and Keep waiting. The pointer presses Rescue now, the card goes, and the view moves down to the Autopilot list: Rescued, Furiosa: A Mad Max Saga (2024), no seeders for 5 min, by you, above Asked you for the same download.">
+  </picture>
+</p>
+
+No seeders, no metadata, or crawling below your speed floor: it's removed, the release is blocked, and a new one is searched for. On **Ask me** it asks first, as here; on **Automatic** it just does it. Private trackers are left alone unless you say so.<br>
+<sub>Without it, you'd reach for Cleanuparr, Decluttarr or Swaparr.</sub>
+
+### The VPN drops. Every torrent pauses, then carries on.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="assets/clips/vpn-still.webp">
+    <img src="assets/clips/vpn.webp" width="100%" alt="Activity, At sea: Poor Things downloading at 60%, with Pause all. The VPN drops: the card turns to At sea, paused, and Pause all becomes Resume all. The VPN comes back and the download carries on. The view moves down to the Autopilot list: Resumed, VPN guard, the VPN is back, 37 torrents resumed, above Paused, VPN guard, the VPN is down: qBittorrent's interface wg0 is gone, 37 torrents paused.">
+  </picture>
+</p>
+
+Nothing carries on over your own connection, and exactly the torrents it paused resume when the VPN is back.<br>
+<sub>Without it, you'd bind qBittorrent to the VPN's interface, or use a kill switch.</sub>
+
+### Films already on disk? Added where they are.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="assets/clips/found-still.webp">
+    <img src="assets/clips/found.webp" width="100%" alt="Found on disk: About Time (2013) is a sure match, with Add as About Time (2013), Match to and Ignore. The pointer presses Add, the view moves up to the note Added About Time (2013) from disk with a link, and the pointer follows it to the film's page: In your library, cutoff met.">
+  </picture>
+</p>
+
+Films, series and music in your folders but in no app are listed with a suggested match. **Add** links the files where they are. Nothing moves unless you ask.
+
+### A whole library on a new profile. With Undo.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="assets/clips/bulk-still.webp">
+    <img src="assets/clips/bulk.webp" width="100%" alt="Films as a table. The pointer presses Select, then Select all 29, then Quality profile. The dialog asks: Move 20 films from HD-1080p to UHD-2160p? and notes 9 already on UHD-2160p. The pointer presses Move 20 films, the Profile column changes to UHD-2160p, and a note offers Undo. The pointer presses Undo and every profile goes back to HD-1080p.">
+  </picture>
+</p>
+
+Pick titles one by one or all at once, then change their quality profile, monitoring, subtitles or folder together. The confirm says exactly what will change before anything does, and **Undo** stays for five minutes.
+
+### Everything, two keys away.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="assets/clips/ctrlk-still.webp">
+    <img src="assets/clips/ctrlk.webp" width="100%" alt="Ctrl K opens search over Home. With dune typed, it lists Dune and Dune: Part Two in the library, and series from TMDB that aren't, with a preview beside them. The pointer picks Dune: Part Two and its page opens.">
+  </picture>
+</p>
+
+<kbd>Ctrl</kbd> <kbd>K</kbd> (<kbd>⌘</kbd> <kbd>K</kbd> on a Mac) finds anything in the library, adds what isn't, and goes to any page or setting.
+
+### The whole autopilot
+
+| Job | What it does | Without it |
 |---|---|---|
-| **Download** | **73 MB** | The v0.4.4 image, compressed (`docker image ls`, linux/amd64) |
-| **On disk** | 264 MB | The same image unpacked, with ffmpeg, ffprobe and alass inside |
-| **Memory at rest** | **24 MiB** | A fresh v0.4.4 container, idle for two minutes (`docker stats`, three readings) |
-| **Indexer sites built in** | 559 | 558 Cardigann definitions from Prowlarr/Indexers, plus EXT |
-| **Apps, databases, web interfaces** | 1 · 1 · 1 | One program, one SQLite file, one interface |
+| **Stuck downloads** | No seeders, no metadata or too slow: removed, blocked, searched again. A cap per title. | Cleanuparr, Decluttarr, Swaparr |
+| **Held-up imports** | Files still copying, a copy that stalled: tried again a little later each time. | Cleanuparr's force import, or by hand |
+| **VPN guard** | Pauses every torrent while the VPN is down, resumes exactly those after. | Interface binding, a kill switch |
+| **Left in the download folder** | Lists files no download owns, clears the ones your library already has. | qbit_manage, Cleanuparr |
+| **Lower the bar** | After the profile's wait with nothing good, settles one step lower, then upgrades when the wanted release turns up. | A second profile switched by hand, or qBitrr |
+| **Save disk space** | As a disk fills: smaller releases of the same quality first, then upgrades pause. | Watching the disk yourself |
 
-<sub>Measured on 4 Dec 2026 on a Windows 11 PC with Docker Desktop. Memory at rest moves between runs (two runs of the same image gave 24 MiB each). Your library's size changes it too.</sub>
+<sub>The VPN guard's three settings are Off, Warn only and Pause automatically.</sub>
+
+**Coming next:** a music inbox that sorts what you drop in, download windows, a weekly report, clean-up by what's been watched, TRaSH Guides sync, following actors and lists, and your own "when this happens, do that" rules. [See the roadmap.](ROADMAP.md)
+
+<br>
+
+## Also aboard
+
+| On board | In short |
+|---|---|
+| **Storm warnings** | Coming up shows the next 7 days, with warnings before trouble arrives: 4K on day one, packs while a season airs, a disk running out, no indexer for a kind of download. Each with a one-click fix. |
+| **The harbour board** | Every title takes the same route, **Asked → Searched → Chosen → At sea → Unloaded → Subtitled → Docked**, on one card that looks the same everywhere. |
+| **Decisions in plain words** | A manual search shows every release's verdict, and the reasons for each one turned down, written out in full. |
+| **Requests for the household** | Discover, one-click asks, **Me too**, approvals, quotas and kids accounts. Members sign in with Plex or Jellyfin. |
+| **559 indexer sites** | Newznab, Torznab and Cardigann built in, with health, limits, back-off and FlareSolverr. Served as feeds to other apps too. |
+| **Subtitles that line up** | From OpenSubtitles.com, scored, then synced to the audio. Only for languages you don't understand. |
+| **Music, track by track** | MusicBrainz and the Cover Art Archive. Anything under 80% sure waits for you, with the tracks side by side. |
+| **Backups** | Scheduled, before every upgrade, and off-site to a second folder. |
+| **Made for everyone** | Keyboard first, visible focus, 4.5:1 contrast, reduced motion respected, 44 px targets on a phone, and every status with a symbol and a word as well as a colour. |
+| **Built to be trusted** | [No telemetry](PRIVACY.md). Every release signed, with a security report, SBOMs and vulnerability, secrets and ZAP scans ([SECURITY.md](SECURITY.md)). |
 
 <br>
 
 ## A look around
-
-<p align="center">
-  <img src="assets/showcase/home.webp" width="100%" alt="Home: the latest arrival's backdrop with Details, a sentence about this week, Needs you with a held-up import and two household requests to approve, and the harbour board with downloads at sea, a delayed one and the ones docked today.">
-</p>
-<p align="center"><sub><b>Home.</b> What arrived, what needs you, and the harbour board.</sub></p>
 
 <p align="center">
   <img src="assets/showcase/discover.webp" width="100%" alt="Discover: All, Films and Series, then Trending this week and a row of recommendations, each poster with a corner badge that says where it stands: In library, At sea or Not here.">
@@ -66,155 +158,54 @@ It manages media; it doesn't play it. **Play** hands off to Plex or Jellyfin.
 <p align="center">
   <img src="assets/showcase/title.webp" width="100%" alt="Dune: Part Two's page: its logo over the backdrop, In your library with an upgrade wanted, year, certificate, running time and genres, Trailer, the Overview, Releases, Subtitles and History tabs, and Your copy.">
 </p>
-<p align="center"><sub><b>A title.</b> One page per film or series, with your copy in plain words and the owner's tools as tabs.</sub></p>
+<p align="center"><sub><b>A title.</b> One page per film or series, with your copy in plain words.</sub></p>
 
 <p align="center">
   <img src="assets/showcase/decision.webp" width="100%" alt="Interactive search for Dune: Part Two: each release with its indexer, size, age, seeders, quality and score, and under each rejected one the reason in words.">
 </p>
-<p align="center"><sub><b>Why, not just what.</b> A manual search shows each release's verdict and its reasons.</sub></p>
+<p align="center"><sub><b>Why, not just what.</b> Each release's verdict, and its reasons.</sub></p>
 
 <p align="center">
   <img src="assets/showcase/indexers.webp" width="100%" alt="The bridge · Indexers: the Example indexer, healthy, with its answers in the last 24 hours, and the search and FlareSolverr settings beside it.">
 </p>
-<p align="center"><sub><b>Indexers.</b> Health, limits and back-off for each one, and FlareSolverr in one place.</sub></p>
+<p align="center"><sub><b>Indexers.</b> Health, limits and back-off for each one.</sub></p>
 
 <p align="center">
   <img src="assets/showcase/phone.webp" width="100%" alt="Three phone screens side by side: Home, Discover and Dune: Part Two's page, each laid out for a 390-pixel-wide screen.">
 </p>
-<p align="center"><sub><b>On a phone.</b> The same app, laid out for a thumb: five tabs, 44 px targets, and the title pages too.</sub></p>
+<p align="center"><sub><b>On a phone.</b> The same app, laid out for a thumb.</sub></p>
 
-<p align="center"><sub>From a showcase instance: well-known titles with their real posters, an invented household, one "Example indexer", fake downloads, paths under <code>/media</code>. Retaken for each release.</sub></p>
+<p align="center"><sub>All pictures are from a showcase instance: well-known titles with their real posters, an invented household, one "Example indexer", fake downloads, paths under <code>/media</code>.</sub></p>
 
 <br>
 
-## Six apps. One ship.
-
-| Films | Series | Music | Indexers | Subtitles | Requests |
-|---|---|---|---|---|---|
-| instead of Radarr | instead of Sonarr | instead of Lidarr | instead of Prowlarr | instead of Bazarr | instead of Seerr |
-
-No more six web interfaces, six API keys pasted between them, six databases to back up and six places a download can get stuck. One search finds a film, a series or an album. One Activity page shows everything in flight. One backup holds the lot.
+## Compared with the six-app stack
 
 | | The six-app stack | StayArrwhile |
 |---|---|---|
 | **To install, update and back up** | Radarr, Sonarr, Lidarr, Prowlarr, Bazarr and Seerr | One app, one image |
-| **Web interfaces** | Six, each with its own search | One, with one search for films, series and albums (<kbd>Ctrl</kbd> <kbd>K</kbd>) |
+| **Web interfaces** | Six, each with its own search | One, with one search (<kbd>Ctrl</kbd> <kbd>K</kbd>) |
 | **Databases** | Six | One SQLite file, in one backup |
-| **API keys pasted between apps** | One per connection, both ways | None: it's one app |
-| **Where a stuck download shows** | In whichever app grabbed it | On Home's harbour board and in Activity · Needs you, with the fix |
-| **Indexers** | Prowlarr, synced out to each app | Built in, 559 sites, and served as feeds to other apps too |
-| **Requests** | A separate app | Built in: Discover, **Me too**, approvals, quotas, kids accounts |
-| **Moving across** | — | Reads your six apps and brings everything over, writing nothing to them |
+| **Wiring the apps together** | Each pair connected by hand, in both directions | Nothing to wire: it's one program |
+| **Where a stuck download shows** | In whichever app grabbed it | On Home and in Activity · Needs you, with the fix |
+| **Indexers** | Prowlarr, synced out to each app | Built in, and served as feeds to other apps too |
+| **Requests** | A separate app | Built in |
 
 <br>
 
-## The voyage
+## Switching from the \*arrs
 
-<p align="center"><b>Asked → Searched → Chosen → At sea → Unloaded → Subtitled → Docked</b></p>
+The import is **read-only**. It copies the library, profiles, indexers and requests out of your Radarr, Sonarr, Lidarr, Prowlarr, Bazarr and Seerr, and never writes back, so your current setup carries on untouched while you try StayArrwhile. Retire it whenever you like.
 
-Every film, episode and album takes the same route, and your Home's **harbour board** shows where each one is: **○ Waiting**, **◐ At sea**, **◐ Unloading**, **▲ Delayed** or **● Docked**, on one card that looks the same on Home, in Activity, in Requests and on the title's own page. In the app, every status has a symbol and a word as well as a colour.
+1. Install StayArrwhile (below), with the old apps still running.
+2. Point the setup wizard's **Bring your library** step at each app: its address, and the API key from its Settings → General.
+3. Look through your library in StayArrwhile. When it all checks out, switch the old apps off.
 
-<br>
+Already using Decluttarr, Cleanuparr or qbit_manage? Set the matching autopilot job to **Ask me** first and watch what it would do in Activity. Then turn the add-on off, so the two don't both act on the same download.
 
-## What comes aboard
+### Plays well with others
 
-<p align="center"><sub>Keyboard first (<kbd>Ctrl</kbd> <kbd>K</kbd> / <kbd>⌘</kbd> <kbd>K</kbd> goes anywhere) · real buttons and labels · visible focus · 4.5:1 contrast · respects reduced motion · works on a phone</sub></p>
-
-<table>
-<tr>
-<td width="50%" valign="top">
-
-### A cinematic Home
-Something to watch comes first: the latest arrival, with Play. **Needs you** sits straight under it, with each fix right there, then the harbour board and what is due tonight and this week. The accent takes its colour from the newest poster, always kept readable at 4.5:1.
-
-</td>
-<td width="50%" valign="top">
-
-### Coming up
-The next 7 days of films, episodes and albums, with **storm warnings** before trouble arrives: 4K on day one, packs while a season airs, a disk running out, no indexer for a lane. Each comes with a one-click fix, plus snooze and an iCal feed.
-
-</td>
-</tr>
-<tr>
-<td valign="top">
-
-### Discover, for the household
-Trending, popular, coming soon, on TV this week and genre rows, all from TMDB. Ask in one click, **Me too** on someone else's ask. Members sign in with Plex or Jellyfin, see only the pages you give them, and kids accounts keep their certificate limit.
-
-</td>
-<td valign="top">
-
-### A decision engine you can read
-Quality profiles, custom formats with TRaSH-guide names, a minimum number of seeders, cutoffs and upgrades. Nine default profiles ship ready to use. A manual search shows **why** each release was or wasn't chosen, in plain words.
-
-</td>
-</tr>
-<tr>
-<td valign="top">
-
-### The full indexer manager
-Newznab, Torznab and **559 bundled Cardigann definitions** (558 from Prowlarr/Indexers, plus EXT, which StayArrwhile maintains), with FlareSolverr for sites behind a browser challenge. It tracks health and backs off after errors, enforces per-hour limits, draws 24-hour sparklines, and serves feeds to other apps.
-
-</td>
-<td valign="top">
-
-### Subtitles that line up
-OpenSubtitles.com, scored by hash, release group, source and resolution, then **synced to the audio** with alass. Forced and hearing-impaired subtitles are handled by profile. Tracks already inside the video count, so nothing is fetched twice.
-
-</td>
-</tr>
-<tr>
-<td valign="top">
-
-### Music, matched track by track
-Artists from MusicBrainz, covers from the Cover Art Archive, editions by country and format. On import, files are matched to the tracks by number, length and title. Anything under 80% confidence waits for you, with the tracks side by side.
-
-</td>
-<td valign="top">
-
-### Moving in is read-only
-Point it at your existing Radarr, Sonarr, Lidarr, Prowlarr, Bazarr and Seerr: it brings the library, profiles, indexers and requests across **without writing a byte** to the old apps. Run them side by side until you're sure. Films and series already on disk but in no app are listed under **Found on disk**, with a suggested match, and adding them leaves the files where they are. Then pick many titles at once to move them to another profile, with Undo.
-
-</td>
-</tr>
-<tr>
-<td valign="top">
-
-### Looks after itself
-Health checks with fix links, live jobs, resource dials and logs. **The autopilot** rescues a stuck torrent, tries a held-up import again and pauses torrents when your VPN drops, each with **Off**, **Ask me** and **Automatic**, and says what it did and why in Activity. **Activity · Needs you** lists only what really needs a person.
-
-</td>
-<td valign="top">
-
-### Backups, on site and off
-Scheduled backups, restore onto a new machine, and an automatic backup before every upgrade. Copies can also go off-site to a second folder, such as a NAS share. StayArrwhile only ever deletes its own backup files there.
-
-</td>
-</tr>
-</table>
-
-<details>
-<summary><b>More on indexers, subtitles and music</b></summary>
-<br>
-
-**Indexers.** The Indexers screen shows each one's health, with back-off after errors and rate limits (429), per-hour query and grab limits, 24-hour sparklines, and Test and Test all. Sites behind a browser challenge go through [FlareSolverr](https://github.com/FlareSolverr/FlareSolverr): set its address under The bridge · Indexers · Indexer settings, then turn it on per indexer. Cardigann definitions come from a bundled snapshot of 558 Prowlarr/Indexers definitions (credited in [THIRD-PARTY.md](THIRD-PARTY.md)), plus StayArrwhile's own for sites neither Prowlarr nor Jackett has (EXT, which needs FlareSolverr), plus any in `/config/definitions` (Indexer settings · Reload definitions). A site with a captcha at sign-in asks for a browser cookie instead.
-
-**Subtitles.** A subtitle profile lists languages in order, whether to fetch forced (foreign-parts) subtitles, how to treat hearing-impaired ones, and the lowest score worth downloading. Each quality profile uses one, and a film or series can choose its own under Edit. Set up [OpenSubtitles.com](https://www.opensubtitles.com) under The bridge · Connections. Searches run after each import, every 6 hours for anything still missing, and from the Film and Series pages. Candidates are scored hash 100 > release group 45 > source 15 + resolution 15 > title 10. Each download is synced to the audio with [alass](https://github.com/kaegi/alass) and saved as `Name.en.srt`, `Name.en.forced.srt` or `Name.en.hi.srt`. If a sync fails, the unsynced file is kept and Activity · Needs you asks what to do.
-
-**Music.** Add an artist from Music · Add artist or <kbd>Ctrl</kbd> <kbd>K</kbd>, and pick:
-- a quality profile: Lossless, Lossless 24-bit, MP3 and AAC, or Any music
-- a metadata profile: which release types count as albums ("Albums + EPs" by default)
-- the albums to monitor
-
-MusicBrainz allows one request a second, so StayArrwhile keeps to that across the whole app, backs off when told to, and caches answers for 6 hours. A local mirror's address (10 requests a second) and a contact for the User-Agent go in The bridge · General. Files are named `{Artist}/{Album} ({Year})/{track:00} - {Title}`, and their tags are never changed.
-
-</details>
-
-<br>
-
-## Plays well with others
-
-Your phone apps, Recyclarr, Home Assistant and request tools keep working. StayArrwhile speaks their language, with one API key from The bridge · General. **Nothing deletes files through these APIs.**
+Your phone apps, Recyclarr, Home Assistant and request tools keep working: StayArrwhile speaks their language, with one API key from The bridge · General. **Nothing deletes files through these APIs.**
 
 | Speaks | Address | Checked with |
 |---|---|---|
@@ -237,133 +228,139 @@ Your phone apps, Recyclarr, Home Assistant and request tools keep working. StayA
 
 <br>
 
-## What it doesn't do yet
+## Not aboard yet
 
-Honest limits for a pre-release. Anything with a version is on [the roadmap](ROADMAP.md).
+Honest limits for an alpha. Anything with a version is on [the roadmap](ROADMAP.md).
 
 - **Play anything.** By design: **Play** hands off to Plex or Jellyfin.
+- **Run on ARM** (a Raspberry Pi, say). 64-bit x86 only for now.
+- **A published image** to pull. Use the release bundle until the release tracks at v0.7.0 ([Steady as she goes](#steady-as-she-goes)).
 - **A weekly autopilot report, or download windows.** v0.4.6.
 - **Clean up the library by what's been watched.** v0.5.0.
 - **Sync TRaSH Guides by itself.** v0.5.1. Recyclarr works today, through the Radarr v3 API.
 - **Import lists, or a Discord bot.** v0.6.0.
-- **Run on ARM** (a Raspberry Pi, say). The release bundle is 64-bit x86 only for now.
-- **A published image.** Use the release bundle, on Windows or any Docker host, until the release channels at v0.7.0.
 - **Books, comics, adult content or IPTV.** Not planned.
 
 <br>
 
-## What it runs on
+## Steady as she goes
 
-| | |
-|---|---|
-| **Windows 10 or 11** with Docker Desktop (Linux containers, the default) | The Windows bundle: unzip it and double-click `install.cmd`. |
-| **Any Docker host** (Linux, a NAS with Docker, a home server) | The same zip. Load the image file inside it, then start it with the bundle's `docker-compose.yml`. |
-| CPU | 64-bit x86 (amd64). There's no ARM build in this release. |
-| Memory | about 50 MB at rest; the bundle caps it at 512 MB. |
-| Port | `6262`, for the web app and every API. |
+StayArrwhile is meant to be the calm part of your setup, so new versions arrive at a steady pace rather than in bursts.
 
-Your media can be on the same machine or on a network share. Put the library and the download client's finished folder on **one filesystem** if you can: then an import is an instant hardlink instead of a copy.
+- **Today:** at most one release a week, each reviewed, tested and signed before it's shared. Only an urgent fix (security, your data at risk, downloads broken) comes sooner.
+- **From v0.7.0, two tracks to choose from:**
 
-<br>
-
-## Before you start
-
-**You'll need:**
-
-| | What | Notes |
+| Track | For | How often |
 |---|---|---|
-| ✔ | **Docker** | Windows 10 or 11: [Docker Desktop](https://www.docker.com/products/docker-desktop/) (uses WSL 2; the installer will offer it). Linux, Unraid or a NAS: Docker with Compose. |
-| ✔ | **About 1 GB of free disk** | For StayArrwhile itself. Your media lives wherever it already lives. |
-| ✔ | **A download client** | **qBittorrent** for torrents, or **SABnzbd** for Usenet, reachable from the machine running StayArrwhile. |
-| ✔ | **A free TMDB API key** | From [themoviedb.org](https://www.themoviedb.org/settings/api) (a free account). It provides posters, titles and descriptions. |
-
-**Good to have:**
-
-| | What | Why |
-|---|---|---|
-| ○ | **Plex or Jellyfin** | To watch things. StayArrwhile manages the library, and **Play** hands off to your media server. |
-| ○ | **Your media folder's location** | A local folder or a network share (for example `//nas/share/Media`). For a share, you'll need its username and password. |
-| ○ | **Your Radarr and Sonarr API keys** | Only if you want to bring your existing library over (Settings → General in each app). They're only read, never changed. |
-| ○ | **Indexer accounts** | 559 sites are built in. Public ones work straight away; private trackers need your own login or API key. |
-| ○ | **[FlareSolverr](https://github.com/FlareSolverr/FlareSolverr)** | Some indexer sites sit behind a Cloudflare "checking your browser" page. FlareSolverr gets past it, and StayArrwhile uses it once it's added under The bridge · Indexers. Run it as its own Docker container. |
-| ○ | **An OpenSubtitles.com account** | For automatic subtitles (free, with a daily download allowance). |
-| ○ | **A VPN on your download client** | StayArrwhile's VPN guard can pause torrents if it drops. |
+| **Stable** | Most homes | Every week or two, after a full round of checks |
+| **Nightly** | Anyone who wants the newest work early, and to help test it | Every night, from the latest code |
 
 <br>
 
 ## Install
 
-> [!TIP]
-> **New to all this? Follow [Start here](docs/start-here/README.md):** five short pages, from installing to your first film in Plex or Jellyfin, each with what to do if something doesn't work.
+About 15 minutes. At the end, StayArrwhile is open in your browser, asking you to create your account. [Start here](docs/start-here/README.md) then takes you to your first film in four more short pages.
 
-Download `stayarrwhile-v0.4.4-windows-amd64.zip` from the [latest release](../../releases), and [check it](#check-a-download) if you like.
+> [!IMPORTANT]
+> **Back up first:** your library folders, and your \*arr apps' own backups if you're moving in. StayArrwhile renames and moves files, as Radarr and Sonarr do, and it's an alpha.
+
+### Before you start
+
+| | You need | What it's for |
+|:-:|---|---|
+| ✔ | **Docker** on a 64-bit PC or server | Docker runs StayArrwhile in its own sealed box (a *container*), so it can't clash with anything else. On Windows 10 or 11, install [Docker Desktop](https://www.docker.com/products/docker-desktop/) (free). On Linux, Unraid or a NAS, use Docker with Compose. |
+| ✔ | **About 1 GB of free disk** | For StayArrwhile itself. Your films stay where they are. |
+| ✔ | **A download client:** qBittorrent or SABnzbd | The program that does the downloading. qBittorrent for torrents, SABnzbd for Usenet. |
+| ✔ | **A free TMDB API key** | TMDB is the film and TV database behind the posters, titles and descriptions. [Get a key](https://www.themoviedb.org/settings/api) with a free account. |
+| ○ | **Plex or Jellyfin** | To watch things. **Play** opens titles there. |
+| ○ | **Indexer accounts** | Indexers are the sites that list what's available. 559 are built in; public ones work straight away, private ones need your login. |
+| ○ | **Your \*arr apps' API keys** | Only to move your library across. They're only read. |
+
+<sub>Also handy: [FlareSolverr](https://github.com/FlareSolverr/FlareSolverr) for indexer sites behind a "checking your browser" page, an OpenSubtitles.com account for subtitles, and a VPN on your download client for the VPN guard.</sub>
 
 ### On Windows
 
-1. Start Docker Desktop.
-2. Unzip the bundle anywhere, for example in Downloads.
-3. Double-click **`install.cmd`**. It checks Docker, checks and loads the image, then asks:
-   - **your media folder** as a network path, holding `Movies`, `TV` and `Music`, for example `//nas/share/Media`. Type your own;
-   - the port (6262), your time zone, and the folder your download client saves finished downloads to, if it's on this PC;
-   - the share's user name and password, the same ones File Explorer uses. The password is kept only in a Docker volume, never in a file.
-4. It starts StayArrwhile and opens `http://localhost:6262` once it's healthy.
+1. **Start Docker Desktop**, and wait until it says the engine is running.
+2. **Download** `stayarrwhile-v0.4.4-windows-amd64.zip` from the [latest release](../../releases) (under **Assets**). You can [check it](#check-a-download) first.
+3. **Unzip it:** right-click the zip, choose **Extract All…**, then **Extract**.
+4. **Double-click `install.cmd`** in the new folder. It checks Docker and the download, then asks:
 
-The bundle's own `README.md` has the details: where things live, connecting qBittorrent and Plex, and what to do if the share won't mount.
+   | It asks for | Type |
+   |---|---|
+   | Your media folder | The network path of the folder that holds `Movies`, `TV` and `Music`, for example `//nas/share/Media` |
+   | The port | Press <kbd>Enter</kbd> for 6262 |
+   | Your time zone | Press <kbd>Enter</kbd> to keep the one it suggests |
+   | Your finished downloads folder | The folder qBittorrent saves to, if it's on this PC. Or press <kbd>Enter</kbd> to skip |
+   | The share's user name and password | The ones File Explorer uses for that folder. The password is kept in Docker, never in a file |
 
-### On any Docker host
+5. **Wait for "healthy".** Your browser opens **`http://localhost:6262`** by itself.
 
-```sh
-unzip stayarrwhile-v0.4.4-windows-amd64.zip -d stayarrwhile
-cd stayarrwhile
-docker load -i stayarrwhile-v0.4.4-windows-amd64.tar.gz      # gives the image stayarrwhile:v0.4.4
-```
+**You'll see** the setup wizard's welcome page, asking you to create your owner account. That's it: carry on with [First run](#first-run).
 
-The bundle's `docker-compose.yml` takes its settings from a `.env` file beside it, and your media from a Docker volume called `stayarrwhile-media`. Make both, then start it:
+### On Linux, a NAS or another Docker host
 
-```sh
-mkdir -p backups
-cat > .env <<'EOF'
-STAYARR_IMAGE=stayarrwhile:v0.4.4
-STAYARR_BACKUPS_DIR=./backups
-TZ=Europe/London
-# optional: a downloads folder outside your media folder
-# STAYARR_DOWNLOADS_DIR=/srv/downloads
-EOF
+Copy the zip to your server, and open a terminal in the folder where it is.
 
-# your library, at /media inside the container (change /srv/media to yours)
-docker volume create --driver local --opt type=none --opt o=bind --opt device=/srv/media stayarrwhile-media
+1. **Unzip it and load StayArrwhile into Docker:**
+   ```sh
+   unzip stayarrwhile-v0.4.4-windows-amd64.zip -d stayarrwhile
+   cd stayarrwhile
+   docker load -i stayarrwhile-v0.4.4-windows-amd64.tar.gz
+   ```
+2. **Make its settings file**, `.env`, and a folder for backups. Change `Europe/London` to your time zone:
+   ```sh
+   mkdir -p backups
+   cat > .env <<'EOF'
+   STAYARR_IMAGE=stayarrwhile:v0.4.4
+   STAYARR_BACKUPS_DIR=./backups
+   TZ=Europe/London
+   EOF
+   ```
+3. **Point it at your media.** Change `/srv/media` to the folder that holds your `Movies`, `TV` and `Music`:
+   ```sh
+   docker volume create --driver local --opt type=none --opt o=bind --opt device=/srv/media stayarrwhile-media
+   ```
+4. **Start it:**
+   ```sh
+   docker compose -p stayarrwhile --env-file .env up -d
+   ```
+5. **Check it's healthy.** Run `docker ps`: after about 30 seconds, StayArrwhile's line says `healthy`. Then open **`http://<your-server>:6262`** in a browser.
 
-docker compose -p stayarrwhile --env-file .env up -d
-```
-
-- StayArrwhile runs as user `1000`. It must be able to write your library folders and `./backups`: `sudo chown 1000:1000 backups` if your user isn't 1000.
-- `docker ps` shows it `healthy` after about 30 seconds. Then open `http://<your-host>:6262`.
+**You'll see** the setup wizard's welcome page. StayArrwhile runs as user `1000`, so that user needs to be able to write your media folders and `backups` (`sudo chown 1000:1000 backups`).
 
 ### First run
 
-Open **`http://localhost:6262`** (or your server's address and port). A new install starts the setup wizard by itself:
+The setup wizard takes a few minutes. Only the first step is needed now; you can finish the rest later on **The bridge**, the settings behind the ship's wheel at the top right.
 
 | Step | What you do |
 |:-:|---|
-| **1 · Welcome** | Create your owner account: your username and password. |
-| **2 · Media server** | Connect **Plex** or **Jellyfin**, where you'll actually watch things. |
-| **3 · Download clients** | Connect **qBittorrent** or **SABnzbd**. |
-| **4 · Bring your library** | *Optional.* Import from your existing Radarr and Sonarr. It only reads them and never changes them. |
+| **1 · Welcome** | Create your owner account. |
+| **2 · Media server** | Connect Plex or Jellyfin. |
+| **3 · Download clients** | Connect qBittorrent or SABnzbd. |
+| **4 · Bring your library** | *Optional.* Move in from your Radarr and Sonarr, read-only. |
 | **5 · Paths and naming** | Where films, series and music live, and how files are named. |
 | **6 · Ready** | You're in. |
 
-Every step after the first can be skipped and finished later on **The bridge** (the settings, behind the ship's wheel at the top right). When it asks, add your free **TMDB API key**: it's what fills in the posters, titles and descriptions. Then press <kbd>Ctrl</kbd> <kbd>K</kbd>, type a film's title and press **Add**.
+Add your TMDB key when it asks. Then press <kbd>Ctrl</kbd> <kbd>K</kbd>, type a film's title and press **Add**. [Start here](docs/start-here/README.md) walks through each of these, with what to do when something doesn't work.
 
-<br>
+### If a step doesn't work
 
-## Upgrade
+| If you see | Try this |
+|---|---|
+| The installer says Docker isn't running | Open Docker Desktop, wait until it says the engine is running, then double-click `install.cmd` again. |
+| Nothing at `localhost:6262` | Give it 30 seconds; `docker ps` shows `healthy` when it's ready. If the port is taken, pick another with `install.cmd -Reconfigure` (Windows) or `STAYARR_HOST_PORT` in `.env`. |
+| "Docker could not open the share", or "Permission denied" | The share's user name or password is wrong: try them in File Explorer, then run `install.cmd -Reconfigure`. On a Docker host, let user `1000` write the media folders. |
 
-Your settings, library and history stay as they are. If a new version changes the database, StayArrwhile takes a "Before update" backup first.
+More in [If it doesn't work](#if-it-doesnt-work) below, and on [Start here's install page](docs/start-here/1-install.md).
 
-- **Windows:** unzip the new bundle and double-click its `install.cmd`. It sees the old install, asks nothing, loads the new image and restarts. To change the share, port, time zone or downloads folder later, run `install.cmd -Reconfigure`.
+### Upgrade
+
+Your settings, library and history stay as they are, and before any upgrade that touches the database, StayArrwhile saves a "Before update" backup.
+
+- **Windows:** unzip the new bundle and double-click its `install.cmd`. It sees the old install, asks nothing, loads the new version and restarts. To change your answers later, run `install.cmd -Reconfigure`.
 - **Docker host:** `docker load` the new image, copy the new `docker-compose.yml` over the old one, set `STAYARR_IMAGE` in `.env` to the new version, then `docker compose -p stayarrwhile --env-file .env up -d`.
 
-## Forgot the owner password?
+### Forgot the owner password?
 
 There's no reset on the web page, on purpose. Run this on the machine itself:
 
@@ -379,7 +376,7 @@ It prints a new password once. Sign in with it, then choose your own under Accou
 
 **Start with the built-in check:** The bridge · System runs every health check (download clients, root folders and hardlinks, metadata, indexers, subtitles) and puts a fix link beside anything that isn't right. Anything that needs you now is also in Activity · Needs you.
 
-| You see | Usually because | Do this |
+| What you see | Usually because | The fix |
 |---|---|---|
 | Nothing on port 6262 | The container isn't healthy yet, or the port is taken | `docker ps` shows `healthy` about 30 s after the start. Change the port with `install.cmd -Reconfigure` on Windows, or `STAYARR_HOST_PORT` in `.env` |
 | "Permission denied" when importing | StayArrwhile can't write your library | Windows: check the share's user name and password with `install.cmd -Reconfigure`. Docker host: let user `1000` write the library folders |
@@ -397,9 +394,15 @@ Still stuck? [Open an issue](#found-a-bug).
 ## FAQ
 
 <details>
-<summary><b>Do I have to give up my *arr apps on day one?</b></summary>
+<summary><b>Must I switch off Radarr and Sonarr before I start?</b></summary>
 <br>
-No. Moving in reads your Radarr, Sonarr, Lidarr, Prowlarr, Bazarr and Seerr and brings the library, profiles, indexers and requests across without writing a byte to them. Run both side by side until you're sure.
+No. The import copies from them without changing anything, so they keep working exactly as before. Switch them off once StayArrwhile has earned it. See <a href="#switching-from-the-arrs">Switching from the *arrs</a>.
+</details>
+
+<details>
+<summary><b>I already run Decluttarr, Cleanuparr or qbit_manage. Do I still need them?</b></summary>
+<br>
+Probably not for StayArrwhile's own downloads: stuck torrents, leftovers and held-up imports are autopilot jobs. Set each one to <b>Ask me</b> first and watch what it would do in Activity, then turn the add-on off once you trust it. If both run at once, they may both act on the same download.
 </details>
 
 <details>
@@ -421,15 +424,21 @@ No. No analytics, telemetry or crash reports. It only talks to the services you 
 </details>
 
 <details>
-<summary><b>What does it run on?</b></summary>
-<br>
-Docker on a 64-bit x86 machine: a Windows PC with Docker Desktop through the bundle's installer, or any Linux or NAS Docker host. See <a href="#what-it-runs-on">What it runs on</a>.
-</details>
-
-<details>
 <summary><b>Where's my data?</b></summary>
 <br>
 The database, <code>secret.key</code>, logs and the artwork cache are in the Docker volume <code>stayarrwhile-config</code>. Backups run daily into the backups folder you chose at install, and can also go to a second folder, such as a NAS share. Backups hold <code>secret.key</code>, so a restore on a new machine still opens your saved keys and passwords: keep downloaded backups private.
+</details>
+
+<details>
+<summary><b>How big is it?</b></summary>
+<br>
+A 73 MB download (the v0.4.4 image, compressed), 264 MB unpacked with ffmpeg, ffprobe and alass inside, and about 24 MiB of memory at rest. Measured on 4 Dec 2026 on a Windows 11 PC with Docker Desktop; your library's size changes the memory figure.
+</details>
+
+<details>
+<summary><b>Where's the source code?</b></summary>
+<br>
+Not in this repository yet. It opens here, with its history, after v0.4.5, around the new year; see <a href="ROADMAP.md">the roadmap</a>. StayArrwhile is GPL-3.0-or-later, and <a href="THIRD-PARTY.md">THIRD-PARTY.md</a> has the written offer for the source of everything the bundle ships.
 </details>
 
 <br>
@@ -466,9 +475,9 @@ The most useful things to include:
 - a log excerpt from around the time: `docker logs stayarrwhile --since 30m`.
 
 > [!IMPORTANT]
-> **Tidy your logs and screenshots first.** StayArrwhile already hides API keys and passwords in its logs, but your **IP addresses, host names, folder paths, user names and email addresses** are yours to remove. Replace them with something like `192.168.x.x`, `/media/…` or `me`. Only the people invited to this repo can see issues, but please share no more than the bug needs.
+> **Tidy your logs and screenshots first.** StayArrwhile already hides API keys and passwords in its logs, but your **IP addresses, host names, folder paths, user names and email addresses** are yours to remove. Replace them with something like `192.168.x.x`, `/media/…` or `me`.
 
-Security problems are different: please don't open an issue. See [SECURITY.md](SECURITY.md).
+Security problems are different: please don't open an issue. [SECURITY.md](SECURITY.md) says how to report one privately, and what happens next.
 
 <br>
 

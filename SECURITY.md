@@ -52,7 +52,7 @@ A finding fails the release unless it's been reviewed and listed with a reason a
 ## Keeping your install safe
 
 - Give each person in the house their own account (The bridge · People) rather than sharing the owner's.
-- If you open it to the internet, put it behind a reverse proxy with HTTPS, or reach it over a VPN or Tailscale instead.
+- It's safest kept on your home network and reached from outside through Tailscale or another VPN. If it must face the internet, front it with HTTPS through a reverse proxy.
 - API keys and passwords you give it are stored encrypted, and hidden in its logs and in exported settings.
 - Backups hold the key that opens your saved passwords, so keep downloaded backups private.
 - [Check each download](README.md#check-a-download) against the signed checksums.

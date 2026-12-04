@@ -40,7 +40,7 @@ You'll need Docker (Docker Desktop on Windows 10 or 11), a 64-bit x86 machine an
 
 ## If it doesn't work
 
-| You see | Usually because | Do this |
+| What you see | Usually because | The fix |
 |---|---|---|
 | The installer says Docker isn't running | Docker Desktop hasn't finished starting | Wait for Docker Desktop to say it's running, then double-click `install.cmd` again |
 | "Docker could not open the share" | A wrong user name or password, or an older NAS | Try the share in File Explorer with the same user name and password. For an older NAS, run `install.cmd -Reconfigure -SmbVersion 2.1` |

@@ -18,7 +18,7 @@ Series and music work the same way: a series asks which seasons to get, and an a
 
 ## If it doesn't work
 
-| You see | Usually because | Do this |
+| What you see | Usually because | The fix |
 |---|---|---|
 | It stays **○ Waiting** | No release fits the profile yet, or the film isn't out | On the film's page, **Releases** · **Search now** lists every release found and why each was or wasn't chosen |
 | **▲ Delayed** | The download stalled (no seeders, say) | The card says why. The autopilot can rescue stuck downloads by itself: The bridge · Autopilot, Off, Ask me or Automatic |
@@ -38,4 +38,4 @@ Series and music work the same way: a series asks which seasons to get, and an a
 
 - Before: [4 · Connect your stack](4-connect.md)
 - [Start here](README.md): all five pages
-- [What comes aboard](../../README.md#what-comes-aboard): everything else it does
+- [Compared with the six-app stack](../../README.md#compared-with-the-six-app-stack): everything else it does

@@ -34,7 +34,7 @@
 
 ## If it doesn't work
 
-| You see | Usually because | Do this |
+| What you see | Usually because | The fix |
 |---|---|---|
 | The client's test can't connect | `localhost` means the container itself, not your PC | Use your PC's network address or `host.docker.internal` |
 | A download finishes but never imports | The client reports a folder StayArrwhile can't see | Add the remote path mapping the client's card suggests. See [Your folders](2-folders.md) |
