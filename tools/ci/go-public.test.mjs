@@ -52,14 +52,17 @@ test('the plan: every setting the flip needs, nothing on the org', () => {
   assert.equal(VARIABLES.PUBLISH_IMAGES, 'true')
 })
 
-test("main's ruleset: pull requests, Quick by name from Actions, no force-push or deletion", () => {
+test("main's ruleset: pull requests, Quick and Full by name from Actions, no force-push or deletion", () => {
   const rs = mainRuleset()
   assert.deepEqual(rs.conditions.ref_name.include, ['~DEFAULT_BRANCH'])
   const types = rs.rules.map((r) => r.type)
   assert.deepEqual(types, ['deletion', 'non_fast_forward', 'pull_request', 'required_status_checks'])
   const checks = rs.rules.find((r) => r.type === 'required_status_checks').parameters.required_status_checks
   assert.deepEqual(checks, REQUIRED_CHECKS.map((context) => ({ context, integration_id: ACTIONS_APP_ID })))
-  assert.deepEqual(checks[0].context, "Quick (GitHub's runners)")
+  assert.deepEqual(
+    checks.map((c) => c.context),
+    ["Quick (GitHub's runners)", 'Full (in parts)'],
+  )
   assert.ok(mainRuleset({ linearHistory: true }).rules.some((r) => r.type === 'required_linear_history'))
   assert.equal(rs.bypass_actors[0].actor_type, 'OrganizationAdmin')
 })

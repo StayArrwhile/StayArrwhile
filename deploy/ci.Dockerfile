@@ -47,9 +47,18 @@ ENV PATH=/usr/local/go/bin:/root/go/bin:$PATH \
 WORKDIR /src
 
 # Tools and dependencies first, so code changes reuse these layers.
+# The Go downloads get up to three tries: the go command gives up on the
+# first dropped connection to the module proxy (apt, npm, cargo and image
+# pulls each retry on their own), and a try keeps what the one before it
+# fetched and compiled, so it only fetches what failed.
 COPY Makefile go.mod go.sum ./
 RUN --mount=type=cache,id=stayarr-ci-gobuild,target=/root/.cache/go-build \
-    make tools security-tools && go mod download
+    for try in 1 2 3; do \
+      if make tools security-tools && go mod download; then exit 0; fi; \
+      echo "The Go downloads failed (try $try of 3)"; \
+      test "$try" = 3 || sleep $((try * 20)); \
+    done; \
+    exit 1
 COPY --from=trivy /usr/local/bin/trivy /usr/local/bin/trivy
 COPY --from=hadolint /bin/hadolint /usr/local/bin/hadolint
 COPY web/package.json web/package-lock.json web/
