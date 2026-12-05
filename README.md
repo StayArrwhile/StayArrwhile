@@ -185,6 +185,13 @@ Pick titles one by one or all at once, then change their quality profile, monito
 
 ## Compared with the six-app stack
 
+<p align="center">
+  <img src="assets/compare-six-app-stack.svg" width="100%" alt="The six-app stack against StayArrwhile, row by row: the same comparison as the table below.">
+</p>
+
+<details>
+<summary>The same comparison as a table</summary>
+
 | | The six-app stack | StayArrwhile |
 |---|---|---|
 | **To install, update and back up** | Radarr, Sonarr, Lidarr, Prowlarr, Bazarr and Seerr | One app, one image |
@@ -194,6 +201,8 @@ Pick titles one by one or all at once, then change their quality profile, monito
 | **Where a stuck download shows** | In whichever app grabbed it | On Home and in Activity · Needs you, with the fix |
 | **Indexers** | Prowlarr, synced out to each app | Built in, and served as feeds to other apps too |
 | **Requests** | A separate app | Built in |
+
+</details>
 
 <br>
 
