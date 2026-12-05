@@ -23,12 +23,12 @@
 FROM golang:1.26-bookworm AS go
 
 # alass, built as for the runtime image (a static musl binary).
-FROM rust:1.99-alpine AS alass
+FROM rust:1.100-alpine AS alass
 RUN apk add --no-cache musl-dev
 RUN cargo install alass-cli --version 2.0.0 --locked --root /out
 
 # The security scanners' official images, pinned by digest (field notes F27).
-FROM aquasec/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb AS trivy
+FROM aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 AS trivy
 FROM hadolint/hadolint:v2.15.1@sha256:32dac94127fd60b7b7e3fbfc65e1383b9b5e25c9bfd7b8536de7a539fe68a12d AS hadolint
 
 # Built from a linked git worktree, .git is a file naming the worktree's
