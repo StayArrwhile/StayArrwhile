@@ -1,0 +1,46 @@
+# OpenSSF Scorecard: an automated check of how the project is run and
+# protected (branch protection, pinned dependencies, token permissions,
+# signed releases, a security policy and more), scored out of 10.
+#
+#   the result   https://scorecard.dev/viewer/?uri=github.com/StayArrwhile/StayArrwhile
+#   the badge    the README's "openssf scorecard"
+#   the findings Security, Code scanning (as SARIF)
+#
+# It runs on pushes to main, once a week and by hand, in the public repo
+# only, on GitHub's runners. It reads the repo with this job's read-only
+# token; publishing the result needs id-token (the scorecard.dev API checks
+# this workflow's identity) and uploading the findings needs
+# security-events. Scorecard accepts its result only from a job with no
+# run steps and only its approved actions, so this job has nothing else.
+name: Scorecard
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '23 4 * * 1' # Mondays, 04:23 UTC
+  workflow_dispatch:
+
+permissions: read-all
+
+jobs:
+  scorecard:
+    name: Scorecard
+    if: contains(fromJSON('["StayArrwhile/StayArrwhile"]'), github.repository) && contains(fromJSON('["push", "schedule", "workflow_dispatch"]'), github.event_name)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ossf/scorecard-action@23f22cd43608bae7a1f1fa2603d7314dee9538a5 # v2.6.0
+        with:
+          results_file: results.sarif
+          results_format: sarif
+          publish_results: true
+      - uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          sarif_file: results.sarif
