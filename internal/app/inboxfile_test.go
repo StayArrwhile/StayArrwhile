@@ -2,7 +2,6 @@ package app_test
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"net/http"
 	"os"
@@ -313,30 +312,7 @@ func TestAFilingStoppedPartWayIsPutBack(t *testing.T) {
 	w := newInboxWorld(t)
 	w.drop(t, "Glass Weather", glassWeather())
 	it := w.look(t, "Glass Weather")
-	before := contents(t, w.inbox)
-	var plan inbox.Plan
-	var planJSON string
-	_ = w.h.app.DB.SQL.QueryRow(`SELECT plan_json FROM music_inbox WHERE id = ?`, it.ID).Scan(&planJSON)
-	if err := json.Unmarshal([]byte(planJSON), &plan); err != nil || len(plan.Moves) != 8 {
-		t.Fatalf("plan: %v %+v", err, plan)
-	}
-	// Three linked, one moved, then the stop.
-	for i, m := range plan.Moves[:4] {
-		if err := os.MkdirAll(filepath.Dir(m.To), 0o755); err != nil {
-			t.Fatal(err)
-		}
-		place := os.Link
-		if i == 3 {
-			place = os.Rename
-		}
-		if err := place(m.From, m.To); err != nil {
-			t.Fatal(err)
-		}
-	}
-	j, _ := json.Marshal(inbox.Journal{Plan: plan, PreviousState: "sure"})
-	if _, err := w.h.app.DB.SQL.Exec(`UPDATE music_inbox SET state = 'filing', plan_json = ? WHERE id = ?`, string(j), it.ID); err != nil {
-		t.Fatal(err)
-	}
+	before := stopFilingPartWay(t, w, it)
 	w.svc().Recover(context.Background())
 	now := contents(t, w.inbox)
 	for p, b := range before {

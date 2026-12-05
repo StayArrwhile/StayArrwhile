@@ -11,18 +11,20 @@ import (
 	"testing"
 )
 
-// Each way RenameNoReplace can move a file: the platform as it is (a hard
-// link first), a share that refuses links (the platform's no-replace
-// rename), and one that refuses both (the name claimed first, then a
-// rename onto the claim).
+// Each way RenameNoReplace can move a file: the platform as it is (its
+// atomic no-replace rename where it has one), a share where that isn't
+// atomic (a hard link first), and one that refuses links too (the name
+// claimed first, then a rename onto the claim).
 func strategies() map[string]ops {
 	noLinks := func(_, _ string) error { return errors.New("links aren't supported on this share") }
 	return map[string]ops{
-		"link":    std,
-		"rename":  {link: noLinks, remove: os.Remove, noReplace: noReplace, rename: renameOver},
-		"claimed": {link: noLinks, remove: os.Remove, noReplace: func(_, _ string) error { return errUnsupported }, rename: renameOver},
+		"platform": std,
+		"link":     {lstat: os.Lstat, link: os.Link, remove: os.Remove, noReplace: noReplace, atomic: never, rename: renameOver, mark: markClaim},
+		"claimed":  {lstat: os.Lstat, link: noLinks, remove: os.Remove, noReplace: noReplace, atomic: never, rename: renameOver, mark: markClaim},
 	}
 }
+
+func never(string) bool { return false }
 
 func write(t *testing.T, p, body string) {
 	t.Helper()
@@ -50,10 +52,11 @@ func gone(t *testing.T, p string) {
 	}
 }
 
-// claimsFolders: the claim path renames a folder onto an empty folder it
-// made, which POSIX allows; on Windows the platform's own no-replace move
-// always handles folders, so that path isn't used there.
-func claimsFolders(name string) bool { return name != "claimed" || runtime.GOOS != "windows" }
+// claimsFolders: a folder that isn't moved by the platform's atomic rename
+// is moved onto an empty folder claimed for it, which POSIX allows; on
+// Windows the platform's own no-replace move always handles folders, so
+// that path isn't used there.
+func claimsFolders(name string) bool { return name == "platform" || runtime.GOOS != "windows" }
 
 func TestRenameNoReplaceMoves(t *testing.T) {
 	for name, o := range strategies() {
@@ -196,38 +199,116 @@ func TestTheClaimHoldsTheNameAndIsTakenBackOnFailure(t *testing.T) {
 // Across disks nothing moves, and the caller hears the system's own error
 // to decide on a copy: no fall-through to another way.
 func TestAcrossDisksNothingMoves(t *testing.T) {
-	dir := t.TempDir()
-	from, to := filepath.Join(dir, "a.flac"), filepath.Join(dir, "b.flac")
-	write(t, from, "ours")
-	called := false
-	o := ops{link: func(a, b string) error { return &os.LinkError{Op: "link", Old: a, New: b, Err: syscall.EXDEV} },
-		remove: os.Remove, rename: os.Rename,
-		noReplace: func(_, _ string) error { called = true; return nil }}
-	if err := o.renameNoReplace(from, to); !errors.Is(err, syscall.EXDEV) {
-		t.Errorf("%v, want the cross-device error", err)
+	exdev := func(a, b string) error { return &os.LinkError{Op: "rename", Old: a, New: b, Err: syscall.EXDEV} }
+	for name, o := range map[string]ops{
+		"atomic": {lstat: os.Lstat, atomic: func(string) bool { return true }, noReplace: exdev},
+		"link":   {lstat: os.Lstat, atomic: never, link: exdev},
+	} {
+		t.Run(name, func(t *testing.T) {
+			dir := t.TempDir()
+			from, to := filepath.Join(dir, "a.flac"), filepath.Join(dir, "b.flac")
+			write(t, from, "ours")
+			called := false
+			other := func(_, _ string) error { called = true; return nil }
+			o.rename, o.remove = other, func(string) error { called = true; return nil }
+			if o.link == nil {
+				o.link = other
+			}
+			if err := o.renameNoReplace(from, to); !errors.Is(err, syscall.EXDEV) {
+				t.Errorf("%v, want the cross-device error", err)
+			}
+			if called {
+				t.Error("it went on to another way after a cross-device refusal")
+			}
+			gone(t, to)
+			if read(t, from) != "ours" {
+				t.Error("the source changed")
+			}
+		})
 	}
-	if called {
-		t.Error("it went on to another way after a cross-device refusal")
+}
+
+// caseBlind stands in for a filesystem that ignores the case of names
+// (Windows, macOS, most shares): a name is found whatever its case.
+func caseBlind(p string) (fs.FileInfo, error) {
+	entries, err := os.ReadDir(filepath.Dir(p))
+	if err != nil {
+		return nil, err
 	}
-	gone(t, to)
+	for _, e := range entries {
+		if strings.EqualFold(e.Name(), filepath.Base(p)) {
+			return os.Lstat(filepath.Join(filepath.Dir(p), e.Name()))
+		}
+	}
+	return nil, &fs.PathError{Op: "lstat", Path: p, Err: fs.ErrNotExist}
 }
 
 // On a filesystem that ignores case, renaming a file to another case of
 // its own name (a title's capitals corrected) works, and isn't "something
-// is already there".
+// is already there"; it passes through a recognisable name beside it.
 func TestACaseOnlyRename(t *testing.T) {
-	dir := t.TempDir()
-	from := filepath.Join(dir, "01 - the lamp room.flac")
-	write(t, from, "lamp")
-	to := filepath.Join(dir, "01 - The Lamp Room.flac")
-	if _, err := os.Lstat(to); err != nil {
-		t.Skip("this filesystem tells case apart")
+	for _, native := range []bool{true, false} {
+		dir := t.TempDir()
+		from := filepath.Join(dir, "01 - the lamp room.flac")
+		write(t, from, "lamp")
+		to := filepath.Join(dir, "01 - The Lamp Room.flac")
+		o := std
+		if !native {
+			o.lstat = caseBlind
+		} else if _, err := os.Lstat(to); err != nil {
+			continue // this filesystem tells case apart: the stand-in covers it
+		}
+		var through []string
+		noRep := o.noReplace
+		o.noReplace = func(a, b string) error { through = append(through, filepath.Base(b)); return noRep(a, b) }
+		if err := o.renameNoReplace(from, to); err != nil {
+			t.Fatal(err)
+		}
+		entries, _ := os.ReadDir(dir)
+		if len(entries) != 1 || entries[0].Name() != filepath.Base(to) || read(t, to) != "lamp" {
+			t.Errorf("after the rename: %v", entries)
+		}
+		if atomicNoReplace(dir) && (len(through) != 2 || !strings.Contains(through[0], RenamingMark)) {
+			t.Errorf("went through %q, want a name with %q first", through, RenamingMark)
+		}
 	}
-	if err := RenameNoReplace(from, to); err != nil {
-		t.Fatal(err)
-	}
-	entries, _ := os.ReadDir(dir)
-	if len(entries) != 1 || entries[0].Name() != filepath.Base(to) || !strings.Contains(read(t, to), "lamp") {
-		t.Errorf("after the rename: %v", entries)
+}
+
+// A case-only rename whose second step fails is put back under its old
+// name; when that fails too, the error says where the file is, under a
+// name with the mark, never a hidden one.
+func TestACaseOnlyRenameThatFailsIsPutBack(t *testing.T) {
+	for _, stranded := range []bool{false, true} {
+		dir := t.TempDir()
+		from, to := filepath.Join(dir, "01 - the lamp room.flac"), filepath.Join(dir, "01 - The Lamp Room.flac")
+		write(t, from, "lamp")
+		refuse := map[string]bool{to: true, from: stranded}
+		o := strategies()["link"]
+		o.lstat = caseBlind
+		o.link = func(a, b string) error {
+			if refuse[b] {
+				return &os.LinkError{Op: "link", Old: a, New: b, Err: errors.New("the share said no")}
+			}
+			return os.Link(a, b)
+		}
+		o.rename = func(_, _ string) error { return errors.New("the share said no") }
+		err := o.renameNoReplace(from, to)
+		if err == nil {
+			t.Fatal("a failed rename said it worked")
+		}
+		entries, _ := os.ReadDir(dir)
+		if len(entries) != 1 {
+			t.Fatalf("after the failure: %v", entries)
+		}
+		name := entries[0].Name()
+		switch {
+		case !stranded && name != filepath.Base(from):
+			t.Errorf("not put back: %s", name)
+		case stranded && (!strings.Contains(name, RenamingMark) || !strings.Contains(err.Error(), name)):
+			t.Errorf("stranded at %s, and the error says %v", name, err)
+		}
+		if read(t, filepath.Join(dir, name)) != "lamp" {
+			t.Error("the file changed")
+		}
 	}
 }

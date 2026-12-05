@@ -4,6 +4,7 @@ package fsx
 
 import (
 	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -56,6 +57,14 @@ func longPath(p string) string {
 	}
 	return extendedPrefix + abs
 }
+
+// atomicNoReplace: MoveFileEx refuses a taken name atomically, on local
+// disks and on shares (the server checks).
+func atomicNoReplace(string) bool { return true }
+
+// Links is how many names a file has: Lstat doesn't say on Windows, so
+// Same leans on the system's own "same file" (the volume's file ID).
+func Links(fs.FileInfo) uint64 { return 0 }
 
 func crossDevice(err error) bool {
 	return errors.Is(err, syscall.EXDEV) || errors.Is(err, windows.ERROR_NOT_SAME_DEVICE)

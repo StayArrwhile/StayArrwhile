@@ -17,6 +17,7 @@ import (
 	"log/slog"
 	"path/filepath"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/stayarrwhile/stayarrwhile/internal/audio"
@@ -64,6 +65,10 @@ type Service struct {
 	RefreshArtist func(ctx context.Context, artistID int64)
 	Disk          Disk
 	TurnWait      time.Duration // how long filing waits for the album's turn (0: TurnWait)
+
+	mu       sync.Mutex
+	closed   bool           // stopping: no new filing or Undo
+	inflight sync.WaitGroup // filings and Undos under way (Close waits)
 }
 
 // Item is one unit as the API shows it.

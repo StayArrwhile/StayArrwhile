@@ -8133,7 +8133,7 @@ export interface components {
              * @description waiting: still being written, or a download client has it; had: the library has the album's files already
              * @enum {string}
              */
-            state: "new" | "waiting" | "sure" | "unsure" | "unknown" | "had" | "filing" | "filed" | "failed" | "ignored";
+            state: "new" | "waiting" | "sure" | "unsure" | "unknown" | "had" | "filing" | "filed" | "undoing" | "failed" | "ignored";
             /** @description Why it is in this state */
             note: string;
             /** @description What its tags or folder name say */
