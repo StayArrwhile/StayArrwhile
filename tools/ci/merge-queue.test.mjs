@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { apply, main, mainRuleset, MERGE_QUEUE, mergeQueuePlan, plan, REQUIRED_CHECKS, rulesetProblem } from './go-public.mjs'
-import { auditWorkflow, MERGE_GROUP_FIRST, TRUSTED_EVENTS, trusted } from './workflow-guards.mjs'
+import { auditWorkflow, TRUSTED_EVENTS, trusted } from './workflow-guards.mjs'
 
 const ci = readFileSync(new URL('../../.github/workflows/ci.yml', import.meta.url), 'utf8').replaceAll('\r\n', '\n')
 
@@ -23,17 +23,15 @@ test('ci.yml runs for the merge queue', () => {
   assert.match(ci, /^ {2}merge_group:\n {4}types: \[checks_requested\]$/m)
 })
 
-test('Quick and Full (in parts) always report in a merge group, under their required names, on GitHub\'s runners', () => {
-  // Their ifs start with the merge group: never a skipped stand-in.
-  for (const id of ['quick', 'full-split']) assert.match(ifOf(job(id)), MERGE_GROUP_FIRST, id)
-  assert.match(job('quick'), /name: .*\|\| 'Quick \(GitHub''s runners\)' \}\}/)
-  assert.match(job('full-split'), /name: .*\|\| 'Full \(in parts\)' \}\}/)
+test('Quick and Full (in parts) run in every merge group, under their required names, on GitHub\'s runners', () => {
+  // Both run for the merge queue whatever the variables say (their ifs say so,
+  // and the guards hold their names to their ifs: auditRequiredNames).
+  assert.match(ifOf(job('quick')), /^\$\{\{ github\.event_name == 'merge_group' \|\| inputs\.simulate == 'merge-group' \|\|/)
+  assert.match(ifOf(job('full-split')), /^\$\{\{ !cancelled\(\) && \(github\.event_name == 'merge_group' \|\| inputs\.simulate == 'merge-group' \|\|/)
+  for (const id of ['full-base', 'full-part']) assert.match(ifOf(job(id)), /\(github\.event_name == 'merge_group' \|\| inputs\.simulate == 'merge-group'/, id)
+  assert.deepEqual(auditWorkflow(ci).filter((x) => /required/.test(x)), [])
   // Quick never moves to the build PC in a merge group, whatever QUICK_RUNNER or the minutes say.
   assert.match(job('quick'), /QUICK_RUNNER: \$\{\{ \(github\.event_name == 'pull_request' \|\| github\.event_name == 'merge_group' \|\| inputs\.simulate == 'merge-group'\) && 'hosted' \|\|/)
-  // Full in parts, whatever FULL_RUNNER says.
-  for (const id of ['full-base', 'full-part', 'full-split']) {
-    assert.match(job(id), /\(github\.event_name == 'pull_request' \|\| github\.event_name == 'merge_group' \|\| inputs\.simulate == 'merge-group'\) && 'hosted'/, id)
-  }
   // The verdict fails unless Quick passed too, so a failed Quick can't leave Full green.
   assert.match(job('full-split'), /exit \$\{\{ \(needs\.quick\.outputs\.passed == 'true' \|\| needs\.quick-pc\.result == 'success'\) && needs\.full-base\.result == 'success' && needs\.full-part\.result == 'success' && '0' \|\| '1' \}\}/)
   // The commit standard checks the group's own range.
@@ -41,48 +39,57 @@ test('Quick and Full (in parts) always report in a merge group, under their requ
   assert.match(job('quick'), /github\.event_name == 'merge_group' && github\.event\.merge_group\.head_sha/)
 })
 
-test('no job reaches the build PC in a merge group, nor in its trial', () => {
+test('Full runs where a verdict is needed: main, a ready pull request, a merge group', () => {
+  const full = ifOf(job('full-split'))
+  // A pull request: once ready for review; ready_for_review starts it when a draft is marked ready.
+  assert.match(ci, /^ {2}pull_request:\n {4}branches: \[main\]\n {4}types: \[opened, synchronize, reopened, ready_for_review\]$/m)
+  assert.match(full, /github\.event_name == 'pull_request' && !github\.event\.pull_request\.draft/)
+  // A push: only to main (a work/ or dependabot/ branch's push runs Quick only).
+  assert.match(full, /\(github\.event_name == 'push' && github\.ref == 'refs\/heads\/main' \|\| github\.event_name == 'workflow_dispatch'\) && /)
+  assert.doesNotMatch(full, /refs\/heads\/work|dependabot/)
+  // Quick: every push, a ready pull request (from a branch or a fork), a merge group.
+  const quick = ifOf(job('quick'))
+  assert.match(quick, /github\.event_name == 'pull_request' && !github\.event\.pull_request\.draft/)
+  assert.doesNotMatch(quick, /head\.repo\.full_name/, "a branch's pull request runs Quick too: its push run no longer runs Full")
+  // The Dependabot stand-in job is gone: nothing on a branch push stands for Full.
+  assert.ok(!ci.includes('\n  full-waits:\n'))
+})
+
+test('no job reaches the build PC in a merge group, a pull request, or the trial', () => {
   for (const id of ['quick-pc', 'full']) {
     const cond = ifOf(job(id))
     assert.match(cond, /contains\(fromJSON\('\["push", "workflow_dispatch"\]'\), github\.event_name\)/, id)
     assert.doesNotMatch(cond, /merge_group/, id)
   }
   assert.match(ifOf(job('full')), /inputs\.simulate != 'merge-group'/)
-  // The split's build-PC choice, in its if and its runs-on.
+  // The split's build-PC choice: its runs-on, only for main's pushes or a manual run.
   for (const id of ['full-part', 'full-split']) {
-    const text = job(id)
-    assert.equal((text.match(/inputs\.simulate != 'merge-group'/g) ?? []).length, 2, `${id}: its if and its runs-on`)
+    const runsOn = /\n {4}runs-on: >-\n((?: {6}.*\n)+)/.exec(job(id))[1]
+    assert.match(runsOn, /inputs\.simulate != 'merge-group'/, id)
+    assert.match(runsOn, /\(github\.event_name == 'workflow_dispatch' \|\| github\.ref == 'refs\/heads\/main'\)/, id)
   }
 })
 
-test('the guards: merge_group is never trusted, and a required name must run in every merge group', () => {
+test('the guards: merge_group is never trusted', () => {
   assert.ok(!TRUSTED_EVENTS.includes('merge_group'))
   const guard = (events) => `contains(fromJSON('["StayArrwhile/StayArrwhile"]'), github.repository) && contains(fromJSON('${JSON.stringify(events)}'), github.event_name)`
   assert.ok(trusted(guard(['push'])))
   assert.ok(!trusted(guard(['push', 'merge_group'])), 'a build-PC or write job can never list it')
-  const wf = (cond, name = "${{ (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) && 'Quick (checked by the push run)' || 'Quick (GitHub''s runners)' }}") =>
-    [
-      'name: T',
-      'on:',
-      '  merge_group:',
-      '    types: [checks_requested]',
-      'permissions:',
-      '  contents: read',
-      'jobs:',
-      '  quick:',
-      `    name: ${name}`,
-      '    if: >-',
-      `      \${{ ${cond} }}`,
-      '    runs-on: ubuntu-latest',
-      '    steps:',
-      '      - run: echo hi',
-      '',
-    ].join('\n')
-  assert.deepEqual(auditWorkflow(wf("github.event_name == 'merge_group' || vars.QUICK_RUNNER != 'pc'")), [])
-  const p = auditWorkflow(wf("vars.QUICK_RUNNER != 'pc'"))
-  assert.ok(p.some((x) => /can report a required check in a merge group/.test(x)), p.join('\n'))
-  // A build-PC job guarded for the merge queue is refused.
-  const pc = wf(guard(['push', 'merge_group'])).replace("name: ${{ (github", 'name: Other ${{ (github').replace('runs-on: ubuntu-latest', 'runs-on: [self-hosted, stayarrwhile]')
+  const pc = [
+    'name: T',
+    'on:',
+    '  merge_group:',
+    'permissions:',
+    '  contents: read',
+    'jobs:',
+    '  heavy:',
+    '    if: >-',
+    `      \${{ ${guard(['push', 'merge_group'])} }}`,
+    '    runs-on: [self-hosted, stayarrwhile]',
+    '    steps:',
+    '      - run: echo hi',
+    '',
+  ].join('\n')
   assert.ok(auditWorkflow(pc).some((x) => /can run on the build PC/.test(x)))
 })
 
