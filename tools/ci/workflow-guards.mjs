@@ -13,6 +13,9 @@
 //   - every action from another repo pinned to a full commit SHA, and every
 //     image to a digest (Dependabot keeps the pins current);
 //   - every checkout without persisted credentials;
+//   - an upload whose path has a folder or file starting with a dot (.stress/)
+//     sets include-hidden-files: true: upload-artifact skips them by default,
+//     and the upload only warns "No files were found";
 //   - values a fork controls (its branch name, a title, a body, a commit
 //     message) reach a script only through env, never pasted into it;
 //   - main's required checks (tools/ci/go-public.mjs) come only from a run
@@ -120,6 +123,63 @@ export function auditUses(text) {
   return problems
 }
 
+/**
+ * The with: block of the step whose uses: line is lines[i], as { key: value }
+ * (a block scalar's lines joined by newlines).
+ */
+export function stepWith(lines, i) {
+  const keyIndent = indentOf(lines[i].replace(/-(\s+)uses/, ' $1uses'))
+  const out = {}
+  let inWith = false
+  let childIndent = -1
+  let key = ''
+  for (let j = i + 1; j < lines.length; j++) {
+    const l = lines[j]
+    if (l.trim() === '' || /^\s*#/.test(l)) continue
+    const n = indentOf(l)
+    if (n < keyIndent || (n === keyIndent - 2 && /^\s*-\s/.test(l))) break // the step ended
+    if (n === keyIndent) {
+      inWith = /^\s*with:\s*$/.test(l)
+      continue
+    }
+    if (!inWith) continue
+    if (childIndent < 0) childIndent = n
+    const m = n === childIndent ? /^\s*([A-Za-z0-9_-]+):\s*(.*)$/.exec(l) : null
+    if (m) {
+      key = m[1]
+      out[key] = /^[>|][-+]?\s*$/.test(m[2]) ? '' : m[2].replace(/\s+#.*$/, '')
+    } else if (key) {
+      out[key] = (out[key] ? `${out[key]}\n` : '') + l.trim()
+    }
+  }
+  return out
+}
+
+/** Whether a path names a hidden file or folder (a part that starts with a dot), outside ${{ … }}. */
+export function hiddenPath(path) {
+  return path
+    .replace(/\$\{\{[^}]*\}\}/g, 'x')
+    .split('\n')
+    .map((p) => p.trim().replace(/^['"]|['"]$/g, '').replace(/^!/, ''))
+    .some((p) => p.split('/').some((part) => /^\.[^./]/.test(part)))
+}
+
+/** Problems with upload-artifact steps: a hidden path without include-hidden-files: true. */
+export function auditUploads(text) {
+  const lines = text.split(/\r?\n/)
+  const problems = []
+  lines.forEach((line, i) => {
+    if (!/^\s*(?:-\s+)?uses:\s*actions\/upload-artifact@/.test(line)) return
+    const w = stepWith(lines, i)
+    if (hiddenPath(w.path ?? '') && (w['include-hidden-files'] ?? '').trim() !== 'true') {
+      problems.push(
+        `line ${i + 1}: the upload of ${(w.path ?? '').split('\n')[0]} names a hidden folder or file, which upload-artifact leaves out: add include-hidden-files: true`,
+      )
+    }
+  })
+  return problems
+}
+
 // A pull request's run from a branch of this repo: it skips the jobs its
 // push run already ran on the same commit.
 export const SAME_REPO_PR =
@@ -186,7 +246,7 @@ export function requiredCheckCount(workflows, required = REQUIRED_CHECKS) {
 /** The problems with one workflow file's text, as sentences. */
 export function auditWorkflow(text) {
   const lines = text.split(/\r?\n/)
-  const problems = [...auditUses(text), ...auditRequiredNames(text)]
+  const problems = [...auditUses(text), ...auditUploads(text), ...auditRequiredNames(text)]
 
   const onStart = lines.findIndex((l) => /^(on|"on"|'on'):/.test(l))
   const onBlock = []
@@ -279,7 +339,7 @@ export function auditRepo(root = ROOT) {
       } catch {
         continue
       }
-      out.push({ file: `.github/actions/${d.name}/${name}`, problems: auditUses(text) })
+      out.push({ file: `.github/actions/${d.name}/${name}`, problems: [...auditUses(text), ...auditUploads(text)] })
     }
   }
   return out
