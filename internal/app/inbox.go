@@ -14,11 +14,7 @@ func (a *App) buildInbox(on bool) {
 	if !on || a.Music == nil {
 		return
 	}
-	a.Inbox = &inbox.Service{DB: a.DB, Clock: a.Clock, Log: a.Log, Bus: a.Bus, Settings: a.Settings, MB: a.MusicBrainz,
-		Music: a.Music, Items: a.Items}
-	if a.Importer != nil {
-		a.Inbox.Audio = a.Importer.Audio
-	}
+	a.Inbox = a.inboxService()
 	if a.Downloads != nil {
 		a.Inbox.Busy = func(ctx context.Context, path string) (string, error) { return a.Downloads.InUse(ctx, path) }
 	}
@@ -30,7 +26,26 @@ func (a *App) buildInbox(on bool) {
 			a.Log.Warn("music inbox: queue the artist's refresh", "artist_id", id, "err", err)
 		}
 	}
-	// A filing a stop left part-way is put back before anything else runs.
-	a.Inbox.Recover(context.Background())
 	a.Inbox.Register(a.Jobs)
+}
+
+func (a *App) inboxService() *inbox.Service {
+	s := &inbox.Service{DB: a.DB, Clock: a.Clock, Log: a.Log, Bus: a.Bus, Settings: a.Settings, MB: a.MusicBrainz, Music: a.Music, Items: a.Items}
+	if a.Importer != nil {
+		s.Audio = a.Importer.Audio
+	}
+	return s
+}
+
+// recoverInbox puts right a filing or an Undo a stop left part-way: only
+// in the server (StartWork), never in a command that opens the database
+// beside it, and also with the inbox switched off, so files a filing had
+// placed before it was switched off aren't left half-done.
+func (a *App) recoverInbox(ctx context.Context) {
+	switch {
+	case a.Inbox != nil:
+		a.Inbox.Recover(ctx)
+	case a.Music != nil:
+		a.inboxService().Recover(ctx)
+	}
 }

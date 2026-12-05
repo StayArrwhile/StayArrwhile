@@ -8655,7 +8655,7 @@ components:
         size: { type: integer, format: int64 }
         state:
           type: string
-          enum: [new, waiting, sure, unsure, unknown, had, filing, filed, failed, ignored]
+          enum: [new, waiting, sure, unsure, unknown, had, filing, filed, undoing, failed, ignored]
           description: "waiting: still being written, or a download client has it; had: the library has the album's files already"
         note: { type: string, description: Why it is in this state, in plain words }
         artist: { type: string, description: What its tags or folder name say }
