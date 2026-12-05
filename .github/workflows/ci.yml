@@ -17,7 +17,8 @@
 #                  the race suite in six parts, the browser specs in four
 #                  shares (each after the foundation, in one lane), and the
 #                  security checks, each in deploy/ci.Dockerfile's base image
-#                  (tools/ci/full-part.mjs). The public repo runs this.
+#                  (tools/ci/full-part.mjs), built once a run (full-base) and
+#                  handed to the parts. The public repo runs this.
 #   split-pc       (manual runs, for trials) the same parts, one after another
 #                  on the build PC, each held to a hosted runner's 4 CPUs and
 #                  16 GB, which measures whether they fit.
@@ -453,20 +454,60 @@ jobs:
         shell: cmd
         run: node tools/ci/pc-lock.mjs give --if-owner "run %GITHUB_RUN_ID%-%GITHUB_RUN_ATTEMPT% " & exit /b 0
 
+  # The base image for Full's parts on GitHub's runners, built once a run
+  # and handed to them as an artifact (tools/ci/full-part.mjs base). When
+  # each of the eleven parts built it, a run fetched the same Go modules,
+  # npm packages, apt packages and images eleven times, and one dropped
+  # connection in any of them failed the run. The artifact is this run's
+  # alone and kept for a day. (On the build PC, split-pc, each part builds
+  # it from the PC's own layer cache, as before.)
+  full-base:
+    name: Full, the base image
+    needs: [quick, quick-pc]
+    if: >-
+      ${{ !cancelled()
+      && (needs.quick.outputs.passed == 'true' || needs.quick-pc.result == 'success')
+      && (github.event_name == 'pull_request' && 'hosted' || (inputs.full_runner && inputs.full_runner != 'default') && inputs.full_runner || vars.FULL_RUNNER || 'pc') == 'hosted' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false # the checkout goes into a Docker build
+      - name: Room on the disk
+        run: |
+          df -h /
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+          df -h /
+      - name: The base image (tools/ci/full-part.mjs base)
+        run: node tools/ci/full-part.mjs base --save "$RUNNER_TEMP/full-base/base.tar.zst"
+      - name: Hand it to the parts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: full-base
+          path: ${{ runner.temp }}/full-base/base.tar.zst
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0 # zstd has compressed it
+          overwrite: true # a re-run of this job replaces it
+
   # Full in parts: FULL_RUNNER=hosted (the public repo), a fork's pull
   # request, or split-pc (trials on the build PC). Each part fits one of
   # GitHub's standard runners: 4 CPUs, 16 GB of memory, about 14 GB of disk.
   # Together they run what the full target does (tools/ci/full-part.mjs).
+  # On GitHub's runners each part loads the base image full-base built; on
+  # the build PC each builds it.
   # The build PC only on trusted events in this project's own repos (the
   # top): its label is chosen in runs-on only then, so a pull request or a
   # fork's copy of this file lands on GitHub's runners.
   full-part:
     name: Full, ${{ matrix.part }} ${{ matrix.args }}
-    needs: [quick, quick-pc]
+    needs: [quick, quick-pc, full-base]
     if: >-
       ${{ !cancelled()
       && (needs.quick.outputs.passed == 'true' || needs.quick-pc.result == 'success')
       && ((github.event_name == 'pull_request' && 'hosted' || (inputs.full_runner && inputs.full_runner != 'default') && inputs.full_runner || vars.FULL_RUNNER || 'pc') == 'hosted'
+      && needs.full-base.result == 'success'
       || (((inputs.full_runner && inputs.full_runner != 'default') && inputs.full_runner || vars.FULL_RUNNER) == 'split-pc'
       && contains(fromJSON('["GREMLINX/StayArrwhile", "StayArrwhile/StayArrwhile"]'), github.repository)
       && contains(fromJSON('["push", "workflow_dispatch"]'), github.event_name)
@@ -509,18 +550,24 @@ jobs:
         shell: cmd
         run: node tools/ci/pc-lock.mjs take --owner "CI full-part %PART_NAME% run %GITHUB_RUN_ID%-%GITHUB_RUN_ATTEMPT% (job timeout 120 min)" --wait-min 60
       # GitHub's runner comes with toolchains this job never uses; the base
-      # image, its build and the part's own files need the room.
+      # image and the part's own files need the room.
       - name: Room on the disk
         if: runner.environment == 'github-hosted'
         run: |
           df -h /
           sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
           df -h /
+      - name: The base image, from full-base
+        if: runner.environment == 'github-hosted'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: full-base
+          path: ${{ runner.temp }}/full-base
       # The same command in each runner's shell: Windows PowerShell's default
       # on the build PC won't run a script file (its execution policy).
       - name: The part (tools/ci/full-part.mjs)
         if: runner.environment == 'github-hosted'
-        run: node tools/ci/full-part.mjs ${{ matrix.part }} "${{ matrix.args }}"
+        run: node tools/ci/full-part.mjs ${{ matrix.part }} "${{ matrix.args }}" --load "$RUNNER_TEMP/full-base/base.tar.zst"
       - name: The part (tools/ci/full-part.mjs), on the build PC
         if: runner.environment == 'self-hosted'
         shell: cmd
@@ -535,7 +582,7 @@ jobs:
   # request's skipped copy can't stand in for the push run's.)
   full-split:
     name: Full (in parts)
-    needs: [quick, quick-pc, full-part]
+    needs: [quick, quick-pc, full-base, full-part]
     if: >-
       ${{ !cancelled()
       && (needs.quick.outputs.passed == 'true' || needs.quick-pc.result == 'success')
@@ -554,8 +601,8 @@ jobs:
       - name: Every part passed?
         if: runner.environment == 'github-hosted'
         run: |
-          echo "Full's parts: ${{ needs.full-part.result }}"
-          exit ${{ needs.full-part.result == 'success' && '0' || '1' }}
+          echo "The base image: ${{ needs.full-base.result }}. Full's parts: ${{ needs.full-part.result }}"
+          exit ${{ needs.full-base.result == 'success' && needs.full-part.result == 'success' && '0' || '1' }}
       - name: Every part passed? (build PC)
         if: runner.environment == 'self-hosted'
         shell: cmd

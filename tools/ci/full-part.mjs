@@ -6,6 +6,10 @@
 //   node tools/ci/full-part.mjs race "<parts>"   deploy/ci-race.sh's parts (RACE_ONLY): rest, twice, app0 …
 //   node tools/ci/full-part.mjs e2e <i>/<n>      the binary, then the i-th of n shares of the browser specs, in one lane
 //   node tools/ci/full-part.mjs security         the toolchain versions and deploy/ci-security.sh
+//   node tools/ci/full-part.mjs base --save <file.tar.zst>
+//                                                only the base image, saved to a file for the parts
+//   node tools/ci/full-part.mjs <part> … --load <file.tar.zst>
+//                                                the part, in the base image from that file (not built here)
 //   node tools/ci/full-part.mjs e2e-files <i>/<n>
 //                                                (inside the image) the share's spec files, for E2E_ONLY
 //
@@ -13,14 +17,20 @@
 // deploy/ci.Dockerfile's full target runs: the race suite, the binary's
 // size and the browser lanes, the security checks and the versions.
 //
-// It builds the base stage, then runs the part in a container of it. On a
-// self-hosted runner the container gets what a hosted one has (4 CPUs,
+// It builds the base stage (or loads it, with --load), then runs the part in
+// a container of it. On GitHub's runners the base image is built once a run
+// (base --save, CI's "Full, the base image" job) and every part loads it:
+// eleven builds of it fetched the same modules, packages and images eleven
+// times, and one dropped connection in any of them failed the run. On the
+// build PC each part builds it, from the PC's own layer cache.
+//
+// On a self-hosted runner the container gets what a hosted one has (4 CPUs,
 // 16 GB of memory), so the times say whether the part fits there. Either
-// way it measures and reports (stdout and the job's summary): the build and
-// run times, the image's size, the container's peak writable layer and
-// memory, and, on a Linux host, the disk the job used at its peak.
+// way it measures and reports (stdout and the job's summary): the build (or
+// load) and run times, the image's size, the container's peak writable
+// layer and memory, and, on a Linux host, the disk the job used at its peak.
 import { execFileSync, spawn, spawnSync } from 'node:child_process'
-import { appendFileSync, readdirSync } from 'node:fs'
+import { appendFileSync, mkdirSync, readdirSync, rmSync, statSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
@@ -130,10 +140,148 @@ function sample(name) {
   return { layer, memory }
 }
 
+/**
+ * The part, its arguments, and the base image's file: --save <file> (base:
+ * build the image and save it) or --load <file> (a part: load it, don't build).
+ */
+export function parseArgs(argv) {
+  const rest = []
+  const files = { save: '', load: '' }
+  for (let i = 0; i < argv.length; i++) {
+    const flag = /^--(save|load)$/.exec(argv[i])
+    if (!flag) {
+      rest.push(argv[i])
+      continue
+    }
+    const file = argv[i + 1] ?? ''
+    if (!file || file.startsWith('--')) throw new Error(`${argv[i]} needs a file`)
+    files[flag[1]] = file
+    i++
+  }
+  const [part, ...args] = rest
+  if (part === 'base' && !files.save) throw new Error('base needs --save <file>')
+  if (part === 'base' && files.load) throw new Error('base builds the image: --load is for a part')
+  if (part !== 'base' && files.save) throw new Error('--save is for base: a part runs, it saves nothing')
+  return { part, args, ...files }
+}
+
+/** The base image's tag for a commit: the same in every job of a run. */
+export function baseImage(sha) {
+  return `stayarrwhile-ci-base:${sha.toLowerCase()}`
+}
+
+/** The pipes that save the base image to a file and load it back (zstd, on every core). */
+export function savePipe(image, file) {
+  return [
+    ['docker', ['save', image]],
+    ['zstd', ['-T0', '-3', '-q', '-f', '-o', file]],
+  ]
+}
+
+export function loadPipe(file) {
+  return [
+    ['zstd', ['-dc', '-q', file]],
+    ['docker', ['load', '-q']],
+  ]
+}
+
+/**
+ * Runs `from | to`: from's exit code if it failed on its own, else to's if
+ * that failed, else 0. Neither end is left waiting when the other stops:
+ * a writer that can't start ends the reader's input, and a reader that has
+ * stopped stops the writer.
+ */
+export function pipe([fromCmd, fromArgs], [toCmd, toArgs]) {
+  return new Promise((resolve) => {
+    const code = { from: undefined, to: undefined }
+    let stopped = false // we stopped the writer, because the reader had ended
+    const settle = (end, value) => {
+      if (code[end] !== undefined) return
+      code[end] = typeof value === 'number' ? value : 1
+      if (end === 'from') to.stdin.end()
+      if (end === 'to' && code.from === undefined) {
+        stopped = true
+        from.stdout.resume() // drain what's left, so it isn't stuck writing
+        from.kill()
+      }
+      if (code.from === undefined || code.to === undefined) return
+      resolve(code.from !== 0 && !stopped ? code.from : code.to !== 0 ? code.to : code.from)
+    }
+    const from = spawn(fromCmd, fromArgs, { cwd: ROOT, stdio: ['ignore', 'pipe', 'inherit'] })
+    const to = spawn(toCmd, toArgs, { cwd: ROOT, stdio: ['pipe', 'inherit', 'inherit'] })
+    for (const [end, child, cmd] of [['from', from, fromCmd], ['to', to, toCmd]]) {
+      child.on('error', (err) => {
+        console.error(`✕ full-part: ${cmd}: ${err.message}`)
+        settle(end, 127)
+      })
+      child.on('close', (c) => settle(end, c))
+    }
+    to.stdin.on('error', () => {}) // the reader gave up: its exit code says why
+    from.stdout.pipe(to.stdin)
+  })
+}
+
+/** Builds deploy/ci.Dockerfile's base stage as `image`; exits if it doesn't build. */
+function buildBase(image) {
+  const build = spawnSync('docker', ['build', '-f', 'deploy/ci.Dockerfile', '--target', 'base', '--progress=plain', '-t', image, '.'], {
+    cwd: ROOT,
+    stdio: 'inherit',
+  })
+  if (build.status !== 0) {
+    console.error(`✕ full-part: the base image didn't build (exit ${build.status})`)
+    process.exit(1)
+  }
+}
+
+function summary(lines) {
+  if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, [...lines, ''].join('\n'))
+}
+
+/** base --save: builds the base image once, and saves it for the parts. */
+async function saveBase(image, file) {
+  console.log(`full-part: the base image, saved to ${file}`)
+  const t0 = Date.now()
+  buildBase(image)
+  const buildMs = Date.now() - t0
+  mkdirSync(dirname(file), { recursive: true })
+  const t1 = Date.now()
+  const code = await pipe(...savePipe(image, file))
+  const saveMs = Date.now() - t1
+  if (code !== 0) {
+    console.error(`✕ full-part: the base image didn't save to ${file} (exit ${code})`)
+    process.exit(1)
+  }
+  const row = {
+    part: 'base',
+    build: minutes(buildMs),
+    save: minutes(saveMs),
+    image: gb(Number(quiet('docker', ['image', 'inspect', '-f', '{{.Size}}', image])) || 0),
+    file: gb(statSync(file).size),
+  }
+  console.log(`full-part: ${JSON.stringify(row)}`)
+  summary([
+    '### Full, the base image: ● built',
+    '',
+    '| Build | Save (zstd) | Image | File |',
+    '|---|---|---|---|',
+    `| ${row.build} | ${row.save} | ${row.image} | ${row.file} |`,
+  ])
+}
+
+/** --load: the base image from the file "Full, the base image" saved; exits if it isn't there after. */
+async function loadBase(image, file) {
+  const code = await pipe(...loadPipe(file))
+  rmSync(file, { force: true }) // the room is the part's now
+  if (code !== 0 || !quiet('docker', ['image', 'inspect', '-f', '{{.Id}}', image])) {
+    console.error(`✕ full-part: the base image ${image} didn't load from ${file} (exit ${code})`)
+    process.exit(1)
+  }
+}
+
 async function main() {
-  const [part, ...args] = process.argv.slice(2)
-  if (part === 'e2e-files') {
-    const [shard, of] = shardArgs(args)
+  const argv = process.argv.slice(2)
+  if (argv[0] === 'e2e-files') {
+    const [shard, of] = shardArgs(argv.slice(1))
     const lanes = await import(pathToFileURL(join(ROOT, 'web', 'e2e', 'lanes.ts')).href)
     const specs = readdirSync(join(ROOT, 'web', 'e2e'))
       .filter((f) => f.endsWith('.spec.ts'))
@@ -142,10 +290,13 @@ async function main() {
     return
   }
 
+  const { part, args, save, load } = parseArgs(argv)
+  const sha = process.env.GITHUB_SHA || quiet('git', ['rev-parse', 'HEAD']) || 'local'
+  const image = baseImage(sha)
+  if (part === 'base') return saveBase(image, save)
+
   const { env, script } = partCommand(part, args)
   const label = [part, ...args].join(' ')
-  const sha = (process.env.GITHUB_SHA || quiet('git', ['rev-parse', 'HEAD']) || 'local').toLowerCase()
-  const image = `stayarrwhile-ci-base:${sha}`
   const name = `stayarr-full-${process.env.GITHUB_RUN_ID ?? 'local'}-${process.env.GITHUB_JOB ?? part}-${process.pid}`
   const emulate = process.env.RUNNER_ENVIRONMENT !== 'github-hosted'
   // Docker's images and containers live on / on GitHub's Linux runners.
@@ -153,15 +304,9 @@ async function main() {
 
   console.log(`full-part: ${label}${emulate ? ` (as a hosted runner: ${HOSTED.cpus} CPUs, ${HOSTED.memory} memory)` : ''}`)
   const t0 = Date.now()
-  const build = spawnSync('docker', ['build', '-f', 'deploy/ci.Dockerfile', '--target', 'base', '--progress=plain', '-t', image, '.'], {
-    cwd: ROOT,
-    stdio: 'inherit',
-  })
-  const buildMs = Date.now() - t0
-  if (build.status !== 0) {
-    console.error(`✕ full-part: the base image didn't build (exit ${build.status})`)
-    process.exit(1)
-  }
+  if (load) await loadBase(image, load)
+  else buildBase(image)
+  const baseMs = Date.now() - t0
   const imageBytes = Number(quiet('docker', ['image', 'inspect', '-f', '{{.Size}}', image])) || 0
   const afterBuildDisk = usedOn('/')
 
@@ -185,7 +330,7 @@ async function main() {
   const row = {
     part: label,
     runner: emulate ? `self-hosted, as hosted (${HOSTED.cpus} CPUs, ${HOSTED.memory})` : 'GitHub-hosted',
-    build: minutes(buildMs),
+    base: `${load ? 'loaded' : 'built'} in ${minutes(baseMs)}`,
     run: minutes(runMs),
     image: gb(imageBytes),
     layerPeak: gb(peak.layer),
@@ -194,19 +339,13 @@ async function main() {
     passed: code === 0,
   }
   console.log(`full-part: ${JSON.stringify(row)}`)
-  if (process.env.GITHUB_STEP_SUMMARY) {
-    appendFileSync(
-      process.env.GITHUB_STEP_SUMMARY,
-      [
-        `### Full, ${label}: ${code === 0 ? '● passed' : `✕ failed (exit ${code})`}`,
-        '',
-        '| Runner | Base build | Run | Base image | Container layer, peak | Memory, peak | Disk used by the job, peak |',
-        '|---|---|---|---|---|---|---|',
-        `| ${row.runner} | ${row.build} | ${row.run} | ${row.image} | ${row.layerPeak} | ${row.memoryPeak} | ${row.diskUsedPeak} |`,
-        '',
-      ].join('\n'),
-    )
-  }
+  summary([
+    `### Full, ${label}: ${code === 0 ? '● passed' : `✕ failed (exit ${code})`}`,
+    '',
+    '| Runner | Base image | Run | Base image size | Container layer, peak | Memory, peak | Disk used by the job, peak |',
+    '|---|---|---|---|---|---|---|',
+    `| ${row.runner} | ${row.base} | ${row.run} | ${row.image} | ${row.layerPeak} | ${row.memoryPeak} | ${row.diskUsedPeak} |`,
+  ])
   process.exit(code)
 }
 
