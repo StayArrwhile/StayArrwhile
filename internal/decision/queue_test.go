@@ -99,7 +99,9 @@ func TestEpisodeTitleWordsAreNotTags(t *testing.T) {
 // TestYearlessFilmNames is audit R1-10 (field notes item 125, unsure,
 // decided here): a film release with no year ("Dune.2160p…") is still
 // taken for the one film of that title in the library, but not when the
-// library holds two (a remake), unless the indexer's id says which.
+// library holds two (a remake), unless the indexer's id says which. Then
+// it can't tell which (ambiguous_item), which Override may still take; it
+// isn't another film (unknown_item), which nothing may.
 func TestYearlessFilmNames(t *testing.T) {
 	ctx := &Context{Now: now, Profile: profile("HD-1080p"), Definitions: defs(), DelayProfiles: []DelayProfile{DefaultDelayProfile()},
 		Settings: DefaultSettings(), Search: "auto", FreeSpace: -1}
@@ -107,18 +109,19 @@ func TestYearlessFilmNames(t *testing.T) {
 	only := Item{Kind: "film", ID: 1, Title: "Harbour Light", Year: 1984, TMDbID: 501, OriginalLanguage: "english"}
 	remade := Item{Kind: "film", ID: 2, Title: "Harbour Light", Year: 1984, TMDbID: 501, OriginalLanguage: "english", SameTitleYears: []int{2021}}
 	name := "Harbour.Light.1080p.BluRay.x264-GRP"
-	if d := one(t, ctx, only, cand(name, size(10))); d.Has(CodeUnknownItem) {
+	refused := func(d Decision) bool { return d.Has(CodeUnknownItem) || d.Has(CodeAmbiguousItem) }
+	if d := one(t, ctx, only, cand(name, size(10))); refused(d) {
 		t.Errorf("the only film of that title refused a yearless name: %v", codes(d))
 	}
-	if d := one(t, ctx, remade, cand(name, size(10))); !d.Has(CodeUnknownItem) {
-		t.Errorf("a yearless name taken for one of two same-titled films")
+	if d := one(t, ctx, remade, cand(name, size(10))); !d.Has(CodeAmbiguousItem) || d.Has(CodeUnknownItem) {
+		t.Errorf("a yearless name for one of two same-titled films: %v, want ambiguous_item alone", codes(d))
 	}
 	withID := cand(name, size(10))
 	withID.TMDbID = 501
-	if d := one(t, ctx, remade, withID); d.Has(CodeUnknownItem) {
+	if d := one(t, ctx, remade, withID); refused(d) {
 		t.Errorf("the indexer's id names the film, yet it was refused: %v", codes(d))
 	}
-	if d := one(t, ctx, remade, cand("Harbour.Light.1984.1080p.BluRay.x264-GRP", size(10))); d.Has(CodeUnknownItem) {
+	if d := one(t, ctx, remade, cand("Harbour.Light.1984.1080p.BluRay.x264-GRP", size(10))); refused(d) {
 		t.Errorf("a name with the right year was refused: %v", codes(d))
 	}
 }

@@ -4242,6 +4242,32 @@ paths:
                 items: { $ref: "#/components/schemas/ArtistLookup" }
         "502": { $ref: "#/components/responses/Problem" }
 
+  /music/inbox:
+    get:
+      operationId: listMusicInbox
+      x-access: admin
+      summary: The music inbox (#93), still being built; 404 unless switched on (STAYARR_MUSIC_INBOX=1)
+      responses:
+        "200":
+          description: Every album found in the music root folders' inboxes, with what a look found
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/InboxList" }
+        "404": { $ref: "#/components/responses/Problem" }
+
+  /music/inbox/look:
+    post:
+      operationId: lookInMusicInbox
+      x-access: admin
+      summary: Look now; reads the inboxes and identifies their new albums on MusicBrainz, moving nothing
+      responses:
+        "202":
+          description: Queued
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Job" }
+        "404": { $ref: "#/components/responses/Problem" }
+
   /music/artists:
     get:
       operationId: listArtists
@@ -8608,6 +8634,86 @@ components:
           items: { type: string }
         score: { type: integer, description: MusicBrainz's search score (0–100) }
         artistId: { type: integer, format: int64, description: Set when the artist is already in the library }
+
+    InboxList:
+      type: object
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/InboxItem" } }
+
+    InboxItem:
+      type: object
+      description: One album in a music inbox (#93), a folder or the loose tracks of one album, and what a look found
+      required: [id, rootFolderId, path, name, loose, files, size, state, note, artist, album, year, from, guesses, foundAt, lookedAt]
+      properties:
+        id: { type: integer, format: int64 }
+        rootFolderId: { type: integer, format: int64 }
+        path: { type: string, description: "The folder (for loose tracks, the folder they sit in)" }
+        name: { type: string }
+        loose: { type: boolean }
+        files: { type: integer, format: int64 }
+        size: { type: integer, format: int64 }
+        state:
+          type: string
+          enum: [new, waiting, sure, unsure, unknown, had, filing, filed, failed, ignored]
+          description: "waiting: still being written, or a download client has it; had: the library has the album's files already"
+        note: { type: string, description: Why it is in this state, in plain words }
+        artist: { type: string, description: What its tags or folder name say }
+        album: { type: string }
+        year: { type: integer, format: int64 }
+        from: { type: string, description: "tags, folder name, or MusicBrainz ids in the tags" }
+        guesses: { type: array, items: { $ref: "#/components/schemas/InboxGuess" }, description: Best first, at most three }
+        plan: { $ref: "#/components/schemas/InboxPlan" }
+        foundAt: { type: integer, format: int64 }
+        lookedAt: { type: integer, format: int64 }
+
+    InboxGuess:
+      type: object
+      required: [artistMbid, artist, groupMbid, album, year, releaseMbid, release, confidence, matched, tracks, clears, compilation, why]
+      properties:
+        artistMbid: { type: string }
+        artist: { type: string }
+        groupMbid: { type: string }
+        album: { type: string }
+        year: { type: integer }
+        releaseMbid: { type: string, description: The edition the files fit best }
+        release: { type: string }
+        confidence: { type: integer, description: "The import's own match, 0–100" }
+        matched: { type: integer }
+        tracks: { type: integer }
+        clears: { type: boolean, description: An import would go ahead on its own }
+        compilation: { type: boolean }
+        why: { type: string, description: '"10 of 12 tracks match …"' }
+
+    InboxPlan:
+      type: object
+      description: Where each file would go, as its best guess; nothing is moved by a look
+      required: [artistMbid, artist, artistFolder, newArtist, groupMbid, album, year, releaseMbid, release, moves, left, tracks, complete, problems]
+      properties:
+        artistMbid: { type: string }
+        artist: { type: string }
+        artistFolder: { type: string }
+        newArtist: { type: boolean }
+        groupMbid: { type: string }
+        album: { type: string }
+        year: { type: integer }
+        releaseMbid: { type: string }
+        release: { type: string }
+        moves: { type: array, items: { $ref: "#/components/schemas/InboxMove" } }
+        left: { type: array, items: { type: string }, description: Audio files that match no track; they stay in the inbox }
+        tracks: { type: integer }
+        complete: { type: boolean, description: "The files cover every track of the edition (only then is the album followed)" }
+        problems: { type: array, items: { type: string }, description: Why it can't be filed as planned }
+
+    InboxMove:
+      type: object
+      required: [from, to, disc, track, title]
+      properties:
+        from: { type: string }
+        to: { type: string }
+        disc: { type: integer }
+        track: { type: integer }
+        title: { type: string }
 
     ArtistRow:
       type: object

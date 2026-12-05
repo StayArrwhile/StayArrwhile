@@ -84,6 +84,14 @@ func (w *factsWorld) boot(t *testing.T) {
 	})
 	w.c = w.h.client()
 	w.c.key = w.key
+	// The start-up health checks write the recycle bin (media/_recycle) when
+	// it isn't there: a test that compares the media folder before and after
+	// its steps waits for them, or it races them.
+	waitFor(t, "the start-up health checks", 20*time.Second, func() bool {
+		var status string
+		_ = w.h.app.DB.SQL.QueryRow(`SELECT status FROM jobs WHERE kind = 'health_checks' ORDER BY id DESC LIMIT 1`).Scan(&status)
+		return status == "done" || status == "failed"
+	})
 }
 
 // restart stops the app as a shutdown does and starts it again on the same
