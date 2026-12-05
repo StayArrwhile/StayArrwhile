@@ -71,20 +71,30 @@ function Get-CiVerdict([string]$sha, [switch]$NoWait) {
   return ''
 }
 
-# The Nightly that ran everything on the release commit and passed. Waits
-# for one that is running; with -Dispatch, starts one on main when there is
-# none and waits for it. Returns @{ RunId; Why } (RunId 0 when not green).
+# Whether a Nightly run's stress shards (nightly.yml's "Stress, ..." jobs)
+# all passed: there must be some, and none skipped, failed or cancelled.
+function Test-NightlyStress($run) {
+  $stress = @($run.jobs | Where-Object { "$($_.name)" -like 'Stress, *' })
+  return ($stress.Count -gt 0 -and @($stress | Where-Object { "$($_.conclusion)" -ne 'success' }).Count -eq 0)
+}
+
+# The Nightly that ran everything on the release commit and passed, its
+# stress run included. Waits for one that is running; with -Dispatch, starts
+# one on main when there is none and waits for it. Returns @{ RunId; Why }
+# (RunId 0 when not green).
 function Get-NightlyVerdict([string]$sha, [switch]$Dispatch, [switch]$NoWait) {
+  $noStress = $null
   for ($round = 0; $round -lt 2; $round++) {
     $runs = @(Get-Runs 'nightly.yml' $sha)
     foreach ($r in $runs) {
       if ($r.status -ne 'completed' -or $r.conclusion -ne 'success') { continue }
       $run = Get-Run $r.databaseId
       # A run that found the commit already green skips its parts: the one that ran them counts.
-      if ((Get-JobConclusion $run $script:NightlyJob) -eq 'success') {
-        Passed "The Nightly ran everything on $($sha.Substring(0,7)) and passed ($($run.url))"
-        return [pscustomobject]@{ RunId = [long]$r.databaseId; Why = '' }
-      }
+      if ((Get-JobConclusion $run $script:NightlyJob) -ne 'success') { continue }
+      # And it counts only with its stress run: a run started with "stress" off checked the parts alone.
+      if (-not (Test-NightlyStress $run)) { $noStress = $run; continue }
+      Passed "The Nightly ran everything on $($sha.Substring(0,7)), its stress run included, and passed ($($run.url))"
+      return [pscustomobject]@{ RunId = [long]$r.databaseId; Why = '' }
     }
     $running = @($runs | Where-Object { $_.status -ne 'completed' }) | Select-Object -First 1
     if ($running) {
@@ -96,9 +106,9 @@ function Get-NightlyVerdict([string]$sha, [switch]$Dispatch, [switch]$NoWait) {
     $failed = @($runs | Where-Object { $_.conclusion -and $_.conclusion -ne 'success' -and $_.conclusion -ne 'cancelled' }) | Select-Object -First 1
     if ($failed) { return [pscustomobject]@{ RunId = 0; Why = "The Nightly failed on $($sha.Substring(0,7)): $($failed.url). Fix the cause; a release needs it green on its exact commit." } }
     if (-not $Dispatch -or $round -gt 0) { break }
-    # None yet: start one on main (which is this commit) and wait for it.
-    Say "No Nightly has run on $($sha.Substring(0,7)) yet: starting one on main (about an hour)."
-    $null = Quiet { gh workflow run nightly.yml -R $script:GhRepo --ref main }
+    # None yet: start one on main (which is this commit), with the stress run, and wait for it.
+    Say "No Nightly has run everything on $($sha.Substring(0,7)) yet: starting one on main (about an hour)."
+    $null = Quiet { gh workflow run nightly.yml -R $script:GhRepo --ref main -f stress=true -f again=true }
     if ($LASTEXITCODE -ne 0) { return [pscustomobject]@{ RunId = 0; Why = "Couldn't start the Nightly (gh workflow run nightly.yml --ref main). Is the workflow enabled?" } }
     $found = $null
     for ($i = 0; $i -lt 20 -and -not $found; $i++) {
@@ -109,6 +119,7 @@ function Get-NightlyVerdict([string]$sha, [switch]$Dispatch, [switch]$NoWait) {
     $done = Wait-Run $found.databaseId 'the Nightly'
     if ($done.conclusion -ne 'success') { return [pscustomobject]@{ RunId = 0; Why = "The Nightly failed on $($sha.Substring(0,7)): $($done.url)" } }
   }
+  if ($noStress) { return [pscustomobject]@{ RunId = 0; Why = "The Nightly passed $($sha.Substring(0,7)) without its stress run ($($noStress.url)), which a release needs (gh workflow run nightly.yml --ref main -f again=true starts a whole one)." } }
   return [pscustomobject]@{ RunId = 0; Why = "No Nightly has passed $($sha.Substring(0,7)) (gh workflow run nightly.yml --ref main starts one)." }
 }
 

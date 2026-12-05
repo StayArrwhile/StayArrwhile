@@ -104,7 +104,8 @@ try {
   Expect ((Get-CiVerdict $sha -NoWait) -match 'still running') 'still running, without waiting (a rehearsal): says so'
 
   Write-Host 'The Nightly'
-  $verdictOk = @((& $job 'Nightly (everything)' 'success'))
+  $shards = @('app 1/4', 'app 2/4', 'app 3/4', 'app 4/4', 'rest') | ForEach-Object { & $job "Stress, $_" 'success' }
+  $verdictOk = @((& $job 'Nightly (everything)' 'success')) + $shards
   $script:ghRuns['nightly.yml'] = @(
     [pscustomobject]@{ databaseId = 11; status = 'completed'; conclusion = 'success'; event = 'schedule'; url = 'n11' },
     [pscustomobject]@{ databaseId = 10; status = 'completed'; conclusion = 'success'; event = 'workflow_dispatch'; url = 'n10' })
@@ -112,6 +113,21 @@ try {
   $script:ghRun['10'] = [pscustomobject]@{ status = 'completed'; conclusion = 'success'; url = 'n10'; jobs = $verdictOk }
   $v = Get-NightlyVerdict $sha
   Expect ($v.RunId -eq 10) 'the run that ran everything counts, not a later one that skipped as already green'
+  # A run that passed with its stress run off (or one shard short) is not the commit's Nightly.
+  foreach ($case in @(
+      @{ What = 'skipped'; Jobs = @((& $job 'Nightly (everything)' 'success'), (& $job 'Stress, ${{ matrix.shard }}' 'skipped')) },
+      @{ What = 'missing'; Jobs = @((& $job 'Nightly (everything)' 'success')) },
+      @{ What = 'one failed'; Jobs = @((& $job 'Nightly (everything)' 'success')) + $shards[1..4] + @((& $job 'Stress, app 1/4' 'failure')) })) {
+    $script:ghRuns['nightly.yml'] = @([pscustomobject]@{ databaseId = 13; status = 'completed'; conclusion = 'success'; event = 'workflow_dispatch'; url = 'n13' })
+    $script:ghRun['13'] = [pscustomobject]@{ status = 'completed'; conclusion = 'success'; url = 'n13'; jobs = $case.Jobs }
+    $v = Get-NightlyVerdict $sha
+    Expect ($v.RunId -eq 0 -and $v.Why -match 'without its stress run') "a Nightly whose stress run is $($case.What) doesn't count"
+  }
+  # With -Dispatch, a whole one is started (stress on, and again over the stress-less pass).
+  $script:ghCalls.Clear()
+  $v = Get-NightlyVerdict $sha -Dispatch
+  Expect (@($script:ghCalls | Where-Object { $_ -like 'workflow run nightly.yml*--ref main -f stress=true -f again=true' }).Count -eq 1) 'with -Dispatch, a whole Nightly is started over it'
+  $script:ghCalls.Clear()
   $script:ghRuns['nightly.yml'] = @([pscustomobject]@{ databaseId = 12; status = 'completed'; conclusion = 'failure'; event = 'schedule'; url = 'n12' })
   $v = Get-NightlyVerdict $sha -Dispatch
   Expect ($v.RunId -eq 0 -and $v.Why -match 'failed') 'a failed Nightly stops the release'
