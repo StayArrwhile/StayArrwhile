@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { GREEN_PARTS, parseArgs, partCommand, runArgs, STRESS_LOAD, stressArgs } from './full-part.mjs'
+import { GREEN_PARTS, handBack, parseArgs, partCommand, runArgs, STRESS_ITERATIONS, STRESS_LOAD, stressScript } from './full-part.mjs'
 
 const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8').replaceAll('\r\n', '\n')
 const nightly = read('.github/workflows/nightly.yml')
@@ -65,18 +65,28 @@ test("the green stages and the Nightly's parts run the same scripts", () => {
   assert.match(dockerfile, /FROM base AS race-tenk\n[\s\S]*?sh deploy\/ci-race\.sh tenk/)
 })
 
-test('the stress run: internal/app once a shard, the rest three times, on a starved CPU', () => {
-  assert.equal(stressArgs('app 2/3'), '-n 1 -pkgs ./internal/app')
-  assert.match(stressArgs('rest'), /^-n 3 -pkgs "\$\(go list \.\/\.\.\. \| grep -v '\/internal\/app\$'/)
-  assert.throws(() => stressArgs(''), /stress needs its shard/)
-  assert.throws(() => stressArgs('app'), /stress needs its shard/)
-  const s = partCommand('stress', ['app 1/3'], { out: true }).script
-  assert.match(s, /go build -o \/tmp\/stress \.\/tools\/stress/)
-  assert.match(s, new RegExp(`/tmp/stress -out /out -load ${STRESS_LOAD} -n 1 -pkgs \\./internal/app`))
+test("the stress run: shares of internal/app's tests and the rest, three times each, on a starved CPU", () => {
+  assert.equal(STRESS_ITERATIONS, 3)
+  const app = stressScript('app 2/4', '/out')
+  // internal/app's tests listed as deploy/ci-race.sh lists them, every 4th from the 2nd.
+  assert.equal(app[0], "go test -race -list '.*' ./internal/app | grep -E '^(Test|Example|Fuzz)' > /tmp/app-tests")
+  assert.equal(app[1], "awk -v n=4 -v i=2 'NR % n == i' /tmp/app-tests > /tmp/share")
+  assert.equal(app[2], 'test -s /tmp/share', 'an empty share fails, never runs the whole package')
+  assert.equal(app.at(-1), `/tmp/stress -out /out -load ${STRESS_LOAD} -n 3 -pkgs ./internal/app -run "^($(paste -sd '|' /tmp/share))\\$"`)
+  assert.match(stressScript('app 4/4', '/out')[1], /-v i=0 /, 'the last share takes the rows NR % n == 0')
+  assert.deepEqual(stressScript('rest', '/tmp/stress'), [
+    `/tmp/stress -out /tmp/stress -load ${STRESS_LOAD} -n 3 -pkgs "$(go list ./... | grep -v '/internal/app$' | paste -sd, -)"`,
+  ])
+  for (const bad of ['', 'app', 'app 0/4', 'app 5/4']) assert.throws(() => stressScript(bad, '/out'), /stress needs its shard/, bad)
+  const s = partCommand('stress', ['app 1/4'], { out: true }).script.split('\n')
+  assert.deepEqual(s.slice(0, 2), ['set -e', 'go build -o /tmp/stress ./tools/stress'])
+  assert.deepEqual(s.slice(2), stressScript('app 1/4', '/out'))
   assert.match(partCommand('stress', ['rest']).script, /-out \/tmp\/stress /)
+  // The matrix: every share of the package once, and the rest.
   const shards = job('stress').match(/shard: \[([^\]]+)\]/)[1].split(',').map((x) => x.trim())
-  assert.deepEqual(shards, ['app 1/3', 'app 2/3', 'app 3/3', 'rest'])
-  for (const sh of shards) assert.doesNotThrow(() => stressArgs(sh), sh)
+  assert.deepEqual(shards, ['app 1/4', 'app 2/4', 'app 3/4', 'app 4/4', 'rest'])
+  const picks = shards.filter((x) => x !== 'rest').map((x) => /-v i=(\d+) /.exec(stressScript(x, '/out')[1])[1])
+  assert.deepEqual(picks.map(Number).sort(), [0, 1, 2, 3])
 })
 
 test("a part's findings reach this machine through --out", () => {
@@ -87,6 +97,9 @@ test("a part's findings reach this machine through --out", () => {
   const args = runArgs({ name: 'n', image: 'i', env: {}, script: 'true', emulate: false, out: '/tmp/o' })
   assert.deepEqual(args.slice(args.indexOf('-v'), args.indexOf('-v') + 2), ['-v', '/tmp/o:/out'])
   assert.ok(!runArgs({ name: 'n', image: 'i', env: {}, script: 'true', emulate: false }).includes('-v'))
+  // The container runs as root: /out goes back to this machine's user when the part ends, however it ends.
+  assert.equal(handBack('set -e\nfalse', '1001:118'), "trap 'chown -R 1001:118 /out' EXIT\nset -e\nfalse")
+  assert.equal(handBack('set -e\nfalse', ''), 'set -e\nfalse')
 })
 
 test('the Nightly runs on GitHub\'s runners only, once a commit, and keeps what a release reads', () => {

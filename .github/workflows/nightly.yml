@@ -5,12 +5,14 @@
 #                      shares and the security checks, as ci.yml's Full runs them
 #   the rest of green  the 10k-library tests under the race detector (tenk), the
 #                      parser's million-title fuzz (fuzz) and two simulated
-#                      days of every schedule (soak), each on a runner of its own, the timed budgets on a 10k library
-#                      (budgets, STAYARR_BUDGETS=1), vitest and the Storybook
-#                      build (web), and lint again (lint)
+#                      days of every schedule (soak), each on a runner of its
+#                      own, the timed budgets on a 10k library (budgets,
+#                      STAYARR_BUDGETS=1), vitest and the Storybook build
+#                      (web), and lint again (lint)
 #   the stress run     the Go suite again under the race detector, shuffled, on
-#                      a starved CPU (-load 4), in shards: internal/app once per
-#                      shard, three times, and the rest three times over
+#                      a starved CPU (-load 4), three times, as on the build
+#                      PC: internal/app's tests in four shares, a runner each,
+#                      and the rest of the suite on a fifth
 #
 # Every part runs in deploy/ci.Dockerfile's base image, built once a run and
 # handed to the parts (tools/ci/full-part.mjs), as in ci.yml's Full. Together
@@ -178,9 +180,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # internal/app is a third of the suite's time: one iteration of it a
-        # shard, three shards; the rest of the suite three times in one.
-        shard: [app 1/3, app 2/3, app 3/3, rest]
+        # internal/app's tests in four shares, each three times: the whole
+        # package once, on a starved hosted runner, ran past go test's 30
+        # minutes (about 56 minutes of it); a share is about 15. The rest
+        # of the suite three times on one runner.
+        shard: [app 1/4, app 2/4, app 3/4, app 4/4, rest]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

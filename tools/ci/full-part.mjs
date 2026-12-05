@@ -11,10 +11,11 @@
 //   node tools/ci/full-part.mjs lint|fuzz|soak|long|web|budgets
 //                                                deploy/ci-green.sh's parts
 //   node tools/ci/full-part.mjs stress "app <i>/<n>"|rest
-//                                                the stress harness (tools/stress) on a starved CPU:
-//                                                internal/app once, or the rest of the suite three times
+//                                                the stress harness (tools/stress) on a starved CPU, three
+//                                                times: a share of internal/app's tests, or the rest
 //   … --out <dir>                                a folder of this machine's at /out in the container:
-//                                                security's findings, or the stress run's
+//                                                security's findings, or the stress run's (handed back
+//                                                to this machine's user when the part ends)
 //   node tools/ci/full-part.mjs base --save <file.tar>
 //                                                only the base image, saved to a file for the parts
 //   node tools/ci/full-part.mjs <part> … --load <file.tar>
@@ -58,13 +59,42 @@ export const BINARY_LIMIT = 62914560 // 60 MiB, as deploy/ci.Dockerfile's e2e st
 export const GREEN_PARTS = ['lint', 'fuzz', 'soak', 'long', 'web', 'budgets']
 // The stress run's CPU starvation: busy loops beside the tests (tools/stress -load).
 export const STRESS_LOAD = 4
+// Its iterations a shard, as the build PC's stress run (-n 3).
+export const STRESS_ITERATIONS = 3
 
-/** The stress harness's arguments for a shard: "app <i>/<n>" (internal/app once) or "rest" (the rest, three times). */
-export function stressArgs(shard) {
+/**
+ * The stress run's script lines for a shard. "app <i>/<n>": the i-th of n
+ * shares of internal/app's tests (every n-th, as deploy/ci-race.sh shards
+ * them; on a hosted runner the whole package doesn't finish inside go
+ * test's 30 minutes on a starved CPU). "rest": the rest of the suite. Each
+ * three times, each time in another order.
+ */
+export function stressScript(shard, dir) {
   const s = (shard ?? '').trim()
-  if (/^app \d+\/\d+$/.test(s)) return '-n 1 -pkgs ./internal/app'
-  if (s === 'rest') return `-n 3 -pkgs "$(go list ./... | grep -v '/internal/app$' | paste -sd, -)"`
-  throw new Error(`stress needs its shard: "app <i>/<n>" or "rest" (got "${s}")`)
+  const run = `/tmp/stress -out ${dir} -load ${STRESS_LOAD} -n ${STRESS_ITERATIONS}`
+  const app = /^app (\d+)\/(\d+)$/.exec(s)
+  if (app && Number(app[1]) >= 1 && Number(app[1]) <= Number(app[2])) {
+    const [i, n] = [Number(app[1]), Number(app[2])]
+    return [
+      "go test -race -list '.*' ./internal/app | grep -E '^(Test|Example|Fuzz)' > /tmp/app-tests",
+      `awk -v n=${n} -v i=${i % n} 'NR % n == i' /tmp/app-tests > /tmp/share`,
+      'test -s /tmp/share',
+      `echo "stress: internal/app's tests, share ${i} of ${n}: $(wc -l < /tmp/share) of $(wc -l < /tmp/app-tests)"`,
+      `${run} -pkgs ./internal/app -run "^($(paste -sd '|' /tmp/share))\\$"`,
+    ]
+  }
+  if (s === 'rest') return [`${run} -pkgs "$(go list ./... | grep -v '/internal/app$' | paste -sd, -)"`]
+  throw new Error(`stress needs its shard: "app <i>/<n>" (1 to n) or "rest" (got "${s}")`)
+}
+
+/**
+ * A part's script that hands /out back to this machine's user when it ends,
+ * however it ends: the container runs as root, and a file only root can
+ * read (the security report's) can't be uploaded. owner: "uid:gid", or ''.
+ */
+export function handBack(script, owner) {
+  if (!owner) return script
+  return `trap 'chown -R ${owner} /out' EXIT\n${script}`
 }
 
 /** The shell script a part runs in the container, and its environment. out: a folder mounted at /out. */
@@ -75,7 +105,7 @@ export function partCommand(part, args = [], { out = false } = {}) {
     const dir = out ? '/out' : '/tmp/stress'
     return {
       env: {},
-      script: ['set -e', 'go build -o /tmp/stress ./tools/stress', `/tmp/stress -out ${dir} -load ${STRESS_LOAD} ${stressArgs(args[0])}`].join('\n'),
+      script: ['set -e', 'go build -o /tmp/stress ./tools/stress', ...stressScript(args[0], dir)].join('\n'),
     }
   }
   if (part === 'race') {
@@ -291,7 +321,9 @@ async function main() {
   const image = baseImage(sha)
   if (part === 'base') return saveBase(image, save)
 
-  const { env, script } = partCommand(part, args, { out: Boolean(out) })
+  const { env, script: command } = partCommand(part, args, { out: Boolean(out) })
+  const owner = out && typeof process.getuid === 'function' ? `${process.getuid()}:${process.getgid()}` : ''
+  const script = handBack(command, owner)
   const label = [part, ...args].join(' ')
   const name = `stayarr-full-${process.env.GITHUB_RUN_ID ?? 'local'}-${process.env.GITHUB_JOB ?? part}-${process.pid}`
   const emulate = process.env.RUNNER_ENVIRONMENT !== 'github-hosted'
