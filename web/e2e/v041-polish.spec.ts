@@ -68,9 +68,14 @@ test('94: On this page and the skip link stay on the page', async ({ page }) => 
     }
   }
   // Skip to content: the first Tab stop, and it lands on the page's main.
+  // goto returns at the load event, but the shell (and the link) is drawn
+  // only once the app has heard who is signed in: tens of milliseconds
+  // later, more on a busy machine. A Tab before then finds nothing to focus,
+  // and the browser takes focus out of the page altogether, so wait for it.
   await page.goto('/settings/general')
-  await page.keyboard.press('Tab')
   const skip = page.getByRole('link', { name: 'Skip to content' })
+  await expect(skip).toBeAttached()
+  await page.keyboard.press('Tab')
   await expect(skip).toBeFocused()
   await page.keyboard.press('Enter')
   await expect(page).toHaveURL(/\/settings\/general#main$/)
