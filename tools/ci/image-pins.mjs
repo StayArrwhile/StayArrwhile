@@ -12,6 +12,8 @@
 // script (publish-images.mjs, image-checks.mjs, signing.ps1, release.ps1),
 // which kept its old digest. Run by node --test (tools/ci, in Quick), so a
 // Dependabot pull request that bumps a tool fails until the scripts follow.
+// A script that names one of those images by its tag alone (alpine:3.24,
+// with no @sha256:) fails too: --fix can't choose its digest for it.
 import { execFileSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -25,6 +27,23 @@ const PIN = /([a-z0-9][a-z0-9._-]*(?:\/[a-z0-9][a-z0-9._-]*)*)(?::([A-Za-z0-9][A
 /** The pins in a text: [{ name, tag, digest, ref, index }]. */
 export function pinsIn(text) {
   return [...text.matchAll(PIN)].map((m) => ({ name: m[1], tag: m[2] ?? '', digest: m[3], ref: m[0], index: m.index }))
+}
+
+// name:tag with no digest after it (the tag taken whole, so it can't stop short of one).
+const TAGGED = /(?<![A-Za-z0-9._/:@-])([a-z0-9][a-z0-9._-]*(?:\/[a-z0-9][a-z0-9._-]*)*):([A-Za-z0-9][A-Za-z0-9._-]*)(?![A-Za-z0-9._-]|@sha256:)/g
+
+/**
+ * The references in a text to one of the given images by tag alone, with no
+ * digest: [{ name, tag, ref }]. Comment lines are skipped, and a tag must
+ * look like an image's (a digit in it, or latest), so node:test is an import.
+ */
+export function unpinnedIn(text, names) {
+  return text
+    .split(/\r?\n/)
+    .filter((l) => !/^\s*(#|\/\/|\*|\/\*|<#)/.test(l))
+    .flatMap((l) => [...l.matchAll(TAGGED)])
+    .filter((m) => names.has(m[1]) && (/\d/.test(m[2]) || m[2] === 'latest'))
+    .map((m) => ({ name: m[1], tag: m[2], ref: m[0] }))
 }
 
 /** A Dockerfile's FROM pins (comments ignored). */
@@ -72,6 +91,11 @@ export function verdict(dockerfiles, scripts) {
       } else if (w.ref !== p.ref) {
         problems.push(`${path} pins ${p.ref.replace(/@sha256:(.{12}).*/, '@sha256:$1…')}, but ${w.path} has ${w.ref.replace(/@sha256:(.{12}).*/, '@sha256:$1…')}: run node tools/ci/image-pins.mjs --fix`)
       }
+    }
+    // A known image by its tag alone: whatever the tag points to that day, and no Dependabot.
+    for (const u of unpinnedIn(text, want)) {
+      const w = want.get(u.name)
+      problems.push(`${path} runs ${u.ref} with no digest, so it runs whatever that tag points to that day and Dependabot never updates it: pin it as ${w.path} does (${w.ref.replace(/@sha256:(.{12}).*/, '@sha256:$1…')})`)
     }
   }
   return { problems, want }
