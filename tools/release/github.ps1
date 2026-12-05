@@ -160,6 +160,24 @@ function Wait-ImagesRun([string]$sha, [string]$tag) {
   Passed "Images published $tag ($($run.url), attempt $($run.attempt))"
 }
 
+# Whether $Remote has the tag on this commit: 'yes', 'no', 'other' (on another
+# commit), or 'unknown' when it can't be asked (three tries).
+function Get-RemoteTagState([string]$tag, [string]$sha) {
+  for ($i = 0; $i -lt 3; $i++) {
+    if ($i) { Start-Sleep -Seconds 5 }
+    $out = Quiet { git -C $repo ls-remote --tags $Remote "refs/tags/$tag" "refs/tags/$tag^{}" }
+    if ($LASTEXITCODE -ne 0) { continue }
+    $refs = @{}
+    foreach ($l in @($out | Where-Object { "$_".Trim() })) { $p = "$l".Trim() -split '\s+'; $refs[$p[1]] = $p[0] }
+    if (-not $refs.Count) { return 'no' }
+    # An annotated tag's commit is its peeled line (^{}); a lightweight one names the commit itself.
+    $commit = if ($refs.ContainsKey("refs/tags/$tag^{}")) { $refs["refs/tags/$tag^{}"] } else { $refs["refs/tags/$tag"] }
+    if ($commit -eq $sha) { return 'yes' }
+    return 'other'
+  }
+  return 'unknown'
+}
+
 # A reference's manifest list digest, read from its registry anonymously ('' if it can't be read).
 function Get-ImageDigest([string]$ref) {
   $json = Quiet { docker buildx imagetools inspect --format '{{json .Manifest}}' $ref }

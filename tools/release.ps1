@@ -344,8 +344,14 @@ try {
       $null = Quiet { git -C $repo tag -a $tag -m $subject -m "See docs/release-notes-$plain.md." $head }
       Check ($LASTEXITCODE -eq 0) "Created the annotated tag $tag on $short"
       $created.Tag = $tag
-      git -C $repo push $Remote "refs/tags/$tag"
-      Check ($LASTEXITCODE -eq 0) "Pushed the tag $tag (it can't be moved or deleted now)"
+      # Whether the tag left this PC is the remote's to say, not git push's exit
+      # code: Windows PowerShell can turn git's chatter on stderr into an error
+      # after the tag has landed, and a landed tag must never be taken back here.
+      $null = Quiet { git -C $repo push $Remote "refs/tags/$tag" }
+      $state = Get-RemoteTagState $tag $head
+      $created.TagPushed = ($state -ne 'no')
+      if ($state -eq 'unknown') { Stop-Release "Couldn't ask $Remote whether the tag $tag arrived." "Check: git ls-remote --tags $Remote $tag. Either way, run this again: it picks up from the tag if it's there." }
+      Check ($state -eq 'yes') "Pushed the tag $tag (it can't be moved or deleted now)" "After git push, $Remote has $(if ($state -eq 'no') { 'no such tag' } else { 'it on another commit' })."
     }
     $created.TagPushed = $true
     Wait-ImagesRun $head $tag

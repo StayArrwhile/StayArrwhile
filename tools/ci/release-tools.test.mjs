@@ -36,6 +36,16 @@ test('the release refuses without CI and the Nightly green, and has no way round
   assert.ok(release.indexOf("Passed 'The candidate passed every check") < push)
 })
 
+test("whether the tag was pushed is the remote's answer, whatever git push said", () => {
+  // Windows PowerShell can turn git's stderr into an error after the tag
+  // landed: then "Nothing was published" was printed and the tag deleted here.
+  const release = readFileSync(file('tools/release.ps1'), 'utf8').replaceAll('\r\n', '\n')
+  const push = release.slice(release.indexOf('git -C $repo push $Remote'))
+  assert.match(push, /^git -C \$repo push \$Remote "refs\/tags\/\$tag" \}\n\s+\$state = Get-RemoteTagState \$tag \$head\n\s+\$created\.TagPushed = \(\$state -ne 'no'\)/)
+  assert.match(release, /\$null = Quiet \{ git -C \$repo push \$Remote/, 'the push itself never throws')
+  assert.doesNotMatch(release, /Check \(\$LASTEXITCODE -eq 0\) "Pushed the tag/)
+})
+
 test('scripts run with powershell -File get lists as one comma-separated argument, and the PowerShell is plain ASCII', () => {
   // powershell -File binds a list's second item to the next parameter: the
   // rehearsal's second registry landed in build-bundle's -Arch.

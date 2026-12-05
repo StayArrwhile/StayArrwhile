@@ -180,6 +180,27 @@ try {
     Expect ((Get-PreviousTag 'v9.9.9') -eq 'v9.9.8') 'picking up after the tag was pushed: still the one before, not the tag itself'
   } finally { $repo = $savedRepo }
 
+  Write-Host 'Did the tag land? The remote says, not git push'
+  $bare = Join-Path $tmp 'remote.git'
+  $savedRepo = $repo
+  $savedRemote = $Remote
+  try {
+    $null = Quiet { git init -q --bare $bare }
+    $repo = $git
+    $Remote = 'test-remote'
+    $null = Quiet { git -C $git remote add test-remote $bare }
+    $head = Quiet { git -C $git rev-parse HEAD }
+    Expect ((Get-RemoteTagState 'v9.9.7' $head) -eq 'no') 'not pushed: no'
+    $null = Quiet { git -C $git -c user.name=t -c user.email=t@test.invalid tag -a v9.9.7 -m v9.9.7 }
+    $null = Quiet { git -C $git push -q test-remote refs/tags/v9.9.7 }
+    Expect ((Get-RemoteTagState 'v9.9.7' $head) -eq 'yes') 'an annotated tag on this commit: yes (its peeled commit)'
+    $null = Quiet { git -C $git push -q test-remote refs/tags/v9.9.8 }
+    Expect ((Get-RemoteTagState 'v9.9.8' $head) -eq 'other') 'on another commit: other'
+    $Remote = 'nowhere'
+    $null = Quiet { git -C $git remote add nowhere (Join-Path $tmp 'missing.git') }
+    Expect ((Get-RemoteTagState 'v9.9.7' $head) -eq 'unknown') 'a remote that can''t be asked: unknown (kept as maybe pushed)'
+  } finally { $repo = $savedRepo; $Remote = $savedRemote }
+
   Write-Host 'The draft'
   $d = Get-DraftArgs 'v9.9.9' 'release\v9.9.9\notes.md' @('a.zip', 'b.zip')
   Expect (($d -join ' ') -eq 'release create v9.9.9 -R StayArrwhile/StayArrwhile --draft --prerelease --verify-tag --title StayArrwhile v9.9.9 - [Alpha] --notes-file release\v9.9.9\notes.md a.zip b.zip') 'a draft pre-release, from the tag, with the notes and every file'
