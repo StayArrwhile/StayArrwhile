@@ -233,8 +233,7 @@ Your phone apps, Recyclarr, Home Assistant and request tools keep working: StayA
 Honest limits for an alpha. Anything with a version is on [the roadmap](ROADMAP.md).
 
 - **Play anything.** By design: **Play** hands off to Plex or Jellyfin.
-- **Run on ARM** (a Raspberry Pi, say). 64-bit x86 only for now.
-- **A published image** to pull. Use the release bundle until the release tracks at v0.7.0 ([Steady as she goes](#steady-as-she-goes)).
+- **A published image to pull, and ARM** (a Raspberry Pi, say). v0.4.5, on Docker Hub and GitHub's registry. Until then, use the release bundle (64-bit x86), or [build it yourself](#build-it-yourself).
 - **A weekly autopilot report, or download windows.** v0.4.6.
 - **Clean up the library by what's been watched.** v0.5.0.
 - **Sync TRaSH Guides by itself.** v0.5.1. Recyclarr works today, through the Radarr v3 API.
