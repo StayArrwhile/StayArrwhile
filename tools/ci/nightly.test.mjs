@@ -3,13 +3,18 @@
 // everything deploy/ci.Dockerfile's green target runs, in parts that each
 // fit one runner, plus the stress run, and nothing on the build PC.
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { test } from 'node:test'
 import { GREEN_PARTS, handBack, parseArgs, partCommand, runArgs, STRESS_ITERATIONS, STRESS_LOAD, stressScript } from './full-part.mjs'
 
 const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8').replaceAll('\r\n', '\n')
 const nightly = read('.github/workflows/nightly.yml')
 const dockerfile = read('deploy/ci.Dockerfile')
+const hasSh = spawnSync('sh', ['-c', 'exit 0']).status === 0
+const hasJq = spawnSync('jq', ['--version']).status === 0
 
 /** A job's text in the workflow (from its id line to the next job). */
 function job(id) {
@@ -18,6 +23,50 @@ function job(id) {
   const next = nightly.slice(start + 1).search(/\n {2}[a-z][a-z0-9-]*:\n/)
   return next < 0 ? nightly.slice(start) : nightly.slice(start, start + 1 + next)
 }
+/** The script of a job's only `run: |` step, without its indent. */
+function runScript(id) {
+  const lines = job(id).split('\n')
+  const at = lines.findIndex((l) => /^\s+run: \|$/.test(l))
+  assert.ok(at >= 0, `${id} has a run: | step`)
+  const body = []
+  for (const l of lines.slice(at + 1)) {
+    if (l.trim() && !l.startsWith(' '.repeat(10))) break
+    body.push(l.slice(10))
+  }
+  return body.join('\n').trimEnd()
+}
+/**
+ * Runs a job's script in sh with the given env and a stand-in for `gh api`
+ * (answers[url] is what gh prints for that path, after its --jq; a missing
+ * one fails as an unreachable GitHub would). Returns { status, stdout, output }.
+ */
+function runJob(id, env, answers = {}) {
+  const dir = mkdtempSync(join(tmpdir(), 'stayarr-nightly-'))
+  try {
+    const out = join(dir, 'output')
+    writeFileSync(out, '')
+    for (const [i, [url, text]] of Object.entries(answers).entries()) writeFileSync(join(dir, `${i}`), `${url}\n${text}`)
+    const d = dir.replaceAll('\\', '/')
+    const stub = [
+      'gh() {',
+      '  for f in "' + d + '"/[0-9]*; do',
+      '    if [ "$(head -n 1 "$f")" = "$2" ]; then tail -n +2 "$f"; return 0; fi',
+      '  done',
+      '  echo "gh: no answer for $2" >&2; return 1',
+      '}',
+    ].join('\n')
+    const r = spawnSync('sh', ['-c', `set -e\n${stub}\n${runScript(id)}`], {
+      encoding: 'utf8',
+      env: { ...process.env, GITHUB_REPOSITORY: 'o/r', GITHUB_SHA: 'abc', GITHUB_OUTPUT: out.replaceAll('\\', '/'), ...env },
+    })
+    return { status: r.status, stdout: r.stdout + r.stderr, output: readFileSync(out, 'utf8') }
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+}
+const RUNS = 'repos/o/r/actions/workflows/nightly.yml/runs?head_sha=abc&status=success&per_page=20'
+const JOBS = (id) => `repos/o/r/actions/runs/${id}/jobs?filter=latest&per_page=100`
+
 /** The matrix entries of the part job: "race rest", "e2e 1/4", "tenk", … */
 function matrixParts() {
   return [...job('part').matchAll(/- \{ part: ([a-z0-9-]+), args: '?([^'}]*?)'? \}/g)].map((m) => `${m[1]} ${m[2]}`.trim())
@@ -122,9 +171,58 @@ test('the Nightly runs on GitHub\'s runners only, once a commit, and keeps what 
   assert.match(job('stress'), /path: \.stress\/\n\s+# [^\n]*\n\s+# [^\n]*\n\s+include-hidden-files: true/)
   // The schedule always runs the stress shards (a boolean input is null there).
   assert.match(job('stress'), /github\.event_name == 'schedule' \|\| inputs\.stress/)
-  // One verdict, and the nightly image only after it, on main.
+  // One verdict, and the nightly image only after it and the stress run, on main.
   assert.match(job('verdict'), /name: Nightly \(everything\)/)
-  assert.match(job('images'), /needs: verdict/)
+  assert.match(job('images'), /needs: \[verdict, stress\]/)
   assert.match(job('images'), /needs\.verdict\.result == 'success'/)
+  assert.match(job('images'), /needs\.stress\.result == 'success'/)
   assert.match(job('images'), /github\.ref == 'refs\/heads\/main'/)
+})
+
+test('a run without the stress run is never a Nightly, whoever started it', { skip: !hasSh && 'no sh here' }, () => {
+  // The verdict reads the stress jobs' result alone: no input or event lets it off.
+  assert.doesNotMatch(job('verdict'), /inputs\.|event_name/)
+  const verdict = (STRESS, BASE = 'success', PARTS = 'success') => runJob('verdict', { BASE, PARTS, STRESS }).status
+  assert.equal(verdict('success'), 0)
+  for (const s of ['skipped', 'failure', 'cancelled', '']) assert.equal(verdict(s), 1, `stress ${s || '(none)'}`)
+  assert.equal(verdict('success', 'success', 'failure'), 1)
+  assert.equal(verdict('success', 'failure', 'skipped'), 1)
+  assert.match(runJob('verdict', { BASE: 'success', PARTS: 'success', STRESS: 'skipped' }).stdout, /The stress run is skipped: this run isn't a Nightly/)
+})
+
+test('a commit counts as done only for a run whose stress jobs all passed', { skip: !hasSh && 'no sh here' }, () => {
+  const skip = (answers, AGAIN = 'false') => {
+    const r = runJob('green', { AGAIN }, answers)
+    assert.equal(r.status, 0, r.stdout)
+    return r.output.trim()
+  }
+  // No passed run: the Nightly runs.
+  assert.equal(skip({ [RUNS]: '' }), 'skip=false')
+  // A run that passed with its stress run off (or from before the verdict needed it) doesn't count.
+  assert.equal(skip({ [RUNS]: '7', [JOBS(7)]: 'no' }), 'skip=false')
+  // One that passed everything does, even after one that didn't.
+  assert.equal(skip({ [RUNS]: '7\n8', [JOBS(7)]: 'no', [JOBS(8)]: 'passed' }), 'skip=true')
+  assert.match(runJob('green', { AGAIN: 'false' }, { [RUNS]: '8', [JOBS(8)]: 'passed' }).stdout, /A Nightly \(run 8\) already passed abc, its stress run included/)
+  // "again" runs it anyway, without asking.
+  assert.equal(skip({}, 'true'), 'skip=false')
+  // GitHub unreachable, for the list or a run's jobs: the Nightly runs, never skips on a guess.
+  assert.equal(skip({}), 'skip=false')
+  assert.equal(skip({ [RUNS]: '7' }), 'skip=false')
+})
+
+test("the green job's filter: passed only when every Stress job succeeded, and there are some", { skip: !hasJq && 'no jq here (CI has it)' }, () => {
+  const filter = /--jq '(\[\.jobs\[\] \| select\(\.name \| startswith\("Stress, "\)\)\][^']*)'/.exec(runScript('green'))[1]
+  const jq = (names) => {
+    const jobs = names.map(([name, conclusion]) => ({ name, conclusion }))
+    const r = spawnSync('jq', ['-r', filter], { input: JSON.stringify({ jobs }), encoding: 'utf8' })
+    assert.equal(r.status, 0, r.stderr)
+    return r.stdout.trim()
+  }
+  const parts = [['Everything, lint', 'success'], ['Nightly (everything)', 'success']]
+  const shards = ['app 1/4', 'app 2/4', 'app 3/4', 'app 4/4', 'rest'].map((s) => [`Stress, ${s}`, 'success'])
+  assert.equal(jq([...parts, ...shards]), 'passed')
+  assert.equal(jq(parts), 'no', 'no stress job at all')
+  // A matrix job skipped by its if: is one job, its name unexpanded.
+  assert.equal(jq([...parts, ['Stress, ${{ matrix.shard }}', 'skipped']]), 'no')
+  assert.equal(jq([...parts, ...shards.slice(1), ['Stress, app 1/4', 'failure']]), 'no')
 })

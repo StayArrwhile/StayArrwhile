@@ -27,7 +27,10 @@
 # when the repo sets PUBLISH_IMAGES.
 #
 # Main's newest commit, each night at 01:30 UTC; skipped when a Nightly
-# already passed that commit. Push events and pull requests never start it:
+# already passed that commit, its stress run included. A run without the
+# stress run (Run workflow with "stress" off, for a quick look at the parts)
+# always fails its verdict, so it never counts as that commit's Nightly and
+# never publishes an image. Push events and pull requests never start it:
 # only the schedule and manual runs (write access). No job here runs on a
 # self-hosted runner.
 name: Nightly
@@ -38,7 +41,7 @@ on:
   workflow_dispatch:
     inputs:
       stress:
-        description: 'Run the stress shards too'
+        description: 'Run the stress shards too (without them the run checks the parts but fails: a Nightly needs its stress run)'
         type: boolean
         default: true
       again:
@@ -55,7 +58,10 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # A Nightly that already passed this exact commit isn't run again.
+  # A Nightly that already passed this exact commit, its stress run included,
+  # isn't run again. The verdict already fails a run without the stress run;
+  # the jobs are read too, so no older run that passed without it can count.
+  # If GitHub can't be asked, the Nightly runs (never skips on a guess).
   green:
     name: Already green?
     runs-on: ubuntu-latest
@@ -72,9 +78,15 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           AGAIN: ${{ inputs.again }}
         run: |
-          passed=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/nightly.yml/runs?head_sha=$GITHUB_SHA&status=success&per_page=1" --jq '.total_count')
-          if [ "$AGAIN" != true ] && [ "${passed:-0}" -gt 0 ]; then
-            echo "A Nightly already passed $GITHUB_SHA: not run again (Run workflow with \"again\" to run it anyway)."
+          passed=
+          if [ "$AGAIN" != true ]; then
+            for run in $(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/nightly.yml/runs?head_sha=$GITHUB_SHA&status=success&per_page=20" --jq '.workflow_runs[].id'); do
+              stress=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs?filter=latest&per_page=100" --jq '[.jobs[] | select(.name | startswith("Stress, "))] | if length > 0 and all(.conclusion == "success") then "passed" else "no" end') || stress=unknown
+              if [ "$stress" = passed ]; then passed=$run; break; fi
+            done
+          fi
+          if [ -n "$passed" ]; then
+            echo "A Nightly (run $passed) already passed $GITHUB_SHA, its stress run included: not run again (Run workflow with \"again\" to run it anyway)."
             echo "skip=true" >> "$GITHUB_OUTPUT"
           else
             echo "skip=false" >> "$GITHUB_OUTPUT"
@@ -215,7 +227,10 @@ jobs:
           include-hidden-files: true
           retention-days: 14
 
-  # One verdict for the whole Nightly.
+  # One verdict for the whole Nightly: every part and the stress run. A run
+  # with the stress run off fails here, whoever started it, so it can't
+  # count as the commit's Nightly (the green job above, tools/release.ps1)
+  # or publish the nightly image.
   verdict:
     name: Nightly (everything)
     needs: [green, base, part, stress]
@@ -223,25 +238,28 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Every part passed?
+      - name: Every part and the stress run passed?
         env:
           BASE: ${{ needs.base.result }}
           PARTS: ${{ needs.part.result }}
           STRESS: ${{ needs.stress.result }}
-          WANT_STRESS: ${{ github.event_name == 'schedule' || inputs.stress }}
         run: |
           echo "The base image: $BASE. Everything's parts: $PARTS. Stress: $STRESS."
           test "$BASE" = success && test "$PARTS" = success || exit 1
-          if [ "$WANT_STRESS" = true ]; then test "$STRESS" = success || exit 1; fi
+          if [ "$STRESS" != success ]; then
+            echo "The stress run is $STRESS: this run isn't a Nightly (a commit's Nightly needs its stress run)."
+            exit 1
+          fi
 
-  # The Nightly track's image, for the commit this run proved green (the
-  # public repo only, once PUBLISH_IMAGES is true).
+  # The Nightly track's image, for the commit this run proved green, its
+  # stress run included (the public repo only, once PUBLISH_IMAGES is true).
   images:
     name: Images (nightly)
-    needs: verdict
+    needs: [verdict, stress]
     if: >-
       ${{ vars.PUBLISH_IMAGES == 'true'
       && needs.verdict.result == 'success'
+      && needs.stress.result == 'success'
       && contains(fromJSON('["StayArrwhile/StayArrwhile"]'), github.repository)
       && contains(fromJSON('["schedule", "workflow_dispatch"]'), github.event_name)
       && github.ref == 'refs/heads/main' }}
