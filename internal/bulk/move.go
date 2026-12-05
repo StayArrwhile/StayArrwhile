@@ -17,6 +17,7 @@ import (
 
 	dbgen "github.com/stayarrwhile/stayarrwhile/internal/db/gen"
 	"github.com/stayarrwhile/stayarrwhile/internal/events"
+	"github.com/stayarrwhile/stayarrwhile/internal/fsx"
 	"github.com/stayarrwhile/stayarrwhile/internal/jobs"
 	"github.com/stayarrwhile/stayarrwhile/internal/library"
 	"github.com/stayarrwhile/stayarrwhile/internal/system"
@@ -49,8 +50,8 @@ const CopyRate = 100 << 20
 // checked and renamed into place (Found on disk skips dot folders).
 const movingPrefix = ".stayarrwhile-moving-"
 
-// Disk is the file work a move does. Its zero value uses the real disk;
-// tests swap parts of it.
+// Disk is the file work a move does. Its zero value uses the real disk
+// (Rename never replaces: fsx.RenameNoReplace); tests swap parts of it.
 type Disk struct {
 	Rename func(from, to string) error
 	// Remove deletes one file (or an empty folder).
@@ -58,15 +59,14 @@ type Disk struct {
 	// CopyFile copies one file, reporting bytes as they're written.
 	CopyFile  func(ctx context.Context, from, to string, wrote func(n int64)) error
 	FreeSpace func(path string) (int64, error)
-	// SameDisk is for the confirm's estimate only: the move tries a rename
-	// and copies when that's refused.
+	// SameDisk is for the confirm's estimate only: a move renames, else copies.
 	SameDisk func(a, b string) bool
 }
 
 func (s *Service) disk() Disk {
 	d := s.Disk
 	if d.Rename == nil {
-		d.Rename = os.Rename
+		d.Rename = fsx.RenameNoReplace
 	}
 	if d.Remove == nil {
 		d.Remove = os.Remove
