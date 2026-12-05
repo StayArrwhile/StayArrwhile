@@ -121,6 +121,13 @@ Pick titles one by one or all at once, then change their quality profile, monito
 
 ### The whole autopilot
 
+<p align="center">
+  <img src="assets/autopilot-jobs.svg" width="100%" alt="The autopilot's six jobs, what each does, and what you'd use without it: the same as the table below.">
+</p>
+
+<details>
+<summary>The same as a table</summary>
+
 | Job | What it does | Without it |
 |---|---|---|
 | **Stuck downloads** | No seeders, no metadata or too slow: removed, blocked, searched again. A cap per title. | Cleanuparr, Decluttarr, Swaparr |
@@ -130,6 +137,8 @@ Pick titles one by one or all at once, then change their quality profile, monito
 | **Lower the bar** | After the profile's wait with nothing good, settles one step lower, then upgrades when the wanted release turns up. | A second profile switched by hand, or qBitrr |
 | **Save disk space** | As a disk fills: smaller releases of the same quality first, then upgrades pause. | Watching the disk yourself |
 
+</details>
+
 <sub>The VPN guard's three settings are Off, Warn only and Pause automatically.</sub>
 
 **Coming next:** a music inbox that sorts what you drop in, download windows, a weekly report, clean-up by what's been watched, TRaSH Guides sync, following actors and lists, and your own "when this happens, do that" rules. [See the roadmap.](ROADMAP.md)
@@ -137,6 +146,15 @@ Pick titles one by one or all at once, then change their quality profile, monito
 <br>
 
 ## Also aboard
+
+<p align="center">
+  <img src="assets/also-aboard.svg" width="100%" alt="Ten more things on board, each in short: the same as the table below.">
+</p>
+
+<sub>The privacy promises are in [PRIVACY.md](PRIVACY.md), and the release checks in [SECURITY.md](SECURITY.md).</sub>
+
+<details>
+<summary>The same as a table</summary>
 
 | On board | In short |
 |---|---|
@@ -150,6 +168,8 @@ Pick titles one by one or all at once, then change their quality profile, monito
 | **Backups** | Scheduled, before every upgrade, and off-site to a second folder. |
 | **Made for everyone** | Keyboard first, visible focus, 4.5:1 contrast, reduced motion respected, 44 px targets on a phone, and every status with a symbol and a word as well as a colour. |
 | **Built to be trusted** | [No telemetry](PRIVACY.md). Every release signed, with a security report, SBOMs and vulnerability, secrets and ZAP scans ([SECURITY.md](SECURITY.md)). |
+
+</details>
 
 <br>
 
@@ -186,6 +206,13 @@ Pick titles one by one or all at once, then change their quality profile, monito
 
 ## Compared with the six-app stack
 
+<p align="center">
+  <img src="assets/compare-six-app-stack.svg" width="100%" alt="The six-app stack against StayArrwhile, row by row: the same comparison as the table below.">
+</p>
+
+<details>
+<summary>The same comparison as a table</summary>
+
 | | The six-app stack | StayArrwhile |
 |---|---|---|
 | **To install, update and back up** | Radarr, Sonarr, Lidarr, Prowlarr, Bazarr and Seerr | One app, one image |
@@ -195,6 +222,8 @@ Pick titles one by one or all at once, then change their quality profile, monito
 | **Where a stuck download shows** | In whichever app grabbed it | On Home and in Activity · Needs you, with the fix |
 | **Indexers** | Prowlarr, synced out to each app | Built in, and served as feeds to other apps too |
 | **Requests** | A separate app | Built in |
+
+</details>
 
 <br>
 
