@@ -3733,7 +3733,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The music inbox (#93), still being built; 404 unless switched on (STAYARR_MUSIC_INBOX=1) */
+        /** Every album found in the music inboxes (#93), and the inbox mode */
         get: operations["listMusicInbox"];
         put?: never;
         post?: never;
@@ -6183,7 +6183,7 @@ export interface components {
              */
             foundOnDisk?: "off" | "ask" | "automatic";
             /**
-             * @description The music inbox (#93), while it's built only with STAYARR_MUSIC_INBOX=1: off (the default; not read), ask (identified and planned, filed when you say) or automatic (sure albums filed by themselves, the rest in Needs you). Left out keeps it
+             * @description The music inbox (#93): off (the default; not read), ask (identified and planned, filed when you say) or automatic (sure albums filed by themselves, the rest in Needs you). Left out keeps it
              * @enum {string}
              */
             musicInbox?: "off" | "ask" | "automatic";

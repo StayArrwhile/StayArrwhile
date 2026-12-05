@@ -9,7 +9,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/stayarrwhile/stayarrwhile/internal/app"
 	"github.com/stayarrwhile/stayarrwhile/internal/testfakes"
 )
 
@@ -116,7 +115,7 @@ func saltmarshTwice() []testfakes.MBArtist {
 }
 
 func TestMusicInboxLooksAndPlansWithoutMovingAnything(t *testing.T) {
-	w := newMusicWorldWith(t, nil, func(o *app.Options) { o.MusicInbox = true })
+	w := newMusicWorld(t, nil)
 	w.mb.Catalog = saltmarshTwice()
 	setInboxMode(t, w.c, "ask")
 	music := filepath.Join(w.media, "music")
@@ -201,11 +200,26 @@ func TestMusicInboxLooksAndPlansWithoutMovingAnything(t *testing.T) {
 	}
 }
 
-// Off unless switched on while it's built; a member is refused either way.
-func TestMusicInboxIsOffUnlessSwitchedOn(t *testing.T) {
+// Off until the owner turns it on: the page answers, saying so, and reads
+// nothing; a member is refused.
+func TestMusicInboxIsOffUntilTurnedOn(t *testing.T) {
 	w := newMusicWorld(t, nil)
-	expect(t, w.c.do("GET", "/api/v1/music/inbox", nil, nil), http.StatusNotFound)
-	expect(t, w.c.do("POST", "/api/v1/music/inbox/look", nil, nil), http.StatusNotFound)
+	writeAlbum(t, filepath.Join(w.media, "music", "_inbox", "Glass Weather"), testfakes.AlbumFiles(glassWeather()))
+	var list struct {
+		Mode  string
+		Items []map[string]any
+	}
+	expect(t, w.c.do("GET", "/api/v1/music/inbox", nil, &list), http.StatusOK)
+	if list.Mode != "off" || len(list.Items) != 0 {
+		t.Errorf("by default: %+v", list)
+	}
+	if job := lookInInbox(t, w.c); job["message"] != "The music inbox is off (Files and naming)" {
+		t.Errorf("a look while off: %v", job["message"])
+	}
+	expect(t, w.c.do("GET", "/api/v1/music/inbox", nil, &list), http.StatusOK)
+	if len(list.Items) != 0 {
+		t.Errorf("a look while off read %d", len(list.Items))
+	}
 	member := w.h.client()
 	expect(t, w.c.do("POST", "/api/v1/users", map[string]any{"displayName": "Sam", "username": "sam", "email": "sam@home.lan",
 		"role": "member", "password": "a long local password sam"}, nil), http.StatusCreated)

@@ -9,13 +9,13 @@ import (
 	"github.com/stayarrwhile/stayarrwhile/internal/jobs"
 )
 
-// The music inbox (#93). While it's being built it is off unless
-// STAYARR_MUSIC_INBOX=1, and these answer 404.
+// The music inbox (#93). Its mode is a setting (Off by default); without
+// music there is no inbox, and these answer 404.
 
 func (s *Server) inboxReady(w http.ResponseWriter) bool {
 	if s.Inbox == nil {
-		problem(w, http.StatusNotFound, "The music inbox isn't on", "It is still being built, and is off in this version.",
-			"Nothing to do: it arrives in a later version.")
+		problem(w, http.StatusNotFound, "No music inbox here", "This server has no music library to file into.",
+			"Nothing to do.")
 		return false
 	}
 	return true

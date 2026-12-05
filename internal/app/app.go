@@ -119,8 +119,6 @@ type Options struct {
 	// MusicBrainzTries is how many times one request meets a busy
 	// MusicBrainz before it is "busy" (0 = the client's five; v0.4.3 tests).
 	MusicBrainzTries int
-	// MusicInbox switches the music inbox on (STAYARR_MUSIC_INBOX).
-	MusicInbox bool
 	// TurnWait is how long a search waits for a title's turn (0 = acquire's
 	// default; v0.4.4 tests shorten it, item 157 D-9).
 	TurnWait time.Duration
@@ -191,7 +189,7 @@ type App struct {
 	Bulk *bulk.Service
 	// Found is "Found on disk" (item 97, v0.4.1).
 	Found   *found.Service
-	Inbox   *inbox.Service // the music inbox, while it's built: nil unless switched on
+	Inbox   *inbox.Service // the music inbox (its mode is a setting, Off by default)
 	Updates *update.Checker
 	Sampler *system.Sampler
 	// Folders checks root folders and the bin, writing test files only when
@@ -399,7 +397,7 @@ func Build(ctx context.Context, cfg config.Config, o Options) (*App, error) {
 	}
 	a.buildAutopilot()
 	a.buildBulk()
-	a.buildInbox(cfg.MusicInbox || o.MusicInbox)
+	a.buildInbox()
 	a.buildHealth()
 	a.Updates = update.New(o.Version, a.Clock.Now)
 	a.restoreUpdateResult(ctx)
@@ -485,7 +483,7 @@ func (a *App) StartWork(ctx context.Context) error {
 		a.Log.Info("resumed interrupted imports", "count", n)
 	}
 	// A music inbox filing or Undo a stop left part-way is put right
-	// before anything else runs, whether the inbox is switched on or not.
+	// before anything else runs, whatever the inbox's mode.
 	a.recoverInbox(ctx)
 	if err := a.Jobs.Start(ctx); err != nil {
 		return err
