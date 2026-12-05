@@ -71,8 +71,8 @@ type queueItem struct {
 // placed. Ironwake's untagged release is in English and imports, and its
 // file is read once: what the import's check read is kept as its facts.
 func TestAnImportWhoseAudioIsntWantedIsHeld(t *testing.T) {
-	w, prober := audioWorld(t, "ask", "english")
 	t.Parallel()
+	w, prober := audioWorld(t, "ask", "english")
 	tide := grabTidehouse(t, w)
 	var q struct{ Items []queueItem }
 	waitFor(t, "Tidehouse's import held", 15*time.Second, func() bool {
@@ -122,8 +122,8 @@ func TestAnImportWhoseAudioIsntWantedIsHeld(t *testing.T) {
 // log: the download is removed with its data, the release blocklisted, and
 // the film searched again.
 func TestAWrongAudioImportIsSearchedAgainInAutomatic(t *testing.T) {
-	w, _ := audioWorld(t, "auto", "english")
 	t.Parallel()
+	w, _ := audioWorld(t, "auto", "english")
 	grabTidehouse(t, w)
 	var log struct {
 		Entries []struct{ Action, Reason, Detail string }
@@ -158,8 +158,8 @@ func TestAWrongAudioImportIsSearchedAgainInAutomatic(t *testing.T) {
 // language" (a review of 6112b50: item 174's bug moved to
 // the import).
 func TestAnOriginalProfileHoldsNothingOnAGuess(t *testing.T) {
-	w, _ := audioWorld(t, "ask", "original")
 	t.Parallel()
+	w, _ := audioWorld(t, "ask", "original")
 	ctx := context.Background()
 	iron := w.addFilm(t, testfakes.IronwakeID)
 	if _, err := w.h.app.DB.SQL.ExecContext(ctx, `UPDATE films SET spoken_languages_json = '' WHERE id = ?`, iron); err != nil {

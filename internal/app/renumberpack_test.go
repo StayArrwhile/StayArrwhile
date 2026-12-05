@@ -58,13 +58,13 @@ func keepsItsNewFile(t *testing.T, w *filmWorld, what, query string, args []any)
 // subtitles: E03 pointed at nothing and was grabbed again. Class: every
 // importer that replaces old files (episodes here, tracks below).
 func TestARenumberedSeasonPackKeepsEveryNewFile(t *testing.T) {
+	t.Parallel()
 	var files []testfakes.TorrentFile
 	for ep := 1; ep <= 7; ep++ {
 		files = append(files, testfakes.TorrentFile{Path: fmt.Sprintf("Undertow.S01E%02d.1080p.BluRay.x264-GRP.mkv", ep), Size: 2 << 20})
 	}
 	w := newSeriesWorld(t, []testfakes.Release{{Title: "Undertow.S01.1080p.BluRay.x264-GRP", Size: 12 << 30, Age: 200 * time.Hour, Seeders: 50,
 		TVDbID: 401001, Files: files}})
-	t.Parallel()
 	mediaSettings(t, w.filmWorld, map[string]any{"seriesPattern": "{Series Title} ({Year})/Season {season:00}/{Series Title} - S{season:00}E{episode:00}"})
 	sr := w.addSeries(t, map[string]any{"tmdbId": 91001, "monitor": "all"})
 	sid := int64(sr["id"].(float64))

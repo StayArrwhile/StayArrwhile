@@ -27,6 +27,7 @@ import (
 // download folder) with no record, still linked to old files that were
 // recycled. Those placed are now recorded when an import stops.
 func TestInterruptedPackImportRecordsWhatItPlaced(t *testing.T) {
+	t.Parallel()
 	var moved atomic.Int32
 	w := newSeriesWorldWith(t, nil, func(o *app.Options) {
 		o.Rename = func(from, to string) error {
@@ -39,7 +40,6 @@ func TestInterruptedPackImportRecordsWhatItPlaced(t *testing.T) {
 			return os.Rename(from, to)
 		}
 	})
-	t.Parallel()
 	title := "Undertow.S01.1080p.WEB-DL.DDP5.1.H.264-NTb"
 	nzb := testfakes.NewIndexer(false, "ixkey-newznab", []testfakes.Release{{Title: title, Size: 12 << 30, Age: 200 * time.Hour, Grabs: 30, TVDbID: 401001}})
 	t.Cleanup(nzb.Close)
@@ -76,13 +76,13 @@ func TestInterruptedPackImportRecordsWhatItPlaced(t *testing.T) {
 // still holding the other episode, so neither recycled it: it stayed on
 // disk and in the library, holding nothing. It now goes with the import.
 func TestDoubleEpisodeFileIsReplaced(t *testing.T) {
+	t.Parallel()
 	var files []testfakes.TorrentFile
 	for ep := 1; ep <= 6; ep++ {
 		files = append(files, testfakes.TorrentFile{Path: fmt.Sprintf("Undertow.S01E%02d.1080p.BluRay.x264-GRP.mkv", ep), Size: 2 << 20})
 	}
 	w := newSeriesWorld(t, []testfakes.Release{{Title: "Undertow.S01.1080p.BluRay.x264-GRP", Size: 12 << 30, Age: 200 * time.Hour, Seeders: 50,
 		TVDbID: 401001, Files: files}})
-	t.Parallel()
 	sr := w.addSeries(t, map[string]any{"tmdbId": 91001, "monitor": "all", "profileId": w.profiles["Any"]})
 	sid := int64(sr["id"].(float64))
 	old := filepath.Join(filepath.FromSlash(sr["path"].(string)), "Season 01", "Undertow - S01E01-E02 [HDTV-720p].mkv")
@@ -122,8 +122,8 @@ func TestDoubleEpisodeFileIsReplaced(t *testing.T) {
 // episode's id and moves it to another number, the file follows the
 // episode instead (item 150, TestARenumberedEpisodeKeepsItsFile).
 func TestRenumberedEpisodesKeepFilesOnTheirNumbers(t *testing.T) {
-	w := newSeriesWorld(t, nil)
 	t.Parallel()
+	w := newSeriesWorld(t, nil)
 	sr := w.addSeries(t, map[string]any{"tmdbId": 91001, "monitor": "all"})
 	sid := int64(sr["id"].(float64))
 	db := w.h.app.DB.SQL
@@ -175,8 +175,8 @@ func TestRenumberedEpisodesKeepFilesOnTheirNumbers(t *testing.T) {
 // on disk, so what reads the library afterwards (a disk scan, with Found on
 // disk, and a search for what's missing) must not undo it by the name.
 func TestARenumberedEpisodeKeepsItsFile(t *testing.T) {
-	w := newSeriesWorld(t, nil)
 	t.Parallel()
+	w := newSeriesWorld(t, nil)
 	sr := w.addSeries(t, map[string]any{"tmdbId": 91001, "monitor": "all"})
 	sid := int64(sr["id"].(float64))
 	db := w.h.app.DB.SQL
@@ -287,8 +287,8 @@ func TestARenumberingThatCantMoveStillRefreshes(t *testing.T) {
 		{"two moves onto one place", map[int]int{derived(1): 1, derived(4): 4, derived(5): 5, derived(6): 6, derived(2): 7, derived(3): 7}},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			w := newSeriesWorld(t, nil)
 			t.Parallel()
+			w := newSeriesWorld(t, nil)
 			sr := w.addSeries(t, map[string]any{"tmdbId": 91001, "monitor": "all"})
 			sid := int64(sr["id"].(float64))
 			eps := testfakes.Shows[0].Seasons[0].Episodes // Undertow's season 1

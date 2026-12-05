@@ -19,6 +19,7 @@ import (
 // after 2 and then 10 minutes; while a try is booked the import isn't in
 // Needs you, and the third attempt goes through. The log says so.
 func TestHeldUpImportFixesItself(t *testing.T) {
+	t.Parallel()
 	var fails atomic.Int32
 	fails.Store(2)
 	fake := clock.NewFake(time.Now().UTC().Truncate(time.Second))
@@ -33,7 +34,6 @@ func TestHeldUpImportFixesItself(t *testing.T) {
 			return os.Rename(from, to)
 		}
 	})
-	t.Parallel()
 	var film map[string]any
 	expect(t, w.c.do("POST", "/api/v1/films", map[string]any{"tmdbId": 812001, "profileId": w.profiles["Any"], "monitored": true, "search": false}, &film), http.StatusCreated)
 	id := jsonNum(film["id"].(float64))
@@ -89,8 +89,8 @@ func TestHeldUpImportFixesItself(t *testing.T) {
 // in Automatic, the upgrade goes ahead with _recycle beside the library
 // folder, the old file is kept there, and a card tells the owner.
 func TestRecycleBinFallsBack(t *testing.T) {
-	w := newFilmWorld(t, northlightReleases[:2], nil)
 	t.Parallel()
+	w := newFilmWorld(t, northlightReleases[:2], nil)
 	upgradeToRemux(t, w)
 	var film map[string]any
 	expect(t, w.c.do("POST", "/api/v1/films", map[string]any{"tmdbId": 812001, "profileId": w.profiles["Any"], "monitored": true, "search": false}, &film), http.StatusCreated)

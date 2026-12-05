@@ -17,12 +17,12 @@ import (
 // grab, History says "grabbed again", and a release that really is in the
 // queue still gets "already in the queue".
 func TestARemovedReleaseCanBeGrabbedAgain(t *testing.T) {
+	t.Parallel()
 	rels := []testfakes.Release{{
 		Title: "Northlight.2024.2160p.WEB-DL.DDP5.1.H.265-FLUX", Size: 18 << 30, Age: 48 * time.Hour, Seeders: 60, TMDbID: 812001,
 		Files: []testfakes.TorrentFile{{Path: "Sample/northlight.sample.mkv", Size: 512 << 10}, {Path: "readme.nfo", Size: 100}},
 	}}
 	w := newFilmWorld(t, rels, nil)
-	t.Parallel()
 	var film map[string]any
 	expect(t, w.c.do("POST", "/api/v1/films", map[string]any{"tmdbId": 812001, "profileId": w.profiles["UHD-2160p"], "monitored": true, "search": true}, &film), http.StatusCreated)
 	id := jsonNum(film["id"].(float64))

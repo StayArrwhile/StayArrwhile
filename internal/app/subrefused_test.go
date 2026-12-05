@@ -17,10 +17,10 @@ import (
 // autopilot card says which call and host refused, the title, and the
 // next step. Try again (once the cause is fixed) searches it at once.
 func TestRefusedSubtitleSearchStops(t *testing.T) {
+	t.Parallel()
 	w := newSubWorld(t, []testfakes.Release{{Title: saltRelease, Size: 2300 << 20, Age: 30 * 24 * time.Hour, Seeders: 140, TVDbID: 401001}},
 		[]testfakes.OSSub{{FileID: 302, Language: "en", Release: saltRelease, ParentTMDbID: 91001, Season: 2, Episode: 3, Count: 120,
 			Content: testfakes.FakeSRT("Salt in the Wiring", 0)}})
-	t.Parallel()
 	w.os.SetRefuse(func(r *http.Request) string {
 		if strings.HasSuffix(r.URL.Path, "/subtitles") && strings.Contains(r.URL.RawQuery, "parent_tmdb_id=91001") {
 			return "Invalid domain"

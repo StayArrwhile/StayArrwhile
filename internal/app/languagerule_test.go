@@ -19,6 +19,7 @@ import (
 // says KOREAN is refused as before, and an untagged Tidehouse release is
 // refused in words that say what's known rather than state a guess.
 func TestInteractiveSearchJudgesAnUntaggedReleaseByWhatsKnown(t *testing.T) {
+	t.Parallel()
 	rel := func(title string) testfakes.Release {
 		return testfakes.Release{Title: title, Size: 9 << 30, Age: 200 * time.Hour, Seeders: 40}
 	}
@@ -27,7 +28,6 @@ func TestInteractiveSearchJudgesAnUntaggedReleaseByWhatsKnown(t *testing.T) {
 		rel("Ironwake.2013.KOREAN.1080p.BluRay.x264-HANDJOB"),
 		rel("Tidehouse.2019.1080p.BluRay.x264-SPARKS"),
 	}, nil)
-	t.Parallel()
 	var prof map[string]any
 	pid := jsonNum(float64(w.profiles["HD-1080p"]))
 	expect(t, w.c.do("GET", "/api/v1/profiles/"+pid, nil, &prof), http.StatusOK)

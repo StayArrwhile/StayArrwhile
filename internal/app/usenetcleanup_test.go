@@ -20,8 +20,8 @@ import (
 // for good, while the note said "with its files". StayArrwhile now deletes
 // the download's own folder itself.
 func TestUsenetRemoveAfterImportDeletesTheFolder(t *testing.T) {
-	w := newFilmWorld(t, nil, nil)
 	t.Parallel()
+	w := newFilmWorld(t, nil, nil)
 	title := "Glass.Harbour.2025.1080p.BluRay.x264-FLUX"
 	nzb := testfakes.NewIndexer(false, "ixkey-newznab", []testfakes.Release{{Title: title, Size: 11 << 30, Age: 5 * time.Hour, Grabs: 300}})
 	t.Cleanup(nzb.Close)

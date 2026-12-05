@@ -16,10 +16,10 @@ import (
 // sign it looked. Now the answer says what it kept, why and until when,
 // and a look answers with its own time. In temp folders.
 func TestRemoveAllImportedAnswersWhatWaitsAndALookItsTime(t *testing.T) {
+	t.Parallel()
 	rel := northlightReleases[0]
 	rel.Files = []testfakes.TorrentFile{{Path: "Northlight.2024.1080p.BluRay.x264-SPARKS.mkv", Size: 2 << 20}}
 	w := newFilmWorld(t, []testfakes.Release{rel}, nil)
-	t.Parallel()
 	var film map[string]any
 	expect(t, w.c.do("POST", "/api/v1/films", map[string]any{"tmdbId": 812001, "profileId": w.profiles["Any"], "monitored": true, "search": true}, &film), http.StatusCreated)
 	id := jsonNum(film["id"].(float64))

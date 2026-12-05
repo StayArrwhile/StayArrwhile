@@ -70,7 +70,6 @@ func newFilmWorld(t *testing.T, releases []testfakes.Release, more func(*app.Opt
 		}
 	})
 	w.c = w.h.client()
-	lastLogs = w.h.logs
 	createOwner(t, w.c)
 
 	// Paths: one filesystem for media and downloads, so hardlinks work.
@@ -180,8 +179,8 @@ func waitFor(t *testing.T, what string, timeout time.Duration, ok func() bool) {
 // the 2160p profile → search → the best release is grabbed → progress
 // streams to Activity → import hardlinks into the template path → history.
 func TestFilmEndToEnd(t *testing.T) {
-	w := newFilmWorld(t, northlightReleases, nil)
 	t.Parallel()
+	w := newFilmWorld(t, northlightReleases, nil)
 	events := w.events(t)
 
 	// Lookup by title and by TMDB id.
@@ -302,10 +301,10 @@ func TestFilmEndToEnd(t *testing.T) {
 // TestManualSearch checks every candidate is shown with indexer, size,
 // age, peers, quality, score and plain-English reasons.
 func TestManualSearch(t *testing.T) {
+	t.Parallel()
 	rels := append([]testfakes.Release{}, northlightReleases...)
 	rels = append(rels, testfakes.Release{Title: "Southlight.2024.2160p.WEB-DL.DDP5.1.H.265-FLUX", Size: 18 << 30, Age: time.Hour, Seeders: 5})
 	w := newFilmWorld(t, rels, nil)
-	t.Parallel()
 	var film map[string]any
 	expect(t, w.c.do("POST", "/api/v1/films", map[string]any{"tmdbId": 812001, "profileId": w.profiles["Best Quality"], "monitored": true, "search": false}, &film), http.StatusCreated)
 	id := jsonNum(film["id"].(float64))
@@ -399,12 +398,12 @@ func TestManualSearch(t *testing.T) {
 // TestSampleOnlyBlocks checks a sample-only download is blocked with
 // choices, and "block and search" blocklists it and searches again.
 func TestSampleOnlyBlocks(t *testing.T) {
+	t.Parallel()
 	rels := []testfakes.Release{{
 		Title: "Northlight.2024.2160p.WEB-DL.DDP5.1.H.265-FLUX", Size: 18 << 30, Age: 48 * time.Hour, Seeders: 60, TMDbID: 812001,
 		Files: []testfakes.TorrentFile{{Path: "Sample/northlight.sample.mkv", Size: 512 << 10}, {Path: "readme.nfo", Size: 100}},
 	}}
 	w := newFilmWorld(t, rels, nil)
-	t.Parallel()
 	var film map[string]any
 	expect(t, w.c.do("POST", "/api/v1/films", map[string]any{"tmdbId": 812001, "profileId": w.profiles["UHD-2160p"], "monitored": true, "search": true}, &film), http.StatusCreated)
 
@@ -464,10 +463,10 @@ func TestSampleOnlyBlocks(t *testing.T) {
 // importer copies and verifies; an upgrade sends the old file to the
 // recycle bin rather than overwriting it.
 func TestCrossDeviceImportAndRecycle(t *testing.T) {
+	t.Parallel()
 	w := newFilmWorld(t, northlightReleases[:2], func(o *app.Options) {
 		o.Link = func(string, string) error { return &os.LinkError{Op: "link", Err: syscall.EXDEV} }
 	})
-	t.Parallel()
 	// Raise the Any profile's cutoff to Remux-2160p so 2160p is an upgrade.
 	var prof map[string]any
 	pid := jsonNum(float64(w.profiles["Any"]))
@@ -518,23 +517,22 @@ func TestCrossDeviceImportAndRecycle(t *testing.T) {
 	})
 }
 
-var lastLogs *syncBuffer
-
 // testLogs holds each test's own app log, by test name. A failed wait
-// used to print lastLogs, the log of whichever app had been started last:
-// with tests waiting their turn after t.Parallel, that was another test's
-// (v0.2.3: a stress failure in TestImportLinksFilesInPlace came with
-// TestTrackListArrivesAfterGrab's log).
+// used to print the log of whichever app had been started last: with tests
+// waiting their turn after t.Parallel, that was another test's (v0.2.3: a
+// stress failure in TestImportLinksFilesInPlace came with
+// TestTrackListArrivesAfterGrab's log). Worlds are built side by side now
+// (t.Parallel comes first), so there is no "last app" to fall back on.
 var testLogs sync.Map
 
 // logsOf returns the log of t's own app (its top-level test's, for a
-// subtest), or the last app's when t never started one.
+// subtest), or nil when t never started one.
 func logsOf(t *testing.T) *syncBuffer {
 	name, _, _ := strings.Cut(t.Name(), "/")
 	if l, ok := testLogs.Load(name); ok {
 		return l.(*syncBuffer)
 	}
-	return lastLogs
+	return nil
 }
 
 func filterLogs(b *syncBuffer) string {
@@ -553,8 +551,8 @@ func filterLogs(b *syncBuffer) string {
 // TestUsenetRSSAndMove: RSS sync finds a wanted film on a Newznab indexer,
 // sends it to SABnzbd, and the finished download is moved into place.
 func TestUsenetRSSAndMove(t *testing.T) {
-	w := newFilmWorld(t, nil, nil)
 	t.Parallel()
+	w := newFilmWorld(t, nil, nil)
 	nzb := testfakes.NewIndexer(false, "ixkey-newznab", []testfakes.Release{
 		{Title: "Glass.Harbour.2025.1080p.BluRay.x264-FLUX", Size: 11 << 30, Age: 5 * time.Hour, Grabs: 300},
 		{Title: "Some.Other.Film.2019.1080p.BluRay.x264-NOGRP", Size: 9 << 30, Age: 2 * time.Hour},
@@ -600,8 +598,8 @@ func TestUsenetRSSAndMove(t *testing.T) {
 // TestPreviewMatchesSearch: the Profiles score band and a real search use
 // the same code path, so they score every release name the same way.
 func TestPreviewMatchesSearch(t *testing.T) {
-	w := newFilmWorld(t, northlightReleases, nil)
 	t.Parallel()
+	w := newFilmWorld(t, northlightReleases, nil)
 	trash := `[
 	 {"trash_id":"hdr","name":"HDR","includeCustomFormatWhenRenaming":false,"specifications":[{"name":"HDR","implementation":"ReleaseTitleSpecification","negate":false,"required":true,"fields":{"value":"\\bHDR(\\b|\\d)"}}]},
 	 {"trash_id":"atmos","name":"TrueHD ATMOS","includeCustomFormatWhenRenaming":false,"specifications":[{"name":"TrueHD","implementation":"ReleaseTitleSpecification","negate":false,"required":true,"fields":{"value":"\\bTrue[ .-]?HD\\b"}},{"name":"ATMOS","implementation":"ReleaseTitleSpecification","negate":false,"required":true,"fields":{"value":"\\bATMOS(\\b|\\d)"}}]},
@@ -660,13 +658,13 @@ func TestPreviewMatchesSearch(t *testing.T) {
 // right film was there, turned down for quality. The line leads with the
 // right title's reason now, with the counts.
 func TestASearchSaysWhyTheRightTitleWasTurnedDown(t *testing.T) {
+	t.Parallel()
 	rels := []testfakes.Release{
 		{Title: "The.School.Nurse.Files.2020.2160p.NF.WEB-DL.DDP5.1.HDR.H.265-FLUX", Size: 14 << 30, Age: 48 * time.Hour, Seeders: 60},
 		{Title: "Halcyon.Road.2021.2160p.WEB-DL.DDP5.1.H.265-FLUX", Size: 16 << 30, Age: 48 * time.Hour, Seeders: 60},
 		{Title: "Northlight.2024.1080p.BluRay.x264-SPARKS", Size: 12 << 30, Age: 48 * time.Hour, Seeders: 60, TMDbID: 812001},
 	}
 	w := newFilmWorld(t, rels, nil)
-	t.Parallel()
 	expect(t, w.c.do("POST", "/api/v1/films", map[string]any{"tmdbId": 812001, "profileId": w.profiles["UHD-2160p"], "monitored": true, "search": true}, nil),
 		http.StatusCreated)
 	var msg string

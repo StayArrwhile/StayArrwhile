@@ -111,12 +111,12 @@ func (w *seriesWorld) episodes(t *testing.T, id float64) map[string]map[string]a
 // grabbed → imported as Undertow (2025)/Season 02/Undertow - S02E05 - Low
 // Water [WEBDL-1080p].mkv.
 func TestUndertowAirsGrabbedImported(t *testing.T) {
+	t.Parallel()
 	release := "Undertow.S02E05.Low.Water.1080p.WEB-DL.DDP5.1.H.264-NTb"
 	w := newSeriesWorld(t, []testfakes.Release{
 		{Title: release, Size: 2300 << 20, Age: 5 * time.Minute, Seeders: 140, TVDbID: 401001},
 		{Title: "Undertow.S02E05.720p.HDTV.x264-FGT", Size: 900 << 20, Age: 5 * time.Minute, Seeders: 30},
 	})
-	t.Parallel()
 	w.torznab.Hide(map[int]bool{0: true, 1: true}) // nothing has aired yet
 
 	// A 30-minute torrent delay on the default delay profile.
@@ -211,11 +211,11 @@ func TestUndertowAirsGrabbedImported(t *testing.T) {
 // monitoring; the held release's second look didn't), and a due release
 // that wasn't grabbed stayed in Pending for good. Now it is dropped.
 func TestHeldReleaseIsDroppedWhenUnmonitored(t *testing.T) {
+	t.Parallel()
 	release := "Undertow.S02E05.Low.Water.1080p.WEB-DL.DDP5.1.H.264-NTb"
 	w := newSeriesWorld(t, []testfakes.Release{
 		{Title: release, Size: 2300 << 20, Age: 5 * time.Minute, Seeders: 140, TVDbID: 401001},
 	})
-	t.Parallel()
 	w.torznab.Hide(map[int]bool{0: true})
 	var delays []map[string]any
 	expect(t, w.c.do("GET", "/api/v1/delay-profiles", nil, &delays), http.StatusOK)
@@ -254,8 +254,8 @@ func TestHeldReleaseIsDroppedWhenUnmonitored(t *testing.T) {
 // in the missing search's list and filled every batch for good. A pack
 // search now marks each episode it was for.
 func TestPackSearchMarksItsEpisodes(t *testing.T) {
-	w := newSeriesWorld(t, nil) // nothing on the indexer
 	t.Parallel()
+	w := newSeriesWorld(t, nil) // nothing on the indexer
 	sr := w.addSeries(t, map[string]any{"tmdbId": 91001, "monitor": "all", "seasonPack": "prefer"})
 	w.runJob(t, "missing_search")
 	var unmarked int

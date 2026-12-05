@@ -18,10 +18,10 @@ import (
 // was grabbed again. A source the file name only guesses no longer
 // overrides the grabbed release's.
 func TestImportKeepsTheGrabbedSourceOverAGuess(t *testing.T) {
+	t.Parallel()
 	rel := northlightReleases[0] // Northlight.2024.1080p.BluRay.x264-SPARKS
 	rel.Files = []testfakes.TorrentFile{{Path: "sparks-northlight-1080p.mkv", Size: 2 << 20}}
 	w := newFilmWorld(t, []testfakes.Release{rel}, nil)
-	t.Parallel()
 	var film map[string]any
 	expect(t, w.c.do("POST", "/api/v1/films", map[string]any{"tmdbId": 812001, "profileId": w.profiles["Any"], "monitored": true, "search": true}, &film), http.StatusCreated)
 	id := jsonNum(film["id"].(float64))
@@ -39,8 +39,8 @@ func TestImportKeepsTheGrabbedSourceOverAGuess(t *testing.T) {
 // TMDB says 2024) was blocked at import, "doesn't look like this film",
 // and waited in Needs you. The import now trusts the id as the grab did.
 func TestImportTrustsTheIndexersID(t *testing.T) {
-	w := newFilmWorld(t, []testfakes.Release{{Title: "Northlight.2023.1080p.BluRay.x264-SPARKS", Size: 12 << 30, Age: 72 * time.Hour, Seeders: 90, TMDbID: 812001}}, nil)
 	t.Parallel()
+	w := newFilmWorld(t, []testfakes.Release{{Title: "Northlight.2023.1080p.BluRay.x264-SPARKS", Size: 12 << 30, Age: 72 * time.Hour, Seeders: 90, TMDbID: 812001}}, nil)
 	var film map[string]any
 	expect(t, w.c.do("POST", "/api/v1/films", map[string]any{"tmdbId": 812001, "profileId": w.profiles["Any"], "monitored": true, "search": true}, &film), http.StatusCreated)
 	id := jsonNum(film["id"].(float64))
@@ -66,10 +66,10 @@ func TestImportTrustsTheIndexersID(t *testing.T) {
 // parser.TestFileQuality covers the readings, these the paths: a film's
 // import, a season pack's, and Found on disk's film and series folders.
 func TestImportTakesTheGrabbedSourceWhenTheVideoIsNamedForTheFilm(t *testing.T) {
+	t.Parallel()
 	rel := northlightReleases[0] // Northlight.2024.1080p.BluRay.x264-SPARKS
 	rel.Files = []testfakes.TorrentFile{{Path: "Northlight.2024.1080p.mkv", Size: 2 << 20}}
 	w := newFilmWorld(t, []testfakes.Release{rel}, nil)
-	t.Parallel()
 	var film map[string]any
 	expect(t, w.c.do("POST", "/api/v1/films", map[string]any{"tmdbId": 812001, "profileId": w.profiles["Any"], "monitored": true, "search": true}, &film), http.StatusCreated)
 	id := jsonNum(film["id"].(float64))
@@ -83,13 +83,13 @@ func TestImportTakesTheGrabbedSourceWhenTheVideoIsNamedForTheFilm(t *testing.T) 
 }
 
 func TestASeasonPackKeepsTheGrabbedSource(t *testing.T) {
+	t.Parallel()
 	var files []testfakes.TorrentFile
 	for ep := 1; ep <= 6; ep++ {
 		files = append(files, testfakes.TorrentFile{Path: fmt.Sprintf("Undertow.S01E%02d.1080p.mkv", ep), Size: 2 << 20})
 	}
 	w := newSeriesWorld(t, []testfakes.Release{{Title: "Undertow.S01.1080p.BluRay.x264-GRP", Size: 12 << 30, Age: 200 * time.Hour, Seeders: 50,
 		TVDbID: 401001, Files: files}})
-	t.Parallel()
 	sr := w.addSeries(t, map[string]any{"tmdbId": 91001, "monitor": "all", "profileId": w.profiles["Any"]})
 	sid := int64(sr["id"].(float64))
 	w.runJob(t, "missing_search")
@@ -120,8 +120,8 @@ func TestASeasonPackKeepsTheGrabbedSource(t *testing.T) {
 }
 
 func TestFoundOnDiskTakesTheFolderSourceOverAGuess(t *testing.T) {
-	w := newFilmWorld(t, nil, nil)
 	t.Parallel()
+	w := newFilmWorld(t, nil, nil)
 	writeFile(t, filepath.Join(w.media, "films", "Northlight (2024) [Bluray-1080p]", "Northlight.2024.1080p.mkv"), 4096)
 	runJob(t, w.c, "disk_scan")
 	var fl foundList

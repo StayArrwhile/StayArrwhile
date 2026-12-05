@@ -126,9 +126,9 @@ func validAccess(a string) bool {
 }
 
 func TestPermissionMatrix(t *testing.T) {
+	t.Parallel()
 	ops := matrixOps(t)
 	w := newFilmWorld(t, nil, nil)
-	t.Parallel()
 	callers := matrixCallers(t, w)
 	type cell struct {
 		status int

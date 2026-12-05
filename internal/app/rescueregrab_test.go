@@ -16,9 +16,9 @@ import (
 // blocklist only held it for the indexer it came from), and stalled again.
 // A rescue now blocklists the release on every indexer.
 func TestRescuedTorrentIsNotGrabbedFromAMirror(t *testing.T) {
+	t.Parallel()
 	release := "Northlight.2024.1080p.BluRay.x264-SPARKS"
 	w := newFilmWorld(t, []testfakes.Release{{Title: release, Size: 8 << 30, Age: 72 * time.Hour, Seeders: 90, TMDbID: 812001}}, nil)
-	t.Parallel()
 	mirror := testfakes.NewIndexer(true, "ixkey-mirror", []testfakes.Release{{Title: release, Size: 8 << 30, Age: 72 * time.Hour, Seeders: 40, TMDbID: 812001}})
 	t.Cleanup(mirror.Close)
 	expect(t, w.c.do("POST", "/api/v1/indexers", map[string]any{"name": "Mirror", "kind": "torznab", "url": mirror.URL, "apiKey": "ixkey-mirror",

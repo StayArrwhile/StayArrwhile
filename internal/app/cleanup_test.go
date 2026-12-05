@@ -29,8 +29,8 @@ func removeAfterImport(t *testing.T, w *filmWorld) {
 // still seeding when it is imported is removed, with its files, once the
 // client stops seeding it (a ratio or time limit), not skipped for good.
 func TestRemoveAfterImportWhenSeedingStops(t *testing.T) {
-	w := newFilmWorld(t, northlightReleases[:1], nil)
 	t.Parallel()
+	w := newFilmWorld(t, northlightReleases[:1], nil)
 	removeAfterImport(t, w)
 	title := northlightReleases[0].Title
 
@@ -79,8 +79,8 @@ func TestRemoveAfterImportWhenSeedingStops(t *testing.T) {
 // TestRemoveAfterImportKeepsFilesInsideTheLibrary: when the client saves
 // inside a library root folder, only the torrent is removed; its files stay.
 func TestRemoveAfterImportKeepsFilesInsideTheLibrary(t *testing.T) {
-	w := newFilmWorld(t, northlightReleases[:1], nil)
 	t.Parallel()
+	w := newFilmWorld(t, northlightReleases[:1], nil)
 	removeAfterImport(t, w)
 	inLibrary := filepath.Join(w.media, "films", "_incoming")
 	w.qbit.Configure(func(q *testfakes.QBit) { q.SaveDir = inLibrary })
@@ -112,8 +112,8 @@ func TestRemoveAfterImportKeepsFilesInsideTheLibrary(t *testing.T) {
 // torrent the guard paused is left alone until the guard resumes it; it is
 // removed only when its own seeding limit stops it.
 func TestVPNPauseDoesNotEndSeeding(t *testing.T) {
-	w := newFilmWorld(t, northlightReleases[:1], nil)
 	t.Parallel()
+	w := newFilmWorld(t, northlightReleases[:1], nil)
 	removeAfterImport(t, w)
 	title := northlightReleases[0].Title
 	w.qbit.SetInterfaces("wg0", map[string][]string{"wg0": {"10.64.0.2"}})

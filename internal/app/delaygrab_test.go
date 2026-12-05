@@ -18,12 +18,12 @@ import (
 // an HDTV from 10 hours ago, both accepted (the Any profile): nothing is
 // grabbed, and the WEB-DL is held.
 func TestADelayHeldBestIsntPassedOverForAWorseOne(t *testing.T) {
+	t.Parallel()
 	webdl := "Northlight.2024.1080p.WEB-DL.DDP5.1.H.264-NTb"
 	w := newFilmWorld(t, []testfakes.Release{
 		{Title: webdl, Size: 6 << 30, Age: 10 * time.Minute, Seeders: 80, TMDbID: 812001},
 		{Title: "Northlight.2024.1080p.HDTV.x264-GRP", Size: 4 << 30, Age: 10 * time.Hour, Seeders: 40, TMDbID: 812001},
 	}, nil)
-	t.Parallel()
 	var delays []map[string]any
 	expect(t, w.c.do("GET", "/api/v1/delay-profiles", nil, &delays), http.StatusOK)
 	d := delays[0]

@@ -103,8 +103,8 @@ func findItem(items []fcItem, title string) *fcItem {
 // TestForecastAndICal: the Forecast shows the next 7 days across the
 // series, films and music lanes, and the iCal feed validates (RFC 5545).
 func TestForecastAndICal(t *testing.T) {
-	w, _ := forecastWorld(t, nil)
 	t.Parallel()
+	w, _ := forecastWorld(t, nil)
 	var fc fcView
 	expect(t, w.c.do("GET", "/api/v1/forecast", nil, &fc), http.StatusOK)
 	if fc.From != "2026-11-20" || fc.To != "2026-11-26" || len(fc.Days) != 7 || fc.Zone != "Europe/London" {
@@ -207,12 +207,12 @@ func TestForecastAndICal(t *testing.T) {
 // 1080p on its digital day (4K stays the cutoff), and "episodes, then the
 // pack" lets Eleven Bells take its S4 premiere; undo puts things back.
 func TestStormWarningFixes(t *testing.T) {
+	t.Parallel()
 	rels := []testfakes.Release{
 		{Title: "Halcyon.Road.2026.1080p.WEB-DL.DDP5.1.H.264-FLUX", Size: 6 << 30, Age: 2 * time.Hour, Seeders: 80, TMDbID: 812004},
 		{Title: "Eleven.Bells.S04E01.Toll.2160p.WEB-DL.DDP5.1.HDR.H.265-FLUX", Size: 9 << 30, Age: 30 * time.Minute, Seeders: 60},
 	}
 	w, ids := forecastWorld(t, rels)
-	t.Parallel()
 	var fc fcView
 	expect(t, w.c.do("GET", "/api/v1/forecast", nil, &fc), http.StatusOK)
 	if len(fc.Warnings) != 2 {

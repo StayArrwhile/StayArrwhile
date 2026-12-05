@@ -37,9 +37,9 @@ func lastJob(t *testing.T, w *filmWorld, kind string) map[string]any {
 // a grab by hand says the same with a 409, and the client isn't marked as
 // failing.
 func TestQBittorrent409InAnotherCategory(t *testing.T) {
+	t.Parallel()
 	rels := northlightReleases[:1]
 	w := newFilmWorld(t, rels, nil)
-	t.Parallel()
 	data, _ := testfakes.MakeTorrent(rels[0].Title, testfakes.FilesFor(rels[0]))
 	w.qbit.AddedElsewhere(data, "radarr")
 
@@ -90,9 +90,9 @@ func TestQBittorrent409InAnotherCategory(t *testing.T) {
 // qBittorrent in StayArrwhile's own category (added again after a restore,
 // or by hand): the grab takes it on, it shows in Activity and imports.
 func TestQBittorrent409InOurCategoryAttaches(t *testing.T) {
+	t.Parallel()
 	rels := northlightReleases[:1]
 	w := newFilmWorld(t, rels, nil)
-	t.Parallel()
 	data, _ := testfakes.MakeTorrent(rels[0].Title, testfakes.FilesFor(rels[0]))
 	w.qbit.AddedElsewhere(data, "stayarr-films")
 

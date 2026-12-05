@@ -44,8 +44,8 @@ func waitSearchDone(t *testing.T, w *filmWorld, id float64) map[string]any {
 }
 
 func TestAsksDuringASearchCollapseIntoOneMore(t *testing.T) {
-	w, id := searchWorld(t)
 	t.Parallel()
+	w, id := searchWorld(t)
 	// One search alone: how many queries it makes.
 	before := w.torznab.QueryCount()
 	waitSearchDone(t, w, search(t, w, id))
@@ -72,9 +72,9 @@ func TestAsksDuringASearchCollapseIntoOneMore(t *testing.T) {
 }
 
 func TestASearchsRerunKeepsTheIndexersRest(t *testing.T) {
+	t.Parallel()
 	// A lone search whose indexer says 429 for an hour: what it asks.
 	lone, loneID := searchWorld(t)
-	t.Parallel()
 	lone.torznab.RateLimit(time.Hour)
 	waitSearchDone(t, lone, search(t, lone, loneID))
 	want := lone.torznab.QueryCount()
@@ -102,8 +102,8 @@ func TestASearchsRerunKeepsTheIndexersRest(t *testing.T) {
 // its own, a few tries at most), never a rerun now: a search with nothing
 // asked during it runs once, and the indexer hears from it once.
 func TestARestingIndexerNeverMakesASearchLoop(t *testing.T) {
-	w, id := searchWorld(t)
 	t.Parallel()
+	w, id := searchWorld(t)
 	w.torznab.RateLimit(time.Hour)
 	before := w.torznab.QueryCount()
 	waitSearchDone(t, w, search(t, w, id))

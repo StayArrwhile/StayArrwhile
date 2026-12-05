@@ -17,12 +17,12 @@ import (
 // while it is down is paused at once. When wg0 is back, exactly those are
 // resumed. Nothing outside the box is asked.
 func TestVPNGuardPausesAndResumes(t *testing.T) {
+	t.Parallel()
 	rels := []testfakes.Release{
 		{Title: "Northlight.2024.2160p.WEB-DL.DDP5.1.H.265-FLUX", Size: 18 << 30, Age: 48 * time.Hour, Seeders: 60, TMDbID: 812001},
 		{Title: "Northlight.2024.1080p.BluRay.x264-SPARKS", Size: 12 << 30, Age: 72 * time.Hour, Seeders: 90, TMDbID: 812001},
 	}
 	w := newFilmWorld(t, rels, nil)
-	t.Parallel()
 	for _, r := range rels {
 		w.qbit.Stick(r.Title, testfakes.Stuck{State: "downloading", Seeds: 9, Speed: 4 << 20})
 	}
@@ -115,9 +115,9 @@ func TestVPNGuardPausesAndResumes(t *testing.T) {
 // TestVPNGuardLeavesTheOwnersPausesAlone: a torrent the owner paused before
 // the VPN dropped is still paused after it comes back.
 func TestVPNGuardLeavesTheOwnersPausesAlone(t *testing.T) {
+	t.Parallel()
 	rels := []testfakes.Release{{Title: "Northlight.2024.2160p.WEB-DL.DDP5.1.H.265-FLUX", Size: 18 << 30, Age: 48 * time.Hour, Seeders: 60, TMDbID: 812001}}
 	w := newFilmWorld(t, rels, nil)
-	t.Parallel()
 	w.qbit.Stick(rels[0].Title, testfakes.Stuck{State: "downloading", Seeds: 9, Speed: 4 << 20})
 	w.qbit.SetInterfaces("wg0", map[string][]string{"wg0": {"10.64.0.2"}})
 	var ap map[string]any

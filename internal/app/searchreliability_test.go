@@ -32,6 +32,7 @@ import (
 // for the episodes on disk). The four missing episodes are then searched
 // one by one in the same run, and their singles are grabbed.
 func TestSeasonPackFallsBackToEpisodes(t *testing.T) {
+	t.Parallel()
 	const show = "Paper.Planets"
 	var rels []testfakes.Release
 	for _, g := range []string{"NTb", "FLUX", "SMURF", "CAKES"} {
@@ -45,7 +46,6 @@ func TestSeasonPackFallsBackToEpisodes(t *testing.T) {
 	}
 	w := newSeriesWorld(t, rels)
 	w.torznab.SeasonPacksOnly = true
-	t.Parallel()
 	ctx := context.Background()
 
 	sr := w.addSeries(t, map[string]any{"tmdbId": 91002, "monitor": "all", "profileId": w.profiles["Any"]})
@@ -100,6 +100,7 @@ func TestSeasonPackFallsBackToEpisodes(t *testing.T) {
 // grabbed for them (no overlap), and a series that waits for packs
 // ("prefer") never falls back to singles.
 func TestSeasonPackGrabbedNoFallback(t *testing.T) {
+	t.Parallel()
 	const show = "Paper.Planets"
 	rels := []testfakes.Release{
 		{Title: show + ".S01.1080p.WEB-DL.DDP5.1.H.264-NTb", Size: 8 * 900 << 20, Age: 48 * time.Hour, Seeders: 40, TVDbID: 401002},
@@ -107,7 +108,6 @@ func TestSeasonPackGrabbedNoFallback(t *testing.T) {
 	}
 	w := newSeriesWorld(t, rels)
 	w.torznab.SeasonPacksOnly = true
-	t.Parallel()
 	ctx := context.Background()
 	sr := w.addSeries(t, map[string]any{"tmdbId": 91002, "monitor": "all", "profileId": w.profiles["Any"]})
 	id := int64(sr["id"].(float64))
@@ -167,8 +167,8 @@ func queuedSearch(t *testing.T, w *filmWorld, id int64) (runAfter int64, ok bool
 // show "failing" with the error but don't rest; the film that missed out
 // says so in plain words and is searched again on its own.
 func TestOneTimeoutDoesNotRestIndexers(t *testing.T) {
-	w := newFilmWorld(t, filmRels, nil)
 	t.Parallel()
+	w := newFilmWorld(t, filmRels, nil)
 	bay := testfakes.NewIndexer(true, "bay-key", filmRels)
 	t.Cleanup(bay.Close)
 	ix := &indexerWorld{h: w.h, c: w.c}
@@ -220,8 +220,8 @@ func TestOneTimeoutDoesNotRestIndexers(t *testing.T) {
 // minutes (then 15, 45 … as before); a success resets the count. A 429
 // still rests at once.
 func TestBackoffAfterThreeFailuresInARow(t *testing.T) {
-	w := newIndexerWorld(t)
 	t.Parallel()
+	w := newIndexerWorld(t)
 	bw := testfakes.NewIndexer(true, "bw-key", northlightReleases)
 	t.Cleanup(bw.Close)
 	id := w.addTorznab(t, "Breakwater", bw.URL, "bw-key", nil)
@@ -275,11 +275,11 @@ func TestBackoffAfterThreeFailuresInARow(t *testing.T) {
 // shared per-indexer limiter (1 a second, burst 2), all answer well within
 // the 20 s timeout: the limiter adds at most about 2 s.
 func TestThreeSearchesAndRSSAtRealLatency(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("takes about 6 s")
 	}
 	w := newIndexerWorld(t)
-	t.Parallel()
 	var fakes []*testfakes.Indexer
 	for _, n := range []string{"Lime", "Bay"} {
 		f := testfakes.NewIndexer(true, "k-"+n, northlightReleases)
@@ -341,8 +341,8 @@ func TestThreeSearchesAndRSSAtRealLatency(t *testing.T) {
 
 // "Slow" starts at 5 s: public trackers at 3 s are healthy.
 func TestSlowStartsAtFiveSeconds(t *testing.T) {
-	w := newIndexerWorld(t)
 	t.Parallel()
+	w := newIndexerWorld(t)
 	f := testfakes.NewIndexer(true, "k", northlightReleases)
 	t.Cleanup(f.Close)
 	id := w.addTorznab(t, "Lime", f.URL, "k", nil)
@@ -369,8 +369,8 @@ func TestSlowStartsAtFiveSeconds(t *testing.T) {
 // directly; one behind a check fails in plain words, without resting the
 // indexer at once, and Health names what is affected and what to do.
 func TestFlareSolverrUnreachable(t *testing.T) {
-	w := newIndexerWorld(t)
 	t.Parallel()
+	w := newIndexerWorld(t)
 	goneURL := testfakes.RefusedURL(t) // refuses connections
 
 	// A site without a browser check: read directly, FlareSolverr unused.
@@ -438,8 +438,8 @@ func TestFlareSolverrUnreachable(t *testing.T) {
 // note, and the episodes still missing are searched again on their own
 // once the indexer can be asked (here: 5 minutes after a 429 of 30 s).
 func TestSeriesGapNoteAndRetry(t *testing.T) {
-	w := newSeriesWorld(t, nil)
 	t.Parallel()
+	w := newSeriesWorld(t, nil)
 	ctx := context.Background()
 	sr := w.addSeries(t, map[string]any{"tmdbId": 91002, "monitor": "all", "profileId": w.profiles["Any"]})
 	id := int64(sr["id"].(float64))
@@ -477,8 +477,8 @@ func TestSeriesGapNoteAndRetry(t *testing.T) {
 // next missing search covers the film (an indexer back from a long rest
 // isn't met by a pile of searches all at once).
 func TestRetriesCappedAndLast(t *testing.T) {
-	w := newFilmWorld(t, nil, nil)
 	t.Parallel()
+	w := newFilmWorld(t, nil, nil)
 	ctx := context.Background()
 	ids := []int64{w.addFilm(t, 812001), w.addFilm(t, 812002)}
 

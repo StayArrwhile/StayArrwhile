@@ -235,8 +235,8 @@ var factsLibrary = []string{
 // one shape of facts for every kind of file, and changes nothing under the
 // media folder.
 func TestFileFactsBackfillGentle(t *testing.T) {
-	w := newFactsWorld(t, factsLibrary...)
 	t.Parallel()
+	w := newFactsWorld(t, factsLibrary...)
 	before := treeState(t, w.media)
 
 	st := w.status(t)
@@ -352,8 +352,8 @@ func TestFileFactsBackfillGentle(t *testing.T) {
 // TestFileFactsNormalPace: with Background work set to Normal the gap is
 // two seconds, still one file at a time.
 func TestFileFactsNormalPace(t *testing.T) {
-	w := newFactsWorld(t, factsLibrary[:5]...)
 	t.Parallel()
+	w := newFactsWorld(t, factsLibrary[:5]...)
 	before := treeState(t, w.media)
 	var sys map[string]any
 	expect(t, w.c.do("GET", "/api/v1/system/settings", nil, &sys), http.StatusOK)
@@ -381,8 +381,8 @@ func TestFileFactsNormalPace(t *testing.T) {
 // TestFileFactsSurvivesRestart: a restart half-way carries on where the
 // job stopped. Each file is read once in all, not from the top again.
 func TestFileFactsSurvivesRestart(t *testing.T) {
-	w := newFactsWorld(t, factsLibrary...)
 	t.Parallel()
+	w := newFactsWorld(t, factsLibrary...)
 	before := treeState(t, w.media)
 	w.run(t)
 	w.waitTried(t, 1)
@@ -422,8 +422,8 @@ func TestFileFactsSurvivesRestart(t *testing.T) {
 // details" waits its turn is not read twice, and the job doesn't sit out
 // the wait for it: it finishes with the clock standing still.
 func TestFileFactsSharesReadsWithOthers(t *testing.T) {
-	w := newFactsWorld(t, factsLibrary[:3]...)
 	t.Parallel()
+	w := newFactsWorld(t, factsLibrary[:3]...)
 	before := treeState(t, w.media)
 	ctx := context.Background()
 	job := w.run(t)
@@ -455,8 +455,8 @@ func TestFileFactsSharesReadsWithOthers(t *testing.T) {
 // It stops after the file it is on and stays stopped (a scheduled run
 // reads nothing, a restart keeps it paused) until Resume carries on.
 func TestFileFactsPauseAndResume(t *testing.T) {
-	w := newFactsWorld(t, factsLibrary[:5]...)
 	t.Parallel()
+	w := newFactsWorld(t, factsLibrary[:5]...)
 	before := treeState(t, w.media)
 	job := w.run(t)
 	w.waitTried(t, 1)
@@ -509,8 +509,8 @@ func TestFileFactsPauseAndResume(t *testing.T) {
 // times in all) or when it changes; a file that isn't on disk is skipped
 // without an error; a file that changed is read again.
 func TestFileFactsBrokenMissingAndChanged(t *testing.T) {
-	w := newFactsWorld(t, "Northlight (2024) [WEBDL-1080p].mkv", "Unreadable Tide (2020) [WEBDL-1080p].mkv")
 	t.Parallel()
+	w := newFactsWorld(t, "Northlight (2024) [WEBDL-1080p].mkv", "Unreadable Tide (2020) [WEBDL-1080p].mkv")
 	w.add(t, "Gone Ashore (2021) [WEBDL-1080p].mkv", false) // in the library, not on disk
 	w.add(t, "Harbour Lights (2019) [Remux-1080p].mkv", true)
 	before := treeState(t, w.media)
@@ -596,12 +596,12 @@ func TestFileFactsBrokenMissingAndChanged(t *testing.T) {
 // error is recorded against any file; System says why, Health says why
 // with a next step, and the job ends at once instead of failing.
 func TestFileFactsWithoutFFprobe(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	w := &factsWorld{dir: dir, media: filepath.Join(dir, "media"), fake: clock.NewFake(time.Date(2026, 11, 26, 8, 0, 0, 0, time.UTC)),
 		prober: &fakeprobe.Prober{}, ids: map[string]int64{}, paths: map[string]string{}}
 	w.prober.SetMissing(true)
 	w.boot(t)
-	t.Parallel()
 	createOwner(t, w.c)
 
 	// With no files yet, the one Health line speaks only of what subtitles
@@ -677,6 +677,7 @@ func (b *blockingLink) link(oldname, newname string) error {
 // places it (item 174's audio check), and that read is the file's: it
 // isn't read again.
 func TestFileFactsWaitsForImports(t *testing.T) {
+	t.Parallel()
 	fake := clock.NewFake(fixtureNow)
 	prober := &fakeprobe.Prober{}
 	hold := &blockingLink{started: make(chan struct{}), release: make(chan struct{})}
@@ -686,7 +687,6 @@ func TestFileFactsWaitsForImports(t *testing.T) {
 		o.FileFactsPoll = time.Millisecond
 		o.Link = hold.link
 	})
-	t.Parallel()
 	w.torznab.Now = fake.Now
 	a := w.h.app
 	ctx := context.Background()
@@ -786,9 +786,9 @@ func strs(v any) []string {
 // facts within a minute, read off the import's path, and "your copy" says
 // what it is in words: from the file, with the indexer it came from.
 func TestImportedFilmGetsItsFacts(t *testing.T) {
+	t.Parallel()
 	prober := &fakeprobe.Prober{}
 	w := newFilmWorld(t, northlightReleases, func(o *app.Options) { o.SubtitleProber = prober })
-	t.Parallel()
 	var film map[string]any
 	expect(t, w.c.do("POST", "/api/v1/films", map[string]any{
 		"tmdbId": 812001, "profileId": w.profiles["Best Quality"], "monitored": true, "search": true}, &film), http.StatusCreated)
@@ -842,10 +842,10 @@ func TestImportedFilmGetsItsFacts(t *testing.T) {
 // import. The film is on disk, "your copy" says what the release name says
 // (and that it is from the name), and Health says why.
 func TestImportWithoutFFprobe(t *testing.T) {
+	t.Parallel()
 	prober := &fakeprobe.Prober{}
 	prober.SetMissing(true)
 	w := newFilmWorld(t, northlightReleases, func(o *app.Options) { o.SubtitleProber = prober })
-	t.Parallel()
 	var film map[string]any
 	expect(t, w.c.do("POST", "/api/v1/films", map[string]any{
 		"tmdbId": 812001, "profileId": w.profiles["Best Quality"], "monitored": true, "search": true}, &film), http.StatusCreated)
@@ -900,10 +900,10 @@ func TestImportWithoutFFprobe(t *testing.T) {
 // world's stand-in ffprobe gives no video facts), with the subtitle that
 // was downloaded beside it and the indexer it came from.
 func TestEpisodeCopies(t *testing.T) {
+	t.Parallel()
 	w := newSubWorld(t, []testfakes.Release{{Title: saltRelease, Size: 2300 << 20, Age: 30 * 24 * time.Hour, Seeders: 140, TVDbID: 401001}},
 		[]testfakes.OSSub{{FileID: 302, Language: "en", Release: saltRelease, ParentTMDbID: 91001, Season: 2, Episode: 3, Count: 120,
 			Content: testfakes.FakeSRT("Salt in the Wiring", 0)}})
-	t.Parallel()
 	file := "Undertow - S02E03 - Salt in the Wiring [WEBDL-1080p].mkv"
 	id, video := w.importEpisode(t, "S02E03", file)
 	srt := strings.TrimSuffix(video, ".mkv") + ".en.srt"

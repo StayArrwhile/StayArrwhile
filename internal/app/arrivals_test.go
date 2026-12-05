@@ -64,8 +64,8 @@ func boardRow(o overviewF3, state string) map[string]any {
 // delayed, with why and a link to Needs you for the owner and only plain
 // words for a member (who may open the Overview).
 func TestArrivalsBoardInFlightAndDelayed(t *testing.T) {
-	w := newFilmWorld(t, northlightReleases[:1], nil)
 	t.Parallel()
+	w := newFilmWorld(t, northlightReleases[:1], nil)
 	w.qbit.Step = 0.0001 // stays downloading
 	var film map[string]any
 	expect(t, w.c.do("POST", "/api/v1/films", map[string]any{"tmdbId": 812001, "profileId": w.profiles["Any"], "monitored": true, "search": false}, &film), http.StatusCreated)
@@ -130,9 +130,9 @@ func TestArrivalsBoardInFlightAndDelayed(t *testing.T) {
 // poster (clamped to the palette's contrast), and counts in This week; a
 // week later it counts as last week's.
 func TestJustLandedTintAndWeek(t *testing.T) {
+	t.Parallel()
 	posters := redPosters(t)
 	w := newFilmWorld(t, northlightReleases[:1], func(o *app.Options) { o.ImageBaseURL = posters })
-	t.Parallel()
 	var week struct {
 		Since, Until      int64
 		Current, Previous struct {
@@ -247,8 +247,8 @@ func hexColour(t *testing.T, s string) color.RGBA {
 // open page refetch System's health thousands of times (found while testing
 // v0.2.2: "net::ERR_INSUFFICIENT_RESOURCES").
 func TestDiskScanSaysMissingFilesOnce(t *testing.T) {
-	w := newFilmWorld(t, nil, nil)
 	t.Parallel()
+	w := newFilmWorld(t, nil, nil)
 	d := w.h.app.DB.SQL
 	for i := 0; i < 5; i++ {
 		var film map[string]any

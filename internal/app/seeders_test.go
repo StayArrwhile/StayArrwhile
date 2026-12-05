@@ -13,8 +13,8 @@ import (
 // automatic search grabs nothing under it and says why in Discover, while
 // a manual search still lists the release and Override grabs it.
 func TestMinSeedersEndToEnd(t *testing.T) {
-	w := newFilmWorld(t, northlightReleases, nil)
 	t.Parallel()
+	w := newFilmWorld(t, northlightReleases, nil)
 
 	var ixs []map[string]any
 	expect(t, w.c.do("GET", "/api/v1/indexers", nil, &ixs), http.StatusOK)
@@ -116,8 +116,8 @@ func TestMinSeedersEndToEnd(t *testing.T) {
 // TestProfileDefaultsAPI: a new install adds films with HD-1080p and
 // series with TV HD-1080p; the owner can pick others.
 func TestProfileDefaultsAPI(t *testing.T) {
-	w := newFilmWorld(t, nil, nil)
 	t.Parallel()
+	w := newFilmWorld(t, nil, nil)
 	var d map[string]float64
 	expect(t, w.c.do("GET", "/api/v1/profiles/defaults", nil, &d), http.StatusOK)
 	if int64(d["filmProfileId"]) != w.profiles["HD-1080p"] || int64(d["seriesProfileId"]) != w.profiles["TV HD-1080p"] {
@@ -152,9 +152,9 @@ func TestProfileDefaultsAPI(t *testing.T) {
 // seeders); its only torrent has 15, nothing is grabbed, and Discover says
 // why.
 func TestRequestedTitleNotesTooFewSeeders(t *testing.T) {
+	t.Parallel()
 	rels := []testfakes.Release{{Title: "Wren.2025.1080p.WEB-DL.DDP5.1.H.264-NTb", Size: 6 << 30, Age: 80 * time.Hour, Seeders: 15, TMDbID: 812007}}
 	w := newFilmWorld(t, rels, nil)
-	t.Parallel()
 	var created map[string]any
 	expect(t, w.c.do("POST", "/api/v1/requests", map[string]any{"kind": "film", "tmdbId": 812007, "source": "discover"}, &created), http.StatusCreated)
 	var ask []map[string]any
@@ -179,8 +179,8 @@ func TestRequestedTitleNotesTooFewSeeders(t *testing.T) {
 // series defaults, and asks with the one for the kind. Before v0.2.1 they
 // got the first profile by name, which is now Anime 1080p.
 func TestNewMemberGetsTheDefaultProfiles(t *testing.T) {
-	w := newFilmWorld(t, nil, nil)
 	t.Parallel()
+	w := newFilmWorld(t, nil, nil)
 	hd, tv := w.profiles["HD-1080p"], w.profiles["TV HD-1080p"]
 	for _, role := range []string{"member", "kids"} {
 		name := map[string]string{"member": "mia", "kids": "theo"}[role]

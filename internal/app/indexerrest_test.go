@@ -121,8 +121,8 @@ func TestLongRestIsTriedEvery30Minutes(t *testing.T) {
 // TestRestingSaysTryNow: Health says when a resting indexer comes back and
 // offers Try now, which lifts the rest and tests it (item 60).
 func TestRestingSaysTryNow(t *testing.T) {
-	w := newIndexerWorld(t)
 	t.Parallel()
+	w := newIndexerWorld(t)
 	bay := testfakes.NewIndexer(true, "bay-key", northlightReleases)
 	t.Cleanup(bay.Close)
 	id := w.addTorznab(t, "Bay", bay.URL, "bay-key", nil)

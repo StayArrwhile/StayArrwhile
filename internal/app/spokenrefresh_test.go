@@ -18,9 +18,9 @@ import (
 // nightly refresh (migration 00036 marks it due); and only once. A new
 // install, never marked, queues nothing.
 func TestAnUpgradeRefreshesSpokenLanguagesOnce(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	w := newFilmWorld(t, nil, nil)
-	t.Parallel()
 	a := w.h.app
 	refreshes := func() int {
 		t.Helper()

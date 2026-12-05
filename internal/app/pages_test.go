@@ -13,8 +13,8 @@ import (
 // page answer 403 in plain words; switching a page on opens its APIs; and
 // the owner sees everything.
 func TestPageAccess(t *testing.T) {
-	w := newFilmWorld(t, northlightReleases, nil)
 	t.Parallel()
+	w := newFilmWorld(t, northlightReleases, nil)
 	var film map[string]any
 	expect(t, w.c.do("POST", "/api/v1/films", map[string]any{"tmdbId": 812001, "profileId": w.profiles["HD-1080p"], "monitored": false, "search": false}, &film), http.StatusCreated)
 	fid := jsonNum(film["id"].(float64))
