@@ -329,6 +329,8 @@ try {
     $published = Get-Content -Raw $report | ConvertFrom-Json
     $digest = $published.digest
     $registries = @($published.repos | Where-Object { $_ -like '*dockerhub*' }) + @($published.repos | Where-Object { $_ -like '*ghcr*' })
+    # What the tests pull from the throwaway registry goes with it.
+    foreach ($r in $registries) { $created.Images += "$r@$digest" }
     Say 'Keyless signing needs GitHub: not checked in a rehearsal.'
   } else {
     Step "5. The tag $tag, and the image GitHub publishes from it"
