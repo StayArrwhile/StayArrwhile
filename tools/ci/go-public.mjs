@@ -72,14 +72,17 @@ export const RUNNER_WORKFLOWS = (repo) => [
 // call may carry one (the tests hold every call to it).
 export const PUBLIC_REFUSES = ['allow_forking']
 // main's merge queue (--merge-queue): merge commits as today, groups of up
-// to five, built five at a time, each merged only when every check in it
+// to five, built two at a time, each merged only when every check in it
 // passed (ALLGREEN), and a group whose checks haven't reported in an hour
 // leaves the queue. ci.yml runs Quick and Full (in parts) for every merge
-// group, under the same required names.
+// group, under the same required names. Two at a time because one CI run is
+// about fifteen jobs, and the organisation runs at most 20 of GitHub's jobs
+// at once: more builds would only wait for runners, and hold up every
+// branch's own CI meanwhile.
 export const MERGE_QUEUE = {
   merge_method: 'MERGE',
   grouping_strategy: 'ALLGREEN',
-  max_entries_to_build: 5,
+  max_entries_to_build: 2,
   max_entries_to_merge: 5,
   min_entries_to_merge: 1,
   min_entries_to_merge_wait_minutes: 5,
