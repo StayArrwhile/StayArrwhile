@@ -30,7 +30,7 @@ AIR_VERSION          ?= v1.67.4
 GOVULNCHECK_VERSION  ?= v1.10.0
 OSV_SCANNER_VERSION  ?= v2.7.1
 
-.PHONY: help hooks test-tools ci preflight security security-tools media stress tools web-deps dev dev-api dev-web test test-go test-web e2e lint lint-go lint-web gen gen-check build docker docker-multi soak seed clean
+.PHONY: help hooks test-tools ci preflight security security-tools media stress tools web-deps dev dev-api dev-web test test-go test-web e2e lint lint-go lint-web lint-docs gen gen-check build docker docker-multi soak seed clean
 
 help: ## List targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*## "}{printf "  %-10s %s\n", $$1, $$2}'
@@ -83,13 +83,16 @@ e2e: build ## Playwright: setup flow, axe-core on every route, phone layout
 preflight: ## Minutes, before a release rehearsal: gen-check, lint, unit tests, browser specs for what changed (v0.4.0)
 	node tools/preflight.mjs $(PREFLIGHT_ARGS)
 
-lint: lint-go lint-web ## golangci-lint + eslint + tsc --noEmit + prettier --check (v0.2.6)
+lint: lint-go lint-web lint-docs ## golangci-lint + eslint + tsc --noEmit + prettier --check + the docs' links, anchors and pictures
 
 lint-go:
 	$(GOBIN)/golangci-lint run ./...
 
 lint-web:
 	cd web && $(NPM) run lint
+
+lint-docs:
+	node tools/ci/docs-check.mjs
 
 gen: ## sqlc + OpenAPI → Go server types and TS client
 	$(GOBIN)/sqlc generate

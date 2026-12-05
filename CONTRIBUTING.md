@@ -73,7 +73,7 @@ Dev data lives in `.dev/`, which git ignores. To start the clock on the fixtures
 
 ```sh
 make test         # go test ./..., the web app's tests (Vitest), and the git hooks' and CI scripts' tests
-make lint         # golangci-lint, ESLint, tsc --noEmit, prettier --check
+make lint         # golangci-lint, ESLint, tsc --noEmit, prettier --check, and the docs' links, anchors and alt text
 make gen-check    # fails if generated code is out of date
 make e2e          # the browser tests (Playwright): every page, axe-core, the phone layout
 make preflight    # minutes: gen-check, lint, unit tests and the browser tests for what you changed
@@ -93,7 +93,7 @@ make ci           # the whole CI pipeline, locally, in Docker
 3. Run the checks: `make gen` if you changed `openapi.yaml` or a query (commit what it generates), then `make lint` and `make test`, or `make preflight` for all of it.
 4. Open the pull request, saying what it changes and why, and linking its issue.
 
-CI runs the same checks on GitHub's runners: a push runs the quick checks (Quick), and the full ones (Full: the race suite, the browser tests, the security checks) run on the pull request once it is ready for review, so open it as a draft while you work. A first-time contributor's run waits for a maintainer to approve it.
+CI runs the same checks on GitHub's runners: a push runs the quick checks (Quick), and the full ones (Full: the race suite, the browser tests, the security checks) run on the pull request once it is ready for review, so open it as a draft while you work. A change that is only documentation (Markdown, `docs/`, the README's pictures, but not `docs/brand/` or anything else a build or a test reads: [`tools/ci/changes.mjs`](tools/ci/changes.mjs)) skips Full's long tests, and Full's check says so. A first-time contributor's run waits for a maintainer to approve it.
 
 ## The commit standard
 
