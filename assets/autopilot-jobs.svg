@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 508" width="920" height="508" role="img" aria-labelledby="t d">
+<title id="t">The whole autopilot</title>
+<desc id="d">Six jobs the autopilot does, and what you would use without it. Stuck downloads: no seeders, no metadata or too slow, removed, blocked and searched again, with a cap per title; without it, Cleanuparr, Decluttarr or Swaparr. Held-up imports: files still copying or a copy that stalled, tried again a little later each time; without it, Cleanuparr's force import, or by hand. VPN guard: pauses every torrent while the VPN is down and resumes exactly those after; without it, interface binding or a kill switch. Left in the download folder: lists files no download owns and clears the ones your library already has; without it, qbit_manage or Cleanuparr. Lower the bar: after the profile's wait with nothing good, settles one step lower, then upgrades when the wanted release turns up; without it, a second profile switched by hand, or qBitrr. Save disk space: as a disk fills, smaller releases of the same quality first, then upgrades pause; without it, watching the disk yourself.</desc>
+<rect x="0.5" y="0.5" width="919" height="507" rx="14" fill="#0a0f0e" stroke="#26332d"/>
+<g font-family="'Instrument Sans','Segoe UI',system-ui,-apple-system,'Helvetica Neue',Arial,sans-serif">
+<g font-size="14" letter-spacing="0.3" fill="#8c9a90"><text x="54" y="48">job</text><text x="250" y="48">what it does</text><text x="650" y="48">without it</text></g>
+<path d="M36 68.5H884" stroke="#3a4a42"/>
+<g stroke="#26332d"><path d="M36 134.5H884M36 200.5H884M36 266.5H884M36 332.5H884M36 420.5H884"/></g>
+<g font-size="13" fill="#e8b04b">
+<text x="36" y="95">●</text><text x="36" y="161">●</text><text x="36" y="227">●</text><text x="36" y="293">●</text><text x="36" y="359">●</text><text x="36" y="447">●</text>
+</g>
+<g font-size="15" font-weight="600" fill="#ece7da">
+<text x="54" y="96">Stuck downloads</text>
+<text x="54" y="162">Held-up imports</text>
+<text x="54" y="228">VPN guard</text>
+<text x="54" y="294">Left in the</text><text x="54" y="316">download folder</text>
+<text x="54" y="360">Lower the bar</text>
+<text x="54" y="448">Save disk space</text>
+</g>
+<g font-size="15" fill="#b9c2b8">
+<text x="250" y="96">No seeders, no metadata or too slow: removed,</text><text x="250" y="118">blocked, searched again. A cap per title.</text>
+<text x="250" y="162">Files still copying, a copy that stalled: tried</text><text x="250" y="184">again a little later each time.</text>
+<text x="250" y="228">Pauses every torrent while the VPN is down,</text><text x="250" y="250">resumes exactly those after.</text>
+<text x="250" y="294">Lists files no download owns, clears the ones</text><text x="250" y="316">your library already has.</text>
+<text x="250" y="360">After the profile's wait with nothing good,</text><text x="250" y="382">settles one step lower, then upgrades when</text><text x="250" y="404">the wanted release turns up.</text>
+<text x="250" y="448">As a disk fills: smaller releases of the same</text><text x="250" y="470">quality first, then upgrades pause.</text>
+</g>
+<g font-size="15" fill="#8c9a90">
+<text x="650" y="96">Cleanuparr, Decluttarr, Swaparr</text>
+<text x="650" y="162">Cleanuparr's force import,</text><text x="650" y="184">or by hand</text>
+<text x="650" y="228">Interface binding,</text><text x="650" y="250">a kill switch</text>
+<text x="650" y="294">qbit_manage, Cleanuparr</text>
+<text x="650" y="360">A second profile switched</text><text x="650" y="382">by hand, or qBitrr</text>
+<text x="650" y="448">Watching the disk yourself</text>
+</g>
+</g>
+</svg>

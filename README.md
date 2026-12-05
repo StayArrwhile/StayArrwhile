@@ -120,6 +120,13 @@ Pick titles one by one or all at once, then change their quality profile, monito
 
 ### The whole autopilot
 
+<p align="center">
+  <img src="assets/autopilot-jobs.svg" width="100%" alt="The autopilot's six jobs, what each does, and what you'd use without it: the same as the table below.">
+</p>
+
+<details>
+<summary>The same as a table</summary>
+
 | Job | What it does | Without it |
 |---|---|---|
 | **Stuck downloads** | No seeders, no metadata or too slow: removed, blocked, searched again. A cap per title. | Cleanuparr, Decluttarr, Swaparr |
@@ -128,6 +135,8 @@ Pick titles one by one or all at once, then change their quality profile, monito
 | **Left in the download folder** | Lists files no download owns, clears the ones your library already has. | qbit_manage, Cleanuparr |
 | **Lower the bar** | After the profile's wait with nothing good, settles one step lower, then upgrades when the wanted release turns up. | A second profile switched by hand, or qBitrr |
 | **Save disk space** | As a disk fills: smaller releases of the same quality first, then upgrades pause. | Watching the disk yourself |
+
+</details>
 
 <sub>The VPN guard's three settings are Off, Warn only and Pause automatically.</sub>
 
