@@ -19,8 +19,8 @@ func strategies() map[string]ops {
 	noLinks := func(_, _ string) error { return errors.New("links aren't supported on this share") }
 	return map[string]ops{
 		"link":    std,
-		"rename":  {link: noLinks, remove: os.Remove, noReplace: noReplace, rename: os.Rename},
-		"claimed": {link: noLinks, remove: os.Remove, noReplace: func(_, _ string) error { return errUnsupported }, rename: os.Rename},
+		"rename":  {link: noLinks, remove: os.Remove, noReplace: noReplace, rename: renameOver},
+		"claimed": {link: noLinks, remove: os.Remove, noReplace: func(_, _ string) error { return errUnsupported }, rename: renameOver},
 	}
 }
 
