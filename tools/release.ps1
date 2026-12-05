@@ -233,7 +233,7 @@ try {
   Check ((Get-Content (Join-Path $repo 'deploy\Dockerfile') -Raw) -notmatch ('ARG VERSION=(?!' + [regex]::Escape($Version) + '\s)')) "deploy\Dockerfile's VERSION defaults say $Version"
   Check ([bool]((Get-Content (Join-Path $repo 'internal\api\openapi.yaml') -TotalCount 12) -match "^\s*version:\s*`"?$([regex]::Escape($plain))`"?\s*$")) "The API description says version $plain"
   foreach ($n in @("docs\release-notes-$plain.md", "release\$Version\notes.md")) { Check (Test-Path (Join-Path $repo $n)) "$n exists" }
-  if (-not $Previous) { $Previous = Git-Out describe --tags --abbrev=0 --match 'v[0-9]*' HEAD }
+  if (-not $Previous) { $Previous = Get-PreviousTag $tag }
   Check ([bool]$Previous -and $Previous -ne $tag) "The previous release is $Previous"
   $mainRoot = Main-Checkout
   $private = Resolve-PrivateDir $PrivateDir $mainRoot
@@ -467,7 +467,7 @@ try {
   Write-Host ''
   Write-Host "  Release stopped: $($_.Exception.Message)" -ForegroundColor Red
   $pushed = 'Nothing was published.'
-  if ($created.TagPushed) { $pushed = "The tag $($created.Tag) was pushed before this, so it stays: fix the cause and run this again (Images never rebuilds a published release), or release the next patch." }
+  if ($created.TagPushed) { $pushed = "The tag $tag was pushed before this, so it stays: once the cause is fixed (for Images, Re-run failed jobs on the tag's own run), run this again: it picks up from the tag. Or release the next patch." }
   Write-Host "  $($script:passed.Count) checks had passed. $pushed" -ForegroundColor Yellow
   Say 'Time per step (minutes:seconds):'
   Step-Times

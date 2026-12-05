@@ -83,7 +83,12 @@ try {
       if (-not $runs.Count) { return '[]' }
       return ('[' + (($runs | ForEach-Object { $_ | ConvertTo-Json -Depth 5 -Compress }) -join ',') + ']')
     }
-    if ($a[0] -eq 'run' -and $a[1] -eq 'view') { return ($script:ghRun["$($a[2])"] | ConvertTo-Json -Depth 5 -Compress) }
+    if ($a[0] -eq 'run' -and $a[1] -eq 'view') {
+      # A run is an object, or a script block for one that changes between looks.
+      $r = $script:ghRun["$($a[2])"]
+      if ($r -is [scriptblock]) { $r = & $r }
+      return ($r | ConvertTo-Json -Depth 5 -Compress)
+    }
     if ($a[0] -eq 'workflow' -and $a[1] -eq 'run') { return '' }
     $global:LASTEXITCODE = 1
   }
@@ -136,6 +141,34 @@ try {
   $v = Get-NightlyVerdict $sha
   Expect ($v.RunId -eq 0 -and $v.Why -match 'No Nightly has passed') 'none, without -Dispatch (a rehearsal): not green, nothing started'
   Expect (-not ($script:ghCalls | Where-Object { $_ -like 'workflow run*' })) 'nothing was started'
+
+  Write-Host 'Images: the tag''s own run, and a re-run of it'
+  $script:ghRuns['images.yml'] = @([pscustomobject]@{ databaseId = 20; status = 'completed'; conclusion = 'failure'; event = 'push'; url = 'i20' })
+  $script:ghRun['20'] = [pscustomobject]@{ status = 'completed'; conclusion = 'failure'; url = 'i20'; attempt = 1; jobs = @((& $job 'Images' 'failure')) }
+  Expect-Throw { Wait-ImagesRun $sha 'v9.9.9' } 'Re-run failed jobs[\s\S]*keeps the tag''s identity[\s\S]*run this command again' 'a failed run: re-run its failed jobs (the same run, the tag''s identity), then the release again'
+  # The owner re-ran its failed jobs: the same run, a later attempt, first still running, then passed.
+  $script:ghRuns['images.yml'] = @([pscustomobject]@{ databaseId = 20; status = 'in_progress'; conclusion = ''; event = 'push'; url = 'i20' })
+  $script:views = 0
+  $script:ghRun['20'] = { $script:views++; if ($script:views -lt 3) { [pscustomobject]@{ status = 'in_progress'; conclusion = ''; url = 'i20'; attempt = 2; jobs = @() } } else { [pscustomobject]@{ status = 'completed'; conclusion = 'success'; url = 'i20'; attempt = 2; jobs = @((& $job 'Images' 'success')) } } }
+  $script:passed.Clear()
+  Wait-ImagesRun $sha 'v9.9.9'
+  Expect (@($script:passed | Where-Object { $_ -match 'Images published v9\.9\.9 \(i20, attempt 2\)' }).Count -eq 1) 'the release picks up the re-run''s result (attempt 2), after waiting for it'
+  # Only the tag's own run (a push) is read: a manual run on main isn't the tag's.
+  Expect (@($script:ghCalls | Where-Object { $_ -like 'run list*--workflow images.yml*--event push*' }).Count -ge 1) 'it reads the tag push''s run only'
+
+  Write-Host 'The previous release, also when the tag is already on HEAD'
+  $git = Join-Path $tmp 'git'
+  New-Item -ItemType Directory -Path $git | Out-Null
+  $savedRepo = $repo
+  try {
+    $repo = $git
+    foreach ($c in @(@('init', '-q'), @('-c', 'user.name=t', '-c', 'user.email=t@test.invalid', 'commit', '-q', '--allow-empty', '-m', 'one'))) { $null = Quiet { git -C $git @c } }
+    $null = Quiet { git -C $git tag v9.9.8 }
+    $null = Quiet { git -C $git -c user.name=t -c user.email=t@test.invalid commit -q --allow-empty -m two }
+    Expect ((Get-PreviousTag 'v9.9.9') -eq 'v9.9.8') 'before the tag: the newest release HEAD contains'
+    $null = Quiet { git -C $git tag v9.9.9 }
+    Expect ((Get-PreviousTag 'v9.9.9') -eq 'v9.9.8') 'picking up after the tag was pushed: still the one before, not the tag itself'
+  } finally { $repo = $savedRepo }
 
   Write-Host 'The draft'
   $d = Get-DraftArgs 'v9.9.9' 'release\v9.9.9\notes.md' @('a.zip', 'b.zip')

@@ -40,6 +40,9 @@ function Git-Out {
   $out = Quiet { git -C $repo @a }
   return ((@($out) | ForEach-Object { "$_" }) -join "`n").Trim()
 }
+# The release before $tag: the newest v* tag HEAD contains, other than $tag
+# itself (a run picking up after the tag was pushed has $tag on HEAD).
+function Get-PreviousTag([string]$tag) { return (Git-Out describe --tags --abbrev=0 --match 'v[0-9]*' --exclude $tag HEAD) }
 # The main checkout: where dist\ and .dev\ are, also when this runs from a worktree.
 function Main-Checkout { return ((Git-Out worktree list --porcelain) -split "`n")[0] -replace '^worktree ', '' }
 function Free-Port {

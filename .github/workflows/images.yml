@@ -23,6 +23,10 @@
 # tags everyone pulls by name (latest, X.Y) wait for the owner's check of
 # the draft: only publishing it moves them.
 #
+# If the run on a tag fails, use Re-run failed jobs on that same run: it
+# keeps the tag's identity, which the release command checks the signature
+# against (a manual run is main's, so it won't do for a new release).
+#
 # Nothing is published unless the repo variable PUBLISH_IMAGES is true
 # (tools/ci/go-public.mjs sets it at the flip), and only in the public repo,
 # on trusted events: a tag push, a manual run or the Nightly's schedule,

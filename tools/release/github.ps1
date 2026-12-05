@@ -28,7 +28,8 @@ function Get-Runs([string]$workflow, [string]$sha, [string]$event = '') {
   if ($event) { $a += @('--event', $event) }
   return @(Gh-Json $a | Where-Object { $_ })
 }
-function Get-Run([long]$id) { return (Gh-Json @('run', 'view', "$id", '-R', $script:GhRepo, '--json', 'status,conclusion,url,jobs')) }
+# A run as its latest attempt is (a re-run of failed jobs is the same run, a later attempt).
+function Get-Run([long]$id) { return (Gh-Json @('run', 'view', "$id", '-R', $script:GhRepo, '--json', 'status,conclusion,url,jobs,attempt')) }
 # A job's conclusion in a run ('' when the run has no such job).
 function Get-JobConclusion($run, [string]$name) {
   $job = @($run.jobs | Where-Object { $_.name -eq $name }) | Select-Object -First 1
@@ -130,22 +131,29 @@ function Save-NightlyScans([long]$runId, [string]$sha, [string]$dir) {
   return ($LASTEXITCODE -eq 0)
 }
 
-# The Images run the tag started: waits for it to appear and finish.
+# The Images run the tag started (its own run, the tag push): waits for it to
+# appear and finish. Its latest attempt counts, so after "Re-run failed jobs"
+# on it, running the release again picks up that re-run's result. Only that
+# run will do: its signature names images.yml at this tag, which the release
+# checks; a run started by hand is main's.
 function Wait-ImagesRun([string]$sha, [string]$tag) {
   $found = $null
   for ($i = 0; $i -lt 40 -and -not $found; $i++) {
     $found = @(Get-Runs 'images.yml' $sha 'push') | Select-Object -First 1
     if (-not $found) { Start-Sleep -Seconds 15 }
   }
-  if (-not $found) { Stop-Release "The tag $tag was pushed, but no Images run started for it in 10 minutes." 'Check Actions, Images on GitHub: is the workflow enabled, and is PUBLISH_IMAGES true? Then run Images by hand with the tag (Run workflow).' }
-  $run = $found
+  if (-not $found) { Stop-Release "The tag $tag was pushed, but no Images run started for it in 10 minutes." 'Check Actions, Images on GitHub: is the workflow enabled, and is PUBLISH_IMAGES true? A tag push that started no run can''t be started again: release the next patch.' }
+  $run = Get-Run $found.databaseId
   if ($run.status -ne 'completed') { $run = Wait-Run $found.databaseId 'Images (both registries, both platforms; arm64 runs under emulation, so about an hour)' }
   $run = Get-Run $found.databaseId
   $publish = Get-JobConclusion $run $script:ImagesJob
   if ($run.conclusion -ne 'success' -or $publish -ne 'success') {
-    Stop-Release "Images didn't publish $tag ($($run.conclusion), the publish job $publish): $($run.url)" 'Read its log. The tag stays; once the cause is fixed, run Images again with the tag (it never rebuilds a published release).'
+    Stop-Release "Images didn't publish $tag ($($run.conclusion), the publish job $publish, attempt $($run.attempt)): $($run.url)" `
+      ("Read its log. The tag stays. If the cause was passing (a registry or the network), open that run and use Re-run failed jobs (Re-run all jobs if the publish job was skipped): " +
+      "the same run keeps the tag's identity, which the signature check needs (Run workflow by hand is main's, and won't do). " +
+      'When it has passed, run this command again: it picks up from the tag. If the cause is in the tagged code itself, a re-run can''t fix it: release the next patch.')
   }
-  Passed "Images published $tag ($($run.url))"
+  Passed "Images published $tag ($($run.url), attempt $($run.attempt))"
 }
 
 # A reference's manifest list digest, read from its registry anonymously ('' if it can't be read).

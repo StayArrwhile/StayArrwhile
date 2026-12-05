@@ -71,6 +71,7 @@ From any branch whose version and notes are in place (a local commit is enough: 
 
 - **Before the tag is pushed:** nothing was published. The tag, images and zips it made are removed. Fix the cause and run it again.
 - **After the tag is pushed:** the tag stays (release tags can't be moved or deleted). Run the same command again: it sees the tag on this commit with no release yet and picks up from step 5 (the candidate already passed). Images never rebuilds a release that is already published; running it again only copies the image to a registry that lacks it.
+- **If Images failed on the tag:** open that run (the command prints its link) and use **Re-run failed jobs** (Re-run all jobs if its publish job was skipped). It has to be that same run: its signature names `images.yml` at the tag, which step 5 checks, while Run workflow by hand is main's and won't pass. When the re-run has passed, run the release command again: it reads the run's latest attempt and carries on. If the cause is in the tagged code itself, a re-run can't fix it: release the next patch.
 - **If the published image itself is wrong:** release the next patch. Until the draft is published, `latest` and `X.Y` still name the previous release, so nobody pulling by name gets it: delete the draft rather than publish it. If it was published, point them back at the previous release meanwhile: Actions → Images → Run workflow, on main, with the previous tag and "latest" ticked.
 
 ## 3. After publishing
