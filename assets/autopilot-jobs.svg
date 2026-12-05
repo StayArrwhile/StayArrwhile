@@ -26,7 +26,7 @@
 <text x="250" y="448">As a disk fills: smaller releases of the same</text><text x="250" y="470">quality first, then upgrades pause.</text>
 </g>
 <g font-size="15" fill="#8c9a90">
-<text x="650" y="96">Cleanuparr, Decluttarr, Swaparr</text>
+<text x="650" y="96">Cleanuparr, Decluttarr,</text><text x="650" y="118">Swaparr</text>
 <text x="650" y="162">Cleanuparr's force import,</text><text x="650" y="184">or by hand</text>
 <text x="650" y="228">Interface binding,</text><text x="650" y="250">a kill switch</text>
 <text x="650" y="294">qbit_manage, Cleanuparr</text>
