@@ -4,11 +4,19 @@ package fsx
 
 import (
 	"errors"
+	"io/fs"
 	"syscall"
 )
 
-// noReplace: no atomic no-replace rename here; the name is claimed first.
+// noReplace: no atomic no-replace rename here; a link, or the name claimed
+// first.
 func noReplace(_, _ string) error { return errUnsupported }
+
+func atomicNoReplace(string) bool { return false }
+
+// Links is how many names a file has: not told here, so Same leans on the
+// system's own "same file" alone.
+func Links(fs.FileInfo) uint64 { return 0 }
 
 func crossDevice(err error) bool { return errors.Is(err, syscall.EXDEV) }
 
