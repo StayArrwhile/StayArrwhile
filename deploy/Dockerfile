@@ -7,7 +7,7 @@
 # cross-compiles: no cgo); only alass and the runtime layer are per target.
 
 # --- web ---------------------------------------------------------------
-FROM --platform=$BUILDPLATFORM node:26-alpine AS web
+FROM --platform=$BUILDPLATFORM node:26-alpine@sha256:454d0b047f8c94058fee4e5c4c05c6ff84eb61989321c334cbb6f343f295a9eb AS web
 WORKDIR /src/web
 COPY web/package.json web/package-lock.json ./
 RUN npm ci --no-fund --no-audit
@@ -17,7 +17,7 @@ COPY testdata/fixtures /src/testdata/fixtures
 RUN npx vite build
 
 # --- go ----------------------------------------------------------------
-FROM --platform=$BUILDPLATFORM golang:1.26-alpine AS go
+FROM --platform=$BUILDPLATFORM golang:1.26-alpine@sha256:ecb67f987aa1a57794c91d19ade7ae0209f2f0f5496aaef9e6ae85ddf92d02ab AS go
 WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
@@ -42,7 +42,7 @@ RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH \
 # (--locked). The musl build is static, so the CI image uses it too. The
 # owner approved building it this way (phase 7). For arm64 it compiles
 # under emulation on an amd64 machine (slow once, then cached).
-FROM rust:1.100-alpine AS alass
+FROM rust:1.100-alpine@sha256:18f976945a72e7862f00f6aa3b3c96e4abb0db4316dbb098498b0eb1b936c915 AS alass
 RUN apk add --no-cache musl-dev
 RUN cargo install alass-cli --version 2.0.0 --locked --root /out
 
@@ -56,7 +56,7 @@ RUN cargo install alass-cli --version 2.0.0 --locked --root /out
 # a new value runs apk upgrade again, where a cached layer would keep the
 # packages of the day it was made (v0.4.3's rehearsal shipped busybox
 # 1.37.0-r20 and OpenSSL 3.5.9-r2 from one, with -r21 and 3.5.10-r0 out).
-FROM alpine:3.24
+FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
 ARG PACKAGES_AS_OF=unset
 RUN echo "Alpine packages as of ${PACKAGES_AS_OF}" \
  && apk upgrade --no-cache \
