@@ -179,6 +179,11 @@ function tryRun(cmd, args) {
   }
 }
 
+/** On Linux, a container runs as this user, so it can use the files this user made (and nobody else can). */
+export function asThisUser(proc = process) {
+  return typeof proc.getuid === 'function' ? ['--user', `${proc.getuid()}:${proc.getgid()}`] : []
+}
+
 /**
  * A tool's container: /w for files and its home, on the dry run's network
  * when there is one, and on Linux this user's id, so it can read the
@@ -186,7 +191,7 @@ function tryRun(cmd, args) {
  */
 function tool(image, args, { work, dockerConfig, env = {}, network }) {
   const docker = ['run', '--rm', ...(network ? ['--network', network] : []), '-v', `${work}:/w`, '-e', 'HOME=/w']
-  if (typeof process.getuid === 'function') docker.push('--user', `${process.getuid()}:${process.getgid()}`)
+  docker.push(...asThisUser())
   if (dockerConfig) docker.push('-v', `${dockerConfig}:/dockercfg:ro`, '-e', 'DOCKER_CONFIG=/dockercfg')
   for (const k of Object.keys(env)) docker.push('-e', k)
   docker.push('--entrypoint', image === COSIGN_IMAGE ? 'cosign' : 'trivy', image, ...args)
@@ -369,7 +374,9 @@ function dryRun(o) {
   writeFileSync(buildkitdConfig, `[registry."${registry}"]\n  http = true\n  insecure = true\n`)
   try {
     // A throwaway key pair (no password), for this run only.
-    run('docker', ['run', '--rm', '-v', `${work}:/w`, '-w', '/w', '-e', 'COSIGN_PASSWORD=', '--entrypoint', 'cosign', COSIGN_IMAGE, 'generate-key-pair'], { quiet: true })
+    // As this user, like every tool: the work folder is this user's alone (on GitHub's
+    // runners cosign's own user couldn't write the key into it).
+    run('docker', ['run', '--rm', ...asThisUser(), '-v', `${work}:/w`, '-w', '/w', '-e', 'HOME=/w', '-e', 'COSIGN_PASSWORD=', '--entrypoint', 'cosign', COSIGN_IMAGE, 'generate-key-pair'], { quiet: true })
     process.env.COSIGN_PASSWORD = ''
     const repos = throwawayOnly([`${registry}/ghcr/stayarrwhile/stayarrwhile`, `${registry}/dockerhub/stayarrwhile/stayarrwhile`], registry)
     // The throwaway registry needs no login.

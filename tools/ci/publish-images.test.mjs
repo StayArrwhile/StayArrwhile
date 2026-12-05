@@ -1,11 +1,12 @@
 // node --test tools/githooks tools/ci   (CI's Quick tier runs these)
 // The pure parts; the whole run is proven by --dry-run against a throwaway registry.
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import {
+  asThisUser,
   buildArgs,
   cosignArgs,
   cosignEnvNames,
@@ -129,4 +130,16 @@ test("the dry run pushes only to its throwaway registry, and its signing never s
   // A key (the dry run) gets its password only; keyless gets GitHub's OIDC request only.
   assert.deepEqual(cosignEnvNames('key=/w/cosign.key'), ['COSIGN_PASSWORD'])
   assert.deepEqual(cosignEnvNames('keyless'), ['ACTIONS_ID_TOKEN_REQUEST_URL', 'ACTIONS_ID_TOKEN_REQUEST_TOKEN'])
+})
+
+test("every container that writes into the work folder runs as this user (on Linux the folder is this user's alone)", () => {
+  assert.deepEqual(asThisUser({ getuid: () => 1001, getgid: () => 118 }), ['--user', '1001:118'])
+  assert.deepEqual(asThisUser({}), [], 'Windows has no uid: Docker Desktop maps the folder itself')
+  // The hosted dry run's first try: cosign's own user couldn't write the throwaway key.
+  const src = readFileSync(new URL('./publish-images.mjs', import.meta.url), 'utf8')
+  const mounts = src.split('\n').filter((l) => l.includes('${work}:/w'))
+  assert.equal(mounts.length, 2, mounts.join('\n'))
+  // tool() adds asThisUser() to its docker array; the key's generation passes it itself.
+  assert.match(src, /const docker = \['run'[^\n]*\n[\s\S]{0,200}docker\.push\(\.\.\.asThisUser\(\)\)/)
+  assert.match(mounts[1], /\.\.\.asThisUser\(\), '-v', `\$\{work\}:\/w`/)
 })
