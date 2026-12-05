@@ -32,7 +32,11 @@ param(
   [string]$OutDir,
   # The published image, by its exact digest (repo@sha256:...): the manifest
   # list's, as images.yml published it. Empty: the image built here, in the zip.
-  [string]$ImageRef
+  [string]$ImageRef,
+  # Where install.cmd downloads that digest from, in order. The release's
+  # registries; a rehearsal (tools\release.ps1 -Rehearse) names its
+  # throwaway registry instead.
+  [string[]]$Registries = @('docker.io/stayarrwhile/stayarrwhile', 'ghcr.io/stayarrwhile/stayarrwhile')
 )
 
 $ErrorActionPreference = 'Stop'
@@ -63,7 +67,8 @@ try {
   if ($ImageRef) {
     if ($ImageRef -notmatch '^[a-z0-9][a-z0-9._:/-]*@(sha256:[0-9a-f]{64})$') { Fail "-ImageRef must name the image by its exact digest (repo@sha256:...), not '$ImageRef'." }
     $digest = $Matches[1]
-    $refs = @("docker.io/stayarrwhile/stayarrwhile@$digest", "ghcr.io/stayarrwhile/stayarrwhile@$digest")
+    $refs = @($Registries | Where-Object { $_ } | ForEach-Object { "$_@$digest" })
+    if (-not $refs.Count) { Fail '-Registries names no registry to download the image from.' }
     Step "Pulling the published image $ImageRef ($Arch)"
     docker pull --platform "linux/$Arch" $ImageRef
     if ($LASTEXITCODE -ne 0) { Fail "Couldn't pull $ImageRef." }

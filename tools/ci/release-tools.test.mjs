@@ -1,0 +1,37 @@
+// node --test tools/githooks tools/ci   (CI's Quick tier runs these)
+// The release command's own tests (tools/release/release.test.ps1): the
+// private folder, the version written everywhere it is named, CI's and the
+// Nightly's verdicts from a stand-in for gh, and the draft. The release runs
+// on Windows (its paths are Windows paths), so these run where Windows
+// PowerShell is: the pre-flight on the release PC.
+import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
+import { test } from 'node:test'
+import { fileURLToPath } from 'node:url'
+
+const windows = process.platform === 'win32'
+const file = (p) => fileURLToPath(new URL(`../../${p}`, import.meta.url))
+
+test('the release command: private folder, version, verdicts, draft (release.test.ps1)', { skip: !windows && 'Windows only' }, () => {
+  const r = spawnSync('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', file('tools/release/release.test.ps1')], { encoding: 'utf8' })
+  assert.equal(r.status, 0, r.stdout + r.stderr)
+  assert.match(r.stdout, /release tools: all passed/)
+})
+
+test('the release refuses without CI and the Nightly green, and has no way round it', () => {
+  const release = readFileSync(file('tools/release.ps1'), 'utf8')
+  // No switch skips CI.
+  assert.doesNotMatch(release, /\[switch\]\$Skip(Ci|Nightly|Preflight)\b/)
+  assert.match(release, /if \(\$ciWhy\) \{ Stop-Release \$ciWhy /)
+  assert.match(release, /if \(-not \$nightly\.RunId\) \{ Stop-Release \$nightly\.Why /)
+  // Only a rehearsal reports instead, and a rehearsal pushes nothing and makes no release.
+  assert.match(release, /if \(\$Rehearse\) \{\s+foreach \(\$why in @\(\$ciWhy, \$nightly\.Why\)/)
+  const push = release.indexOf('git -C $repo push $Remote')
+  const create = release.indexOf('$out = Quiet { gh @draft }')
+  assert.ok(push > 0 && create > 0)
+  assert.match(release.slice(release.lastIndexOf('if ($Rehearse)', push), push), /Publishing to a throwaway registry/)
+  assert.match(release.slice(release.lastIndexOf('if ($Rehearse)', create), create), /printed, not made/)
+  // The candidate is tested before the tag is pushed.
+  assert.ok(release.indexOf("Passed 'The candidate passed every check") < push)
+})

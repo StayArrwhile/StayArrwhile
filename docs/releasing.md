@@ -1,75 +1,101 @@
-# Cutting a release
+# Making a release
 
-One command cuts a release on the build PC (Windows, Docker Desktop, PowerShell). It replaces the hand-run steps used up to v0.2.2.
+A release is one pull request, one command, and the owner's check of the draft. The command runs on the release PC: Windows with Docker Desktop, PowerShell, Node, Go, and `gh` signed in as a maintainer of this repo.
 
-## What the build PC needs
+| | Who | What |
+|---|---|---|
+| 1 | a maintainer | The release's pull request: the notes, then `tools\release.ps1 -Version vX.Y.Z -Prepare` writes the version and opens it. It merges like any pull request. |
+| 2 | the release PC | `tools\release.ps1 -Version vX.Y.Z`: CI's verdicts, a candidate tested before anything is public, the tag, the published image, the Windows zips tested from that exact image, the signed checksums, a draft release. |
+| 3 | the owner | Checks the draft on GitHub and publishes it. Then the after-release pull request. |
 
-All in the main checkout, none of it committed (`.dev\` and `secrets.txt` are git-ignored):
+## What the release PC needs
 
-| File | What it's for |
-|---|---|
-| `secrets.txt`, `.dev\tmdb.key` | The keys the secret scan looks for in the new commits. |
-| `.dev\cosign.key`, `.dev\cosign.password.dpapi` | The release signing key and its password, made once by the owner with `tools\signing-setup.ps1`. The public half is `deploy\cosign.pub`. |
-| `.dev\owner-details.txt` | The privacy check's list (field notes item 110): one per line, the owner's details this PC can't learn by itself, such as the NAS share's path and name and the server's addresses. The check adds the Windows user name, every e-mail in the git history but the project's own, and this PC's home-network addresses itself. **A release stops at once if this file is missing.** |
+- **A checkout of this repo.** The zips go to its `dist\` folder (git-ignored).
+- **`gh` signed in** (`gh auth login`) as someone who can push tags here.
+- **The private folder**: a folder outside any repo that holds what no repo may:
 
-## Before
+  | File | What it's for |
+  |---|---|
+  | `.dev\cosign.key`, `.dev\cosign.password.dpapi` | The key that signs every release's `SHA256SUMS`, and its password, made once with `tools\signing-setup.ps1`. The password is protected with Windows DPAPI, so only that Windows account on that PC can use it: the signing happens there. The public half is `deploy\cosign.pub`. |
+  | `secrets.txt`, `.dev\tmdb.key` | Optional: keys the secret scan looks for in the commits since the last release. With neither, create an empty `secrets.txt` to say there are none. |
 
-1. **Bump the version** in the same commit as the last changes:
-   - `Makefile`: `RELEASE := vX.Y.Z`
-   - `deploy/Dockerfile`: both `ARG VERSION=vX.Y.Z`
-   - `internal/api/openapi.yaml`: `info.version`
-   - `deploy/windows/README.md` (the example names)
+  Tell the command where it is in one of three ways: `-PrivateDir <folder>`, the environment variable `STAYARR_PRIVATE_DIR`, or the folder on the first line of `.dev\private-dir.txt` in the checkout. Without one, it stops and says so.
+- **`.dev\owner-details.txt`** in the checkout: the privacy check's list, one per line, of the details this PC can't learn by itself (a NAS share's name, a server's address). The check adds the Windows user name, the e-mails in the history and this PC's home-network addresses itself. The release stops if the file is missing.
+- **Docker Hub and GitHub's registry** are set up once (the `PUBLISH_IMAGES` variable, and the `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` secrets). The first release that publishes an image needs one web-only step after the image exists: the package on GitHub (Packages, stayarrwhile, Package settings) set to public. The command checks that anyone can read it and says so if not.
 
-   This repo's `README.md` is the developer's guide and carries no version. The version badge and the install file names are in the public repo's README, and the roadmap in its `ROADMAP.md`, updated when the release is shared.
-2. **Retake the screenshots** when the interface changed: `powershell -ExecutionPolicy Bypass -File tools\media.ps1` (or `make media`). It runs the e2e suite on the demo fixtures (invented titles and servers only, nothing real contacted) and writes `docs/brand/readme/screens/*.webp`, for the release notes; commit them with the release. Each should stay under about 400 KB.
-   Then **the product page's pictures:** `powershell -ExecutionPolicy Bypass -File tools\media.ps1 -Showcase` (real posters on a throwaway showcase instance; needs `.dev\tmdb.key`; see [tools/showcase/README.md](../tools/showcase/README.md)). It writes `docs/brand/readme/showcase/*.webp`: stills under about 400 KB, clips under 3 MB. Look at every picture for anything personal before committing: they're copied to the public repo when the release is shared.
-3. **Write `docs/release-notes-X.Y.Z.md`**, and move the shipped items and features out of `docs/field-notes.md` into a new "Released in vX.Y.Z" section at the top of the released sections in `docs/field-notes-archive.md`; update the roadmap table and "Where things stand" in `docs/field-notes.md`.
-4. **Run CI's Nightly tier on the release commit** once it's on `main`: Actions, Nightly, Run workflow (or `gh workflow run nightly.yml --ref main`). Every push already runs Quick and Full (F35's tiers), but only the Nightly build covers everything a release needs (the 10k-library tests, the long runs and the timed budgets as well), and only it keeps the image `stayarrwhile-ci:<commit>` that the release command reuses. Without it the release command runs CI itself, from a clean clone, about 25 minutes more. By hand it's `make ci` (or `docker build -f deploy/ci.Dockerfile --progress=plain -t stayarrwhile-ci .`), from the main checkout or a clone, not from a linked worktree: CI reads git inside the build, and a worktree's `.git` is only a pointer. Run it on an otherwise idle PC: its race step takes 8 minutes alone and timed out at 20 while stress runs shared the machine (the limit is now 30).
-5. **Optional, for a release that touches anything concurrent:** the stress run, `tools\stress\run.ps1` (see [hardening-0.2.3.md](hardening-0.2.3.md)).
-6. **Rehearse**, from the branch, before merging:
+## 1. The release's pull request
 
-   ```powershell
-   powershell -ExecutionPolicy Bypass -File tools\release.ps1 -Version vX.Y.Z -Rehearse
-   ```
+1. Make the branch from main: `git switch -c work/release-vX.Y.Z origin/main`.
+2. Write, and commit:
+   - `docs/release-notes-X.Y.Z.md`: the full notes.
+   - `release/vX.Y.Z/notes.md`: the GitHub release's text, just **Added** and **Fixed**, one short plain line for each public issue the release closes, ending with its number, for example `Requests from Overseerr download only what was asked for. (#12)`. Every issue in the release's milestone appears once, and a fix with no public issue gets no line. Check the coverage with `gh issue list --milestone vX.Y.Z --state all`. Install steps live only in the README.
+   - When the interface changed, the pictures: `tools\media.ps1` for the release notes' screens, `tools\media.ps1 -Showcase` for the README's (see [tools/showcase/README.md](../tools/showcase/README.md)). Look at every picture for anything personal before committing.
+3. Run `powershell -ExecutionPolicy Bypass -File tools\release.ps1 -Version vX.Y.Z -Prepare`. It writes the version everywhere it's named (the Makefile, the image's build argument, the API description, the bug form, the Windows bundle's examples), commits that, pushes, and opens the pull request.
+4. It merges when its checks pass, like any pull request. main's rules have no exception for releases.
 
-   This does everything below except the push, under a throwaway tag (`vX.Y.Z-rehearsal`), and removes the tag, image and bundle again. Add `-SkipCi` to try the command itself without CI; a real release can't skip it.
-7. **Merge into `main` and push.**
+## 2. The release
 
-## The command
-
-In the main checkout, on `main`:
+On main, pulled, once the merge's own CI run on main has passed:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File tools\release.ps1 -Version vX.Y.Z -Summary "a few words for the tag"
 ```
 
-It takes a few minutes when CI is already green for the commit (the rehearsal took 2 with the image layers cached), and about 25 more when it has to run CI first.
+It takes about an hour or two, most of it waiting for GitHub. Each step prints `==>`, and each check `ok` or why it stopped.
 
 | Step | What it does | It stops when |
 |---|---|---|
-| Checks | Docker is running; nothing is uncommitted; HEAD is on `main` and equals `origin/main`; the tag is new, here and on the remote; the version is bumped in the Makefile, the Dockerfile and the API description; the release notes exist; the previous release's bundle is in `dist\`. | Any of them isn't so. |
-| Secrets | Reads the keys in `secrets.txt` and `.dev\tmdb.key` and looks for each in every commit since the previous release. Then learns the owner's details for the privacy check below. | One is found. It names the file, which key (by number) and the commit, never the key. Or `.dev\owner-details.txt` is missing or empty. |
-| CI | Asks the `stayarrwhile-ci` image which commit it was built from (a Nightly run on HEAD leaves it; Full's `stayarrwhile-ci-full` images don't count, as they skip the 10k tests, the long runs and the budgets). If that isn't HEAD, it runs CI now, from a clean clone of the commit. | CI fails, or the image still isn't from HEAD (a dirty build). |
-| Tag | Creates the annotated tag on HEAD. | |
-| Build | Checks the tag out into a clean worktree and runs `deploy\windows\build-bundle.ps1` there: the image `stayarrwhile:vX.Y.Z` and `dist\stayarrwhile-vX.Y.Z-windows-amd64.zip`. | The build fails, or the bundle doesn't say this tag and commit. |
-| Smoke test | Runs the image under a throwaway name and port: version, bundled tools, healthy, not root, the web app, first-run setup, the schema number, a restart, no ERROR lines in the log. | Any check fails. |
-| Fresh install | Runs the new bundle's `install.ps1` with `-LocalMediaForTest`, creates an owner, checks the version and schema. | Any check fails. |
-| Upgrade | Installs the previous release from its own bundle, creates an owner, then runs the new bundle's `install.ps1` over it the way the owner does (no `-Unattended`, in a non-interactive PowerShell, so any question fails it): the same owner signs in, the version and schema are the new ones, a pre-update backup exists, and a second run says "Already on". | Any check fails. |
-| Security (F27) | CI's code scans, gitleaks, Trivy, the SBOMs, ZAP and the egress test, judged by `tools/secreport`; the report and SBOMs go beside the bundle and into it. | An open finding. |
-| Privacy (item 110) | `tools\security\bundle-pii.ps1` reads everything that ships (the zip, opened; the report; the SBOMs; the image's binary and config) for the owner's details, any 192.168 address (the app's examples use 192.0.2.x), and any `C:\Users\<name>` but `C:\Users\you`. Tested by `bundle-pii.test.ps1`. | One is found. It prints file:line and which rule, never the value. |
-| Sign | Writes `SHA256SUMS` of everything that ships and signs it with the project's cosign key. | The key is missing, or the signature doesn't check. |
-| Push | Pushes the tag, and only the tag. | |
-| Summary | The zip's path, size and SHA-256, and every check that passed. | |
-| Clean-up | Removes its test containers, volumes, networks, folders and the worktree. | |
+| 1. Checks | Docker runs; `gh` is signed in; nothing is uncommitted; HEAD is main and equals the remote; the version is in the Makefile, the Dockerfile and the API description; both notes exist; the tag is new; the previous release; the private folder. | Any of them isn't so. |
+| 2. Secret scan | Looks for each key from the private folder in every commit since the previous release, and learns the owner's details for the privacy check. | A key is found (it names the file, which key by number and the commit, never the key). |
+| 3. CI on GitHub | CI's run on this exact commit (Quick and Full) and the Nightly (everything, and the stress run) must both have passed. If no Nightly has run on it, it starts one and waits. It downloads the Nightly's code scans for the security report. There is no way round this step. | Either failed, or isn't there. |
+| 4. The candidate | Builds the image (amd64) here from a clean checkout of the commit, then: the smoke test (version, tools, healthy, not root, the web app, setup, the schema, a restart, no ERROR lines), a fresh install from its bundle, an upgrade from the previous release's bundle (as the owner runs it: it must ask nothing), the security checks (gitleaks, Trivy, the SBOMs, ZAP, the egress test, judged by `tools/secreport`) and the privacy check. Nothing is public yet: the tag can't be moved once pushed, so whatever can fail, fails here. | Any check fails. |
+| 5. The tag | Pushes the annotated tag (only the tag). That starts Actions → Images, which builds linux/amd64 and linux/arm64, runs each, signs them keyless and publishes them to Docker Hub and ghcr.io as `vX.Y.Z`, `X.Y.Z`, `X.Y` and `latest`. The command waits for it, reads the digest from both registries (the same, and readable by anyone), checks the image says this commit, and checks its signature was made by `images.yml` at this tag. | Images fails, or a check doesn't hold. |
+| 6. The zips | `deploy\windows\build-bundle.ps1 -ImageRef` from that exact digest: `stayarrwhile-vX.Y.Z-windows-amd64.zip`, whose `install.cmd` downloads the image by its digest (Docker Hub, then ghcr.io), and `…-offline.zip`, which holds it. | The bundle doesn't name this tag, commit and digest. |
+| 7. The image released is the image tested | The smoke test on the published image; a fresh install from each zip (the small one must download the image by its digest, the offline one must load its own file); the upgrade from the previous release; the security checks and the privacy check on everything that ships. "By the numbers" is measured on the same image. | Any check fails. |
+| 8. Signing | `SHA256SUMS` of everything that ships, signed with the project's key, offline, on this PC. | The key is missing, or the signature doesn't check with `deploy\cosign.pub`. |
+| 9. The draft | A draft pre-release on GitHub, "StayArrwhile vX.Y.Z - [Alpha]", with `release/vX.Y.Z/notes.md` and every file. | |
 
-If it stops before the push, it also removes the tag, the image and the bundle it made, so you can fix the cause and run it again.
+The summary lists every file with its size and SHA-256 (for `assets.txt`), the measurements for the README, every check that passed, and the time each step took.
 
-## What it leaves, and what it never touches
+The heavy Docker steps take the build PC's lock (`tools\ci\pc-lock.mjs`), so they never run beside another e2e or media run; it is given back while the command waits for GitHub.
 
-- **Left:** the tag (pushed), the image `stayarrwhile:vX.Y.Z`, and the bundle folder and zip in `dist\`.
-- **Never touched:** the real install (the container and volumes named `stayarrwhile`, port 6262, `C:\StayArrwhile`), the media share, the old *arr apps, and the update gist. Its test installs are named `stayarr-rel-…`, use free ports on 127.0.0.1 and an empty Docker volume in place of the share, and their owner account has a random password that only exists while the command runs.
+### Rehearsing
 
-## After
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\release.ps1 -Version vX.Y.Z -Rehearse
+```
 
-- **The update gist** (`stayarrwhile-version.json`) is bumped when the release is shared (field notes F4), and only then.
-- **Installing on the server** is the bundle's `install.cmd`, as in [install.md](install.md).
+From any branch whose version and notes are in place (a local commit is enough: nothing is pushed). It runs every step under `vX.Y.Z-rehearsal`, but publishes nothing: no tag, the image goes to a throwaway registry on this PC (amd64 only; `Actions → Images → Run workflow` with "Dry run" rehearses both platforms on GitHub's runners), CI's verdicts are reported rather than required, and the draft release's command is printed rather than run. `-SkipSigning` leaves the checksums unsigned. Everything it made is removed at the end.
+
+### If it stops
+
+- **Before the tag is pushed:** nothing was published. The tag, images and zips it made are removed. Fix the cause and run it again.
+- **After the tag is pushed:** the tag stays (release tags can't be moved or deleted). Run the same command again: it sees the tag on this commit with no release yet and picks up from step 5 (the candidate already passed). Images never rebuilds a release that is already published; running it again only copies the image to a registry that lacks it.
+- **If the published image itself is wrong:** release the next patch. To point `latest` back at the previous release meanwhile, run Actions → Images → Run workflow with the previous tag.
+
+## 3. After publishing
+
+1. **The owner** checks the draft on GitHub (the notes, the files, the sizes) and publishes it.
+2. **The after-release pull request**, `work/after-vX.Y.Z`:
+   - `README.md`: the version badge, the install file names and image examples (search for the previous version), "What it doesn't do yet", and "By the numbers" from the summary;
+   - `ROADMAP.md`, "⛵ The course ahead": the release's row becomes ✅ Docked, the next queued one ⚓ (or 🔨 when it's being built), with any change of order. Keep the symbol-and-word legend;
+   - `THIRD-PARTY.md`, rebuilt from the release's SBOMs;
+   - `release/vX.Y.Z/assets.txt`: the summary's list of files, sizes and SHA-256;
+   - the pictures, if they were retaken: copy them to `assets/showcase/`.
+   Check every changed file and picture for personal details (192.0.2.x, `//nas/share/Media` and `C:\Users\you` are the examples to use) and that every link and picture resolves on GitHub.
+3. **The update address.** Installs whose update check reads a version file (a gist holding `{"version": "vX.Y.Z"}`) learn of the release once it says the new version: `gh api -X PATCH gists/<id> -f "files[stayarrwhile-version.json][content]={\"version\": \"vX.Y.Z\"}"`, then read the raw file back. Only a published release moves it. The update check reads this repo's releases from v0.7.1, and this step goes.
+
+## What it never touches
+
+The real install (the container and volumes named `stayarrwhile`, port 6262, `C:\StayArrwhile`), the media share and the old \*arr apps. Its test installs are named `stayarr-rel-…`, on free ports on 127.0.0.1, with an empty Docker volume in place of the share, and their owner account has a random password that exists only while the command runs.
+
+## Checking a release
+
+```sh
+cosign verify-blob --key deploy/cosign.pub --bundle stayarrwhile-vX.Y.Z-windows-amd64-SHA256SUMS.txt.sigstore.json \
+  --insecure-ignore-tlog=true stayarrwhile-vX.Y.Z-windows-amd64-SHA256SUMS.txt
+sha256sum -c --ignore-missing stayarrwhile-vX.Y.Z-windows-amd64-SHA256SUMS.txt
+cosign verify docker.io/stayarrwhile/stayarrwhile:vX.Y.Z \
+  --certificate-identity-regexp '^https://github\.com/StayArrwhile/StayArrwhile/\.github/workflows/images\.yml@refs/' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com
+```

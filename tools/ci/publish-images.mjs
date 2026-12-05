@@ -9,7 +9,7 @@
 //
 //   node tools/ci/publish-images.mjs --track release --version v0.4.5 [options]
 //   node tools/ci/publish-images.mjs --track nightly [options]
-//   node tools/ci/publish-images.mjs --dry-run [--track …] [--port 5000]
+//   node tools/ci/publish-images.mjs --dry-run [--track …] [--port 5000] [--keep] [--report <file>]
 //
 // Keyless signing needs GitHub's OIDC token, so it runs in the workflow
 // (.github/workflows/images.yml, id-token: write) and nowhere else.
@@ -32,6 +32,9 @@
 // attaches the SBOMs, signs and verifies (with a throwaway key: keyless
 // can't sign here), reports the tags, the manifest list and each
 // architecture's size, then removes the registry, its images and the builder.
+// --keep leaves the registry running on 127.0.0.1:<port> with the image in
+// it (tools/release.ps1 -Rehearse installs from it, then removes it:
+// keptRegistry), and --report writes what was published as JSON.
 //
 // The workflow (.github/workflows/images.yml) signs in to the registries
 // before calling this; it never sees a password.
@@ -357,10 +360,25 @@ function report(r, heading) {
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join('\n') + '\n')
 }
 
+/** The dry run's registry and network, by name: what --keep leaves running. */
+export const keptRegistry = { name: 'stayarr-dryrun-registry', network: 'stayarr-dryrun' }
+
+/**
+ * What a publish wrote, as --report saves it: the digest, the tags, and each
+ * repo as this machine's docker reaches it (the dry run's by localhost:<port>).
+ */
+export function reportJson(r, viaHost = (ref) => ref) {
+  return {
+    digest: r.digest,
+    tags: r.tags,
+    repos: [...new Set(r.refs.map((ref) => viaHost(ref.slice(0, ref.lastIndexOf(':')))))],
+    platforms: r.platforms.map((p) => ({ platform: p.platform, digest: p.digest, bytes: p.bytes })),
+  }
+}
+
 function dryRun(o) {
   const port = Number(o.port ?? 5000)
-  const name = 'stayarr-dryrun-registry'
-  const network = 'stayarr-dryrun'
+  const { name, network } = keptRegistry
   // The builder and the tools reach the registry by its name on the dry
   // run's network; this machine's docker (imagetools) by the published port.
   const registry = `${name}:5000`
@@ -391,6 +409,7 @@ function dryRun(o) {
     }
 
     report(r, `Dry run: ${o.track} ${o.version}, pushed to a throwaway registry (${registry}), signed with a throwaway key`)
+    if (o.report) writeFileSync(o.report, JSON.stringify(reportJson(r, (ref) => ref.replace(hostAlias.from, hostAlias.to)), null, 2) + '\n')
     const get = (path) => tryRun('docker', ['run', '--rm', '--network', network, '--entrypoint', 'wget', ALPINE_IMAGE, '-qO-', `http://${registry}${path}`])
     console.log(`registry catalog: ${get('/v2/_catalog')}`)
     for (const repo of repos) {
@@ -399,11 +418,15 @@ function dryRun(o) {
     }
     return 0
   } finally {
-    tryRun('docker', ['rm', '-f', '-v', name])
-    tryRun('docker', ['network', 'rm', network])
-    tryRun('docker', ['image', 'rm', REGISTRY_IMAGE, BUILDKIT_IMAGE])
     rmSync(work, { recursive: true, force: true })
-    say('the throwaway registry, its storage and images, its network and the builder are removed')
+    if (o.keep) {
+      say(`the throwaway registry is left running on localhost:${port} (--keep): docker rm -f -v ${name}; docker network rm ${network}`)
+    } else {
+      tryRun('docker', ['rm', '-f', '-v', name])
+      tryRun('docker', ['network', 'rm', network])
+      tryRun('docker', ['image', 'rm', REGISTRY_IMAGE, BUILDKIT_IMAGE])
+      say('the throwaway registry, its storage and images, its network and the builder are removed')
+    }
   }
 }
 
@@ -421,7 +444,15 @@ function main(argv = process.argv.slice(2)) {
   if (!/^[0-9a-f]{40}$/.test(commit ?? '')) throw new Error(`--commit must be a full commit (got "${commit}")`)
 
   if (argv.includes('--dry-run')) {
-    return dryRun({ track, version: track === 'release' ? (version ?? 'v0.0.0') : version, commit, platforms, port: opt('--port') })
+    return dryRun({
+      track,
+      version: track === 'release' ? (version ?? 'v0.0.0') : version,
+      commit,
+      platforms,
+      port: opt('--port'),
+      keep: argv.includes('--keep'),
+      report: opt('--report'),
+    })
   }
   const names = (opt('--registries') ?? 'ghcr,dockerhub').split(',').map((s) => s.trim()).filter(Boolean)
   for (const n of names) if (!IMAGES[n]) throw new Error(`unknown registry ${n}: ${Object.keys(IMAGES).join(', ')}`)
