@@ -65,28 +65,13 @@ on:
       - main
       - 'work/**'
       - 'dependabot/**'
-    # Docs-only pushes skip CI, except files a test or the build reads:
-    # docs/brand (web's Wordmark test reads its SVG), and Markdown under
-    # internal/ (go:embed) and deploy/ (the Windows bundle ships its README).
-    paths:
-      - '**'
-      - '!docs/**'
-      - '!**/*.md'
-      - 'docs/brand/**'
-      - 'internal/**'
-      - 'deploy/**'
+    # Every push runs, docs-only ones too: main's ruleset requires the Quick
+    # check on every pull request, and a skipped run never reports it.
   # Pull requests into main. Only those from forks run (the jobs' `if`), and
   # only on GitHub's runners. Never pull_request_target: it would hand a
   # fork's code this repo's token.
   pull_request:
     branches: [main]
-    paths: # as push's
-      - '**'
-      - '!docs/**'
-      - '!**/*.md'
-      - 'docs/brand/**'
-      - 'internal/**'
-      - 'deploy/**'
   workflow_dispatch:
     inputs:
       quick_runner:
