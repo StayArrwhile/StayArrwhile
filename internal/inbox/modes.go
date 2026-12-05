@@ -76,15 +76,22 @@ func (s *Service) Ignore(ctx context.Context, id int64, ignore bool) (Item, erro
 	if err != nil {
 		return Item{}, &Problem{404, "Not in the inbox", "That album isn't in the music inbox (any more).", "Look again."}
 	}
-	if row.State == StateFiling || row.State == StateFiled {
-		return Item{}, &Problem{409, "Filed", "It is filed, or being filed.", "Undo it first."}
+	filedOrBusy := &Problem{409, "Filed", "It is filed, being filed or being undone.", "Undo it first, or wait a moment."}
+	if row.State == StateFiling || row.State == StateFiled || row.State == StateUndoing {
+		return Item{}, filedOrBusy
 	}
 	state, note := StateIgnored, "Ignored: it stays in the inbox, and isn't filed or looked up."
 	if !ignore {
 		state, note = StateNew, "Brought back: it's looked at at the next look."
 	}
-	if err := s.DB.Q.SetInboxState(ctx, dbgen.SetInboxStateParams{ID: id, State: state, Note: note}); err != nil {
+	// Only while it is still as read: a filing that claimed it meanwhile
+	// is never turned into "ignored".
+	n, err := s.DB.Q.SetInboxStateIf(ctx, dbgen.SetInboxStateIfParams{ID: id, State: state, Note: note, Was: row.State})
+	if err != nil {
 		return Item{}, err
+	}
+	if n == 0 {
+		return Item{}, filedOrBusy
 	}
 	row.State, row.Note = state, note
 	s.changed()
