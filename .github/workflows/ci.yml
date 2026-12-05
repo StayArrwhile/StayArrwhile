@@ -52,6 +52,12 @@
 # for a merge group the changes job reads the queue's grouping from main's
 # rules and runs everything unless it is ALLGREEN (or can't be read).
 #
+# A pull request that edits ci.yml is code, so everything runs on it. But
+# a pull request runs its own copy of ci.yml, the classify step's script
+# included: one that edits that step could make its own run skip Full.
+# changes.mjs is always the base's copy; the step around it is held by
+# review, like every change to a workflow.
+#
 # Where Full runs: the repo variable FULL_RUNNER, or a manual run's choice:
 #   pc (or unset)  the build PC, one job (full), as before.
 #   hosted         GitHub's runners, split into parallel parts (full-part):
@@ -486,7 +492,10 @@ jobs:
   # Documentation only? Wherever Full runs on GitHub's runners, beside
   # Quick: what the change touches, by the base commit's copy of
   # tools/ci/changes.mjs (never the change's own, so no change classifies
-  # itself; a base without one runs everything). Skipping Full's security
+  # itself; a base without one runs everything). This step's own script is
+  # the change's copy of ci.yml: a change to it is code (everything runs
+  # by the base's classifier), but it could rewrite the step to skip Full
+  # on its own run, so review is its gate (the comment at the top). Skipping Full's security
   # part loses no secret scan: Trivy's own rules skip Markdown (a token in
   # a .md isn't reported, the same line in a .txt is), and pictures are
   # binary. The release's gitleaks scan of the commits reads everything.
