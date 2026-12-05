@@ -539,7 +539,7 @@ func (a *App) Serve(ctx context.Context) error {
 		WriteTimeout:      60 * time.Second, // SSE clears its own deadline
 		IdleTimeout:       120 * time.Second,
 		ErrorLog:          slog.NewLogLogger(a.Log.Handler(), slog.LevelWarn),
-		BaseContext:       func(net.Listener) context.Context { return ctx },
+		BaseContext:       func(net.Listener) context.Context { return api.Lifetime(ctx) },
 	}
 	workCtx, stopWork := context.WithCancel(context.Background())
 	defer func() {
