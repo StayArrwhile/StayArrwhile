@@ -201,6 +201,30 @@ try {
     Expect ((Get-RemoteTagState 'v9.9.7' $head) -eq 'unknown') 'a remote that can''t be asked: unknown (kept as maybe pushed)'
   } finally { $repo = $savedRepo; $Remote = $savedRemote }
 
+  Write-Host 'Reading the published image as anyone'
+  $script:seen = @()
+  $savedConfig = $env:DOCKER_CONFIG
+  $env:DOCKER_CONFIG = Join-Path $tmp 'logged-in'
+  function docker {
+    $dir = $env:DOCKER_CONFIG
+    $script:seen += [pscustomobject]@{ Dir = $dir; Exists = (Test-Path -LiteralPath $dir); Empty = -not (Get-ChildItem -Force -LiteralPath $dir -ErrorAction SilentlyContinue) }
+    $global:LASTEXITCODE = 0
+    return '{"digest": "sha256:' + ('e' * 64) + '"}'
+  }
+  try {
+    $d = Get-ImageDigest 'ghcr.io/stayarrwhile/stayarrwhile:v9.9.9'
+    Expect ($d -eq ('sha256:' + ('e' * 64))) 'the digest is read'
+    $s = $script:seen[0]
+    Expect ($s.Exists -and $s.Empty -and $s.Dir -ne (Join-Path $tmp 'logged-in')) 'with an empty Docker config of its own, not this PC''s logins'
+    Expect ($env:DOCKER_CONFIG -eq (Join-Path $tmp 'logged-in')) 'this PC''s Docker config is back after'
+    Expect (-not (Test-Path -LiteralPath $s.Dir)) 'and the empty one is gone'
+    $null = Get-ImageRevision 'ghcr.io/stayarrwhile/stayarrwhile@sha256:x'
+    Expect ($script:seen[1].Empty -and $script:seen[1].Dir -ne $env:DOCKER_CONFIG) 'the revision label is read as anyone too'
+  } finally {
+    $env:DOCKER_CONFIG = $savedConfig
+    Remove-Item Function:\docker
+  }
+
   Write-Host 'The draft'
   $d = Get-DraftArgs 'v9.9.9' 'release\v9.9.9\notes.md' @('a.zip', 'b.zip')
   Expect (($d -join ' ') -eq 'release create v9.9.9 -R StayArrwhile/StayArrwhile --draft --prerelease --verify-tag --title StayArrwhile v9.9.9 - [Alpha] --notes-file release\v9.9.9\notes.md a.zip b.zip') 'a draft pre-release, from the tag, with the notes and every file'

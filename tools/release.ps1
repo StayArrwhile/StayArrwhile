@@ -356,10 +356,11 @@ try {
     $created.TagPushed = $true
     Wait-ImagesRun $head $tag
     $registries = @($script:ImageRepos.hub, $script:ImageRepos.ghcr)
+    # Both read as anyone (an empty Docker config): a login on this PC mustn't hide a private package.
     $digest = Get-ImageDigest "$($script:ImageRepos.hub):$tag"
-    Check ($digest -match '^sha256:[0-9a-f]{64}$') "Docker Hub has $tag as $digest"
+    Check ($digest -match '^sha256:[0-9a-f]{64}$') "Docker Hub has $tag as $digest, and anyone can read it" "Docker Hub gave nothing for $tag to a read without a login. Is the repository public, and did Images publish there (its log says if the Docker Hub secrets were missing)?"
     $ghcrDigest = Get-ImageDigest "$($script:ImageRepos.ghcr):$tag"
-    Check ($ghcrDigest -eq $digest) "ghcr.io has the same image, and anyone can read it" "ghcr.io says '$ghcrDigest'. If it's empty, make the package public: https://github.com/orgs/StayArrwhile/packages/container/package/stayarrwhile, Package settings, Change visibility. Then run this again."
+    Check ($ghcrDigest -eq $digest) "ghcr.io has the same image, and anyone can read it" "ghcr.io says '$ghcrDigest' to a read without a login. If it's empty, make the package public: https://github.com/orgs/StayArrwhile/packages/container/package/stayarrwhile, Package settings, Change visibility. Then run this again."
     Check ((Get-ImageRevision "$($script:ImageRepos.hub)@$digest") -eq $head) "The image says it was built from $short"
     foreach ($r in $registries) { Check (Test-KeylessImage "$r@$digest" $tag) "${r}: signed keyless by images.yml at $tag" 'cosign verify failed: the signature or its transparency log entry is missing.' }
   }

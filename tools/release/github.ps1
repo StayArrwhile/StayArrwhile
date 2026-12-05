@@ -178,14 +178,29 @@ function Get-RemoteTagState([string]$tag, [string]$sha) {
   return 'unknown'
 }
 
-# A reference's manifest list digest, read from its registry anonymously ('' if it can't be read).
+# Runs a docker command as anyone would: with an empty Docker config of its
+# own, so no login on this PC (docker login, Docker Desktop's credential
+# store) lends it a read a stranger wouldn't get. Its output; stderr dropped.
+function Invoke-Anonymous([scriptblock]$command) {
+  $empty = Join-Path ([IO.Path]::GetTempPath()) ('stayarr-anon-' + [guid]::NewGuid().ToString('N'))
+  New-Item -ItemType Directory -Path $empty | Out-Null
+  $saved = $env:DOCKER_CONFIG
+  try {
+    $env:DOCKER_CONFIG = $empty
+    return (Quiet $command)
+  } finally {
+    $env:DOCKER_CONFIG = $saved
+    Remove-Item -Recurse -Force -LiteralPath $empty -ErrorAction SilentlyContinue
+  }
+}
+# A reference's manifest list digest, read from its registry as anyone ('' if it can't be read).
 function Get-ImageDigest([string]$ref) {
-  $json = Quiet { docker buildx imagetools inspect --format '{{json .Manifest}}' $ref }
+  $json = Invoke-Anonymous { docker buildx imagetools inspect --format '{{json .Manifest}}' $ref }
   try { return "$((("$json" | ConvertFrom-Json)).digest)" } catch { return '' }
 }
-# The commit an image says it was built from (its amd64 revision label).
+# The commit an image says it was built from (its amd64 revision label), read as anyone.
 function Get-ImageRevision([string]$ref) {
-  $json = Quiet { docker buildx imagetools inspect --format '{{json (index .Image "linux/amd64").Config.Labels}}' $ref }
+  $json = Invoke-Anonymous { docker buildx imagetools inspect --format '{{json (index .Image "linux/amd64").Config.Labels}}' $ref }
   try { return "$((("$json" | ConvertFrom-Json)).'org.opencontainers.image.revision')" } catch { return '' }
 }
 # Checks a published image's keyless signature: made by images.yml, at this tag.
