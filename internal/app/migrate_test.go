@@ -58,7 +58,7 @@ func runChild(dir string) {
 	cfg.ConfigDir = dir
 	cfg.MediaDir = filepath.Join(dir, "media")
 	a, err := app.Build(context.Background(), cfg, app.Options{
-		Version: "test", Web: webFS, Stdout: io.Discard, Argon: &auth.Argon2Params{Memory: 1024, Time: 1, Threads: 1},
+		Version: "test", Web: webFS, Stdout: io.Discard, Argon: &auth.Argon2Params{Memory: 1024, Time: 1, Threads: 1}, IndexerDefinitions: shippedDefinitions(),
 		UnguardedHTTP: true, MigrateRate: 1e6, MigrateItemDelay: 15 * time.Millisecond,
 		MusicBrainzURL: "http://127.0.0.1:9", CoverArtURL: "http://127.0.0.1:9", // never the real ones
 	})

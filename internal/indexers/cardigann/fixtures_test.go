@@ -553,7 +553,7 @@ func TestFixtureBeacon(t *testing.T) {
 
 // Every fixture definition parses, and there are at least ten.
 func TestFixtureDefinitionsLoad(t *testing.T) {
-	lib := Load(filepath.Join(root, "definitions"))
+	lib := Load(shipped(t), filepath.Join(root, "definitions"))
 	if len(lib.Problems) > 0 {
 		t.Fatalf("problems: %+v", lib.Problems)
 	}

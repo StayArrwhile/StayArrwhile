@@ -37,6 +37,7 @@ StayArrwhile is a self-hosted, all-in-one replacement for the \*arr media stack:
 |---|---|
 | [`cmd/stayarrwhile`](cmd/stayarrwhile) | The one binary: `serve`, `seed`, `fakes`, `check-tools`, `reset-owner`, `soak`, `version` and a few more |
 | [`internal/`](internal) | The server, one small package per concern: `api` (handlers and the OpenAPI description), `db` (migrations and `sqlc` queries), `parser` and `decision` (release parsing and grab logic), `acquire`, `downloads`, `importer`, `indexers`, `subtitles`, `metadata`, `requests`, `autopilot`, `compat`, `migrate` (the read-only \*arr importer), `testfakes` (every outside service, faked) and more |
+| [`indexer-definitions/`](indexer-definitions) | The indexer definitions from Prowlarr/Indexers, under their own licence (GPL-2.0, with its own `LICENSE` and `NOTICE.md`), shipped beside the program rather than built into it |
 | [`web/`](web) | The web app (`src/`), its Vitest tests, Storybook stories and the Playwright specs (`e2e/`) |
 | [`deploy/`](deploy) | The Dockerfile, the CI image, the Windows bundle (`windows/`), the soak run and `cosign.pub` |
 | [`testdata/`](testdata) | The parser corpus (`parser/*.jsonl`), the compat and importer fixtures, Cardigann and TMDB samples |

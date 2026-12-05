@@ -65,7 +65,12 @@ RUN echo "Alpine packages as of ${PACKAGES_AS_OF}" \
  && mkdir -p /config /media && chown stayarr:stayarr /config /media
 COPY --from=go /out/stayarrwhile /usr/local/bin/stayarrwhile
 COPY --from=alass /out/bin/alass-cli /usr/local/bin/alass
+# The indexer definitions from Prowlarr/Indexers (by way of Jackett, GPL-2.0)
+# ship as their own files with their own LICENSE and NOTICE.md, apart from
+# the program (GPL-3.0), which reads them from here when it starts.
+COPY indexer-definitions/ /usr/share/stayarrwhile/indexer-definitions/
 ENV STAYARR_CONFIG=/config \
+    STAYARR_INDEXER_DEFINITIONS=/usr/share/stayarrwhile/indexer-definitions \
     STAYARR_MEDIA=/media \
     STAYARR_PORT=6262 \
     STAYARR_BIND=0.0.0.0

@@ -3,6 +3,7 @@
 package app
 
 import (
+	"cmp"
 	"context"
 	"crypto/x509"
 	"errors"
@@ -74,10 +75,12 @@ type Options struct {
 	SelfTestStep    time.Duration // 0 = default
 	Heartbeat       time.Duration // SSE heartbeat; 0 = default
 	// Phase 2 test hooks.
-	TMDBBaseURL  string
-	ImageBaseURL string
-	FreeSpace    func(path string) (int64, error)
-	Link         func(oldname, newname string) error
+	TMDBBaseURL string
+	// IndexerDefinitions overrides the config's folder of shipped indexer definitions.
+	IndexerDefinitions string
+	ImageBaseURL       string
+	FreeSpace          func(path string) (int64, error)
+	Link               func(oldname, newname string) error
 	// Rename replaces the importer's rename (tests make it fail).
 	Rename func(oldpath, newpath string) error
 	// HostPaths replaces the configured host path names (v0.1.3 tests).
@@ -333,6 +336,7 @@ func Build(ctx context.Context, cfg config.Config, o Options) (*App, error) {
 	a.Indexers = indexers.New(a.DB, a.Secrets, a.Clock, a.Bus, a.Log)
 	a.Indexers.Settings = a.Settings
 	a.Indexers.DefinitionsDir = filepath.Join(cfg.ConfigDir, "definitions")
+	a.Indexers.BundledDir = indexerDefinitions(cmp.Or(o.IndexerDefinitions, cfg.IndexerDefinitions))
 	a.Downloads = downloads.New(a.DB, a.Secrets, a.Clock, a.Bus, a.Log, a.Jobs)
 	a.Downloads.HostPaths = hostPaths
 	a.Downloads.FetchRelease = a.Indexers.Fetch

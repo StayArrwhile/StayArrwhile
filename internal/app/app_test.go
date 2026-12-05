@@ -101,6 +101,9 @@ func bootWith(t *testing.T, dir string, more func(*app.Options)) *harness {
 	if more != nil {
 		more(&opts)
 	}
+	if opts.IndexerDefinitions == "" {
+		opts.IndexerDefinitions = shippedDefinitions()
+	}
 	a, err := app.Build(context.Background(), cfg, opts)
 	if err != nil {
 		t.Fatal(err)
@@ -532,4 +535,11 @@ func TestWebAppServing(t *testing.T) {
 	if prob["title"] == nil {
 		t.Fatalf("api 404 isn't a problem: %v", prob)
 	}
+}
+
+// shippedDefinitions is the checkout's indexer-definitions folder: the
+// definitions that ship beside the program, as the image has them.
+func shippedDefinitions() string {
+	abs, _ := filepath.Abs(filepath.Join("..", "..", "indexer-definitions"))
+	return abs
 }

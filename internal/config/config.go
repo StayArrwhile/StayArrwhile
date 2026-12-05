@@ -64,6 +64,11 @@ type Config struct {
 	FFprobePath string `yaml:"ffprobe_path"`
 	FFmpegPath  string `yaml:"ffmpeg_path"`
 	AlassPath   string `yaml:"alass_path"`
+	// IndexerDefinitions is the folder of indexer definitions that ships
+	// beside the program, under its own licence (the Docker image sets it).
+	// Empty: indexer-definitions next to the program, else in the working
+	// folder (a checkout, as in development and the tests).
+	IndexerDefinitions string `yaml:"indexer_definitions"`
 
 	// ConfigDir holds config.yaml, the database, secret.key, logs and backups.
 	ConfigDir string `yaml:"-"`
@@ -147,6 +152,7 @@ func Load(getenv func(string) string) (Config, error) {
 	str("STAYARR_FFPROBE", "ffprobe_path", &c.FFprobePath)
 	str("STAYARR_ALASS", "alass_path", &c.AlassPath)
 	str("STAYARR_FFMPEG", "ffmpeg_path", &c.FFmpegPath)
+	str("STAYARR_INDEXER_DEFINITIONS", "indexer_definitions", &c.IndexerDefinitions)
 	if v := getenv("STAYARR_PORT"); v != "" {
 		p, err := strconv.Atoi(v)
 		if err != nil {
