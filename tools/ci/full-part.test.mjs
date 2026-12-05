@@ -5,6 +5,8 @@ import { test } from 'node:test'
 import {
   BINARY_LIMIT,
   baseImage,
+  BUILDKIT_IMAGE,
+  cachedBuildArgs,
   gb,
   loadArgs,
   minutes,
@@ -70,6 +72,8 @@ test('the base image is built once and saved, and a part loads it instead of bui
     args: [],
     save: '/tmp/b/base.tar',
     load: '',
+    cacheFrom: '',
+    cacheTo: '',
   })
   // The workflow passes a part's args as one quoted word, and --load after them.
   assert.deepEqual(parseArgs(['race', 'app0 app1', '--load', 'b.tar']), {
@@ -77,8 +81,10 @@ test('the base image is built once and saved, and a part loads it instead of bui
     args: ['app0 app1'],
     save: '',
     load: 'b.tar',
+    cacheFrom: '',
+    cacheTo: '',
   })
-  assert.deepEqual(parseArgs(['e2e', '2/4']), { part: 'e2e', args: ['2/4'], save: '', load: '' })
+  assert.deepEqual(parseArgs(['e2e', '2/4']), { part: 'e2e', args: ['2/4'], save: '', load: '', cacheFrom: '', cacheTo: '' })
   assert.throws(() => parseArgs(['base']), /base needs --save/)
   assert.throws(() => parseArgs(['base', '--save', 'a', '--load', 'b']), /--load is for a part/)
   assert.throws(() => parseArgs(['race', 'rest', '--save', 'a']), /--save is for base/)
@@ -133,4 +139,31 @@ test("docker's sizes and the report's units", () => {
   assert.equal(parseSize('garbage'), 0)
   assert.equal(gb(1.26e9), '1.3 GB')
   assert.equal(minutes(125_400), '2 min 05 s')
+})
+
+test("the base image's dependencies come from the cache, and only they go back to it", () => {
+  assert.deepEqual(parseArgs(['base', '--save', 'b.tar', '--cache-from', 'c', '--cache-to', 'n']), {
+    part: 'base',
+    args: [],
+    save: 'b.tar',
+    load: '',
+    cacheFrom: 'c',
+    cacheTo: 'n',
+  })
+  assert.throws(() => parseArgs(['race', 'rest', '--cache-from', 'c']), /are for base/)
+  assert.throws(() => parseArgs(['base', '--save', 'b.tar', '--cache-to']), /--cache-to needs a folder/)
+  const a = cachedBuildArgs({ image: 'img', file: 'b.tar', cacheFrom: 'c', cacheTo: 'n' })
+  // deps: from the cache and back to it, nothing exported.
+  assert.deepEqual(a.deps.slice(a.deps.indexOf('--target')), ['--target', 'deps', '--cache-from', 'type=local,src=c', '--cache-to', 'type=local,dest=n,mode=min', '--output', 'type=cacheonly', '.'])
+  // base: from the cache only (its layers are the checkout), straight to a file docker load reads.
+  assert.deepEqual(a.base.slice(a.base.indexOf('--target')), ['--target', 'base', '--cache-from', 'type=local,src=c', '-t', 'img', '--output', 'type=docker,dest=b.tar', '.'])
+  assert.ok(!a.base.includes('--cache-to'))
+  // No cache to write: nothing is written.
+  assert.ok(!cachedBuildArgs({ image: 'img', file: 'b.tar', cacheFrom: 'c' }).deps.includes('--cache-to'))
+  assert.match(BUILDKIT_IMAGE, /^moby\/buildkit:[^@]+@sha256:[0-9a-f]{64}$/)
+  // deploy/ci.Dockerfile: deps holds the dependencies, base adds the checkout.
+  const df = readFileSync(new URL('../../deploy/ci.Dockerfile', import.meta.url), 'utf8').replaceAll('\r\n', '\n')
+  const deps = df.slice(df.indexOf(' AS deps\n'), df.indexOf('FROM deps AS base'))
+  assert.ok(deps.length > 0 && !/^COPY \. \./m.test(deps), 'deps copies only the files that name dependencies')
+  assert.match(df, /^FROM deps AS base\nCOPY \. \.$/m)
 })

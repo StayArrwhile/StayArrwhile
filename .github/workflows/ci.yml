@@ -14,7 +14,7 @@
 # Where Full runs: the repo variable FULL_RUNNER, or a manual run's choice:
 #   pc (or unset)  the build PC, one job (full), as before.
 #   hosted         GitHub's runners, split into parallel parts (full-part):
-#                  the race suite in six parts, the browser specs in four
+#                  the race suite in eight parts, the browser specs in six
 #                  shares (each after the foundation, in one lane), and the
 #                  security checks, each in deploy/ci.Dockerfile's base image
 #                  (tools/ci/full-part.mjs), built once a run (full-base) and
@@ -461,15 +461,24 @@ jobs:
   # connection in any of them failed the run. The artifact is this run's
   # alone and kept for a day. (On the build PC, split-pc, each part builds
   # it from the PC's own layer cache, as before.)
+  #
+  # It starts beside Quick rather than after it (the parts still wait for
+  # Quick to pass), and keeps the dependencies' layers (deploy/ci.Dockerfile's
+  # deps stage) in GitHub's cache, keyed on the files that name them: a run
+  # whose dependencies didn't change builds only the checkout's layers. The
+  # cache is written only by this repo's own pushes; a pull request or a
+  # merge group only reads it. (GitHub's cache is scoped by branch too: an
+  # entry a pull request wrote is never seen by main or another branch.)
   full-base:
     name: Full, the base image
-    needs: [quick, quick-pc]
     if: >-
       ${{ !cancelled()
-      && (needs.quick.outputs.passed == 'true' || needs.quick-pc.result == 'success')
+      && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository)
       && (github.event_name == 'pull_request' && 'hosted' || (inputs.full_runner && inputs.full_runner != 'default') && inputs.full_runner || vars.FULL_RUNNER || 'pc') == 'hosted' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      DEPS: ${{ runner.temp }}/deps-cache
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -477,10 +486,30 @@ jobs:
       - name: Room on the disk
         run: |
           df -h /
-          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
-          df -h /
+          ( sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+            touch "$RUNNER_TEMP/room-cleared" ) > /dev/null 2>&1 &
+      - name: The dependencies' layers, from GitHub's cache
+        id: deps
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/deps-cache
+          key: ci-deps-${{ hashFiles('deploy/ci.Dockerfile', 'Makefile', 'go.mod', 'go.sum', 'web/package.json', 'web/package-lock.json') }}
+          # An older entry still holds the layers that didn't change.
+          restore-keys: ci-deps-
       - name: The base image (tools/ci/full-part.mjs base)
-        run: node tools/ci/full-part.mjs base --save "$RUNNER_TEMP/full-base/base.tar"
+        env:
+          # Written back only on an exact miss, and only by a push (trusted).
+          WRITE: ${{ steps.deps.outputs.cache-hit != 'true' && github.event_name == 'push' && 'true' || '' }}
+        run: |
+          for i in $(seq 300); do test -f "$RUNNER_TEMP/room-cleared" && break; sleep 2; done
+          node tools/ci/full-part.mjs base --save "$RUNNER_TEMP/full-base/base.tar" --cache-from "$DEPS" ${WRITE:+--cache-to "$DEPS-new"}
+          if [ -n "$WRITE" ]; then rm -rf "$DEPS" && mv "$DEPS-new" "$DEPS"; fi
+      - name: The dependencies' layers, kept for the next run
+        if: steps.deps.outputs.cache-hit != 'true' && github.event_name == 'push'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/deps-cache
+          key: ci-deps-${{ hashFiles('deploy/ci.Dockerfile', 'Makefile', 'go.mod', 'go.sum', 'web/package.json', 'web/package-lock.json') }}
       - name: Hand it to the parts
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -522,19 +551,25 @@ jobs:
       fail-fast: false # every part's verdict, in one run
       matrix:
         include:
-          # deploy/ci-race.sh's parts: everything but internal/app, the
-          # second pass, and internal/app's eight shards two by two.
-          - { part: race, args: rest }
-          - { part: race, args: twice }
+          # deploy/ci-race.sh's parts: everything but internal/app, and the
+          # second pass, each in halves (whole, each took 8 to 10 minutes),
+          # and internal/app's eight shards two by two.
+          - { part: race, args: rest0 }
+          - { part: race, args: rest1 }
+          - { part: race, args: twice0 }
+          - { part: race, args: twice1 }
           - { part: race, args: app0 app1 }
           - { part: race, args: app2 app3 }
           - { part: race, args: app4 app5 }
           - { part: race, args: app6 app7 }
-          # The binary, then the browser specs in four shares (web/e2e/lanes.ts).
-          - { part: e2e, args: 1/4 }
-          - { part: e2e, args: 2/4 }
-          - { part: e2e, args: 3/4 }
-          - { part: e2e, args: 4/4 }
+          # The binary, then the browser specs in six shares (web/e2e/lanes.ts;
+          # in four, each took 5 to 8 minutes).
+          - { part: e2e, args: 1/6 }
+          - { part: e2e, args: 2/6 }
+          - { part: e2e, args: 3/6 }
+          - { part: e2e, args: 4/6 }
+          - { part: e2e, args: 5/6 }
+          - { part: e2e, args: 6/6 }
           - { part: security, args: '' }
     env:
       PART_NAME: ${{ matrix.part }} ${{ matrix.args }}
