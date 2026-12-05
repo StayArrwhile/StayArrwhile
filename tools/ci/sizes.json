@@ -5,7 +5,6 @@
     "internal/app/health.go": 900,
     "internal/bulk/bulk.go": 897,
     "internal/bulk/move.go": 917,
-    "internal/downloads/service.go": 2413,
     "internal/importer/importer.go": 1216,
     "internal/indexers/cardigann/engine.go": 1341,
     "internal/indexers/service.go": 932,
