@@ -93,7 +93,8 @@ try {
     $global:LASTEXITCODE = 1
   }
   $job = { param($name, $conclusion) [pscustomobject]@{ name = $name; conclusion = $conclusion } }
-  $ok = @((& $job "Quick (GitHub's runners)" 'success'), (& $job 'Full (in parts)' 'success'))
+  $parts = @('Full, what changed', 'Full, race rest', 'Full, e2e 1/4', 'Full, security') | ForEach-Object { & $job $_ 'success' }
+  $ok = @((& $job "Quick (GitHub's runners)" 'success'), (& $job 'Full (in parts)' 'success'), (& $job 'Full, the base image' 'success')) + $parts
 
   $script:ghRuns['ci.yml'] = @()
   Expect ((Get-CiVerdict $sha) -match "hasn't run") 'no CI run on the commit: not green'
@@ -117,6 +118,15 @@ try {
   Expect ((Get-CiVerdict $sha) -eq '') 'a work branch at the same commit: main''s run still decides (green)'
   $script:ghRuns['ci.yml'] = @([pscustomobject]@{ databaseId = 4; status = 'completed'; conclusion = 'success'; event = 'push'; url = 'u4'; headBranch = 'work/x' })
   Expect ((Get-CiVerdict $sha) -match "hasn't run on .* as a push to main") 'a work branch''s run alone is not main''s'
+  # Full's verdict passed with its base image and parts skipped (documentation only): not a release's Full.
+  $script:ghRuns['ci.yml'] = @([pscustomobject]@{ databaseId = 5; status = 'completed'; conclusion = 'success'; event = 'push'; url = 'u5'; headBranch = 'main' })
+  $docs = @((& $job "Quick (GitHub's runners)" 'success'), (& $job 'Full (in parts)' 'success'), (& $job 'Full, what changed' 'success'), (& $job 'Full, the base image' 'skipped'), (& $job 'Full, race rest' 'skipped'))
+  $script:ghRun['5'] = [pscustomobject]@{ status = 'completed'; conclusion = 'success'; url = 'u5'; jobs = $docs }
+  Expect ((Get-CiVerdict $sha) -match 'not passed: Full, the base image, Full, race rest') 'a documentation-only Full (base and parts skipped) is not a release''s Full'
+  $script:ghRun['5'] = [pscustomobject]@{ status = 'completed'; conclusion = 'success'; url = 'u5'; jobs = @((& $job "Quick (GitHub's runners)" 'success'), (& $job 'Full (in parts)' 'success')) }
+  Expect ((Get-CiVerdict $sha) -match 'not passed: Full, the base image') 'nor one with no base image at all'
+  $script:ghRun['5'] = [pscustomobject]@{ status = 'completed'; conclusion = 'success'; url = 'u5'; jobs = ($ok | Where-Object { $_.name -ne 'Full, e2e 1/4' }) + @((& $job 'Full, e2e 1/4' 'cancelled')) }
+  Expect ((Get-CiVerdict $sha) -match 'not passed: Full, e2e 1/4') 'a part that didn''t pass, whatever the verdict says'
 
   Write-Host 'The Nightly'
   $shards = @('app 1/4', 'app 2/4', 'app 3/4', 'app 4/4', 'rest') | ForEach-Object { & $job "Stress, $_" 'success' }

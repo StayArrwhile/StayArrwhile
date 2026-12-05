@@ -7,7 +7,11 @@
 $script:GhRepo = 'StayArrwhile/StayArrwhile'
 $script:ImageRepos = [ordered]@{ hub = 'docker.io/stayarrwhile/stayarrwhile'; ghcr = 'ghcr.io/stayarrwhile/stayarrwhile' }
 # The jobs whose verdicts a release needs (.github/workflows/ci.yml, nightly.yml, images.yml).
-$script:CiJobs = @("Quick (GitHub's runners)", 'Full (in parts)')
+# Full's base image too, so Full's verdict stands for parts that ran: a
+# documentation-only commit's Full passes with its base and parts skipped,
+# and that must never stand in for a release commit's (every "Full, ..."
+# part must have passed as well).
+$script:CiJobs = @("Quick (GitHub's runners)", 'Full (in parts)', 'Full, the base image')
 $script:NightlyJob = 'Nightly (everything)'
 $script:ImagesJob = 'Images'
 
@@ -69,10 +73,11 @@ function Get-CiVerdict([string]$sha, [switch]$NoWait) {
   }
   $run = Get-Run $run.databaseId
   $bad = @($script:CiJobs | Where-Object { (Get-JobConclusion $run $_) -ne 'success' })
+  $bad += @($run.jobs | Where-Object { "$($_.name)" -like 'Full, *' -and "$($_.conclusion)" -ne 'success' -and $script:CiJobs -notcontains "$($_.name)" } | ForEach-Object { "$($_.name)" })
   if ($run.conclusion -ne 'success' -or $bad.Count) {
     return "CI on $($sha.Substring(0,7)) didn't pass ($($run.conclusion); not passed: $(if ($bad.Count) { $bad -join ', ' } else { 'none' })): $($run.url)"
   }
-  Passed "CI passed $($sha.Substring(0,7)): Quick and Full (in parts) ($($run.url))"
+  Passed "CI passed $($sha.Substring(0,7)): Quick, and Full with its base image and every part ($($run.url))"
   return ''
 }
 
