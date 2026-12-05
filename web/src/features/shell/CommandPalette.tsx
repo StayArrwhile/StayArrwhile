@@ -147,8 +147,8 @@ export function CommandPalette({
   const showPreview = !!pick && !commandsOnly
   const matchesQ = (label: string) => !q || commandsOnly || label.toLowerCase().includes(q.toLowerCase())
   // F7: members only go to the pages the owner allowed them.
-  // v0.4.1: Found on disk (item 97) is a Library page outside the rail.
-  const goSections = [...sections, extraPages['/library/found']!]
+  // Found on disk and the music inbox are Library pages outside the rail.
+  const goSections = [...sections, extraPages['/library/found']!, extraPages['/music/inbox']!]
     .filter((s) => {
       if (s.admin) return admin
       const page = pageOfPath(s.path)

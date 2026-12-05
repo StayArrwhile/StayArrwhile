@@ -195,6 +195,11 @@ export function useLiveEvents(enabled: boolean): LiveState {
       void qc.invalidateQueries({ queryKey: ['overview'] })
       void qc.invalidateQueries({ queryKey: keys.summary })
     })
+    // The music inbox: a look, a filing, an undo.
+    es.addEventListener('inbox.changed', () => {
+      void qc.invalidateQueries({ queryKey: ['inbox'] })
+      void qc.invalidateQueries({ queryKey: ['overview'] })
+    })
     es.addEventListener('indexer.status', () => {
       void qc.invalidateQueries({ queryKey: ['indexers'] })
       void qc.invalidateQueries({ queryKey: ['system', 'health'] })
