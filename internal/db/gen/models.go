@@ -531,6 +531,29 @@ type MigrateRun struct {
 	JobID         *int64
 }
 
+type MusicInbox struct {
+	ID           int64
+	RootFolderID int64
+	UnitKey      string
+	Path         string
+	Name         string
+	Loose        int64
+	Files        int64
+	Size         int64
+	Stamp        string
+	State        string
+	Note         string
+	Artist       string
+	Album        string
+	Year         int64
+	FoundFrom    string
+	GuessesJson  string
+	PlanJson     string
+	FoundAt      int64
+	SeenAt       int64
+	LookedAt     int64
+}
+
 type MusicQualityDefinition struct {
 	QualityID     int64
 	Title         string
