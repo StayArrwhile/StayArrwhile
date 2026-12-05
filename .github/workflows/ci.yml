@@ -577,11 +577,15 @@ jobs:
         shell: cmd
         run: node tools/ci/pc-lock.mjs give --if-owner "full-part %PART_NAME% run %GITHUB_RUN_ID%-%GITHUB_RUN_ATTEMPT% " & exit /b 0
 
-  # One verdict for Full in parts, where it ran. (Not a required check: if
-  # it becomes one, give it Quick's name trick, so a same-repo pull
-  # request's skipped copy can't stand in for the push run's.)
+  # One verdict for Full in parts, where it ran. Main's ruleset requires it
+  # by this job's name (tools/ci/go-public.mjs), so it has Quick's name
+  # trick: GitHub counts a skipped check as passed, and a pull request from
+  # a branch of this repo skips this job (its push run has the verdict), so
+  # there it goes by another name and can't stand in for the push run's.
+  # A fork's pull request runs Full here, under the required name.
+  # (tools/ci/workflow-guards.mjs checks both required names.)
   full-split:
-    name: Full (in parts)
+    name: ${{ (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) && 'Full (checked by the push run)' || 'Full (in parts)' }}
     needs: [quick, quick-pc, full-base, full-part]
     if: >-
       ${{ !cancelled()

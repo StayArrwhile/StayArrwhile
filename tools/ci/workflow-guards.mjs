@@ -14,7 +14,13 @@
 //     image to a digest (Dependabot keeps the pins current);
 //   - every checkout without persisted credentials;
 //   - values a fork controls (its branch name, a title, a body, a commit
-//     message) reach a script only through env, never pasted into it.
+//     message) reach a script only through env, never pasted into it;
+//   - main's required checks (tools/ci/go-public.mjs) come only from a run
+//     that ran them: each is one job's name, made by an expression that
+//     gives it another name in a pull request's run from a branch of this
+//     repo (which skips the job: its push run has the verdict), never a
+//     plain name. GitHub counts a skipped check as passed; a skipped job's
+//     check carries its name expression's text, not the required name.
 //
 //   node tools/ci/workflow-guards.mjs     checks .github; exit 1 with what to fix
 //
@@ -25,6 +31,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { REQUIRED_CHECKS } from './go-public.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 export const ROOT = join(here, '..', '..')
@@ -113,10 +120,73 @@ export function auditUses(text) {
   return problems
 }
 
+// A pull request's run from a branch of this repo: it skips the jobs its
+// push run already ran on the same commit.
+export const SAME_REPO_PR =
+  "github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository"
+const LITERAL = "'((?:[^']|'')*)'"
+const unquote = (s) => s.replaceAll("''", "'")
+const RENAMED = new RegExp(
+  `^\\$\\{\\{\\s*\\(\\s*${SAME_REPO_PR.replace(/[.()|[\]]/g, '\\$&').replace(/\s+/g, '\\s*')}\\s*\\)\\s*&&\\s*${LITERAL}\\s*\\|\\|\\s*${LITERAL}\\s*\\}\\}$`,
+)
+
+/** A job's name as written (its YAML quotes taken off a plain one). */
+function nameOf(job) {
+  const raw = valueOf(job.lines, 'name', 4).trim()
+  if (/^'.*'$/.test(raw)) return unquote(raw.slice(1, -1))
+  if (/^".*"$/.test(raw)) return raw.slice(1, -1)
+  return raw
+}
+
+/** The required checks a name can report: a plain name, or the strings in its expression. */
+function requiredIn(name, required) {
+  if (!/\$\{\{/.test(name)) return required.filter((r) => r === name)
+  const strings = [...name.matchAll(new RegExp(LITERAL, 'g'))].map((m) => unquote(m[1]))
+  return required.filter((r) => strings.includes(r))
+}
+
+/** Problems with the jobs of one workflow that can report a required check. */
+export function auditRequiredNames(text, required = REQUIRED_CHECKS) {
+  const problems = []
+  for (const job of jobsOf(text.split(/\r?\n/))) {
+    const name = nameOf(job)
+    for (const check of requiredIn(name, required)) {
+      if (!/\$\{\{/.test(name)) {
+        problems.push(
+          `job ${job.id} is named "${check}", a required check, outright: a run that skips it reports a skipped "${check}", which GitHub counts as passed. Name it \${{ (${SAME_REPO_PR}) && '<another name>' || '${check}' }}`,
+        )
+        continue
+      }
+      const m = RENAMED.exec(name)
+      if (!m || unquote(m[2]) !== check || required.includes(unquote(m[1]))) {
+        problems.push(
+          `job ${job.id} can be named "${check}", a required check, but not only as \${{ (${SAME_REPO_PR}) && '<another name>' || '${check}' }}: a pull request's run from a branch of this repo skips it, and its skipped check must not carry the required name`,
+        )
+      }
+    }
+  }
+  return problems
+}
+
+/** Each required check is one job's name across the workflows: [problem]. */
+export function requiredCheckCount(workflows, required = REQUIRED_CHECKS) {
+  const problems = []
+  for (const check of required) {
+    const jobs = workflows.flatMap(({ file, text }) =>
+      jobsOf(text.split(/\r?\n/))
+        .filter((job) => requiredIn(nameOf(job), [check]).length)
+        .map((job) => `${file} ${job.id}`),
+    )
+    if (jobs.length === 0) problems.push(`no job reports "${check}", which main's ruleset requires: every pull request would wait for it`)
+    if (jobs.length > 1) problems.push(`"${check}" is the name of more than one job (${jobs.join(', ')}): the ruleset's check is one job's verdict`)
+  }
+  return problems
+}
+
 /** The problems with one workflow file's text, as sentences. */
 export function auditWorkflow(text) {
   const lines = text.split(/\r?\n/)
-  const problems = [...auditUses(text)]
+  const problems = [...auditUses(text), ...auditRequiredNames(text)]
 
   const onStart = lines.findIndex((l) => /^(on|"on"|'on'):/.test(l))
   const onBlock = []
@@ -191,10 +261,15 @@ export function auditWorkflow(text) {
 export function auditRepo(root = ROOT) {
   const out = []
   const wf = join(root, '.github', 'workflows')
+  const workflows = []
   for (const f of readdirSync(wf).filter((f) => /\.ya?ml$/.test(f)).sort()) {
     const path = join(wf, f)
-    out.push({ file: relative(root, path).replaceAll('\\', '/'), problems: auditWorkflow(readFileSync(path, 'utf8')) })
+    const text = readFileSync(path, 'utf8')
+    const file = relative(root, path).replaceAll('\\', '/')
+    workflows.push({ file, text })
+    out.push({ file, problems: auditWorkflow(text) })
   }
+  out.push({ file: '.github/workflows (main\'s required checks)', problems: requiredCheckCount(workflows) })
   const actions = join(root, '.github', 'actions')
   for (const d of readdirSync(actions, { withFileTypes: true }).filter((d) => d.isDirectory())) {
     for (const name of ['action.yml', 'action.yaml']) {
@@ -220,7 +295,8 @@ function main() {
     for (const p of r.problems) console.log(`    ${p}`)
   }
   if (bad) process.exit(1)
-  console.log(`● ${results.length} workflow files keep their guard rails.`)
+  const files = results.filter((r) => !r.file.endsWith(')')).length
+  console.log(`● ${files} workflow files keep their guard rails, and main's required checks come only from runs that ran them.`)
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) main()

@@ -1,7 +1,15 @@
 // node --test tools/githooks tools/ci   (CI's Quick tier runs these)
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { auditRepo, auditUses, auditWorkflow, trusted } from './workflow-guards.mjs'
+import {
+  auditRepo,
+  auditRequiredNames,
+  auditUses,
+  auditWorkflow,
+  requiredCheckCount,
+  SAME_REPO_PR,
+  trusted,
+} from './workflow-guards.mjs'
 
 const SHA = 'a'.repeat(40)
 const GUARD = `contains(fromJSON('["GREMLINX/StayArrwhile", "StayArrwhile/StayArrwhile"]'), github.repository)
@@ -89,6 +97,48 @@ test("a fork's values reach scripts through env only", () => {
   has(workflow(job({ steps: '      - run: echo "${{ github.head_ref }}"' })), /through env/)
   has(workflow(job({ steps: '      - run: |\n          echo "${{ github.event.pull_request.title }}"' })), /through env/)
   assert.deepEqual(problems(workflow(job({ steps: '      - run: echo "$BRANCH"\n        env:\n          BRANCH: ${{ github.head_ref }}' }))), [])
+})
+
+test("main's required checks come only from a run that ran them", () => {
+  const required = ["Quick (GitHub's runners)", 'Full (in parts)']
+  const named = (id, name) => job({ id, extra: `    name: ${name}` })
+  const renamed = (other, check) =>
+    `\${{ (${SAME_REPO_PR}) && '${other.replaceAll("'", "''")}' || '${check.replaceAll("'", "''")}' }}`
+  const audit = (jobs) => auditRequiredNames(workflow(jobs), required)
+
+  // Quick's and the verdict's names, as ci.yml writes them: fine.
+  const good =
+    named('quick', renamed('Quick (checked by the push run)', required[0])) +
+    named('full-split', renamed('Full (checked by the push run)', required[1])) +
+    named('full-base', 'Full, the base image') +
+    named('full-part', 'Full, ${{ matrix.part }} ${{ matrix.args }}')
+  assert.deepEqual(audit(good), [])
+  assert.deepEqual(requiredCheckCount([{ file: 'ci.yml', text: workflow(good) }], required), [])
+
+  // A plain required name: a same-repo pull request's skipped copy would pass for it.
+  assert.match(audit(named('full-split', 'Full (in parts)')).join(), /named "Full \(in parts\)", a required check, outright/)
+  assert.match(audit(named('full-split', '"Full (in parts)"')).join(), /outright/)
+  assert.match(audit(named('quick', "'Quick (GitHub''s runners)'")).join(), /outright/)
+  // An expression that gives it the required name some other way.
+  assert.match(
+    audit(named('full-split', "${{ inputs.x && 'Full (in parts)' || 'Full' }}")).join(),
+    /not only as/,
+  )
+  // The required name for the same-repo pull request, and another one otherwise.
+  assert.match(
+    audit(named('full-split', `\${{ (${SAME_REPO_PR}) && 'Full (in parts)' || 'Full (other)' }}`)).join(),
+    /not only as/,
+  )
+  // Renamed to the other required check: still a required name on the skipped copy.
+  assert.match(audit(named('full-split', renamed(required[0], required[1]))).join(), /not only as/)
+
+  // Each required check is exactly one job's name.
+  assert.match(
+    requiredCheckCount([{ file: 'ci.yml', text: workflow(named('quick', renamed('Quick (checked by the push run)', required[0]))) }], required).join(),
+    /no job reports "Full \(in parts\)"/,
+  )
+  const twice = good + named('again', renamed('Full (other)', required[1]))
+  assert.match(requiredCheckCount([{ file: 'ci.yml', text: workflow(twice) }], required).join(), /more than one job/)
 })
 
 test('trusted: both allow-lists, ours only', () => {

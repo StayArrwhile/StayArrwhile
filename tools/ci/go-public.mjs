@@ -20,9 +20,10 @@
 //     pinned to a full SHA; GITHUB_TOKEN read-only by default and unable to
 //     approve pull requests; workflows from every outside contributor's fork
 //     wait for a maintainer's approval;
-//   - main: a ruleset: changes through pull requests, Quick required (by its
-//     job name, from GitHub Actions only), no force-push, no deletion; the
-//     organisation's owners may bypass it (releases push to main);
+//   - main: a ruleset: changes through pull requests, Quick and Full (in
+//     parts) required (by their job names, from GitHub Actions only), no
+//     force-push, no deletion; the organisation's owners may bypass it
+//     (releases push to main);
 //   - release tags (v*): no deletion and no moving;
 //   - the variables: FULL_RUNNER=hosted (Full in parts on GitHub's runners),
 //     QUICK_RUNNER=hosted, PUBLISH_IMAGES=true (images to ghcr.io and Docker Hub).
@@ -36,7 +37,9 @@ import { pathToFileURL } from 'node:url'
 
 export const DEFAULT_REPO = 'StayArrwhile/StayArrwhile'
 export const ACTIONS_APP_ID = 15368 // GitHub Actions, the app that reports the CI checks
-export const REQUIRED_CHECKS = ["Quick (GitHub's runners)"]
+// By ci.yml's job names; tools/ci/workflow-guards.mjs checks that only a run
+// that ran those jobs can report them.
+export const REQUIRED_CHECKS = ["Quick (GitHub's runners)", 'Full (in parts)']
 // Actions from outside GitHub's own that the workflows use: none (the image
 // publishing runs docker, cosign and Trivy itself, each pinned by digest).
 // A new one is added here and pinned to a SHA in its workflow.
