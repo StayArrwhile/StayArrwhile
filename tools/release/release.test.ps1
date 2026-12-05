@@ -97,16 +97,26 @@ try {
 
   $script:ghRuns['ci.yml'] = @()
   Expect ((Get-CiVerdict $sha) -match "hasn't run") 'no CI run on the commit: not green'
-  $script:ghRuns['ci.yml'] = @([pscustomobject]@{ databaseId = 1; status = 'completed'; conclusion = 'success'; event = 'push'; url = 'u1' })
+  $script:ghRuns['ci.yml'] = @([pscustomobject]@{ databaseId = 1; status = 'completed'; conclusion = 'success'; event = 'push'; url = 'u1'; headBranch = 'main' })
   $script:ghRun['1'] = [pscustomobject]@{ status = 'completed'; conclusion = 'success'; url = 'u1'; jobs = $ok }
   Expect ((Get-CiVerdict $sha) -eq '') 'Quick and Full passed: green'
+  Expect (@($script:ghCalls | Where-Object { $_ -like 'run list*--workflow ci.yml*--event push --branch main*' }).Count -ge 1) 'it asks for the push to main'
   $script:ghRun['1'] = [pscustomobject]@{ status = 'completed'; conclusion = 'success'; url = 'u1'; jobs = @((& $job "Quick (GitHub's runners)" 'success'), (& $job 'Full (in parts)' 'skipped')) }
   Expect ((Get-CiVerdict $sha) -match 'not passed: Full \(in parts\)') 'a skipped Full is not a pass, whatever the run says'
-  $script:ghRuns['ci.yml'] = @([pscustomobject]@{ databaseId = 2; status = 'completed'; conclusion = 'failure'; event = 'push'; url = 'u2' })
+  $script:ghRuns['ci.yml'] = @([pscustomobject]@{ databaseId = 2; status = 'completed'; conclusion = 'failure'; event = 'push'; url = 'u2'; headBranch = 'main' })
   $script:ghRun['2'] = [pscustomobject]@{ status = 'completed'; conclusion = 'failure'; url = 'u2'; jobs = @((& $job "Quick (GitHub's runners)" 'failure')) }
   Expect ((Get-CiVerdict $sha) -match "didn't pass") 'a failed run: not green'
-  $script:ghRuns['ci.yml'] = @([pscustomobject]@{ databaseId = 3; status = 'in_progress'; conclusion = ''; event = 'push'; url = 'u3' })
+  $script:ghRuns['ci.yml'] = @([pscustomobject]@{ databaseId = 3; status = 'in_progress'; conclusion = ''; event = 'push'; url = 'u3'; headBranch = 'main' })
   Expect ((Get-CiVerdict $sha -NoWait) -match 'still running') 'still running, without waiting (a rehearsal): says so'
+  # A work branch pushed at the same commit (Quick alone, Full not run there) is newer, but not main's verdict.
+  $script:ghRuns['ci.yml'] = @(
+    [pscustomobject]@{ databaseId = 4; status = 'completed'; conclusion = 'success'; event = 'push'; url = 'u4'; headBranch = 'work/x' },
+    [pscustomobject]@{ databaseId = 1; status = 'completed'; conclusion = 'success'; event = 'push'; url = 'u1'; headBranch = 'main' })
+  $script:ghRun['4'] = [pscustomobject]@{ status = 'completed'; conclusion = 'success'; url = 'u4'; jobs = @((& $job "Quick (GitHub's runners)" 'success'), (& $job 'Full (not run here)' 'skipped')) }
+  $script:ghRun['1'] = [pscustomobject]@{ status = 'completed'; conclusion = 'success'; url = 'u1'; jobs = $ok }
+  Expect ((Get-CiVerdict $sha) -eq '') 'a work branch at the same commit: main''s run still decides (green)'
+  $script:ghRuns['ci.yml'] = @([pscustomobject]@{ databaseId = 4; status = 'completed'; conclusion = 'success'; event = 'push'; url = 'u4'; headBranch = 'work/x' })
+  Expect ((Get-CiVerdict $sha) -match "hasn't run on .* as a push to main") 'a work branch''s run alone is not main''s'
 
   Write-Host 'The Nightly'
   $shards = @('app 1/4', 'app 2/4', 'app 3/4', 'app 4/4', 'rest') | ForEach-Object { & $job "Stress, $_" 'success' }

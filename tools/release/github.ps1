@@ -21,12 +21,14 @@ function Gh-Json([string[]]$ghArgs) {
   return ($text | ConvertFrom-Json)
 }
 
-# A workflow's runs on a commit, newest first (optionally one event's).
-function Get-Runs([string]$workflow, [string]$sha, [string]$event = '') {
+# A workflow's runs on a commit, newest first (optionally one event's, on one branch).
+function Get-Runs([string]$workflow, [string]$sha, [string]$event = '', [string]$branch = '') {
   $a = @('run', 'list', '-R', $script:GhRepo, '--workflow', $workflow, '--commit', $sha, '--limit', '20',
-    '--json', 'databaseId,status,conclusion,event,createdAt,url')
+    '--json', 'databaseId,status,conclusion,event,createdAt,url,headBranch')
   if ($event) { $a += @('--event', $event) }
-  return @(Gh-Json $a | Where-Object { $_ })
+  if ($branch) { $a += @('--branch', $branch) }
+  # The branch again, here: what main's verdict is mustn't hang on gh's filter alone.
+  return @(Gh-Json $a | Where-Object { $_ -and (-not $branch -or $_.headBranch -eq $branch) })
 }
 # A run as its latest attempt is (a re-run of failed jobs is the same run, a later attempt).
 function Get-Run([long]$id) { return (Gh-Json @('run', 'view', "$id", '-R', $script:GhRepo, '--json', 'status,conclusion,url,jobs,attempt')) }
@@ -53,11 +55,13 @@ function Wait-Run([long]$id, [string]$what) {
   }
 }
 
-# CI's own run on the release commit (the push to main): Quick and Full (in
-# parts) both passed. Waits while it runs. Returns '' when green, else why not.
+# CI's own run on the release commit, the push to main: Quick and Full (in
+# parts) both passed. Waits while it runs. Returns '' when green, else why
+# not. Only main's run counts: a work branch pushed at the same commit runs
+# Quick alone (Full is "not run here"), and must not make the release refuse.
 function Get-CiVerdict([string]$sha, [switch]$NoWait) {
-  $runs = @(Get-Runs 'ci.yml' $sha 'push')
-  if (-not $runs.Count) { return "CI hasn't run on $($sha.Substring(0,7)) as a push (GitHub runs it when the commit lands on a branch)." }
+  $runs = @(Get-Runs 'ci.yml' $sha 'push' 'main')
+  if (-not $runs.Count) { return "CI hasn't run on $($sha.Substring(0,7)) as a push to main (GitHub runs it when the commit lands on main)." }
   $run = $runs[0]
   if ($run.status -ne 'completed') {
     if ($NoWait) { return "CI is still running on $($sha.Substring(0,7)): $($run.url)" }
