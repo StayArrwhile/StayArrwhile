@@ -66,6 +66,19 @@ export const KEYLESS_ISSUER = 'https://token.actions.githubusercontent.com'
 const OFFLINE_SIGNING = '{"mediaType":"application/vnd.dev.sigstore.signingconfig.v0.2+json","caUrls":[],"oidcUrls":[],"rekorTlogUrls":[],"tsaUrls":[],"rekorTlogConfig":{"selector":"ANY"},"tsaConfig":{"selector":"ANY"}}'
 const BUILDER = 'stayarr-publish'
 
+/**
+ * The platforms to publish: every one of PLATFORMS. With a single platform
+ * BuildKit makes one manifest, not a list: the list's annotations are refused
+ * ("index annotations not supported for single platform export"), and the
+ * tags, the signatures and the installers all name a list's digest.
+ */
+export function checkPlatforms(platforms) {
+  for (const p of platforms) if (!PLATFORMS.includes(p)) throw new Error(`unknown platform ${p}: ${PLATFORMS.join(', ')}`)
+  const missing = PLATFORMS.filter((p) => !platforms.includes(p))
+  if (missing.length) throw new Error(`the image is published for every platform (${PLATFORMS.join(', ')}); this would leave out ${missing.join(', ')}`)
+  return platforms
+}
+
 /** The tags for a track: release (from its version) or nightly. */
 export function tagsFor({ track, version }) {
   if (track === 'nightly') return ['nightly']
@@ -440,7 +453,7 @@ function main(argv = process.argv.slice(2)) {
   const version =
     track === 'nightly' ? (opt('--version') ?? (tryRun('git', ['describe', '--tags', '--match', 'v[0-9]*']) || 'nightly')) : opt('--version')
   const platforms = (opt('--platforms') ?? PLATFORMS.join(',')).split(',').map((s) => s.trim()).filter(Boolean)
-  for (const p of platforms) if (!PLATFORMS.includes(p)) throw new Error(`unknown platform ${p}: ${PLATFORMS.join(', ')}`)
+  checkPlatforms(platforms)
   if (!/^[0-9a-f]{40}$/.test(commit ?? '')) throw new Error(`--commit must be a full commit (got "${commit}")`)
 
   if (argv.includes('--dry-run')) {

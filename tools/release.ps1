@@ -71,7 +71,7 @@
   The release's pull request (above), then stop.
 .PARAMETER Rehearse
   Everything except publishing, from any branch, under <version>-rehearsal:
-  the image goes to a throwaway registry on this PC (amd64), CI's verdicts are
+  the image goes to a throwaway registry on this PC (both platforms), CI's verdicts are
   reported but not required, and the draft release's command is printed, not
   run. Nothing is left behind.
 .PARAMETER SkipSigning
@@ -324,7 +324,7 @@ try {
     $port = Free-Port
     $report = Join-Path $created.Temp 'published.json'
     Push-Location $created.Worktree
-    try { & node tools/ci/publish-images.mjs --dry-run --track release --version $tag --commit $head --platforms linux/amd64 --port $port --keep --report $report } finally { Pop-Location }
+    try { & node tools/ci/publish-images.mjs --dry-run --track release --version $tag --commit $head --port $port --keep --report $report } finally { Pop-Location }
     Check ($LASTEXITCODE -eq 0 -and (Test-Path $report)) 'Built, ran, signed (a throwaway key) and published it there, and again with the same digest'
     $published = Get-Content -Raw $report | ConvertFrom-Json
     $digest = $published.digest

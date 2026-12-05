@@ -34,7 +34,6 @@
 #     --certificate-identity-regexp '^https://github\.com/StayArrwhile/StayArrwhile/\.github/workflows/images\.yml@refs/' \
 #     --certificate-oidc-issuer https://token.actions.githubusercontent.com
 # The SBOMs: cosign verify-attestation --type cyclonedx, same identity.
-# IMAGE_PLATFORMS (a repo variable) narrows the platforms, e.g. linux/amd64.
 name: Images
 
 on:
@@ -94,7 +93,7 @@ jobs:
           persist-credentials: false
       - name: Publish to a throwaway registry (tools/ci/publish-images.mjs --dry-run)
         env:
-          PLATFORMS: ${{ vars.IMAGE_PLATFORMS || 'linux/amd64,linux/arm64' }}
+          PLATFORMS: linux/amd64,linux/arm64
         run: >-
           node tools/ci/publish-images.mjs --dry-run --track release --version "$VERSION"
           --commit "$(git rev-parse HEAD)" --platforms "$PLATFORMS"
@@ -147,7 +146,7 @@ jobs:
       - name: Build, run, push, sign keyless and attest (tools/ci/publish-images.mjs)
         env:
           REGISTRIES: ${{ steps.hub.outputs.registries }}
-          PLATFORMS: ${{ vars.IMAGE_PLATFORMS || 'linux/amd64,linux/arm64' }}
+          PLATFORMS: linux/amd64,linux/arm64
         run: >-
           node tools/ci/publish-images.mjs --track "$TRACK" ${VERSION:+--version "$VERSION"}
           --commit "$(git rev-parse HEAD)" --registries "$REGISTRIES"

@@ -16,6 +16,7 @@ import {
   loginsDir,
   manifestBytes,
   platformsOf,
+  checkPlatforms,
   refsFor,
   REPO_URL,
   reportJson,
@@ -23,6 +24,18 @@ import {
   tagsFor,
   throwawayOnly,
 } from './publish-images.mjs'
+
+test('every platform is published, never one alone', () => {
+  assert.deepEqual(checkPlatforms(['linux/amd64', 'linux/arm64']), ['linux/amd64', 'linux/arm64'])
+  // A rehearsal on one platform stopped at "index annotations not supported for single platform export".
+  assert.throws(() => checkPlatforms(['linux/amd64']), /every platform .* leave out linux\/arm64/)
+  assert.throws(() => checkPlatforms(['linux/amd64', 'linux/s390x']), /unknown platform linux\/s390x/)
+  // The workflows ask for both, with nothing to narrow them.
+  const images = readFileSync(new URL('../../.github/workflows/images.yml', import.meta.url), 'utf8')
+  assert.doesNotMatch(images, /IMAGE_PLATFORMS/)
+  for (const m of images.matchAll(/PLATFORMS: (.*)/g)) assert.deepEqual(checkPlatforms(m[1].trim().split(',')), PLATFORMS_BOTH)
+})
+const PLATFORMS_BOTH = ['linux/amd64', 'linux/arm64']
 
 test("--report: the digest, the tags, and each repo as this machine's docker reaches it", () => {
   const reg = 'stayarr-dryrun-registry:5000'

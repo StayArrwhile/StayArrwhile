@@ -65,7 +65,7 @@ The heavy Docker steps take the build PC's lock (`tools\ci\pc-lock.mjs`), so the
 powershell -ExecutionPolicy Bypass -File tools\release.ps1 -Version vX.Y.Z -Rehearse
 ```
 
-From any branch whose version and notes are in place (a local commit is enough: nothing is pushed). It runs every step under `vX.Y.Z-rehearsal`, but publishes nothing: no tag, the image goes to a throwaway registry on this PC (amd64 only; `Actions → Images → Run workflow` with "Dry run" rehearses both platforms on GitHub's runners), CI's verdicts are reported rather than required, and the draft release's command is printed rather than run. `-SkipSigning` leaves the checksums unsigned. Everything it made is removed at the end.
+From any branch whose version and notes are in place (a local commit is enough: nothing is pushed). It runs every step under `vX.Y.Z-rehearsal`, but publishes nothing: no tag, the image (both platforms, arm64 under emulation, as Images builds it) goes to a throwaway registry on this PC instead of Docker Hub and ghcr.io; `Actions → Images → Run workflow` with "Dry run" rehearses the publishing itself on GitHub's runners, CI's verdicts are reported rather than required, and the draft release's command is printed rather than run. `-SkipSigning` leaves the checksums unsigned. Everything it made is removed at the end.
 
 ### If it stops
 
