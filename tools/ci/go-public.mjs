@@ -15,15 +15,17 @@
 //
 // What it sets, in order:
 //   - security: secret scanning and push protection, Dependabot alerts and
-//     security updates, private vulnerability reporting; forking allowed;
+//     security updates, private vulnerability reporting (forking needs no
+//     call: a public repo can always be forked, and GitHub refuses the
+//     setting for one, see PUBLIC_REFUSES);
 //   - Actions: on, only GitHub's own actions (and ACTION_PATTERNS), each
 //     pinned to a full SHA; GITHUB_TOKEN read-only by default and unable to
 //     approve pull requests; workflows from every outside contributor's fork
 //     wait for a maintainer's approval;
 //   - main: a ruleset: changes through pull requests, Quick and Full (in
-//     parts) required (by their job names, from GitHub Actions only), no
-//     force-push, no deletion; the organisation's owners may bypass it
-//     (releases push to main);
+//     parts) required (by their job names, from GitHub Actions only) on a
+//     branch that is up to date with main, no force-push, no deletion; the
+//     organisation's owners may bypass it, for emergencies only;
 //   - release tags (v*): no deletion and no moving;
 //   - the variables: FULL_RUNNER=hosted (Full in parts on GitHub's runners),
 //     QUICK_RUNNER=hosted, PUBLISH_IMAGES=true (images to ghcr.io and Docker Hub).
@@ -50,6 +52,12 @@ export const VARIABLES = { FULL_RUNNER: 'hosted', QUICK_RUNNER: 'hosted', PUBLIS
 export const RUNNER_WORKFLOWS = (repo) => [
   `${repo}/.github/workflows/nightly.yml@refs/heads/main`,
 ]
+// Repo fields GitHub refuses to change on a public repo (HTTP 422). One of
+// them in a call's body fails the whole call, and the call's other settings
+// are lost with it: at the flip, allow_forking took secret scanning and push
+// protection down with it. This script only runs on a public repo, so no
+// call may carry one (the tests hold every call to it).
+export const PUBLIC_REFUSES = ['allow_forking']
 
 /** Every call, in order: { method, path, body?, why, fallback? }. */
 export function plan({ repo = DEFAULT_REPO, deleteReadmeOverhaul = false, linearHistory = false } = {}) {
@@ -59,13 +67,12 @@ export function plan({ repo = DEFAULT_REPO, deleteReadmeOverhaul = false, linear
       method: 'PATCH',
       path: r,
       body: {
-        allow_forking: true,
         security_and_analysis: {
           secret_scanning: { status: 'enabled' },
           secret_scanning_push_protection: { status: 'enabled' },
         },
       },
-      why: 'secret scanning and push protection; forking allowed',
+      why: 'secret scanning and push protection',
     },
     { method: 'PUT', path: `${r}/vulnerability-alerts`, why: 'Dependabot alerts' },
     { method: 'PUT', path: `${r}/automated-security-fixes`, why: 'Dependabot security updates' },
@@ -98,7 +105,7 @@ export function plan({ repo = DEFAULT_REPO, deleteReadmeOverhaul = false, linear
       method: 'POST',
       path: `${r}/rulesets`,
       body: mainRuleset({ linearHistory }),
-      why: `main: pull requests, ${REQUIRED_CHECKS.join(', ')} required, no force-push, no deletion${linearHistory ? ', linear history' : ''}`,
+      why: `main: pull requests, ${REQUIRED_CHECKS.join(', ')} required on an up-to-date branch, no force-push, no deletion${linearHistory ? ', linear history' : ''}`,
       upsert: 'main',
     },
     {
@@ -141,7 +148,9 @@ export function mainRuleset({ linearHistory = false } = {}) {
     {
       type: 'required_status_checks',
       parameters: {
-        strict_required_status_checks_policy: false,
+        // The branch must be up to date with main, so the combination the
+        // checks passed is exactly what lands.
+        strict_required_status_checks_policy: true,
         do_not_enforce_on_create: false,
         required_status_checks: REQUIRED_CHECKS.map((context) => ({ context, integration_id: ACTIONS_APP_ID })),
       },
