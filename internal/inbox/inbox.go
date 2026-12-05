@@ -24,7 +24,9 @@ import (
 	"github.com/stayarrwhile/stayarrwhile/internal/db"
 	dbgen "github.com/stayarrwhile/stayarrwhile/internal/db/gen"
 	"github.com/stayarrwhile/stayarrwhile/internal/events"
+	"github.com/stayarrwhile/stayarrwhile/internal/itemlock"
 	"github.com/stayarrwhile/stayarrwhile/internal/jobs"
+	"github.com/stayarrwhile/stayarrwhile/internal/library"
 	"github.com/stayarrwhile/stayarrwhile/internal/metadata/musicbrainz"
 	"github.com/stayarrwhile/stayarrwhile/internal/settings"
 )
@@ -53,6 +55,15 @@ type Service struct {
 	Busy func(ctx context.Context, path string) (string, error)
 	// Folder is the inbox's name in each music root (DefaultFolder if "").
 	Folder string
+
+	// Filing (file.go): the library's music, the app's one turn per title,
+	// the artist's refresh that joins filed files to their tracks, and the
+	// file work (tests swap it).
+	Music         *library.Music
+	Items         *itemlock.Locks
+	RefreshArtist func(ctx context.Context, artistID int64)
+	Disk          Disk
+	TurnWait      time.Duration // how long filing waits for the album's turn (0: TurnWait)
 }
 
 // Item is one unit as the API shows it.
@@ -165,6 +176,12 @@ func (s *Service) Look(ctx context.Context, progress func(done, total int, name 
 		s.Bus.Publish(EventChanged, events.Admins, sum)
 	}
 	return sum, nil
+}
+
+func (s *Service) changed() {
+	if s.Bus != nil {
+		s.Bus.Publish(EventChanged, events.Admins, map[string]any{})
+	}
 }
 
 // lookAt records one unit and, when it's new or its files changed,

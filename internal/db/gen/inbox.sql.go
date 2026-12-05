@@ -109,6 +109,77 @@ func (q *Queries) ListInbox(ctx context.Context) ([]MusicInbox, error) {
 	return items, nil
 }
 
+const listInboxInState = `-- name: ListInboxInState :many
+SELECT id, root_folder_id, unit_key, path, name, loose, files, size, stamp, state, note, artist, album, year, found_from, guesses_json, plan_json, found_at, seen_at, looked_at FROM music_inbox WHERE state = ? ORDER BY id
+`
+
+func (q *Queries) ListInboxInState(ctx context.Context, state string) ([]MusicInbox, error) {
+	rows, err := q.db.QueryContext(ctx, listInboxInState, state)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []MusicInbox{}
+	for rows.Next() {
+		var i MusicInbox
+		if err := rows.Scan(
+			&i.ID,
+			&i.RootFolderID,
+			&i.UnitKey,
+			&i.Path,
+			&i.Name,
+			&i.Loose,
+			&i.Files,
+			&i.Size,
+			&i.Stamp,
+			&i.State,
+			&i.Note,
+			&i.Artist,
+			&i.Album,
+			&i.Year,
+			&i.FoundFrom,
+			&i.GuessesJson,
+			&i.PlanJson,
+			&i.FoundAt,
+			&i.SeenAt,
+			&i.LookedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const setInboxJournal = `-- name: SetInboxJournal :exec
+UPDATE music_inbox SET state = ?1, note = ?2, plan_json = ?3 WHERE id = ?4
+`
+
+type SetInboxJournalParams struct {
+	State    string
+	Note     string
+	PlanJson string
+	ID       int64
+}
+
+// A filing's state with its journal: every old and new path, saved before
+// the first file moves.
+func (q *Queries) SetInboxJournal(ctx context.Context, arg SetInboxJournalParams) error {
+	_, err := q.db.ExecContext(ctx, setInboxJournal,
+		arg.State,
+		arg.Note,
+		arg.PlanJson,
+		arg.ID,
+	)
+	return err
+}
+
 const setInboxState = `-- name: SetInboxState :exec
 UPDATE music_inbox SET state = ?1, note = ?2 WHERE id = ?3
 `

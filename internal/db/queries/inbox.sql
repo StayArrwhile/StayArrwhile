@@ -33,3 +33,11 @@ SELECT * FROM music_inbox ORDER BY root_folder_id, name COLLATE NOCASE, id;
 -- (kept for its Undo), stays.
 DELETE FROM music_inbox
 WHERE root_folder_id = @root_folder_id AND seen_at < @before AND state NOT IN ('filing', 'filed');
+
+-- name: SetInboxJournal :exec
+-- A filing's state with its journal: every old and new path, saved before
+-- the first file moves.
+UPDATE music_inbox SET state = @state, note = @note, plan_json = @plan_json WHERE id = @id;
+
+-- name: ListInboxInState :many
+SELECT * FROM music_inbox WHERE state = ? ORDER BY id;

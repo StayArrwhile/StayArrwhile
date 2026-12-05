@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/stayarrwhile/stayarrwhile/internal/inbox"
+	"github.com/stayarrwhile/stayarrwhile/internal/jobs"
 )
 
 // buildInbox sets up the music inbox (public issue #93) when it's switched
@@ -13,12 +14,23 @@ func (a *App) buildInbox(on bool) {
 	if !on || a.Music == nil {
 		return
 	}
-	a.Inbox = &inbox.Service{DB: a.DB, Clock: a.Clock, Log: a.Log, Bus: a.Bus, Settings: a.Settings, MB: a.MusicBrainz}
+	a.Inbox = &inbox.Service{DB: a.DB, Clock: a.Clock, Log: a.Log, Bus: a.Bus, Settings: a.Settings, MB: a.MusicBrainz,
+		Music: a.Music, Items: a.Items}
 	if a.Importer != nil {
 		a.Inbox.Audio = a.Importer.Audio
 	}
 	if a.Downloads != nil {
 		a.Inbox.Busy = func(ctx context.Context, path string) (string, error) { return a.Downloads.InUse(ctx, path) }
 	}
+	// A filing's files are joined to their tracks by the artist's refresh,
+	// as Found on disk's are.
+	a.Inbox.RefreshArtist = func(ctx context.Context, id int64) {
+		if _, _, err := a.Jobs.Enqueue(ctx, "refresh_artist", map[string]any{"artistId": id},
+			jobs.EnqueueOptions{Trigger: jobs.TriggerSystem, Priority: 10}); err != nil {
+			a.Log.Warn("music inbox: queue the artist's refresh", "artist_id", id, "err", err)
+		}
+	}
+	// A filing a stop left part-way is put back before anything else runs.
+	a.Inbox.Recover(context.Background())
 	a.Inbox.Register(a.Jobs)
 }
