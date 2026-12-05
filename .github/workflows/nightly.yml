@@ -114,6 +114,9 @@ jobs:
         with:
           name: stress-${{ github.sha }}
           path: .stress/
+          # .stress starts with a dot: upload-artifact leaves such folders
+          # out unless told (tools/ci/workflow-guards.mjs checks it).
+          include-hidden-files: true
           retention-days: 14
 
       - name: Build-PC lock, give back
