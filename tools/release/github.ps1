@@ -216,8 +216,11 @@ function Test-KeylessImage([string]$refAtDigest, [string]$tag) {
   return ($LASTEXITCODE -eq 0)
 }
 # The command anyone runs to check the image (printed at the end).
+# images.yml on main or on a release's tag, as tools/ci/publish-images.mjs's
+# KEYLESS_IDENTITY (tools/ci/release-tools.test.mjs keeps them the same).
+$script:KeylessIdentity = '^https://github\.com/StayArrwhile/StayArrwhile/\.github/workflows/images\.yml@refs/(heads/main|tags/v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z][0-9A-Za-z.-]*)?)$'
 function Get-KeylessVerifyLine([string]$ref) {
-  return "cosign verify $ref --certificate-identity-regexp '^https://github\.com/StayArrwhile/StayArrwhile/\.github/workflows/images\.yml@refs/' --certificate-oidc-issuer https://token.actions.githubusercontent.com"
+  return "cosign verify $ref --certificate-identity-regexp '" + $script:KeylessIdentity + "' --certificate-oidc-issuer https://token.actions.githubusercontent.com"
 }
 
 # The previous release's bundle, from its GitHub release, checked against its

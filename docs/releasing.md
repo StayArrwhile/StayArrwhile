@@ -97,6 +97,8 @@ cosign verify-blob --key deploy/cosign.pub --bundle stayarrwhile-vX.Y.Z-windows-
   --insecure-ignore-tlog=true stayarrwhile-vX.Y.Z-windows-amd64-SHA256SUMS.txt
 sha256sum -c --ignore-missing stayarrwhile-vX.Y.Z-windows-amd64-SHA256SUMS.txt
 cosign verify docker.io/stayarrwhile/stayarrwhile:vX.Y.Z \
-  --certificate-identity-regexp '^https://github\.com/StayArrwhile/StayArrwhile/\.github/workflows/images\.yml@refs/' \
+  --certificate-identity-regexp '^https://github\.com/StayArrwhile/StayArrwhile/\.github/workflows/images\.yml@refs/(heads/main|tags/v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z][0-9A-Za-z.-]*)?)$' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
+
+The identity is `images.yml` in this repo, run on main or on a release's tag, never on another branch.

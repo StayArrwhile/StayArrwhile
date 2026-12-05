@@ -235,6 +235,14 @@ try {
     Remove-Item Function:\docker
   }
 
+  Write-Host 'The image check people are shown'
+  $line = Get-KeylessVerifyLine 'docker.io/stayarrwhile/stayarrwhile:v9.9.9'
+  Expect ($line -eq ("cosign verify docker.io/stayarrwhile/stayarrwhile:v9.9.9 --certificate-identity-regexp '" + $script:KeylessIdentity + "' --certificate-oidc-issuer https://token.actions.githubusercontent.com")) 'the whole command, the identity in single quotes'
+  $at = { param($ref) "https://github.com/StayArrwhile/StayArrwhile/.github/workflows/images.yml@$ref" }
+  $id = [regex]$script:KeylessIdentity
+  Expect ($id.IsMatch((& $at 'refs/tags/v9.9.9')) -and $id.IsMatch((& $at 'refs/heads/main'))) 'it takes a release tag and main'
+  Expect (-not $id.IsMatch((& $at 'refs/heads/work/x')) -and -not $id.IsMatch((& $at 'refs/tags/v9.9.9x'))) 'not another branch, nor a tag that only starts like one'
+
   Write-Host 'The draft'
   $d = Get-DraftArgs 'v9.9.9' 'release\v9.9.9\notes.md' @('a.zip', 'b.zip')
   Expect (($d -join ' ') -eq 'release create v9.9.9 -R StayArrwhile/StayArrwhile --draft --prerelease --verify-tag --title StayArrwhile v9.9.9 - [Alpha] --notes-file release\v9.9.9\notes.md a.zip b.zip') 'a draft pre-release, from the tag, with the notes and every file'

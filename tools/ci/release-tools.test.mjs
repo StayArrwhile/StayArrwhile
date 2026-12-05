@@ -9,6 +9,7 @@ import { spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
+import { KEYLESS_IDENTITY } from './publish-images.mjs'
 
 const windows = process.platform === 'win32'
 const file = (p) => fileURLToPath(new URL(`../../${p}`, import.meta.url))
@@ -34,6 +35,14 @@ test('the release refuses without CI and the Nightly green, and has no way round
   assert.match(release.slice(release.lastIndexOf('if ($Rehearse)', create), create), /printed, not made/)
   // The candidate is tested before the tag is pushed.
   assert.ok(release.indexOf("Passed 'The candidate passed every check") < push)
+})
+
+test('the image check people are shown names the same signer as the publish', () => {
+  // tools/ci/publish-images.mjs's KEYLESS_IDENTITY: images.yml on main or a release tag.
+  const github = readFileSync(file('tools/release/github.ps1'), 'utf8')
+  assert.equal(/^\$script:KeylessIdentity = '([^']+)'$/m.exec(github)?.[1], KEYLESS_IDENTITY)
+  assert.match(github, /--certificate-identity-regexp '" \+ \$script:KeylessIdentity \+ "'/)
+  assert.ok(readFileSync(file('docs/releasing.md'), 'utf8').includes(`--certificate-identity-regexp '${KEYLESS_IDENTITY}'`), 'docs/releasing.md')
 })
 
 test("whether the tag was pushed is the remote's answer, whatever git push said", () => {
