@@ -73,6 +73,9 @@ type Config struct {
 	// until one is saved: the e2e servers start it off, as their fixture
 	// library leaves folders no title owns (v0.4.1, item 97).
 	FoundOnDisk string `yaml:"-"`
+	// MusicInbox (STAYARR_MUSIC_INBOX=1) switches the music inbox on while
+	// it is being built.
+	MusicInbox bool `yaml:"-"`
 	// FakeNow, when set (dev only), starts the clock at this instant.
 	FakeNow time.Time `yaml:"-"`
 	// TimeZone is the IANA name used for schedules and shown in the UI
@@ -160,6 +163,9 @@ func Load(getenv func(string) string) (Config, error) {
 		if getenv("STAYARR_LOG_FORMAT") == "" {
 			c.LogFormat = "text"
 		}
+	}
+	if v := getenv("STAYARR_MUSIC_INBOX"); v == "1" || strings.EqualFold(v, "true") {
+		c.MusicInbox = true
 	}
 	if v := getenv("STAYARR_FOUND_ON_DISK"); v != "" {
 		if !c.Dev {

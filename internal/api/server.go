@@ -38,6 +38,7 @@ import (
 	"github.com/stayarrwhile/stayarrwhile/internal/forecast"
 	"github.com/stayarrwhile/stayarrwhile/internal/health"
 	"github.com/stayarrwhile/stayarrwhile/internal/importer"
+	"github.com/stayarrwhile/stayarrwhile/internal/inbox"
 	"github.com/stayarrwhile/stayarrwhile/internal/indexers"
 	"github.com/stayarrwhile/stayarrwhile/internal/jobs"
 	"github.com/stayarrwhile/stayarrwhile/internal/library"
@@ -143,6 +144,8 @@ type Deps struct {
 	Bulk *bulk.Service
 	// Found lists what no title owns in the root folders (item 97, v0.4.1).
 	Found *found.Service
+	// Inbox is the music inbox (#93); nil unless it's switched on.
+	Inbox *inbox.Service
 }
 
 // Server implements apigen.ServerInterface.
