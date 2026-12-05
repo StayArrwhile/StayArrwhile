@@ -10,6 +10,9 @@
 //     schedule, a published release) in its if, or, when runs-on chooses
 //     its runner by an expression, in that expression;
 //   - secrets only in such a trusted job, and never "secrets: inherit";
+//   - a job that writes or reads a secret and can run by hand (a manual run
+//     starts from any branch, with that branch's copy of the workflow) runs
+//     so only from main (github.ref == 'refs/heads/main' in its if);
 //   - every action from another repo pinned to a full commit SHA, and every
 //     image to a digest (Dependabot keeps the pins current);
 //   - every checkout without persisted credentials;
@@ -341,8 +344,17 @@ export function auditWorkflow(text) {
       if (/^\s*uses:\s*\.\/\.github\/workflows\//m.test(body)) why.push('calls another workflow')
       if (why.length) problems.push(`${where} runs a dry run but ${why.join(', ')}: a dry run must be unable to publish`)
     }
-    if (/\$\{\{[^}]*\bsecrets\./.test(body) && !guarded) {
+    const secret = /\$\{\{[^}]*\bsecrets\./.test(body)
+    if (secret && !guarded) {
       problems.push(`${where} uses a secret but doesn't run on trusted events only (its if)`)
+    }
+    // A manual run can start from any branch, with that branch's copy of the
+    // workflow: one that writes or reads a secret takes them from main only.
+    const manual = allowLists(cond, 'github.event_name').some((l) => Array.isArray(l) && l.includes('workflow_dispatch'))
+    if ((writes || secret) && manual && !/github\.ref\s*==\s*'refs\/heads\/main'/.test(cond)) {
+      problems.push(
+        `${where} ${writes ? 'grants write permissions' : 'uses a secret'} on a manual run from any branch: add && (github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main') to its if`,
+      )
     }
     // Each checkout: persist-credentials: false in its with:.
     job.lines.forEach((line, i) => {
