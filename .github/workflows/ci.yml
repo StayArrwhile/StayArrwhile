@@ -480,15 +480,15 @@ jobs:
           sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
           df -h /
       - name: The base image (tools/ci/full-part.mjs base)
-        run: node tools/ci/full-part.mjs base --save "$RUNNER_TEMP/full-base/base.tar.zst"
+        run: node tools/ci/full-part.mjs base --save "$RUNNER_TEMP/full-base/base.tar"
       - name: Hand it to the parts
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: full-base
-          path: ${{ runner.temp }}/full-base/base.tar.zst
+          path: ${{ runner.temp }}/full-base/base.tar
           if-no-files-found: error
           retention-days: 1
-          compression-level: 0 # zstd has compressed it
+          compression-level: 0 # docker save keeps the layers compressed (tools/ci/full-part.mjs)
           overwrite: true # a re-run of this job replaces it
 
   # Full in parts: FULL_RUNNER=hosted (the public repo), a fork's pull
@@ -572,7 +572,7 @@ jobs:
         run: |
           for i in $(seq 300); do test -f "$RUNNER_TEMP/room-cleared" && break; sleep 2; done
           df -h /
-          node tools/ci/full-part.mjs ${{ matrix.part }} "${{ matrix.args }}" --load "$RUNNER_TEMP/full-base/base.tar.zst"
+          node tools/ci/full-part.mjs ${{ matrix.part }} "${{ matrix.args }}" --load "$RUNNER_TEMP/full-base/base.tar"
       - name: The part (tools/ci/full-part.mjs), on the build PC
         if: runner.environment == 'self-hosted'
         shell: cmd

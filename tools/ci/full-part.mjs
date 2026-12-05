@@ -6,9 +6,9 @@
 //   node tools/ci/full-part.mjs race "<parts>"   deploy/ci-race.sh's parts (RACE_ONLY): rest, twice, app0 …
 //   node tools/ci/full-part.mjs e2e <i>/<n>      the binary, then the i-th of n shares of the browser specs, in one lane
 //   node tools/ci/full-part.mjs security         the toolchain versions and deploy/ci-security.sh
-//   node tools/ci/full-part.mjs base --save <file.tar.zst>
+//   node tools/ci/full-part.mjs base --save <file.tar>
 //                                                only the base image, saved to a file for the parts
-//   node tools/ci/full-part.mjs <part> … --load <file.tar.zst>
+//   node tools/ci/full-part.mjs <part> … --load <file.tar>
 //                                                the part, in the base image from that file (not built here)
 //   node tools/ci/full-part.mjs e2e-files <i>/<n>
 //                                                (inside the image) the share's spec files, for E2E_ONLY
@@ -23,6 +23,11 @@
 // eleven builds of it fetched the same modules, packages and images eleven
 // times, and one dropped connection in any of them failed the run. On the
 // build PC each part builds it, from the PC's own layer cache.
+//
+// The file is docker save's own tar, not compressed again: Docker's
+// containerd image store saves the layers as it keeps them, compressed. On
+// Docker Desktop zstd took a 73.03 MB save to 72.98 MB; on GitHub's runners
+// its file was the image's size, 3.0 GB.
 //
 // On a self-hosted runner the container gets what a hosted one has (4 CPUs,
 // 16 GB of memory), so the times say whether the part fits there. Either
@@ -171,55 +176,13 @@ export function baseImage(sha) {
   return `stayarrwhile-ci-base:${sha.toLowerCase()}`
 }
 
-/** The pipes that save the base image to a file and load it back (zstd, on every core). */
-export function savePipe(image, file) {
-  return [
-    ['docker', ['save', image]],
-    ['zstd', ['-T0', '-3', '-q', '-f', '-o', file]],
-  ]
+/** docker's arguments to save the base image to a file, and to load it back. */
+export function saveArgs(image, file) {
+  return ['save', '-o', file, image]
 }
 
-export function loadPipe(file) {
-  return [
-    ['zstd', ['-dc', '-q', file]],
-    ['docker', ['load', '-q']],
-  ]
-}
-
-/**
- * Runs `from | to`: from's exit code if it failed on its own, else to's if
- * that failed, else 0. Neither end is left waiting when the other stops:
- * a writer that can't start ends the reader's input, and a reader that has
- * stopped stops the writer.
- */
-export function pipe([fromCmd, fromArgs], [toCmd, toArgs]) {
-  return new Promise((resolve) => {
-    const code = { from: undefined, to: undefined }
-    let stopped = false // we stopped the writer, because the reader had ended
-    const settle = (end, value) => {
-      if (code[end] !== undefined) return
-      code[end] = typeof value === 'number' ? value : 1
-      if (end === 'from') to.stdin.end()
-      if (end === 'to' && code.from === undefined) {
-        stopped = true
-        from.stdout.resume() // drain what's left, so it isn't stuck writing
-        from.kill()
-      }
-      if (code.from === undefined || code.to === undefined) return
-      resolve(code.from !== 0 && !stopped ? code.from : code.to !== 0 ? code.to : code.from)
-    }
-    const from = spawn(fromCmd, fromArgs, { cwd: ROOT, stdio: ['ignore', 'pipe', 'inherit'] })
-    const to = spawn(toCmd, toArgs, { cwd: ROOT, stdio: ['pipe', 'inherit', 'inherit'] })
-    for (const [end, child, cmd] of [['from', from, fromCmd], ['to', to, toCmd]]) {
-      child.on('error', (err) => {
-        console.error(`✕ full-part: ${cmd}: ${err.message}`)
-        settle(end, 127)
-      })
-      child.on('close', (c) => settle(end, c))
-    }
-    to.stdin.on('error', () => {}) // the reader gave up: its exit code says why
-    from.stdout.pipe(to.stdin)
-  })
+export function loadArgs(file) {
+  return ['load', '-q', '-i', file]
 }
 
 /** Builds deploy/ci.Dockerfile's base stage as `image`; exits if it doesn't build. */
@@ -246,7 +209,7 @@ async function saveBase(image, file) {
   const buildMs = Date.now() - t0
   mkdirSync(dirname(file), { recursive: true })
   const t1 = Date.now()
-  const code = await pipe(...savePipe(image, file))
+  const code = spawnSync('docker', saveArgs(image, file), { cwd: ROOT, stdio: 'inherit' }).status ?? 1
   const saveMs = Date.now() - t1
   if (code !== 0) {
     console.error(`✕ full-part: the base image didn't save to ${file} (exit ${code})`)
@@ -263,7 +226,7 @@ async function saveBase(image, file) {
   summary([
     '### Full, the base image: ● built',
     '',
-    '| Build | Save (zstd) | Image | File |',
+    '| Build | Save | Image | File |',
     '|---|---|---|---|',
     `| ${row.build} | ${row.save} | ${row.image} | ${row.file} |`,
   ])
@@ -271,7 +234,7 @@ async function saveBase(image, file) {
 
 /** --load: the base image from the file "Full, the base image" saved; exits if it isn't there after. */
 async function loadBase(image, file) {
-  const code = await pipe(...loadPipe(file))
+  const code = spawnSync('docker', loadArgs(file), { cwd: ROOT, stdio: 'inherit' }).status ?? 1
   rmSync(file, { force: true }) // the room is the part's now
   if (code !== 0 || !quiet('docker', ['image', 'inspect', '-f', '{{.Id}}', image])) {
     console.error(`✕ full-part: the base image ${image} didn't load from ${file} (exit ${code})`)
