@@ -317,15 +317,8 @@ func (e *Engine) login(ctx context.Context) error {
 		}
 		var doc *Node
 		if landing != nil {
-			doc = landing.doc()
-			if c := l.Captcha; c != nil {
-				sel := c.Selector
-				if sel == "" {
-					sel = "img[src*=captcha]"
-				}
-				if s, err := Compile(sel); err == nil && s.First(doc) != nil {
-					return &LoginError{Reason: "captcha", Msg: e.Name + " asks for a captcha at sign-in, which StayArrwhile can't answer: sign in in your browser and paste the site's cookie into its settings"}
-				}
+			if doc = landing.doc(); e.captchaShown(doc) != nil {
+				return e.captchaShown(doc)
 			}
 		}
 		form := url.Values{}
@@ -399,6 +392,9 @@ func (e *Engine) login(ctx context.Context) error {
 	}
 	if resp != nil {
 		doc := resp.doc()
+		if err := e.captchaShown(doc); err != nil {
+			return err // asked in the answer, not on the sign-in page
+		}
 		for _, eb := range l.Error {
 			s, err := compileT(eb.Selector, vars)
 			if err != nil {

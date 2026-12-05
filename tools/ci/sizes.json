@@ -7,7 +7,7 @@
     "internal/bulk/move.go": 917,
     "internal/downloads/service.go": 2413,
     "internal/importer/importer.go": 1216,
-    "internal/indexers/cardigann/engine.go": 1341,
+    "internal/indexers/cardigann/engine.go": 1337,
     "internal/indexers/service.go": 932,
     "internal/library/music.go": 1540,
     "internal/library/series.go": 952,
