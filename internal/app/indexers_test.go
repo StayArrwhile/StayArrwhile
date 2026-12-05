@@ -261,15 +261,23 @@ func TestFiveIndexersOneSlow(t *testing.T) {
 		fakes[n] = f
 		w.addTorznab(t, n, f.URL, "k"+n, map[string]any{"priority": 10 + i})
 	}
-	fakes["Pier"].Set(0, 10*time.Second)
+	// Pier would answer after 30 s. The search must not wait for it: Pier
+	// is cut off at its 2 s and the others' results come back. The whole
+	// search isn't held to 2 s on the wall clock: each indexer's 2 s starts
+	// once its request is sent, after its turn at the rate limiter, which
+	// the world's own background work (an RSS sync of the same indexers)
+	// can take first, so on a loaded machine the search ran to 6 s with
+	// nothing wrong (CI, 5 Dec). What it never does is wait for Pier.
+	const pierAnswersAfter = 30 * time.Second
+	fakes["Pier"].Set(0, pierAnswersAfter)
 	start := time.Now()
 	cands, res, err := w.h.app.Indexers.SearchFilm(context.Background(), indexers.FilmQuery{Title: "Northlight", Year: 2024, TMDbID: 812001})
 	took := time.Since(start)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if took > 2500*time.Millisecond {
-		t.Errorf("took %s with a 2 s timeout", took)
+	if took >= pierAnswersAfter/2 {
+		t.Errorf("took %s: the slow indexer held the search up (it answers after %s; the timeout is 2 s)", took, pierAnswersAfter)
 	}
 	if len(res) != 5 {
 		t.Fatalf("results %+v", res)
@@ -280,6 +288,10 @@ func TestFiveIndexersOneSlow(t *testing.T) {
 		case "Pier":
 			if r.Error != "Pier didn't answer within 2s, so its results were left out" {
 				t.Errorf("slow indexer: %+v", r)
+			}
+			// Cut off at its timeout, not before: load can only make it later.
+			if r.TookMs < 2000 {
+				t.Errorf("Pier was given up on after %d ms, before its 2 s", r.TookMs)
 			}
 		default:
 			if r.Error != "" || r.Count != len(northlightReleases) {

@@ -18,6 +18,7 @@ export interface CardBadge {
 export function Badge({ badge, className }: { badge: CardBadge; className?: string }) {
   return (
     <span
+      data-badge=""
       className={cx(
         'inline-flex h-[22px] max-w-[calc(100%-12px)] items-center gap-[5px] rounded-chip bg-scrim-strong px-[7px] text-[11.5px] font-semibold tracking-[0.02em]',
         toneText[badge.tone],
@@ -173,7 +174,12 @@ export function PosterCard({
           />
         )}
         {badge ? (
-          <Badge badge={badge} className="absolute left-1.5 top-1.5 phone:left-2 phone:top-2" />
+          <Badge
+            badge={badge}
+            // In select mode the title's checkbox (44 px, at the top left)
+            // takes the corner: the badge sits just below it.
+            className="absolute left-1.5 top-1.5 phone:left-2 phone:top-2 group-data-[selecting]/select:top-[54px]"
+          />
         ) : null}
         {progress !== undefined ? (
           <span className="absolute inset-x-0 bottom-0 bg-scrim-strong px-2 py-1.5">

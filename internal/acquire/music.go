@@ -161,22 +161,28 @@ func (s *Service) GrabAlbumManual(ctx context.Context, albumID int64, guid strin
 
 // AutoAlbum searches for an album and grabs the best acceptable release.
 func (s *Service) AutoAlbum(ctx context.Context, albumID int64) (AutoResult, error) {
+	return s.autoAlbum(ctx, albumID, s.turnWait())
+}
+
+// autoAlbum is AutoAlbum waiting at most wait for the album's turn: a pass
+// over many albums gives passWait.
+func (s *Service) autoAlbum(ctx context.Context, albumID int64, wait time.Duration) (AutoResult, error) {
 	al, ar, _, err := s.albumAndArtist(ctx, albumID)
 	if err != nil {
 		return AutoResult{}, err
 	}
-	if err := s.free(ctx, "album", albumID); err != nil {
+	if err := s.freeWithin(ctx, "album", albumID, wait); err != nil {
 		if !errors.Is(err, ErrBusy) {
 			return AutoResult{}, err
 		}
-		return AutoResult{Reason: busyReason, Note: busyReason}, nil
+		return AutoResult{Reason: busyReason, Note: busyReason, busy: true}, nil
 	}
 	cands, results, err := s.Indexers.SearchAlbum(ctx, albumQuery(ar, al))
 	if err != nil {
 		return AutoResult{}, err
 	}
 	_ = s.DB.Q.SetAlbumSearched(ctx, dbgen.SetAlbumSearchedParams{ID: albumID, At: s.Clock.Now().UnixMilli()})
-	res, err := s.decideAlbum(ctx, al.ID, dedupe(cands), "auto")
+	res, err := s.decideAlbum(ctx, al.ID, dedupe(cands), "auto", wait)
 	if err != nil {
 		return res, err
 	}
@@ -189,12 +195,13 @@ func (s *Service) AutoAlbum(ctx context.Context, albumID int64) (AutoResult, err
 	return res, nil
 }
 
-// decideAlbum evaluates candidates for an album and grabs or holds the best.
-func (s *Service) decideAlbum(ctx context.Context, albumID int64, cands []decision.Candidate, search string) (AutoResult, error) {
+// decideAlbum evaluates candidates for an album and grabs or holds the
+// best, waiting at most wait for the album's turn.
+func (s *Service) decideAlbum(ctx context.Context, albumID int64, cands []decision.Candidate, search string, wait time.Duration) (AutoResult, error) {
 	res := AutoResult{Found: len(cands)}
-	unlock, err := s.turn(ctx, "album", albumID)
+	unlock, err := s.turnWithin(ctx, "album", albumID, wait)
 	if errors.Is(err, ErrBusy) {
-		res.Reason, res.Note = busyReason, busyReason
+		res.Reason, res.Note, res.busy = busyReason, busyReason, true
 		return res, nil
 	} else if err != nil {
 		return res, err
@@ -364,7 +371,7 @@ func (s *Service) rssMusic(ctx context.Context, cands []decision.Candidate, out 
 			continue
 		}
 		out.Matched += len(cs)
-		r, err := s.decideAlbum(ctx, al.ID, cs, "rss")
+		r, err := s.decideAlbum(ctx, al.ID, cs, "rss", passWait)
 		if err != nil {
 			out.Errors = append(out.Errors, al.Title+": "+err.Error())
 			continue
@@ -375,18 +382,19 @@ func (s *Service) rssMusic(ctx context.Context, cands []decision.Candidate, out 
 	}
 }
 
-// processPendingAlbum re-evaluates a delayed album release.
-func (s *Service) processPendingAlbum(ctx context.Context, p dbgen.ListPendingDueRow) (bool, error) {
+// processPendingAlbum re-evaluates a delayed album release. busy: the
+// album's turn was taken, so its held releases wait for the next pass.
+func (s *Service) processPendingAlbum(ctx context.Context, p dbgen.ListPendingDueRow) (busy, grabbed bool, err error) {
 	al, ar, _, err := s.albumAndArtist(ctx, p.ItemID)
 	if err != nil {
 		_ = s.DB.Q.ClearPendingForItem(ctx, dbgen.ClearPendingForItemParams(p))
-		return false, nil //nolint:nilerr // the album is gone; drop its pending release
+		return false, false, nil //nolint:nilerr // the album is gone; drop its pending release
 	}
 	if s.dropUnmonitored(ctx, p, al.Monitored != 0 && ar.Monitored != 0, al.Title) {
-		return false, nil
+		return false, false, nil
 	}
-	r, err := s.decideAlbum(ctx, al.ID, nil, "auto")
-	return r.Grabbed != "", err
+	r, err := s.decideAlbum(ctx, al.ID, nil, "auto", passWait)
+	return r.busy, r.Grabbed != "", err
 }
 
 // ReleaseDaySearch searches for monitored albums whose release day has
@@ -414,7 +422,7 @@ func (s *Service) ReleaseDaySearch(ctx context.Context) (searched, grabbed []str
 			continue
 		}
 		searched = append(searched, al.Title)
-		res, err := s.AutoAlbum(ctx, al.ID)
+		res, err := s.autoAlbum(ctx, al.ID, passWait)
 		if err != nil {
 			s.Log.Warn("release-day search", "album_id", al.ID, "title", al.Title, "err", err)
 			continue
@@ -447,7 +455,7 @@ func (s *Service) SearchArtist(ctx context.Context, artistID int64) (searched, g
 			continue
 		}
 		searched++
-		res, err := s.AutoAlbum(ctx, al.ID)
+		res, err := s.autoAlbum(ctx, al.ID, passWait)
 		if err != nil {
 			return searched, grabbed, err
 		}
@@ -500,7 +508,7 @@ func (s *Service) MissingAlbums(ctx context.Context, batch int) (searched, grabb
 			}
 		}
 		searched++
-		res, err := s.AutoAlbum(ctx, al.ID)
+		res, err := s.autoAlbum(ctx, al.ID, passWait)
 		if err != nil {
 			s.Log.Warn("missing search", "album_id", al.ID, "title", al.Title, "err", err)
 			continue
@@ -534,7 +542,7 @@ func (s *Service) UpgradeAlbums(ctx context.Context, batch int) (checked, grabbe
 			continue
 		}
 		checked++
-		if res, err := s.AutoAlbum(ctx, al.ID); err == nil && res.Grabbed != "" {
+		if res, err := s.autoAlbum(ctx, al.ID, passWait); err == nil && res.Grabbed != "" {
 			grabbed++
 		}
 	}
