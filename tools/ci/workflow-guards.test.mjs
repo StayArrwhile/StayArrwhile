@@ -9,7 +9,6 @@ import {
   auditUses,
   auditWorkflow,
   requiredCheckCount,
-  SAME_REPO_PR,
   trusted,
 } from './workflow-guards.mjs'
 
@@ -140,45 +139,47 @@ test("a fork's values reach scripts through env only", () => {
   assert.deepEqual(problems(workflow(job({ steps: '      - run: echo "$BRANCH"\n        env:\n          BRANCH: ${{ github.head_ref }}' }))), [])
 })
 
-test("main's required checks come only from a run that ran them", () => {
+test("main's required checks come only from runs that ran them, for every event", () => {
   const required = ["Quick (GitHub's runners)", 'Full (in parts)']
-  const named = (id, name) => job({ id, extra: `    name: ${name}` })
-  const renamed = (other, check) =>
-    `\${{ (${SAME_REPO_PR}) && '${other.replaceAll("'", "''")}' || '${check.replaceAll("'", "''")}' }}`
+  const q = (s) => s.replaceAll("'", "''")
+  // A job named by its own if: the required name exactly when it runs.
+  const gated = (id, cond, check, other, { needs = '', status = '' } = {}) =>
+    job({ id, cond: `${status}${cond}`, extra: `    name: \${{ (${cond.replace(/\s+/g, ' ')}) && '${q(check)}' || '${q(other)}' }}${needs ? `\n    needs: ${needs}` : ''}` })
   const audit = (jobs) => auditRequiredNames(workflow(jobs), required)
+  const QUICK = "github.event_name == 'merge_group' || github.event_name == 'pull_request' && !github.event.pull_request.draft || github.event_name == 'push'"
+  const FULL = "github.event_name == 'merge_group' || github.event_name == 'pull_request' && !github.event.pull_request.draft || github.event_name == 'push' && github.ref == 'refs/heads/main'"
 
-  // Quick's and the verdict's names, as ci.yml writes them: fine.
+  // As ci.yml writes them: fine.
   const good =
-    named('quick', renamed('Quick (checked by the push run)', required[0])) +
-    named('full-split', renamed('Full (checked by the push run)', required[1])) +
-    named('full-base', 'Full, the base image') +
-    named('full-part', 'Full, ${{ matrix.part }} ${{ matrix.args }}')
+    gated('quick', QUICK, required[0], 'Quick (not run here)') +
+    gated('full-split', `(${FULL})`, required[1], 'Full (not run here)', { needs: '[quick, full-part]', status: '!cancelled() && ' }) +
+    job({ id: 'full-part', extra: '    name: Full, ${{ matrix.part }} ${{ matrix.args }}' })
   assert.deepEqual(audit(good), [])
   assert.deepEqual(requiredCheckCount([{ file: 'ci.yml', text: workflow(good) }], required), [])
 
-  // A plain required name: a same-repo pull request's skipped copy would pass for it.
-  assert.match(audit(named('full-split', 'Full (in parts)')).join(), /named "Full \(in parts\)", a required check, outright/)
-  assert.match(audit(named('full-split', '"Full (in parts)"')).join(), /outright/)
-  assert.match(audit(named('quick', "'Quick (GitHub''s runners)'")).join(), /outright/)
-  // An expression that gives it the required name some other way.
-  assert.match(
-    audit(named('full-split', "${{ inputs.x && 'Full (in parts)' || 'Full' }}")).join(),
-    /not only as/,
-  )
-  // The required name for the same-repo pull request, and another one otherwise.
-  assert.match(
-    audit(named('full-split', `\${{ (${SAME_REPO_PR}) && 'Full (in parts)' || 'Full (other)' }}`)).join(),
-    /not only as/,
-  )
-  // Renamed to the other required check: still a required name on the skipped copy.
-  assert.match(audit(named('full-split', renamed(required[0], required[1]))).join(), /not only as/)
+  // A plain required name: a run that skips the job would pass for it.
+  const plain = (name) => job({ id: 'full-split', cond: FULL, extra: `    name: ${name}` })
+  assert.match(audit(plain('Full (in parts)')).join(), /named "Full \(in parts\)", a required check, outright/)
+  assert.match(audit(plain('"Full (in parts)"')).join(), /outright/)
+  assert.match(audit(plain("'Quick (GitHub''s runners)'")).join(), /outright/)
+  // The name's condition isn't the job's if: in some event the skipped job has the required name.
+  const draftHole = job({ id: 'full-split', cond: `!cancelled() && (${FULL})`, extra: `    name: \${{ (${FULL.replace(" && !github.event.pull_request.draft", '')}) && 'Full (in parts)' || 'Full (not run here)' }}\n    needs: [quick]` })
+  assert.match(audit(draftHole).join(), /under a condition that isn't its if/)
+  // The required name on the other side.
+  assert.match(audit(job({ id: 'quick', cond: QUICK, extra: `    name: \${{ (${QUICK}) && 'Quick (other)' || '${q(required[0])}' }}` })).join(), /not only when it runs/)
+  // The other name is required too.
+  assert.match(audit(gated('full-split', QUICK, required[1], required[0])).join(), /not only when it runs/)
+  // With needs, but no status function: a failed need skips it under the required name.
+  assert.match(audit(gated('full-split', FULL, required[1], 'Full (not run here)', { needs: '[quick]' })).join(), /a failed need would skip it/)
+  // No if at all.
+  assert.match(audit(job({ id: 'quick', extra: `    name: \${{ (true) && '${q(required[0])}' || 'other' }}` })).join(), /has no if/)
 
   // Each required check is exactly one job's name.
   assert.match(
-    requiredCheckCount([{ file: 'ci.yml', text: workflow(named('quick', renamed('Quick (checked by the push run)', required[0]))) }], required).join(),
+    requiredCheckCount([{ file: 'ci.yml', text: workflow(gated('quick', QUICK, required[0], 'Quick (not run here)')) }], required).join(),
     /no job reports "Full \(in parts\)"/,
   )
-  const twice = good + named('again', renamed('Full (other)', required[1]))
+  const twice = good + gated('again', QUICK, required[1], 'Full (other)')
   assert.match(requiredCheckCount([{ file: 'ci.yml', text: workflow(twice) }], required).join(), /more than one job/)
 })
 

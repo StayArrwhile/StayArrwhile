@@ -21,12 +21,17 @@
 //     can't publish even by mistake;
 //   - values a fork controls (its branch name, a title, a body, a commit
 //     message) reach a script only through env, never pasted into it;
-//   - main's required checks (tools/ci/go-public.mjs) come only from a run
-//     that ran them: each is one job's name, made by an expression that
-//     gives it another name in a pull request's run from a branch of this
-//     repo (which skips the job: its push run has the verdict), never a
-//     plain name. GitHub counts a skipped check as passed; a skipped job's
-//     check carries its name expression's text, not the required name.
+//   - main's required checks (tools/ci/go-public.mjs) come only from runs
+//     that ran them, for every event: each is one job's name, written
+//     ${{ (C) && '<required>' || '<another name>' }} where C is exactly the
+//     job's own if (after a leading !cancelled() &&). So the job carries the
+//     required name exactly when it runs; skipped (which GitHub counts as
+//     passed), it is always named something else. A job with needs must
+//     have a status function first in its if (!cancelled() or always()), or
+//     a failed need would skip it under the required name;
+//   - the merge queue (merge_group) is treated like a pull request, never
+//     like a push: it is not a trusted event, so no job that can reach the
+//     build PC, write, or read a secret runs for it;
 //
 //   node tools/ci/workflow-guards.mjs     checks .github; exit 1 with what to fix
 //
@@ -42,7 +47,8 @@ import { REQUIRED_CHECKS } from './go-public.mjs'
 const here = dirname(fileURLToPath(import.meta.url))
 export const ROOT = join(here, '..', '..')
 export const OWN_REPOS = ['GREMLINX/StayArrwhile', 'StayArrwhile/StayArrwhile']
-// A release too: only maintainers publish one.
+// A release too: only maintainers publish one. Never merge_group: a merge
+// group runs pull requests' code, like a pull request.
 export const TRUSTED_EVENTS = ['push', 'workflow_dispatch', 'schedule', 'release']
 
 const indentOf = (line) => line.length - line.trimStart().length
@@ -183,15 +189,35 @@ export function auditUploads(text) {
   return problems
 }
 
-// A pull request's run from a branch of this repo: it skips the jobs its
-// push run already ran on the same commit.
-export const SAME_REPO_PR =
-  "github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository"
 const LITERAL = "'((?:[^']|'')*)'"
 const unquote = (s) => s.replaceAll("''", "'")
-const RENAMED = new RegExp(
-  `^\\$\\{\\{\\s*\\(\\s*${SAME_REPO_PR.replace(/[.()|[\]]/g, '\\$&').replace(/\s+/g, '\\s*')}\\s*\\)\\s*&&\\s*${LITERAL}\\s*\\|\\|\\s*${LITERAL}\\s*\\}\\}$`,
-)
+// ${{ (C) && '<required>' || '<other>' }}: a name that is the required one exactly when C.
+const GATED = new RegExp(`^\\$\\{\\{\\s*\\((.*)\\)\\s*&&\\s*${LITERAL}\\s*\\|\\|\\s*${LITERAL}\\s*\\}\\}$`, 's')
+
+/** An expression's text, the same however it was wrapped or spaced. */
+export function normalized(expr) {
+  let s = expr.trim()
+  const wrapped = /^\$\{\{([\s\S]*)\}\}$/.exec(s)
+  if (wrapped) s = wrapped[1]
+  s = s.replace(/\s+/g, ' ').trim()
+  // Outer parentheses that close at the end.
+  for (;;) {
+    if (!s.startsWith('(') || !s.endsWith(')')) break
+    let depth = 0
+    let closesAtEnd = true
+    for (let i = 0; i < s.length; i++) {
+      if (s[i] === '(') depth++
+      if (s[i] === ')') depth--
+      if (depth === 0 && i < s.length - 1) {
+        closesAtEnd = false
+        break
+      }
+    }
+    if (!closesAtEnd) break
+    s = s.slice(1, -1).trim()
+  }
+  return s
+}
 
 /** A job's name as written (its YAML quotes taken off a plain one). */
 function nameOf(job) {
@@ -208,23 +234,37 @@ function requiredIn(name, required) {
   return required.filter((r) => strings.includes(r))
 }
 
-/** Problems with the jobs of one workflow that can report a required check. */
+/**
+ * Problems with the jobs of one workflow that can report a required check:
+ * each must carry the required name exactly when its own if runs it.
+ */
 export function auditRequiredNames(text, required = REQUIRED_CHECKS) {
   const problems = []
   for (const job of jobsOf(text.split(/\r?\n/))) {
     const name = nameOf(job)
     for (const check of requiredIn(name, required)) {
+      const how = `write it \${{ (<its if>) && '${check}' || '<another name>' }}`
       if (!/\$\{\{/.test(name)) {
-        problems.push(
-          `job ${job.id} is named "${check}", a required check, outright: a run that skips it reports a skipped "${check}", which GitHub counts as passed. Name it \${{ (${SAME_REPO_PR}) && '<another name>' || '${check}' }}`,
-        )
+        problems.push(`job ${job.id} is named "${check}", a required check, outright: a run that skips it reports a skipped "${check}", which GitHub counts as passed; ${how}`)
         continue
       }
-      const m = RENAMED.exec(name)
-      if (!m || unquote(m[2]) !== check || required.includes(unquote(m[1]))) {
-        problems.push(
-          `job ${job.id} can be named "${check}", a required check, but not only as \${{ (${SAME_REPO_PR}) && '<another name>' || '${check}' }}: a pull request's run from a branch of this repo skips it, and its skipped check must not carry the required name`,
-        )
+      const m = GATED.exec(name.trim())
+      if (!m || unquote(m[2]) !== check || required.includes(unquote(m[3]))) {
+        problems.push(`job ${job.id} can be named "${check}", a required check, but not only when it runs: ${how}`)
+        continue
+      }
+      const cond = valueOf(job.lines, 'if', 4)
+      const needs = valueOf(job.lines, 'needs', 4)
+      let runs = normalized(cond)
+      const status = /^(!cancelled\(\)|always\(\))\s*&&\s*/.exec(runs)
+      if (status) runs = normalized(runs.slice(status[0].length))
+      if (!cond) {
+        problems.push(`job ${job.id} carries "${check}" but has no if: name it only when it runs, under an if`)
+      } else if (normalized(m[1]) !== runs) {
+        problems.push(`job ${job.id}'s name says "${check}" under a condition that isn't its if: skipped, it could stand in as passed. The name's condition must be the if (after !cancelled() &&)`)
+      }
+      if (needs && !status) {
+        problems.push(`job ${job.id} carries "${check}" and has needs, but its if doesn't start with !cancelled() &&: a failed need would skip it under the required name`)
       }
     }
   }
