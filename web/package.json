@@ -37,7 +37,7 @@
     "@axe-core/playwright": "^4.14.1",
     "@eslint/js": "^9.39.5",
     "@playwright/test": "^1.65.2",
-    "@storybook/addon-a11y": "^10.6.9",
+    "@storybook/addon-a11y": "^11.0.0",
     "@storybook/react-vite": "^10.6.9",
     "@tailwindcss/vite": "^4.3.5",
     "@testing-library/jest-dom": "^8.0.0",
