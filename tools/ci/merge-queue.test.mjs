@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { main, mainRuleset, MERGE_QUEUE, mergeQueuePlan, REQUIRED_CHECKS } from './go-public.mjs'
+import { apply, main, mainRuleset, MERGE_QUEUE, mergeQueuePlan, plan, REQUIRED_CHECKS, rulesetProblem } from './go-public.mjs'
 import { auditWorkflow, MERGE_GROUP_FIRST, TRUSTED_EVENTS, trusted } from './workflow-guards.mjs'
 
 const ci = readFileSync(new URL('../../.github/workflows/ci.yml', import.meta.url), 'utf8').replaceAll('\r\n', '\n')
@@ -84,6 +84,26 @@ test('the guards: merge_group is never trusted, and a required name must run in 
   // A build-PC job guarded for the merge queue is refused.
   const pc = wf(guard(['push', 'merge_group'])).replace("name: ${{ (github", 'name: Other ${{ (github').replace('runs-on: ubuntu-latest', 'runs-on: [self-hosted, stayarrwhile]')
   assert.ok(auditWorkflow(pc).some((x) => /can run on the build PC/.test(x)))
+})
+
+test('up-to-date branches stop being required only together with the queue, in one ruleset change', () => {
+  // The queue's one call carries both.
+  const [call] = mergeQueuePlan({ repo: 'o/r' })
+  assert.equal(rulesetProblem(call.body), '')
+  for (const c of plan({ repo: 'o/r' })) assert.equal(rulesetProblem(c.body), '', `${c.method} ${c.path}`)
+  // Strict off without the queue, in any body, is refused before anything is sent.
+  const loose = mainRuleset()
+  loose.rules.find((r) => r.type === 'required_status_checks').parameters.strict_required_status_checks_policy = false
+  assert.match(rulesetProblem(loose), /without turning the merge queue on in the same change/)
+  const sent = []
+  const r = apply({ method: 'POST', path: '/repos/o/r/rulesets', body: loose, upsert: 'main' }, (a) => (sent.push(a), { status: 0, stdout: '', stderr: '' }))
+  assert.equal(r.status, 1)
+  assert.match(r.stderr, /refused before sending/)
+  assert.equal(sent.length, 0, 'not even the lookup of the ruleset to replace')
+  // With the queue, both come together.
+  const both = mainRuleset({ mergeQueue: true })
+  assert.equal(both.rules.find((r) => r.type === 'required_status_checks').parameters.strict_required_status_checks_policy, false)
+  assert.ok(both.rules.some((r) => r.type === 'merge_queue'))
 })
 
 test('go-public --merge-queue: one call, main\'s ruleset with the queue, a dry run by default', () => {

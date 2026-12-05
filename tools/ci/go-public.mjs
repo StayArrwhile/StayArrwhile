@@ -293,11 +293,29 @@ function ghExec(args, input) {
 }
 
 /**
+ * Why a ruleset body must not be sent, or ''. A branch ruleset may stop
+ * asking for up-to-date branches only in the same body that turns the merge
+ * queue on: the queue is what then checks each pull request on main as it
+ * will be. Either alone would let main take an untested combination.
+ */
+export function rulesetProblem(body) {
+  if (!body || !Array.isArray(body.rules)) return ''
+  const checks = body.rules.find((r) => r.type === 'required_status_checks')
+  const queue = body.rules.some((r) => r.type === 'merge_queue')
+  if (checks && checks.parameters?.strict_required_status_checks_policy === false && !queue) {
+    return `the ruleset "${body.name}" would stop requiring up-to-date branches without turning the merge queue on in the same change`
+  }
+  return ''
+}
+
+/**
  * Makes one call. A call with a fallback tries it when the first answers
  * 404 (a variable not yet set); a ruleset (upsert) replaces the one of the
  * same name, so running this again changes nothing.
  */
 export function apply(call, exec = ghExec) {
+  const unsafe = rulesetProblem(call.body)
+  if (unsafe) return { status: 1, stdout: '', stderr: `refused before sending: ${unsafe}` }
   if (call.upsert) {
     const found = exec(['api', call.path, '--jq', `.[] | select(.name == ${JSON.stringify(call.upsert)}) | .id`], undefined)
     const id = found.status === 0 ? found.stdout.trim().split('\n')[0] : ''
