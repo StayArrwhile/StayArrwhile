@@ -209,3 +209,34 @@ func TestAClaimLeftByACrashIsRecognised(t *testing.T) {
 		t.Error("the source was lost")
 	}
 }
+
+// A placeholder whose mark can't be set (or whose close fails) is taken
+// away again: the exclusive create made it, and an empty file nothing
+// recognises would block the name for good. The move is refused, and the
+// source stays.
+func TestAClaimThatCantBeMarkedIsTakenAway(t *testing.T) {
+	dir := t.TempDir()
+	from, to := filepath.Join(dir, "a.flac"), filepath.Join(dir, "b.flac")
+	write(t, from, "ours")
+	o := strategies()["claimed"]
+	o.mark = func(string) error { return errors.New("the share refused the time") }
+	if err := o.renameNoReplace(from, to); err == nil {
+		t.Fatal("a claim that couldn't be marked said it worked")
+	}
+	gone(t, to)
+	if read(t, from) != "ours" {
+		t.Error("the source was lost")
+	}
+	// Something that took the name meanwhile is never taken away.
+	o.mark = func(p string) error {
+		_ = os.Remove(p)
+		write(t, p, "")
+		return errors.New("the share refused the time")
+	}
+	if err := o.renameNoReplace(from, to); err == nil {
+		t.Fatal("it said it worked")
+	}
+	if _, err := os.Lstat(to); err != nil {
+		t.Errorf("their empty file went: %v", err)
+	}
+}
