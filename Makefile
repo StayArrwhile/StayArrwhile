@@ -108,8 +108,8 @@ build: ## Web build embedded into the Go binary (bin/stayarrwhile)
 	CGO_ENABLED=0 $(GO) build -tags webembed -trimpath -ldflags "$(LDFLAGS)" -o $(BIN) ./cmd/stayarrwhile
 	@ls -l $(BIN)
 
-ci: ## Run the full CI pipeline locally in Docker (no cloud)
-	docker build -f deploy/ci.Dockerfile --progress=plain -t stayarrwhile-ci .
+ci: ## Run the full CI pipeline locally in Docker (no cloud; from a linked worktree too)
+	node tools/ci/git-context.mjs -f deploy/ci.Dockerfile --progress=plain -t stayarrwhile-ci .
 
 media: build ## README screenshots on the demo fixtures (docs/brand/readme/screens; every release)
 	cd web && E2E_MEDIA="$(CURDIR)/docs/brand/readme/screens" npx playwright test

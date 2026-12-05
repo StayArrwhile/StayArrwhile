@@ -55,10 +55,11 @@ export const ACTIONS_APP_ID = 15368 // GitHub Actions, the app that reports the 
 // By ci.yml's job names; tools/ci/workflow-guards.mjs checks that only a run
 // that ran those jobs can report them.
 export const REQUIRED_CHECKS = ["Quick (GitHub's runners)", 'Full (in parts)']
-// Actions from outside GitHub's own that the workflows use: none (the image
-// publishing runs docker, cosign and Trivy itself, each pinned by digest).
-// A new one is added here and pinned to a SHA in its workflow.
-export const ACTION_PATTERNS = []
+// Actions from outside GitHub's own that the workflows use: only OpenSSF's
+// Scorecard (.github/workflows/scorecard.yml; the image publishing runs
+// docker, cosign and Trivy itself, each pinned by digest). A new one is
+// added here and pinned to a SHA in its workflow (the repo requires it).
+export const ACTION_PATTERNS = ['ossf/scorecard-action@*']
 export const VARIABLES = { FULL_RUNNER: 'hosted', QUICK_RUNNER: 'hosted', PUBLISH_IMAGES: 'true' }
 // Where the build PC may take jobs: the Nightly and the image publishing
 // from main and release tags only, never a branch or a pull request's copy.

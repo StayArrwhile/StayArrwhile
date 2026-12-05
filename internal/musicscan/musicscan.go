@@ -212,7 +212,7 @@ func (s *scanner) folder(ctx context.Context, dir, rel string) Folder {
 			Codec: in.Codec, BitRate: in.BitRate, Reader: in.Reader})
 	}
 	f.Format = format(infos)
-	f.Artist, f.Album, f.Year, f.From = identify(infos, filepath.Base(dir))
+	f.Artist, f.Album, f.Year, f.From = Identify(infos, filepath.Base(dir))
 	if len(infos) == 0 {
 		f.Verdict, f.Note = "unreadable", "no audio file could be read"
 		return f
@@ -268,7 +268,7 @@ func (s *scanner) folder(ctx context.Context, dir, rel string) Folder {
 			return f
 		}
 	}
-	dr, ok := af.Match(candidates(releases))
+	dr, ok := af.Match(Candidates(releases))
 	if !ok {
 		f.Verdict, f.Note = "not found", "MusicBrainz has no track list for this album yet"
 		return f
@@ -283,7 +283,7 @@ func (s *scanner) folder(ctx context.Context, dir, rel string) Folder {
 }
 
 func (s *scanner) artist(ctx context.Context, name string) (*musicbrainz.Artist, error) {
-	key := norm(name)
+	key := Norm(name)
 	s.mu.Lock()
 	a, ok := s.artists[key]
 	s.mu.Unlock()
@@ -295,7 +295,7 @@ func (s *scanner) artist(ctx context.Context, name string) (*musicbrainz.Artist,
 		return nil, err
 	}
 	for i := range hits {
-		if norm(hits[i].Name) == key {
+		if Norm(hits[i].Name) == key {
 			a = &hits[i]
 			break
 		}
@@ -331,9 +331,9 @@ func (s *scanner) releaseGroups(ctx context.Context, artistID, album string) ([]
 	return g, nil
 }
 
-// identify says which artist and album the folder holds: the tags'
+// Identify says which artist and album the folder holds: the tags'
 // majority, else the folder name ("Artist - Album (Year)").
-func identify(infos []audio.Info, folderName string) (artist, album string, year int, from string) {
+func Identify(infos []audio.Info, folderName string) (artist, album string, year int, from string) {
 	artist = vote(infos, func(t audio.Tags) string {
 		if t.AlbumArtist != "" {
 			return t.AlbumArtist
@@ -386,13 +386,13 @@ func vote(infos []audio.Info, pick func(audio.Tags) string) string {
 // pickGroup finds the release group titled album, preferring albums and EPs
 // and the year in the tags.
 func pickGroup(groups []musicbrainz.ReleaseGroup, album string, year int) *musicbrainz.ReleaseGroup {
-	want := norm(album)
+	want := Norm(album)
 	var best *musicbrainz.ReleaseGroup
 	bestScore := 0
 	for i := range groups {
 		g := &groups[i]
 		score := 0
-		switch n := norm(g.Title); {
+		switch n := Norm(g.Title); {
 		case n == want:
 			score = 10
 		case strings.HasPrefix(n, want) || strings.HasPrefix(want, n):
@@ -418,7 +418,9 @@ func pickGroup(groups []musicbrainz.ReleaseGroup, album string, year int) *music
 
 var nonWord = regexp.MustCompile(`[^a-z0-9]+`)
 
-func norm(s string) string {
+// Norm is a name as the dry run compares names: transliterated, lower case,
+// "&" as "and", and only letters and digits.
+func Norm(s string) string {
 	s = strings.ToLower(parser.Transliterate(s))
 	s = strings.ReplaceAll(s, "&", " and ")
 	return strings.TrimSpace(nonWord.ReplaceAllString(s, " "))
@@ -433,9 +435,9 @@ func groupExtra(g musicbrainz.ReleaseGroup) string {
 	return strings.Join(parts, " · ")
 }
 
-// candidates turns MusicBrainz releases into the matcher's editions, the
+// Candidates turns MusicBrainz releases into the matcher's editions, the
 // way the library saves them (track numbers by position).
-func candidates(releases []musicbrainz.Release) []importer.Candidate {
+func Candidates(releases []musicbrainz.Release) []importer.Candidate {
 	var out []importer.Candidate
 	var nextTrack int64
 	for i, r := range releases {
