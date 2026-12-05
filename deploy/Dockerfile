@@ -42,7 +42,7 @@ RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH \
 # (--locked). The musl build is static, so the CI image uses it too. The
 # owner approved building it this way (phase 7). For arm64 it compiles
 # under emulation on an amd64 machine (slow once, then cached).
-FROM rust:1.99-alpine AS alass
+FROM rust:1.100-alpine AS alass
 RUN apk add --no-cache musl-dev
 RUN cargo install alass-cli --version 2.0.0 --locked --root /out
 

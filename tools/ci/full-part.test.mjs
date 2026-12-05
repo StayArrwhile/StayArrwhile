@@ -6,14 +6,13 @@ import {
   BINARY_LIMIT,
   baseImage,
   gb,
-  loadPipe,
+  loadArgs,
   minutes,
   parseArgs,
   parseSize,
   partCommand,
-  pipe,
   runArgs,
-  savePipe,
+  saveArgs,
   shardFiles,
 } from './full-part.mjs'
 
@@ -66,18 +65,18 @@ test('each part runs what the full target runs', () => {
 })
 
 test('the base image is built once and saved, and a part loads it instead of building', () => {
-  assert.deepEqual(parseArgs(['base', '--save', '/tmp/b/base.tar.zst']), {
+  assert.deepEqual(parseArgs(['base', '--save', '/tmp/b/base.tar']), {
     part: 'base',
     args: [],
-    save: '/tmp/b/base.tar.zst',
+    save: '/tmp/b/base.tar',
     load: '',
   })
   // The workflow passes a part's args as one quoted word, and --load after them.
-  assert.deepEqual(parseArgs(['race', 'app0 app1', '--load', 'b.tar.zst']), {
+  assert.deepEqual(parseArgs(['race', 'app0 app1', '--load', 'b.tar']), {
     part: 'race',
     args: ['app0 app1'],
     save: '',
-    load: 'b.tar.zst',
+    load: 'b.tar',
   })
   assert.deepEqual(parseArgs(['e2e', '2/4']), { part: 'e2e', args: ['2/4'], save: '', load: '' })
   assert.throws(() => parseArgs(['base']), /base needs --save/)
@@ -89,24 +88,9 @@ test('the base image is built once and saved, and a part loads it instead of bui
   // Every job of a run names the same image, so the loaded one is the one a part runs.
   assert.equal(baseImage('ABC123'), 'stayarrwhile-ci-base:abc123')
   const image = baseImage('abc123')
-  assert.deepEqual(savePipe(image, 'b.tar.zst'), [
-    ['docker', ['save', image]],
-    ['zstd', ['-T0', '-3', '-q', '-f', '-o', 'b.tar.zst']],
-  ])
-  assert.deepEqual(loadPipe('b.tar.zst'), [
-    ['zstd', ['-dc', '-q', 'b.tar.zst']],
-    ['docker', ['load', '-q']],
-  ])
-})
-
-test('the pipe passes every byte, and fails when either end fails', async () => {
-  const node = process.execPath
-  const send = ['-e', "process.stdout.write('x'.repeat(4e6))"]
-  const count = ['-e', "let n = 0; process.stdin.on('data', (d) => (n += d.length)).on('end', () => process.exit(n === 4e6 ? 0 : 3))"]
-  assert.equal(await pipe([node, send], [node, count]), 0)
-  assert.equal(await pipe([node, ['-e', 'process.exit(5)']], [node, ['-e', 'process.stdin.resume()']]), 5)
-  assert.equal(await pipe([node, send], [node, ['-e', 'process.exit(4)']]), 4)
-  assert.equal(await pipe(['stayarr-no-such-command', []], [node, ['-e', 'process.stdin.resume()']]), 127)
+  // docker save's own tar: the containerd image store keeps the layers compressed already.
+  assert.deepEqual(saveArgs(image, 'b.tar'), ['save', '-o', 'b.tar', image])
+  assert.deepEqual(loadArgs('b.tar'), ['load', '-q', '-i', 'b.tar'])
 })
 
 test('the workflow builds the base image once for the hosted parts, and they load it', () => {

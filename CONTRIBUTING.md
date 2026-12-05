@@ -9,6 +9,9 @@ StayArrwhile is a self-hosted, all-in-one replacement for the \*arr media stack:
 - **A bug?** Open an issue with the Bug report form. A clear way to make it happen is worth more than a fix.
 - **An idea, or a change bigger than a fix?** Open an issue with the Idea form first, so we can agree on the shape before you build it. The [roadmap](ROADMAP.md) shows what's already planned.
 - **A security problem?** Not an issue: see [SECURITY.md](SECURITY.md).
+- **A barrier using the app** (keyboard, screen reader, zoom, motion)? It's a bug: see [ACCESSIBILITY.md](ACCESSIBILITY.md).
+
+Everyone taking part follows the [code of conduct](CODE_OF_CONDUCT.md).
 
 ## Read first
 
@@ -94,7 +97,7 @@ make ci           # the whole CI pipeline, locally, in Docker
 3. Run the checks: `make gen` if you changed `openapi.yaml` or a query (commit what it generates), then `make lint` and `make test`, or `make preflight` for all of it.
 4. Open the pull request, saying what it changes and why, and linking its issue.
 
-CI runs the same checks on GitHub's runners. A first-time contributor's run waits for a maintainer to approve it.
+CI runs the same checks on GitHub's runners: a push runs the quick checks (Quick), and the full ones (Full: the race suite, the browser tests, the security checks) run on the pull request once it is ready for review, so open it as a draft while you work. A first-time contributor's run waits for a maintainer to approve it.
 
 ## The commit standard
 

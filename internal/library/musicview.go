@@ -409,6 +409,9 @@ func (m *Music) Detail(ctx context.Context, id int64) (ArtistDetail, error) {
 		d.CoverageNote += "\n" + strings.Join(notes, " · ")
 	}
 	d.Summary = summarise(len(albums), d.AlbumsOnDisk, next, ar.Monitored != 0, m.zone())
+	if m.Gone(ctx, ar) {
+		d.Summary = GoneNote + " " + d.Summary
+	}
 	nextWord := "—"
 	if next != nil {
 		nextWord = time.UnixMilli(next.ReleaseAt).In(m.zone()).Format("Mon 2 Jan")

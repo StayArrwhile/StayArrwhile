@@ -36,6 +36,41 @@ func ReadAlbumFolder(ctx context.Context, reader audio.Reader, dir string) (*Alb
 	return af, nil
 }
 
+// ReadAlbumFiles reads these audio files as one album, the way an album
+// import reads them (the music inbox's loose tracks of one album). Paths
+// in a match are relative to dir.
+func ReadAlbumFiles(ctx context.Context, reader audio.Reader, dir string, paths []string) *AlbumFolder {
+	files := (&Importer{Audio: reader}).readAudio(ctx, paths)
+	af := &AlbumFolder{Dir: dir, All: len(files)}
+	for _, f := range files {
+		if f.err != nil {
+			af.Problems = append(af.Problems, fmt.Sprintf("%s (%v)", filepath.Base(f.path), f.err))
+			continue
+		}
+		af.files = append(af.files, f)
+	}
+	return af
+}
+
+// Info is what was read from one readable file, by its path.
+func (a *AlbumFolder) Info(path string) (audio.Info, bool) {
+	for _, f := range a.files {
+		if f.path == path {
+			return f.info, true
+		}
+	}
+	return audio.Info{}, false
+}
+
+// Paths are the readable files' paths.
+func (a *AlbumFolder) Paths() []string {
+	out := make([]string, 0, len(a.files))
+	for _, f := range a.files {
+		out = append(out, f.path)
+	}
+	return out
+}
+
 // Infos returns what was read from each readable file.
 func (a *AlbumFolder) Infos() []audio.Info {
 	out := make([]audio.Info, 0, len(a.files))
@@ -59,7 +94,9 @@ type DryRun struct {
 	// go ahead on its own (else it would wait in Needs you).
 	WouldImport bool `json:"wouldImport"`
 	Weakest     int  `json:"weakest"` // the weakest track's score
-	Editions    int  `json:"editions"`
+	// ReleaseMBID is the edition the files fit best.
+	ReleaseMBID string `json:"releaseMbid,omitempty"`
+	Editions    int    `json:"editions"`
 }
 
 // Match scores the folder against every candidate with the import's own
@@ -86,5 +123,5 @@ func (a *AlbumFolder) Match(cands []Candidate) (DryRun, bool) {
 		return DryRun{Editions: n}, false
 	}
 	low := best.conf < MatchThreshold || best.weakest < TrackThreshold || len(best.pairs) == 0
-	return DryRun{Match: best.compare(a.files, a.Dir), WouldImport: !low, Weakest: best.weakest, Editions: n}, true
+	return DryRun{Match: best.compare(a.files, a.Dir), WouldImport: !low, Weakest: best.weakest, Editions: n, ReleaseMBID: best.release.Mbid}, true
 }

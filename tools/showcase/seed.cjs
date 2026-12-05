@@ -36,6 +36,30 @@ async function qbitPolls(n) {
   for (let i = 0; i < n; i++) await fetch(qbit.url + '/api/v2/torrents/info', { headers: { Cookie: qbitCookie } })
 }
 
+// --- the stand-in files' audio -------------------------------------------------
+// The fake ffprobe answers from recordings whose audio is English (with
+// French and German on a 1080p Blu-ray), whatever the title. The import
+// holds a file whose audio is in none of the languages its profile wants, and
+// the autopilot then blocks the release and searches again, until only the
+// showcase's sample-only release is left. The default profiles want a title's
+// original language or one TMDB says it is spoken in. So a title whose
+// languages don't include English (Dark, Spirited Away) is given a profile
+// that takes any language in titles.json ("profile"), and this checks every
+// imported title before anything is added, so a new one says so at once
+// rather than leave the seed waiting.
+async function standInAudioFits(kind, t, language) {
+  const lang = String(language || 'original').toLowerCase()
+  if (lang === 'any' || lang === 'english') return
+  const d = await (await fetch(`http://127.0.0.1:7801/3/${kind}/${t.tmdb}?language=en-US`)).json()
+  const spoken = [d.original_language, ...(d.spoken_languages ?? []).map((l) => l.iso_639_1)].filter(Boolean)
+  if (lang === 'original' ? spoken.includes('en') : false) return
+  throw new Error(
+    `${t.name}: its profile wants ${lang === 'original' ? `its own languages (${spoken.join(', ') || 'unknown'})` : lang}, ` +
+      'and the showcase\'s stand-in files have English audio, so its import would be held. ' +
+      'In tools/showcase/titles.json, give it a profile that takes any language: "profile": "Any" (or "Anime 1080p" for anime).',
+  )
+}
+
 const decisionsOf = (r) => (Array.isArray(r) ? r : r?.decisions ?? [])
 const rejected = (d) => (d.rejections ?? []).length > 0
 // Pick a release by the order of preferences given (substrings of its title),
@@ -109,19 +133,34 @@ async function main() {
 
   // 3. The titles.
   const profiles = await api.get('/profiles?kind=all')
-  const profile = (name) => profiles.find((p) => p.name === name)?.id
+  const profile = (name) => {
+    const id = profiles.find((p) => p.name === name)?.id
+    if (!id) throw new Error(`titles.json names the profile "${name}", which this install doesn't have`)
+    return id
+  }
+  const seriesDefault = (await api.get('/profiles/defaults')).seriesProfileId || undefined
+  // Every film and series the seed imports, checked before anything is added.
+  const imported = (t) => t.state === 'docked' || t.state === 'flight'
+  for (const [kind, list] of [['movie', titles.films], ['tv', titles.series]]) {
+    for (const t of list.filter(imported)) {
+      const id = t.profile ? profile(t.profile) : kind === 'tv' ? seriesDefault : undefined
+      await standInAudioFits(kind, t, profiles.find((p) => p.id === id)?.language ?? 'original')
+    }
+  }
   const haveFilms = new Map((await api.get('/films?limit=500')).items.map((x) => [x.tmdbId, x.id]))
   const haveSeries = new Map((await api.get('/series?limit=500')).items.map((x) => [x.tmdbId, x.id]))
   const films = []
   for (const [i, f] of titles.films.entries()) {
-    // Every third film in 4K, so the library has a mix.
-    const profileId = profile(i % 3 === 0 ? 'UHD-2160p' : 'HD-1080p')
+    // Every third film in 4K, so the library has a mix (unless titles.json names its profile).
+    const uhd = f.profile ? /2160p/.test(f.profile) : i % 3 === 0
+    const profileId = profile(f.profile ?? (uhd ? 'UHD-2160p' : 'HD-1080p'))
     const id = haveFilms.get(f.tmdb) ?? (await api.post('/films', { tmdbId: f.tmdb, monitored: true, search: false, profileId, minimumAvailability: 'released' })).id
-    films.push({ ...f, id, uhd: i % 3 === 0 })
+    films.push({ ...f, id, uhd })
   }
   const series = []
   for (const s of titles.series) {
-    const id = haveSeries.get(s.tmdb) ?? (await api.post('/series', { tmdbId: s.tmdb, monitored: true, search: false, monitor: 'latestSeason' })).id
+    const profileId = s.profile ? profile(s.profile) : undefined
+    const id = haveSeries.get(s.tmdb) ?? (await api.post('/series', { tmdbId: s.tmdb, monitored: true, search: false, monitor: 'latestSeason', profileId })).id
     series.push({ ...s, id })
   }
   log(`${films.length} films and ${series.length} series added`)
@@ -151,12 +190,17 @@ async function main() {
   const preferFor = (f) => (f.uhd ? ['2160p.UHD.BluRay.REMUX', '2160p.WEB-DL.DDP5.1.Atmos'] : ['1080p.BluRay', '1080p.WEB-DL'])
   const landed = async () => {
     await qbitPolls(300)
+    let held = ''
     await until('the library to land', async () => {
       await qbitPolls(5)
       const q = await api.get('/queue')
       const items = Array.isArray(q) ? q : q.items ?? q.records ?? []
-      return items.length === 0
+      const stuck = items.find((x) => x.status === 'blocked' && x.blocked)
+      if (stuck) held = `${stuck.itemTitle}: ${stuck.blocked.title}. ${stuck.blocked.detail}`
+      return held || items.length === 0
     }, { timeout: 240_000, every: 2000 })
+    // A hold the seed didn't stage: say why at once, rather than wait out the timeout.
+    if (held) throw new Error(`an import the seed didn't stage is held in Needs you: ${held}`)
   }
   // The headline film (titles.json "latest") lands on its own, last, so it's
   // Home's latest arrival.

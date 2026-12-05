@@ -41,6 +41,7 @@ import (
 	"github.com/stayarrwhile/stayarrwhile/internal/forecast"
 	"github.com/stayarrwhile/stayarrwhile/internal/health"
 	"github.com/stayarrwhile/stayarrwhile/internal/importer"
+	"github.com/stayarrwhile/stayarrwhile/internal/inbox"
 	"github.com/stayarrwhile/stayarrwhile/internal/indexers"
 	"github.com/stayarrwhile/stayarrwhile/internal/itemlock"
 	"github.com/stayarrwhile/stayarrwhile/internal/jobs"
@@ -121,6 +122,8 @@ type Options struct {
 	// MusicBrainzTries is how many times one request meets a busy
 	// MusicBrainz before it is "busy" (0 = the client's five; v0.4.3 tests).
 	MusicBrainzTries int
+	// MusicInbox switches the music inbox on (STAYARR_MUSIC_INBOX).
+	MusicInbox bool
 	// TurnWait is how long a search waits for a title's turn (0 = acquire's
 	// default; v0.4.4 tests shorten it, item 157 D-9).
 	TurnWait time.Duration
@@ -191,6 +194,7 @@ type App struct {
 	Bulk *bulk.Service
 	// Found is "Found on disk" (item 97, v0.4.1).
 	Found   *found.Service
+	Inbox   *inbox.Service // the music inbox, while it's built: nil unless switched on
 	Updates *update.Checker
 	Sampler *system.Sampler
 	// Folders checks root folders and the bin, writing test files only when
@@ -399,6 +403,7 @@ func Build(ctx context.Context, cfg config.Config, o Options) (*App, error) {
 	}
 	a.buildAutopilot()
 	a.buildBulk()
+	a.buildInbox(cfg.MusicInbox || o.MusicInbox)
 	a.buildHealth()
 	a.Updates = update.New(o.Version, a.Clock.Now)
 	a.restoreUpdateResult(ctx)
@@ -468,7 +473,7 @@ func Build(ctx context.Context, cfg config.Config, o Options) (*App, error) {
 		Backups: a.Backups, Health: a.Health, Updates: a.Updates, Sampler: a.Sampler, Logs: a.Logs,
 		Restart: a.RequestRestart, Restored: a.Restored,
 		Discover: a.Discover, PosterColours: a.PosterColours,
-		Folders: a.Folders, Autopilot: a.Autopilot, Bulk: a.Bulk, Found: a.Found,
+		Folders: a.Folders, Autopilot: a.Autopilot, Bulk: a.Bulk, Found: a.Found, Inbox: a.Inbox,
 	})
 	return a, nil
 }
@@ -543,7 +548,7 @@ func (a *App) Serve(ctx context.Context) error {
 		WriteTimeout:      60 * time.Second, // SSE clears its own deadline
 		IdleTimeout:       120 * time.Second,
 		ErrorLog:          slog.NewLogLogger(a.Log.Handler(), slog.LevelWarn),
-		BaseContext:       func(net.Listener) context.Context { return ctx },
+		BaseContext:       func(net.Listener) context.Context { return api.Lifetime(ctx) },
 	}
 	workCtx, stopWork := context.WithCancel(context.Background())
 	defer func() {
