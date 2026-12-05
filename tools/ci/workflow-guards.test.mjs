@@ -4,6 +4,7 @@ import { test } from 'node:test'
 import {
   auditRepo,
   auditRequiredNames,
+  auditUploads,
   auditUses,
   auditWorkflow,
   requiredCheckCount,
@@ -86,6 +87,28 @@ test('actions are pinned to full SHAs, images to digests', () => {
   assert.match(auditUses('    uses: docker/login-action@main').join(), /full commit SHA/)
   assert.match(auditUses('  - uses: docker://alpine:3').join(), /digest/)
   assert.deepEqual(auditUses(`  - uses: docker://alpine@sha256:${'b'.repeat(64)}`), [])
+})
+
+test('an upload of a hidden folder or file must include hidden files', () => {
+  const upload = (path, extra = '') =>
+    [`      - name: Findings`, `        uses: actions/upload-artifact@${SHA} # v7.0.2`, '        with:', '          name: x', `          path: ${path}`, extra]
+      .filter(Boolean)
+      .join('\n')
+  // The Nightly's stress findings (.stress/), as they were: nothing uploaded.
+  has(workflow(job({ steps: upload('.stress/') })), /include-hidden-files: true/)
+  has(workflow(job({ steps: upload('out/.cache/report.json') })), /include-hidden-files: true/)
+  has(workflow(job({ steps: upload('|\n            dist/\n            .stress/summary.md') })), /include-hidden-files: true/)
+  // Set, or not hidden: fine.
+  assert.deepEqual(problems(workflow(job({ steps: upload('.stress/', '          include-hidden-files: true') }))), [])
+  assert.deepEqual(problems(workflow(job({ steps: upload('${{ runner.temp }}/full-base/base.tar.zst') }))), [])
+  assert.deepEqual(problems(workflow(job({ steps: upload('./dist/') }))), [])
+  assert.deepEqual(problems(workflow(job({ steps: upload('../dist/x.zip') }))), [])
+  // false or another step's setting doesn't count.
+  has(workflow(job({ steps: upload('.stress/', '          include-hidden-files: false') })), /include-hidden-files: true/)
+  const two = `${upload('dist/', '          include-hidden-files: true')}\n${upload('.stress/')}`
+  has(workflow(job({ steps: two })), /line \d+: the upload of \.stress\//)
+  // Composite actions too.
+  assert.match(auditUploads(upload('.stress/').replace(/^ {6}/gm, '    ')).join(), /include-hidden-files/)
 })
 
 test('a checkout must not keep its credentials', () => {
