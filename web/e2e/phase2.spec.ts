@@ -66,6 +66,13 @@ test('connect TMDB, an indexer and a download client', async ({ page }) => {
   await axe(page, '/settings/media')
   // The fakes write small files; treat anything over 1 MB as a real film.
   await page.getByLabel('Sample size (MB)').fill('1')
+  // Their releases are tens of GB on paper (sparse files, no room taken),
+  // but the free-space floor (100 GB) and Save disk space (below three and
+  // two times it) measure the real disk under the run's folder. A machine
+  // with less room than that refused every grab: a GitHub runner has about
+  // 87 GB free once the image is built. At 0, the machine's disk never
+  // decides what the suite grabs.
+  await page.getByLabel('Free-space floor (GB)').fill('0')
   await page.getByRole('button', { name: 'Save settings' }).click()
   await expect(page.getByRole('status').filter({ hasText: /^\W*Saved$/ })).toBeVisible()
 })
