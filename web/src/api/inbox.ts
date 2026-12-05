@@ -1,5 +1,7 @@
 import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query'
 import { api, unwrap, type Schemas } from './client'
+import { musicKeys } from './music'
+import { stateOf } from './ownerAsked'
 
 /** The music inbox (#93): unsorted music dropped into a music root's _inbox. */
 export type InboxItem = Schemas['InboxItem']
@@ -18,7 +20,8 @@ function useDone() {
   return () => {
     void qc.invalidateQueries({ queryKey: inboxKeys.all })
     void qc.invalidateQueries({ queryKey: ['overview'] })
-    void qc.invalidateQueries({ queryKey: ['music'] })
+    // The music section's state, never a search or lookup the owner asked for.
+    void qc.invalidateQueries(stateOf(musicKeys.all))
   }
 }
 
