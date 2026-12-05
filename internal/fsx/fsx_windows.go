@@ -32,20 +32,28 @@ func noReplace(from, to string) error {
 	}
 }
 
-// longPath gives a path past Windows' old 260-character limit the \?\
-// form, as os.Rename does for itself.
+// The prefixes that lift Windows' old 260-character path limit.
+const (
+	extendedPrefix = `\\?\`
+	uncPrefix      = `\\`
+	extendedUNC    = `\\?\UNC\`
+)
+
+// longPath gives a path past Windows' old 260-character limit the
+// extended-length form (extendedPrefix, or extendedUNC for a share), as
+// os.Rename does for itself.
 func longPath(p string) string {
-	if len(p) < 248 || strings.HasPrefix(p, `\?\`) {
+	if len(p) < 248 || strings.HasPrefix(p, extendedPrefix) {
 		return p
 	}
 	abs, err := filepath.Abs(p)
 	if err != nil {
 		return p
 	}
-	if strings.HasPrefix(abs, `\`) {
-		return `\?\UNC\` + abs[2:]
+	if strings.HasPrefix(abs, uncPrefix) {
+		return extendedUNC + abs[len(uncPrefix):]
 	}
-	return `\?\` + abs
+	return extendedPrefix + abs
 }
 
 func crossDevice(err error) bool {
