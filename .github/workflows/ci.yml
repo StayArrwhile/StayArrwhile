@@ -471,9 +471,10 @@ jobs:
   # Quick to pass), and keeps the dependencies' layers (deploy/ci.Dockerfile's
   # deps stage) in GitHub's cache, keyed on the files that name them: a run
   # whose dependencies didn't change builds only the checkout's layers. The
-  # cache is written only by this repo's own pushes; a pull request or a
-  # merge group only reads it. (GitHub's cache is scoped by branch too: an
-  # entry a pull request wrote is never seen by main or another branch.)
+  # cache is written only by trusted runs, main's pushes and manual runs; a
+  # pull request or a merge group only reads it. GitHub scopes the cache by
+  # branch: what main writes, every branch, pull request and merge group
+  # reads; what a manual run on a work branch writes stays on that branch.
   full-base:
     name: Full, the base image
     if: >-
@@ -502,15 +503,15 @@ jobs:
           restore-keys: ci-deps-
       - name: The base image (tools/ci/full-part.mjs base)
         env:
-          # Written back only on an exact miss, and only by a push (trusted).
-          WRITE: ${{ steps.deps.outputs.cache-hit != 'true' && github.event_name == 'push' && 'true' || '' }}
+          # Written back only on an exact miss, and only by a trusted run.
+          WRITE: ${{ steps.deps.outputs.cache-hit != 'true' && contains(fromJSON('["push", "workflow_dispatch"]'), github.event_name) && 'true' || '' }}
         run: |
           for i in $(seq 300); do test -f "$RUNNER_TEMP/room-cleared" && break; sleep 2; done
           DEPS="$RUNNER_TEMP/deps-cache"
           node tools/ci/full-part.mjs base --save "$RUNNER_TEMP/full-base/base.tar" --cache-from "$DEPS" ${WRITE:+--cache-to "$DEPS-new"}
           if [ -n "$WRITE" ]; then rm -rf "$DEPS" && mv "$DEPS-new" "$DEPS"; fi
       - name: The dependencies' layers, kept for the next run
-        if: steps.deps.outputs.cache-hit != 'true' && github.event_name == 'push'
+        if: steps.deps.outputs.cache-hit != 'true' && contains(fromJSON('["push", "workflow_dispatch"]'), github.event_name)
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/deps-cache
