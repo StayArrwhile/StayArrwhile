@@ -278,7 +278,7 @@ var droppable = map[string]string{
 	// When a title was last searched: lost, it is searched a little sooner.
 	"internal/acquire/acquire.go:(*Service).Auto:SetFilmSearched":                   searched,
 	"internal/acquire/acquire.go:(*Service).Manual:SetFilmSearched":                 searched,
-	"internal/acquire/music.go:(*Service).AutoAlbum:SetAlbumSearched":               searched,
+	"internal/acquire/music.go:(*Service).autoAlbum:SetAlbumSearched":               searched,
 	"internal/acquire/music.go:(*Service).ManualAlbum:SetAlbumSearched":             searched,
 	"internal/acquire/music.go:(*Service).ReleaseDaySearch:SetAlbumReleaseSearched": searched,
 	"internal/acquire/music.go:(*Service).SearchArtist:SetArtistSearched":           searched,
