@@ -146,8 +146,29 @@ test('cosign: keyless in CI, a key offline; attestations are CycloneDX; verifica
   assert.ok(verify.includes(KEYLESS_IDENTITY) && verify.includes('https://token.actions.githubusercontent.com'))
   assert.ok(cosignArgs('verify', { sign: 'key=x', ref }).includes('--insecure-ignore-tlog=true'))
   assert.ok(cosignArgs('verify-attestation', { sign: 'key=x', ref, insecure: true }).includes('--allow-http-registry'))
-  assert.match('https://github.com/StayArrwhile/StayArrwhile/.github/workflows/images.yml@refs/tags/v0.4.5', new RegExp(KEYLESS_IDENTITY))
-  assert.doesNotMatch('https://github.com/someone/fork/.github/workflows/images.yml@refs/tags/v0.4.5', new RegExp(KEYLESS_IDENTITY))
+})
+
+test('the keyless identity: images.yml on main or a release tag, nowhere else', () => {
+  const id = new RegExp(KEYLESS_IDENTITY)
+  const at = (ref) => `https://github.com/StayArrwhile/StayArrwhile/.github/workflows/images.yml@${ref}`
+  // Where a signature comes from: a tag push, a manual run and the Nightly (both on main).
+  for (const ok of ['refs/tags/v0.4.5', 'refs/tags/v1.0.0', 'refs/tags/v0.7.0-rc.1', 'refs/tags/v10.20.30-beta.2', 'refs/heads/main']) {
+    assert.match(at(ok), id, ok)
+  }
+  // Another branch's copy, a pull request, an odd tag, or a ref that only starts like ours.
+  for (const bad of ['refs/heads/work/x', 'refs/heads/main-x', 'refs/heads/mainline', 'refs/pull/1/merge', 'refs/tags/v0.4', 'refs/tags/nightly', 'refs/tags/v0.4.5x', 'refs/tags/v0.4.5/x', 'refs/tags/v0.4.5-']) {
+    assert.doesNotMatch(at(bad), id, bad)
+  }
+  assert.doesNotMatch('https://github.com/someone/fork/.github/workflows/images.yml@refs/tags/v0.4.5', id)
+  assert.doesNotMatch('https://github.com/StayArrwhile/StayArrwhile/.github/workflows/ci.yml@refs/heads/main', id)
+  // Every tag a release publishes under is one the identity takes.
+  for (const v of ['v0.4.5', 'v0.7.0-rc.1', '1.2.3']) {
+    const vtag = tagsFor({ track: 'release', version: v })[0]
+    assert.match(at(`refs/tags/${vtag}`), id, vtag)
+  }
+  // The comment in images.yml shows people the same identity.
+  const images = readFileSync(new URL('../../.github/workflows/images.yml', import.meta.url), 'utf8')
+  assert.ok(images.includes(`--certificate-identity-regexp '${KEYLESS_IDENTITY}'`), 'images.yml prints KEYLESS_IDENTITY')
 })
 
 test("the dry run pushes only to its throwaway registry, and its signing never sees GitHub's token", () => {

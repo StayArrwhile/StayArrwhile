@@ -15,6 +15,7 @@ import {
 const SHA = 'a'.repeat(40)
 const GUARD = `contains(fromJSON('["GREMLINX/StayArrwhile", "StayArrwhile/StayArrwhile"]'), github.repository)
       && contains(fromJSON('["push", "workflow_dispatch"]'), github.event_name)`
+const FROM_MAIN = "(github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main')"
 
 const workflow = (jobs, { on = 'on:\n  push:\n', permissions = 'permissions:\n  contents: read\n' } = {}) =>
   `name: T\n${on}${permissions}jobs:\n${jobs}`
@@ -74,11 +75,30 @@ test('pull_request_target, write-all and top-level write are refused', () => {
 test('write permissions and secrets only on trusted jobs', () => {
   const perms = '    permissions:\n      contents: read\n      packages: write'
   has(workflow(job({ extra: perms })), /grants write permissions/)
-  assert.deepEqual(problems(workflow(job({ extra: perms, cond: GUARD }))), [])
+  assert.deepEqual(problems(workflow(job({ extra: perms, cond: `${GUARD} && ${FROM_MAIN}` }))), [])
   const secret = '      - run: echo hi\n        env:\n          TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}'
   has(workflow(job({ steps: secret })), /uses a secret/)
-  assert.deepEqual(problems(workflow(job({ steps: secret, cond: GUARD }))), [])
+  assert.deepEqual(problems(workflow(job({ steps: secret, cond: `${GUARD} && ${FROM_MAIN}` }))), [])
   has(workflow(job({ cond: GUARD, steps: '      - uses: ./.github/workflows/x.yml\n        secrets: inherit' })), /secrets: inherit/)
+})
+
+test('a manual run writes or reads a secret from main only', () => {
+  const perms = '    permissions:\n      contents: read\n      id-token: write'
+  const secret = '      - run: echo hi\n        env:\n          TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}'
+  // A manual run from any branch, with that branch's copy of the workflow: refused.
+  has(workflow(job({ extra: perms, cond: GUARD })), /grants write permissions on a manual run from any branch/)
+  has(workflow(job({ steps: secret, cond: GUARD })), /uses a secret on a manual run from any branch/)
+  // From main only, either way of writing it.
+  assert.deepEqual(problems(workflow(job({ extra: perms, cond: `${GUARD} && ${FROM_MAIN}` }))), [])
+  assert.deepEqual(problems(workflow(job({ steps: secret, cond: `${GUARD} && github.ref == 'refs/heads/main'` }))), [])
+  // A job that can't run by hand needs no such limit (a tag push, the schedule).
+  const noManual = GUARD.replace('"workflow_dispatch"', '"schedule"')
+  assert.deepEqual(problems(workflow(job({ extra: perms, cond: noManual }))), [])
+  // Nor a manual job that writes nothing and reads no secret (the dry run).
+  assert.deepEqual(problems(workflow(job({ cond: GUARD }))), [])
+  // The images workflow's publish job carries it (the repo test above checks it is honoured).
+  const images = readFileSync(new URL('../../.github/workflows/images.yml', import.meta.url), 'utf8')
+  assert.match(images, /&& \(github\.event_name != 'workflow_dispatch' \|\| github\.ref == 'refs\/heads\/main'\) \}\}/)
 })
 
 test('actions are pinned to full SHAs, images to digests', () => {

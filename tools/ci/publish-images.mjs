@@ -59,8 +59,13 @@ export const BUILDKIT_IMAGE = 'moby/buildkit:buildx-stable-1@sha256:baf6138eb8c3
 export const BINFMT_IMAGE = 'tonistiigi/binfmt:latest@sha256:400a4873b838d1b89194d982c45e5fb3cda4593fbfd7e08a02e76b03b21166f0'
 export const REGISTRY_IMAGE = 'registry:2@sha256:a3d8aaa63ed8681a604f1dea0aa03f100d5895b6a58ace528858a7b332415373'
 export const ALPINE_IMAGE = 'alpine:3.22@sha256:49340b346798875b5592e5d420241f2f9cfba5f47e62ebb1446a1b34734e898f'
-// The workflow that signs keyless, as Sigstore's certificate names it.
-export const KEYLESS_IDENTITY = '^https://github\\.com/StayArrwhile/StayArrwhile/\\.github/workflows/images\\.yml@refs/'
+// A release's tag, as tagsFor reads a version: vX.Y.Z, with an optional
+// pre-release suffix (v0.7.0-rc.1).
+const RELEASE_TAG = 'v[0-9]+\\.[0-9]+\\.[0-9]+(-[0-9A-Za-z][0-9A-Za-z.-]*)?'
+// The workflow that signs keyless, as Sigstore's certificate names it: this
+// repo's images.yml on main (a manual run, the Nightly) or on a release's
+// tag, and nowhere else, so a copy run from another branch can't sign as us.
+export const KEYLESS_IDENTITY = `^https://github\\.com/StayArrwhile/StayArrwhile/\\.github/workflows/images\\.yml@refs/(heads/main|tags/${RELEASE_TAG})$`
 export const KEYLESS_ISSUER = 'https://token.actions.githubusercontent.com'
 // A signing config with no services: a key signs alone, offline (tools/security/signing.ps1).
 const OFFLINE_SIGNING = '{"mediaType":"application/vnd.dev.sigstore.signingconfig.v0.2+json","caUrls":[],"oidcUrls":[],"rekorTlogUrls":[],"tsaUrls":[],"rekorTlogConfig":{"selector":"ANY"},"tsaConfig":{"selector":"ANY"}}'
@@ -83,7 +88,7 @@ export function checkPlatforms(platforms) {
 export function tagsFor({ track, version }) {
   if (track === 'nightly') return ['nightly']
   if (track !== 'release') throw new Error(`unknown track "${track}": release or nightly`)
-  const m = /^v?(\d+)\.(\d+)\.(\d+)(-[0-9A-Za-z][0-9A-Za-z.-]*)?$/.exec(version ?? '')
+  const m = /^v?(\d+)\.(\d+)\.(\d+)(-[0-9A-Za-z][0-9A-Za-z.-]*)?$/.exec(version ?? '') // RELEASE_TAG's shape
   if (!m) throw new Error(`a release needs a version vX.Y.Z (got "${version ?? ''}")`)
   const [, major, minor, patch, pre] = m
   const full = `${major}.${minor}.${patch}${pre ?? ''}`

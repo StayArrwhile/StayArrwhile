@@ -48,6 +48,32 @@ test('a differing pin, an image no Dockerfile names, and a doubly-pinned one are
   assert.match(problems.join('\n'), /z\/lone, which no deploy\/\*Dockerfile names/)
 })
 
+test('a known image named by its tag alone, with no digest, is named too', () => {
+  const dockerfiles = { 'deploy/tool-images.Dockerfile': `FROM alpine:3.22@sha256:${A} AS alpine\nFROM registry:2@sha256:${B} AS registry\n` }
+  const script = (body) => verdict(dockerfiles, { 'tools/s.mjs': body }).problems
+  // The case that slipped through: a script ran alpine:3.24, which no pin covered.
+  const [p, ...rest] = script("run('docker', ['run', '--rm', 'alpine:3.24', 'wget'])\n")
+  assert.equal(rest.length, 0)
+  assert.match(p, /tools\/s\.mjs runs alpine:3\.24 with no digest[^:]*: pin it as deploy\/tool-images\.Dockerfile does \(alpine:3\.22@sha256:aaaaaaaaaaaa…\)/)
+  assert.equal(script("x = 'registry:2'\n").length, 1)
+  assert.equal(script('docker run alpine:latest true\n').length, 1)
+  // Not a use: a pinned one, an import, a comment, an image no Dockerfile pins, a longer name or a host:port.
+  for (const fine of [
+    `x = 'alpine:3.22@sha256:${A}'`,
+    "import { test } from 'node:test'",
+    '# alpine:3.24 was here once',
+    '  // alpine:3.24 in a comment',
+    "x = 'golang:1.26-alpine'",
+    "x = 'docker.io/library/alpine:3.24'",
+    "x = 'stayarr-dryrun-registry:5000/ghcr/x'",
+    "x = 'my-alpine:3.24'",
+  ]) {
+    assert.deepEqual(script(`${fine}\n`), [], fine)
+  }
+  // --fix can't choose a digest for it: the check still fails after.
+  assert.equal(fixed("'alpine:3.24'", verdict(dockerfiles, {}).want), "'alpine:3.24'")
+})
+
 test("a Dependabot bump of a Dockerfile fails the check until --fix brings the scripts along", () => {
   const { dockerfiles, scripts } = trackedFiles()
   const dfs = read(dockerfiles)
