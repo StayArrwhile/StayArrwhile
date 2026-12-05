@@ -227,16 +227,33 @@ func TestAClaimThatCantBeMarkedIsTakenAway(t *testing.T) {
 	if read(t, from) != "ours" {
 		t.Error("the source was lost")
 	}
-	// Something that took the name meanwhile is never taken away.
-	o.mark = func(p string) error {
-		_ = os.Remove(p)
-		write(t, p, "")
-		return errors.New("the share refused the time")
-	}
-	if err := o.renameNoReplace(from, to); err == nil {
-		t.Fatal("it said it worked")
-	}
-	if _, err := os.Lstat(to); err != nil {
-		t.Errorf("their empty file went: %v", err)
+	// What something wrote there meanwhile, or put in its place, is never
+	// taken away. (An empty file put in its place in that instant can't be
+	// told from the placeholder, as a new file may get the same inode
+	// number; it is taken, and nothing of it is lost.)
+	for name, arrive := range map[string]func(p string){
+		"into": func(p string) {
+			f, err := os.OpenFile(p, os.O_WRONLY, 0)
+			if err != nil {
+				t.Fatal(err)
+			}
+			_, _ = f.WriteString("theirs")
+			_ = f.Close()
+		},
+		"in place": func(p string) { _ = os.Remove(p); write(t, p, "theirs") },
+	} {
+		o.mark = func(p string) error {
+			arrive(p)
+			return errors.New("the share refused the time")
+		}
+		if err := o.renameNoReplace(from, to); err == nil {
+			t.Fatal("it said it worked")
+		}
+		if read(t, to) != "theirs" || read(t, from) != "ours" {
+			t.Errorf("%s: a file was lost", name)
+		}
+		if err := os.Remove(to); err != nil {
+			t.Fatal(err)
+		}
 	}
 }
