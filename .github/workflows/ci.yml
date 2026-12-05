@@ -1,17 +1,33 @@
 # CI in tiers (field notes F35, item 4).
 #
-#   Quick     every push: the toolchain versions, the commit standard over the
-#             pushed range, the hooks' tests, gen-check, lint (golangci-lint,
-#             eslint, tsc, prettier), the Go unit tests, vitest. On GitHub's
-#             hosted Linux (about 5 minutes), or on the build PC (below).
+#   Quick     the toolchain versions, the commit standard over the pushed
+#             range, the hooks' tests, gen-check, lint (golangci-lint, eslint,
+#             tsc, prettier), the Go unit tests, vitest: about 5 minutes on
+#             GitHub's hosted Linux (or on the build PC, below).
 #   Full      after Quick passes: the race suite, the browser lanes and the
-#             security checks: on the build PC in one job (deploy/ci.Dockerfile
-#             --target full), or split into parts that each fit one of
-#             GitHub's runners (below).
+#             security checks, split into parts that each fit one of GitHub's
+#             runners (or on the build PC in one job, below).
 #   Nightly   .github/workflows/nightly.yml: everything, plus the stress run,
 #             on GitHub's runners.
 #   Release   tools/release.ps1 needs this run and the Nightly green on its
 #             exact commit (docs/releasing.md).
+#
+# Which runs where. GitHub runs at most 20 of the organisation's jobs at once,
+# and a Full is about a dozen, so Full runs only where a verdict is needed:
+#   a push to main                Quick and Full
+#   a push to a work/ or
+#     dependabot/ branch          Quick only (Full comes with its pull request)
+#   a pull request into main      Quick and Full, once it is ready for review
+#     (from a branch or a fork)   (a draft runs nothing; marking it ready
+#                                 starts both: the ready_for_review event)
+#   a merge group (main's queue)  Quick and Full, on GitHub's runners only
+#   a manual run                  as chosen (Run workflow)
+# main's ruleset requires the checks "Quick (GitHub's runners)" and "Full (in
+# parts)" (tools/ci/go-public.mjs). Each is one job's name, and the name says
+# the required words exactly when the job's own if says it runs: a skipped
+# job (which GitHub counts as passed) is always named something else, so it
+# can never stand in for a verdict. tools/ci/workflow-guards.mjs holds every
+# required-check job to that.
 #
 # Where Full runs: the repo variable FULL_RUNNER, or a manual run's choice:
 #   pc (or unset)  the build PC, one job (full), as before.
@@ -24,8 +40,9 @@
 #   split-pc       (manual runs, for trials) the same parts, one after another
 #                  on the build PC, each held to a hosted runner's 4 CPUs and
 #                  16 GB, which measures whether they fit.
-# A pull request's Full is always the hosted split: a fork never reaches the
-# build PC.
+# A pull request's and a merge group's Full is always the hosted split (a
+# fork never reaches the build PC), with Quick always hosted too; a manual
+# run with simulate=merge-group runs as a merge group does.
 #
 # Where Quick runs: the repo variable QUICK_RUNNER (Settings, Secrets and
 # variables, Actions, Variables):
@@ -45,20 +62,13 @@
 # "stayarrwhile"). It only ever runs trusted work, and every job that can
 # land on it says so in its own `if`:
 #   - the event is a push, a manual run or the schedule, which only someone
-#     with write access can start; a pull request, from a fork or not, never
-#     runs there;
+#     with write access can start; a pull request, from a fork or not, or a
+#     merge group, never runs there;
 #   - the repository is this project's own (the dev repo, or the public repo
 #     after the cut), so a fork's copy of this file never queues for its label.
 # Pull requests from forks run on GitHub's runners only, with a read-only
-# token and no secrets (nothing in CI uses one). A pull request from a
-# branch of this repo is already checked by that branch's push run, so it
-# doesn't run twice. Dependabot's branches run with no secrets too, and on
-# the PC only inside Docker builds.
-#
-# On Dependabot's branches the build PC waits until asked (item 153): their
-# pushes run the hosted Quick only, and Full (or Quick on the PC) runs on a
-# manual run of CI on that branch (gh workflow run ci.yml --ref <branch>).
-# Four of them at once took the PC ahead of main's own Full; main goes first.
+# token and no secrets (nothing in CI uses one). Dependabot's branches run
+# with no secrets too.
 name: CI
 
 on:
@@ -70,11 +80,20 @@ on:
       - 'dependabot/**'
     # Every push runs, docs-only ones too: main's ruleset requires the Quick
     # check on every pull request, and a skipped run never reports it.
-  # Pull requests into main. Only those from forks run (the jobs' `if`), and
-  # only on GitHub's runners. Never pull_request_target: it would hand a
+  # Pull requests into main, from a branch or a fork, on GitHub's runners
+  # only: Quick and Full once ready for review (ready_for_review starts them
+  # when a draft is marked ready). Never pull_request_target: it would hand a
   # fork's code this repo's token.
   pull_request:
     branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+  # main's merge queue, when its ruleset turns it on (tools/ci/go-public.mjs
+  # --merge-queue): each group of queued pull requests is checked as it would
+  # land, on main as it will be. Quick and Full (in parts) run for it under
+  # their required names, on GitHub's runners only, and always report: a
+  # skipped job never stands in for either (tools/ci/workflow-guards.mjs).
+  merge_group:
+    types: [checks_requested]
   workflow_dispatch:
     inputs:
       quick_runner:
@@ -96,9 +115,9 @@ on:
         type: boolean
         default: false
       simulate:
-        description: 'Trial only: quick-not-started acts as if GitHub could not start the hosted Quick (the PC fallback runs)'
+        description: 'Trial only: quick-not-started acts as if GitHub could not start the hosted Quick (the PC fallback runs); merge-group runs as a merge queue check does'
         type: choice
-        options: [none, quick-not-started]
+        options: [none, quick-not-started, merge-group]
         default: none
 
 # Least privilege: every job reads the code and nothing more, unless it
@@ -119,17 +138,14 @@ concurrency:
 
 jobs:
   quick:
-    # Main's required check is this job's name (tools/ci/go-public.mjs). A
-    # pull request from a branch of this repo skips it (its push run has it)
-    # under another name, so the skipped job can't stand in for the push
-    # run's verdict on the same commit.
-    name: ${{ (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) && 'Quick (checked by the push run)' || 'Quick (GitHub''s runners)' }}
-    # Pull requests: from forks only, and always here. Otherwise
-    # QUICK_RUNNER, or a manual run's choice.
+    # A required check (tools/ci/go-public.mjs): named so exactly when it runs.
+    # The merge queue and a ready pull request: always, and always here.
+    # A draft: not yet. A push or a manual run: QUICK_RUNNER, or the run's choice.
+    name: ${{ (github.event_name == 'merge_group' || inputs.simulate == 'merge-group' || github.event_name == 'pull_request' && !github.event.pull_request.draft || github.event_name != 'pull_request' && ((inputs.quick_runner && inputs.quick_runner != 'default') && inputs.quick_runner || vars.QUICK_RUNNER) != 'pc') && 'Quick (GitHub''s runners)' || 'Quick (not run here)' }}
     if: >-
-      ${{ (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository)
-      || (github.event_name != 'pull_request'
-      && ((inputs.quick_runner && inputs.quick_runner != 'default') && inputs.quick_runner || vars.QUICK_RUNNER) != 'pc') }}
+      ${{ github.event_name == 'merge_group' || inputs.simulate == 'merge-group'
+      || github.event_name == 'pull_request' && !github.event.pull_request.draft
+      || github.event_name != 'pull_request' && ((inputs.quick_runner && inputs.quick_runner != 'default') && inputs.quick_runner || vars.QUICK_RUNNER) != 'pc' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -143,8 +159,9 @@ jobs:
       started: ${{ steps.route.outputs.here }}
       passed: ${{ steps.passed.outputs.passed }}
     env:
-      # A pull request's Quick always runs here (never on the build PC).
-      QUICK_RUNNER: ${{ github.event_name == 'pull_request' && 'hosted' || (inputs.quick_runner && inputs.quick_runner != 'default') && inputs.quick_runner || vars.QUICK_RUNNER }}
+      # A pull request's or the merge queue's Quick always runs here (never on
+      # the build PC, whatever the minutes).
+      QUICK_RUNNER: ${{ (github.event_name == 'pull_request' || github.event_name == 'merge_group' || inputs.simulate == 'merge-group') && 'hosted' || ((inputs.quick_runner && inputs.quick_runner != 'default') && inputs.quick_runner || vars.QUICK_RUNNER) }}
       THRESHOLD: ${{ inputs.threshold || 1700 }}
     steps:
       - name: Trial only, act as if this job never started
@@ -264,15 +281,15 @@ jobs:
         id: ready
         if: steps.route.outputs.here == 'true'
         run: sh deploy/ci-versions.sh
-      # A pull request's range is its base to its head. The values reach the
-      # shell through env, never pasted into the script: a fork names its
-      # own branch.
+      # A pull request's range is its base to its head; a merge group's, main
+      # to the group's head. The values reach the shell through env, never
+      # pasted into the script: a fork names its own branch.
       - name: Commit standard over the pushed range
         if: ${{ !cancelled() && steps.ready.conclusion != 'skipped' && steps.ready.conclusion != 'cancelled' }}
         env:
-          BEFORE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
-          HEAD_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
-          BRANCH: ${{ github.event_name == 'pull_request' && github.head_ref || github.ref_name }}
+          BEFORE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event_name == 'merge_group' && github.event.merge_group.base_sha || github.event.before }}
+          HEAD_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.event_name == 'merge_group' && github.event.merge_group.head_sha || github.sha }}
+          BRANCH: ${{ github.event_name == 'pull_request' && github.head_ref || github.event_name == 'merge_group' && github.event.merge_group.head_ref || github.ref_name }}
         run: node tools/ci/check-commits.mjs --before "$BEFORE" --sha "$HEAD_SHA" --branch "$BRANCH"
       - name: The hooks' and CI scripts' tests (node --test)
         if: ${{ !cancelled() && steps.ready.conclusion != 'skipped' && steps.ready.conclusion != 'cancelled' }}
@@ -368,31 +385,18 @@ jobs:
         shell: cmd
         run: node tools/ci/pc-lock.mjs give --if-owner "run %GITHUB_RUN_ID%-%GITHUB_RUN_ATTEMPT% " & exit /b 0
 
-  # Says so on a Dependabot push, so a skipped Full isn't read as a pass.
-  # (On GitHub's runners Full doesn't wait: nothing queues behind it.)
-  full-waits:
-    name: Full waits (Dependabot)
-    if: >-
-      ${{ startsWith(github.ref, 'refs/heads/dependabot/') && github.event_name == 'push'
-      && (vars.FULL_RUNNER || 'pc') != 'hosted' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 2
-    steps:
-      - run: echo "::notice::Full waits on Dependabot's branches, so main's own Full goes first. To run it, run CI on this branch (gh workflow run ci.yml --ref ${GITHUB_REF_NAME})."
-
   full:
     name: Full (build PC)
     needs: [quick, quick-pc]
-    # FULL_RUNNER=pc (or unset). The build PC: trusted events in this
-    # project's own repos only (the top). Dependabot's branches: only on a
-    # manual run.
+    # FULL_RUNNER=pc (or unset): a push to main or a manual run, in this
+    # project's own repos only (the top). Never for the merge queue (or its trial).
     if: >-
       ${{ !cancelled()
       && contains(fromJSON('["GREMLINX/StayArrwhile", "StayArrwhile/StayArrwhile"]'), github.repository)
-      && contains(fromJSON('["push", "workflow_dispatch"]'), github.event_name)
+      && contains(fromJSON('["push", "workflow_dispatch"]'), github.event_name) && (github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main')
+      && inputs.simulate != 'merge-group'
       && ((inputs.full_runner && inputs.full_runner != 'default') && inputs.full_runner || vars.FULL_RUNNER || 'pc') == 'pc'
-      && (needs.quick.outputs.passed == 'true' || needs.quick-pc.result == 'success')
-      && (!startsWith(github.ref, 'refs/heads/dependabot/') || github.event_name == 'workflow_dispatch') }}
+      && (needs.quick.outputs.passed == 'true' || needs.quick-pc.result == 'success') }}
     runs-on: [self-hosted, stayarrwhile]
     timeout-minutes: 150 # up to 60 waiting for the build-PC lock
     steps:
@@ -469,7 +473,9 @@ jobs:
     if: >-
       ${{ !cancelled()
       && (needs.quick.outputs.passed == 'true' || needs.quick-pc.result == 'success')
-      && (github.event_name == 'pull_request' && 'hosted' || (inputs.full_runner && inputs.full_runner != 'default') && inputs.full_runner || vars.FULL_RUNNER || 'pc') == 'hosted' }}
+      && (github.event_name == 'merge_group' || inputs.simulate == 'merge-group'
+      || github.event_name == 'pull_request' && !github.event.pull_request.draft
+      || (github.event_name == 'push' && github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch') && ((inputs.full_runner && inputs.full_runner != 'default') && inputs.full_runner || vars.FULL_RUNNER || 'pc') == 'hosted') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -508,16 +514,18 @@ jobs:
     if: >-
       ${{ !cancelled()
       && (needs.quick.outputs.passed == 'true' || needs.quick-pc.result == 'success')
-      && ((github.event_name == 'pull_request' && 'hosted' || (inputs.full_runner && inputs.full_runner != 'default') && inputs.full_runner || vars.FULL_RUNNER || 'pc') == 'hosted'
-      && needs.full-base.result == 'success'
-      || (((inputs.full_runner && inputs.full_runner != 'default') && inputs.full_runner || vars.FULL_RUNNER) == 'split-pc'
+      && ((github.event_name == 'merge_group' || inputs.simulate == 'merge-group'
+      || github.event_name == 'pull_request' && !github.event.pull_request.draft
+      || (github.event_name == 'push' && github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch') && ((inputs.full_runner && inputs.full_runner != 'default') && inputs.full_runner || vars.FULL_RUNNER || 'pc') == 'hosted') && needs.full-base.result == 'success'
+      || ((inputs.full_runner && inputs.full_runner != 'default') && inputs.full_runner || vars.FULL_RUNNER) == 'split-pc'
       && contains(fromJSON('["GREMLINX/StayArrwhile", "StayArrwhile/StayArrwhile"]'), github.repository)
-      && contains(fromJSON('["push", "workflow_dispatch"]'), github.event_name)
-      && (!startsWith(github.ref, 'refs/heads/dependabot/') || github.event_name == 'workflow_dispatch'))) }}
+      && contains(fromJSON('["push", "workflow_dispatch"]'), github.event_name) && (github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main')
+      && inputs.simulate != 'merge-group') }}
     runs-on: >-
       ${{ (((inputs.full_runner && inputs.full_runner != 'default') && inputs.full_runner || vars.FULL_RUNNER) == 'split-pc'
       && contains(fromJSON('["GREMLINX/StayArrwhile", "StayArrwhile/StayArrwhile"]'), github.repository)
-      && contains(fromJSON('["push", "workflow_dispatch"]'), github.event_name))
+      && contains(fromJSON('["push", "workflow_dispatch"]'), github.event_name) && (github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main')
+      && inputs.simulate != 'merge-group')
       && fromJSON('["self-hosted", "stayarrwhile"]') || 'ubuntu-latest' }}
     timeout-minutes: 120 # on the build PC, up to 60 waiting for its lock
     strategy:
@@ -584,39 +592,35 @@ jobs:
         shell: cmd
         run: node tools/ci/pc-lock.mjs give --if-owner "full-part %PART_NAME% run %GITHUB_RUN_ID%-%GITHUB_RUN_ATTEMPT% " & exit /b 0
 
-  # One verdict for Full in parts, where it ran. Main's ruleset requires it
-  # by this job's name (tools/ci/go-public.mjs), so it has Quick's name
-  # trick: GitHub counts a skipped check as passed, and a pull request from
-  # a branch of this repo skips this job (its push run has the verdict), so
-  # there it goes by another name and can't stand in for the push run's.
-  # A fork's pull request runs Full here, under the required name.
-  # (tools/ci/workflow-guards.mjs checks both required names.)
+  # One verdict for Full in parts, where it ran. A required check
+  # (tools/ci/go-public.mjs): named so exactly when it runs, and it runs
+  # whenever Full is wanted (unless cancelled), whatever Quick did: it fails
+  # unless Quick and every part passed, so it never stands in skipped.
   full-split:
-    name: ${{ (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) && 'Full (checked by the push run)' || 'Full (in parts)' }}
+    name: ${{ (github.event_name == 'merge_group' || inputs.simulate == 'merge-group' || github.event_name == 'pull_request' && !github.event.pull_request.draft || (github.event_name == 'push' && github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch') && ((inputs.full_runner && inputs.full_runner != 'default') && inputs.full_runner || vars.FULL_RUNNER || 'pc') == 'hosted' || ((inputs.full_runner && inputs.full_runner != 'default') && inputs.full_runner || vars.FULL_RUNNER) == 'split-pc' && contains(fromJSON('["GREMLINX/StayArrwhile", "StayArrwhile/StayArrwhile"]'), github.repository) && contains(fromJSON('["push", "workflow_dispatch"]'), github.event_name) && (github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main') && inputs.simulate != 'merge-group') && 'Full (in parts)' || 'Full (not run here)' }}
     needs: [quick, quick-pc, full-base, full-part]
     if: >-
-      ${{ !cancelled()
-      && (needs.quick.outputs.passed == 'true' || needs.quick-pc.result == 'success')
-      && ((github.event_name == 'pull_request' && 'hosted' || (inputs.full_runner && inputs.full_runner != 'default') && inputs.full_runner || vars.FULL_RUNNER || 'pc') == 'hosted'
-      || (((inputs.full_runner && inputs.full_runner != 'default') && inputs.full_runner || vars.FULL_RUNNER) == 'split-pc'
-      && contains(fromJSON('["GREMLINX/StayArrwhile", "StayArrwhile/StayArrwhile"]'), github.repository)
-      && contains(fromJSON('["push", "workflow_dispatch"]'), github.event_name)
-      && (!startsWith(github.ref, 'refs/heads/dependabot/') || github.event_name == 'workflow_dispatch'))) }}
+      ${{ !cancelled() && (github.event_name == 'merge_group' || inputs.simulate == 'merge-group'
+      || github.event_name == 'pull_request' && !github.event.pull_request.draft
+      || (github.event_name == 'push' && github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch') && ((inputs.full_runner && inputs.full_runner != 'default') && inputs.full_runner || vars.FULL_RUNNER || 'pc') == 'hosted'
+      || ((inputs.full_runner && inputs.full_runner != 'default') && inputs.full_runner || vars.FULL_RUNNER) == 'split-pc' && contains(fromJSON('["GREMLINX/StayArrwhile", "StayArrwhile/StayArrwhile"]'), github.repository)
+      && contains(fromJSON('["push", "workflow_dispatch"]'), github.event_name) && (github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main') && inputs.simulate != 'merge-group') }}
     runs-on: >-
       ${{ (((inputs.full_runner && inputs.full_runner != 'default') && inputs.full_runner || vars.FULL_RUNNER) == 'split-pc'
       && contains(fromJSON('["GREMLINX/StayArrwhile", "StayArrwhile/StayArrwhile"]'), github.repository)
-      && contains(fromJSON('["push", "workflow_dispatch"]'), github.event_name))
+      && contains(fromJSON('["push", "workflow_dispatch"]'), github.event_name) && (github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main')
+      && inputs.simulate != 'merge-group')
       && fromJSON('["self-hosted", "stayarrwhile"]') || 'ubuntu-latest' }}
     timeout-minutes: 5
     steps:
       - name: Every part passed?
         if: runner.environment == 'github-hosted'
         run: |
-          echo "The base image: ${{ needs.full-base.result }}. Full's parts: ${{ needs.full-part.result }}"
-          exit ${{ needs.full-base.result == 'success' && needs.full-part.result == 'success' && '0' || '1' }}
+          echo "Quick passed: ${{ needs.quick.outputs.passed == 'true' || needs.quick-pc.result == 'success' }}. The base image: ${{ needs.full-base.result }}. Full's parts: ${{ needs.full-part.result }}"
+          exit ${{ (needs.quick.outputs.passed == 'true' || needs.quick-pc.result == 'success') && needs.full-base.result == 'success' && needs.full-part.result == 'success' && '0' || '1' }}
       - name: Every part passed? (build PC)
         if: runner.environment == 'self-hosted'
         shell: cmd
         run: |
           echo Full's parts: ${{ needs.full-part.result }}
-          exit /b ${{ needs.full-part.result == 'success' && '0' || '1' }}
+          exit /b ${{ (needs.quick.outputs.passed == 'true' || needs.quick-pc.result == 'success') && needs.full-part.result == 'success' && '0' || '1' }}
