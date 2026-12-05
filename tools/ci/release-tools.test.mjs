@@ -36,6 +36,20 @@ test('the release refuses without CI and the Nightly green, and has no way round
   assert.ok(release.indexOf("Passed 'The candidate passed every check") < push)
 })
 
+test('scripts run with powershell -File get lists as one comma-separated argument, and the PowerShell is plain ASCII', () => {
+  // powershell -File binds a list's second item to the next parameter: the
+  // rehearsal's second registry landed in build-bundle's -Arch.
+  const release = readFileSync(file('tools/release.ps1'), 'utf8')
+  assert.match(release, /-Registries \(\$registries -join ','\)/)
+  assert.match(readFileSync(file('deploy/windows/build-bundle.ps1'), 'utf8'), /\$Registries \| ForEach-Object \{ "\$_" -split ',' \}/)
+  // Windows PowerShell reads a file without a byte-order mark in the system's
+  // code page, so anything but ASCII prints garbled.
+  for (const f of ['tools/release.ps1', 'tools/release/common.ps1', 'tools/release/github.ps1', 'tools/release/checks.ps1', 'tools/release/prepare.ps1', 'deploy/windows/build-bundle.ps1']) {
+    const text = readFileSync(file(f), 'utf8')
+    assert.ok(!/[^\x00-\x7f]/.test(text), `${f} has a character that isn't ASCII`)
+  }
+})
+
 test("the release's gitleaks reads the commit's own .gitleaks.toml", () => {
   // Its clone has no files checked out: without --config, gitleaks fell back to
   // its defaults and flagged the tests' invented values the file allows.

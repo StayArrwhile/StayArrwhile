@@ -35,7 +35,8 @@ param(
   [string]$ImageRef,
   # Where install.cmd downloads that digest from, in order. The release's
   # registries; a rehearsal (tools\release.ps1 -Rehearse) names its
-  # throwaway registry instead.
+  # throwaway registry instead. Comma-separated as well: powershell -File
+  # passes a list as one argument.
   [string[]]$Registries = @('docker.io/stayarrwhile/stayarrwhile', 'ghcr.io/stayarrwhile/stayarrwhile')
 )
 
@@ -67,7 +68,7 @@ try {
   if ($ImageRef) {
     if ($ImageRef -notmatch '^[a-z0-9][a-z0-9._:/-]*@(sha256:[0-9a-f]{64})$') { Fail "-ImageRef must name the image by its exact digest (repo@sha256:...), not '$ImageRef'." }
     $digest = $Matches[1]
-    $refs = @($Registries | Where-Object { $_ } | ForEach-Object { "$_@$digest" })
+    $refs = @($Registries | ForEach-Object { "$_" -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ } | ForEach-Object { "$_@$digest" })
     if (-not $refs.Count) { Fail '-Registries names no registry to download the image from.' }
     Step "Pulling the published image $ImageRef ($Arch)"
     docker pull --platform "linux/$Arch" $ImageRef

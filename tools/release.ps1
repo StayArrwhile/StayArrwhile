@@ -275,7 +275,7 @@ try {
   }
   if ($nightly.RunId) {
     $codeScans = Join-Path $created.Temp 'nightly-scans'
-    Check (Save-NightlyScans $nightly.RunId $head $codeScans) "Downloaded the Nightly's code scans (security-$short…)" 'The artifact may have expired (90 days): run the Nightly again with "again".'
+    Check (Save-NightlyScans $nightly.RunId $head $codeScans) "Downloaded the Nightly's code scans (security-$short...)" 'The artifact may have expired (90 days): run the Nightly again with "again".'
   }
 
   # 4. Before the tag: a candidate built here from this commit, and every check on it.
@@ -355,16 +355,16 @@ try {
   }
 
   # 6. The Windows zips, from exactly that image.
-  Step "6. The Windows zips, from $($registries[0])@$($digest.Substring(0, 19))…"
+  Step "6. The Windows zips, from $($registries[0])@$($digest.Substring(0, 19))..."
   Take-Lock 'the zips and their tests'
   $name = "stayarrwhile-$tag-windows-amd64"
   $bundleDir = Join-Path $outDir $name
   $created.Dirs += $bundleDir, "$bundleDir-offline"
   $created.Files += "$bundleDir.zip", "$bundleDir-offline.zip"
-  & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $created.Worktree 'deploy\windows\build-bundle.ps1') -Version $tag -OutDir $outDir -ImageRef "$($registries[0])@$digest" -Registries $registries
+  & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $created.Worktree 'deploy\windows\build-bundle.ps1') -Version $tag -OutDir $outDir -ImageRef "$($registries[0])@$digest" -Registries ($registries -join ',')
   Check ($LASTEXITCODE -eq 0 -and (Test-Path "$bundleDir.zip") -and (Test-Path "$bundleDir-offline.zip")) "Built $name.zip (downloads the image) and $name-offline.zip (holds it)"
   $info = Get-Content (Join-Path $bundleDir 'bundle.json') -Raw | ConvertFrom-Json
-  Check ($info.version -eq $tag -and $head.StartsWith($info.commit) -and $info.imageDigest -eq $digest) "The bundle says $tag, commit $($info.commit), image $($digest.Substring(0, 19))…"
+  Check ($info.version -eq $tag -and $head.StartsWith($info.commit) -and $info.imageDigest -eq $digest) "The bundle says $tag, commit $($info.commit), image $($digest.Substring(0, 19))..."
 
   # 7. The image released is the image tested.
   Step '7. The image released is the image tested: the published image, each zip, the upgrade, every check'
