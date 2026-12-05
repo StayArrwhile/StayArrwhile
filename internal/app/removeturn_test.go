@@ -39,8 +39,8 @@ func TestARemovalReadsTheTitleInItsTurn(t *testing.T) {
 		return int64(film["id"].(float64)), film["path"].(string)
 	}
 	t.Run("delete", func(t *testing.T) {
-		w := newFilmWorld(t, nil, nil)
 		t.Parallel()
+		w := newFilmWorld(t, nil, nil)
 		id, path := addFilm(t, w)
 		file, resp := importInTheWait(t, w, id, path, func() *http.Response {
 			return w.c.do("DELETE", fmt.Sprintf("/api/v1/films/%d?deleteFiles=true", id), nil, nil)
@@ -55,8 +55,8 @@ func TestARemovalReadsTheTitleInItsTurn(t *testing.T) {
 		}
 	})
 	t.Run("undo", func(t *testing.T) {
-		w := newFilmWorld(t, nil, nil)
 		t.Parallel()
+		w := newFilmWorld(t, nil, nil)
 		expect(t, w.c.do("POST", "/api/v1/users", map[string]any{"displayName": "Sam", "username": "sam", "email": "sam@home.lan",
 			"role": "member", "password": "a long local password sam"}, nil), http.StatusCreated)
 		sam := w.h.client()

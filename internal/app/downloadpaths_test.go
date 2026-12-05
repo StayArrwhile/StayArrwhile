@@ -43,8 +43,8 @@ type queueView struct {
 // while the download is blocked, and Try again must ask the client where
 // the files are now.
 func TestTryAgainAsksTheClient(t *testing.T) {
-	w := newFilmWorld(t, northlightReleases[:1], nil)
 	t.Parallel()
+	w := newFilmWorld(t, northlightReleases[:1], nil)
 	hidden := filepath.Join(t.TempDir(), "complete")
 	w.qbit.Configure(func(q *testfakes.QBit) {
 		q.SaveDir = hidden

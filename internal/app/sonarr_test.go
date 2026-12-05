@@ -98,6 +98,7 @@ func enum(t *testing.T, spec lunaSea, where, name string, v any) {
 // as ?apikey=, as LunaSea sends it) and checks it can list the series, the
 // calendar and the queue correctly.
 func TestSonarrCompatLunaSea(t *testing.T) {
+	t.Parallel()
 	b, err := os.ReadFile(filepath.Join("..", "..", "testdata", "compat", "sonarr", "lunasea.json"))
 	if err != nil {
 		t.Fatal(err)
@@ -109,7 +110,6 @@ func TestSonarrCompatLunaSea(t *testing.T) {
 	w := newSeriesWorld(t, []testfakes.Release{
 		{Title: "Undertow.S02E04.Harbour.Lights.1080p.WEB-DL.DDP5.1.H.264-NTb", Size: 2300 << 20, Age: 2 * time.Hour, Seeders: 140},
 	})
-	t.Parallel()
 	w.qbit.Step = 0.0001 // stays downloading
 	sr := w.addSeries(t, map[string]any{"tmdbId": 91001, "monitor": "all", "airTime": "21:00"})
 	sid := sr["id"].(float64)

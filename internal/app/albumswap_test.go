@@ -15,8 +15,8 @@ import (
 // import put the new track 1 there, then track 2's step moved its old
 // path aside, by then the new track 1.
 func TestAnAlbumWhoseTracksSwappedNamesKeepsEveryNewFile(t *testing.T) {
-	w := newMusicWorld(t, testfakes.AlbumReleases())
 	t.Parallel()
+	w := newMusicWorld(t, testfakes.AlbumReleases())
 	mediaSettings(t, w.filmWorld, map[string]any{"musicPattern": "{Artist}/{Album} ({Year})/{track:00}"})
 	ar := w.addArtist(t, testfakes.ArtistMBID(2), map[string]any{"search": false})
 	ar = w.waitArtistReady(t, ar["id"].(float64), 20*time.Second)

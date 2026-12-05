@@ -19,13 +19,13 @@ import (
 // queue's watch line and History all say why. A private torrent from the
 // same search is left alone.
 func TestStalledDownloadIsRescued(t *testing.T) {
+	t.Parallel()
 	rels := []testfakes.Release{
 		{Title: "Northlight.2024.2160p.WEB-DL.DDP5.1.H.265-NOSEED", Size: 18 << 30, Age: 48 * time.Hour, Seeders: 80, TMDbID: 812001},
 		{Title: "Northlight.2024.2160p.WEB-DL.DDP5.1.H.265-FLUX", Size: 17 << 30, Age: 40 * time.Hour, Seeders: 60, TMDbID: 812001},
 	}
 	fake := clock.NewFake(time.Now().UTC().Truncate(time.Second))
 	w := newFilmWorld(t, rels, func(o *app.Options) { o.Clock = fake })
-	t.Parallel()
 	// The indexer said 80 seeders; in the swarm there are none.
 	w.qbit.Stick(rels[0].Title, testfakes.Stuck{State: "stalledDL", Seeds: 0})
 
@@ -89,12 +89,12 @@ func TestStalledDownloadIsRescued(t *testing.T) {
 // TestPrivateTorrentIsLeftAlone: "never for private trackers" (on by
 // default) reads the .torrent's private flag at grab time.
 func TestPrivateTorrentIsLeftAlone(t *testing.T) {
+	t.Parallel()
 	rels := []testfakes.Release{
 		{Title: "Northlight.2024.2160p.WEB-DL.DDP5.1.H.265-PRIV", Size: 18 << 30, Age: 48 * time.Hour, Seeders: 80, TMDbID: 812001, Private: true},
 	}
 	fake := clock.NewFake(time.Now().UTC().Truncate(time.Second))
 	w := newFilmWorld(t, rels, func(o *app.Options) { o.Clock = fake })
-	t.Parallel()
 	w.qbit.Stick(rels[0].Title, testfakes.Stuck{State: "stalledDL", Seeds: 0})
 	expect(t, w.c.do("POST", "/api/v1/films", map[string]any{"tmdbId": 812001, "profileId": w.profiles["UHD-2160p"], "monitored": true, "search": true}, nil), http.StatusCreated)
 	var q struct {

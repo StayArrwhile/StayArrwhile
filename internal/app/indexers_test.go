@@ -27,7 +27,6 @@ func newIndexerWorld(t *testing.T) *indexerWorld {
 	t.Helper()
 	h := boot(t, t.TempDir())
 	c := h.client()
-	lastLogs = h.logs
 	createOwner(t, c)
 	return &indexerWorld{h: h, c: c}
 }

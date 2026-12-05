@@ -25,10 +25,10 @@ import (
 func TestAnImportNeverLandsOnAnotherTitlesFile(t *testing.T) {
 	t.Parallel()
 	t.Run("episode", func(t *testing.T) {
+		t.Parallel()
 		rel := testfakes.Release{Title: "Undertow.S01E02.1080p.BluRay.x264-GRP", Size: 2 << 30, Age: 200 * time.Hour, Seeders: 50, TVDbID: 401001,
 			Files: []testfakes.TorrentFile{{Path: "Undertow.S01E02.1080p.BluRay.x264-GRP.mkv", Size: 2 << 20}}}
 		w := newSeriesWorld(t, []testfakes.Release{rel})
-		t.Parallel()
 		mediaSettings(t, w.filmWorld, map[string]any{"seriesPattern": "{Series Title} ({Year})/Season {season:00}/{Series Title} - S{season:00}E{episode:00}"})
 		sr := w.addSeries(t, map[string]any{"tmdbId": 91001, "monitor": "all", "profileId": w.profiles["Any"]})
 		sid := int64(sr["id"].(float64))
@@ -74,10 +74,10 @@ func TestAnImportNeverLandsOnAnotherTitlesFile(t *testing.T) {
 		}
 	})
 	t.Run("film", func(t *testing.T) {
+		t.Parallel()
 		rel := northlightReleases[0] // Northlight.2024.1080p.BluRay.x264-SPARKS
 		rel.Files = []testfakes.TorrentFile{{Path: rel.Title + ".mkv", Size: 2 << 20}}
 		w := newFilmWorld(t, []testfakes.Release{rel}, nil)
-		t.Parallel()
 		mediaSettings(t, w, map[string]any{"renameFilms": false}) // the file keeps its own name
 		var film, other map[string]any
 		expect(t, w.c.do("POST", "/api/v1/films", map[string]any{"tmdbId": 812001, "profileId": w.profiles["Any"], "monitored": true, "search": false}, &film), http.StatusCreated)
@@ -92,8 +92,8 @@ func TestAnImportNeverLandsOnAnotherTitlesFile(t *testing.T) {
 		stillHeld(t, w, taken, "glass harbour", fileID)
 	})
 	t.Run("track", func(t *testing.T) {
-		w := newMusicWorld(t, testfakes.AlbumReleases())
 		t.Parallel()
+		w := newMusicWorld(t, testfakes.AlbumReleases())
 		ar := w.addArtist(t, testfakes.ArtistMBID(2), map[string]any{"search": false})
 		ar = w.waitArtistReady(t, ar["id"].(float64), 20*time.Second)
 		db := w.h.app.DB.SQL

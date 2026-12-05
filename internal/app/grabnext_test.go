@@ -21,13 +21,13 @@ import (
 // is downloads.TestSameFailedTorrentIsNotGrabbedAgain.
 
 func TestAFilmSearchMovesOnPastAReleaseItCantGrab(t *testing.T) {
+	t.Parallel()
 	a := "Northlight.2024.1080p.BluRay.x264-SPARKS"
 	b := "Northlight.2024.1080p.WEB-DL.DDP5.1.H.264-FLUX"
 	w := newFilmWorld(t, []testfakes.Release{
 		{Title: a, Size: 8 << 30, Age: 72 * time.Hour, Seeders: 90, TMDbID: 812001},
 		{Title: b, Size: 6 << 30, Age: 72 * time.Hour, Seeders: 50, TMDbID: 812001},
 	}, nil)
-	t.Parallel()
 	w.torznab.Gone(map[int]bool{0: true})
 	expect(t, w.c.do("POST", "/api/v1/films", map[string]any{"tmdbId": 812001, "profileId": w.profiles["HD-1080p"], "monitored": true, "search": true}, nil), http.StatusCreated)
 	waitFor(t, "the next release grabbed", 20*time.Second, func() bool { return slices.Contains(w.qbit.Added(), b) })
@@ -37,13 +37,13 @@ func TestAFilmSearchMovesOnPastAReleaseItCantGrab(t *testing.T) {
 }
 
 func TestASeriesSearchPicksAgainPastAPackItCantGrab(t *testing.T) {
+	t.Parallel()
 	pack := "Undertow.S01.1080p.BluRay.x264-GRP"
 	single := "Undertow.S01E01.Pilot.1080p.WEB-DL.DDP5.1.H.264-NTb"
 	w := newSeriesWorld(t, []testfakes.Release{
 		{Title: pack, Size: 12 << 30, Age: 200 * time.Hour, Seeders: 50, TVDbID: 401001},
 		{Title: single, Size: 2300 << 20, Age: 200 * time.Hour, Seeders: 140, TVDbID: 401001},
 	})
-	t.Parallel()
 	w.torznab.Gone(map[int]bool{0: true})
 	w.addSeries(t, map[string]any{"tmdbId": 91001, "monitor": "all", "profileId": w.profiles["Any"]})
 	w.runJob(t, "missing_search")
@@ -51,6 +51,7 @@ func TestASeriesSearchPicksAgainPastAPackItCantGrab(t *testing.T) {
 }
 
 func TestAnAlbumSearchMovesOnPastAReleaseItCantGrab(t *testing.T) {
+	t.Parallel()
 	files := testfakes.AlbumFiles(testfakes.AlbumSpec{Artist: "Brightwater", Album: "Brightwater", Year: 2026, Tracks: testfakes.BrightwaterTracks})
 	a := "Brightwater-Brightwater-WEB-FLAC-2026-GRP"
 	b := "Brightwater - Brightwater (2026) [FLAC]"
@@ -58,7 +59,6 @@ func TestAnAlbumSearchMovesOnPastAReleaseItCantGrab(t *testing.T) {
 		{Title: a, Size: 300 << 20, Age: 3 * time.Hour, Seeders: 60, Category: 3040, Files: files},
 		{Title: b, Size: 290 << 20, Age: 5 * time.Hour, Seeders: 20, Category: 3040, Files: files},
 	})
-	t.Parallel()
 	w.torznab.Gone(map[int]bool{0: true})
 	w.addArtist(t, testfakes.ArtistMBID(2), map[string]any{"monitor": "all", "search": true})
 	waitFor(t, "the next release grabbed", 30*time.Second, func() bool { return slices.Contains(w.qbit.Added(), b) })
@@ -68,9 +68,9 @@ func TestAnAlbumSearchMovesOnPastAReleaseItCantGrab(t *testing.T) {
 // its swarm, so the same release is grabbed again (it was refused for
 // good, and with no other release the title waited for a person).
 func TestADisappearedDownloadIsGrabbedAgain(t *testing.T) {
+	t.Parallel()
 	a := "Northlight.2024.1080p.BluRay.x264-SPARKS"
 	w := newFilmWorld(t, []testfakes.Release{{Title: a, Size: 8 << 30, Age: 72 * time.Hour, Seeders: 90, TMDbID: 812001}}, nil)
-	t.Parallel()
 	w.qbit.Stick(a, testfakes.Stuck{State: "downloading", Seeds: 20, Speed: 1 << 20})
 	expect(t, w.c.do("POST", "/api/v1/films", map[string]any{"tmdbId": 812001, "profileId": w.profiles["HD-1080p"], "monitored": true, "search": true}, nil), http.StatusCreated)
 	ctx := context.Background()

@@ -18,8 +18,8 @@ import (
 // downloading". The card now says the download is gone, offers Remove and
 // search again and Remove, and a person's search isn't held by it.
 func TestBlockedDownloadGoneFromTheClient(t *testing.T) {
-	w := newFilmWorld(t, northlightReleases[:2], nil)
 	t.Parallel()
+	w := newFilmWorld(t, northlightReleases[:2], nil)
 	release := northlightReleases[0].Title
 	hidden := filepath.Join(t.TempDir(), "complete")
 	w.qbit.Configure(func(q *testfakes.QBit) {

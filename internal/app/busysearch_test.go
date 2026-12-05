@@ -61,8 +61,8 @@ func TestABusyTitleCostsNoIndexerQueries(t *testing.T) {
 		}
 	}
 	t.Run("film", func(t *testing.T) {
-		w := newFilmWorld(t, nil, short)
 		t.Parallel()
+		w := newFilmWorld(t, nil, short)
 		var film map[string]any
 		expect(t, w.c.do("POST", "/api/v1/films", map[string]any{"tmdbId": 812001, "profileId": w.profiles["Any"], "monitored": true, "search": false}, &film), http.StatusCreated)
 		id := int64(film["id"].(float64))
@@ -72,8 +72,8 @@ func TestABusyTitleCostsNoIndexerQueries(t *testing.T) {
 		})
 	})
 	t.Run("series", func(t *testing.T) {
-		w := newSeriesWorldWith(t, nil, short)
 		t.Parallel()
+		w := newSeriesWorldWith(t, nil, short)
 		sr := w.addSeries(t, map[string]any{"tmdbId": 91001, "monitor": "all", "profileId": w.profiles["Any"]})
 		id := int64(sr["id"].(float64))
 		check(t, w.torznab, w.h.app, "series", id, func() (string, error) {
@@ -82,8 +82,8 @@ func TestABusyTitleCostsNoIndexerQueries(t *testing.T) {
 		})
 	})
 	t.Run("album", func(t *testing.T) {
-		w := newMusicWorldWith(t, nil, short)
 		t.Parallel()
+		w := newMusicWorldWith(t, nil, short)
 		ar := w.addArtist(t, testfakes.ArtistMBID(1), map[string]any{"monitor": "all", "search": false, "name": "The Northern Arc"})
 		albums := albumsByTitle(w.waitArtistReady(t, ar["id"].(float64), 30*time.Second))
 		id := int64(albums["Glass Weather"]["id"].(float64))

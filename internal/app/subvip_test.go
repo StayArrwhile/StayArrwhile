@@ -19,10 +19,10 @@ import (
 // searched. Now searches carry the token; a run while the provider rests
 // searches nothing and says why; the retry after the rest signs in afresh.
 func TestVIPAccountKeepsSearching(t *testing.T) {
+	t.Parallel()
 	w := newSubWorld(t, []testfakes.Release{{Title: saltRelease, Size: 2300 << 20, Age: 30 * 24 * time.Hour, Seeders: 140, TVDbID: 401001}},
 		[]testfakes.OSSub{{FileID: 302, Language: "en", Release: saltRelease, ParentTMDbID: 91001, Season: 2, Episode: 3, Count: 120,
 			Content: testfakes.FakeSRT("Salt in the Wiring", 0)}})
-	t.Parallel()
 	vip := strings.Replace(strings.TrimPrefix(w.os.URL, "http://"), "127.0.0.1", "localhost", 1)
 	w.os.SetLoginBaseURL(vip)
 	var prov map[string]any

@@ -15,8 +15,8 @@ import (
 // nine 2160p imports had finished, and one episode's files were gone. The
 // client's Test and System health now say so, and what to change.
 func TestShareLimitRemovalIsWarned(t *testing.T) {
-	w := newFilmWorld(t, nil, nil)
 	t.Parallel()
+	w := newFilmWorld(t, nil, nil)
 	w.qbit.Configure(func(q *testfakes.QBit) {
 		q.ShareLimit = map[string]any{"max_seeding_time_enabled": true, "max_seeding_time": 5, "max_ratio_act": 3}
 	})
@@ -45,8 +45,8 @@ func TestShareLimitRemovalIsWarned(t *testing.T) {
 // a person runs before saving a SABnzbd checks its categories too, so a
 // missing one is said before any grab is lost.
 func TestSABCategoryCheckedBeforeSaving(t *testing.T) {
-	w := newFilmWorld(t, nil, nil)
 	t.Parallel()
+	w := newFilmWorld(t, nil, nil)
 	sab := testfakes.NewSAB("sab-api-key-1234", t.TempDir())
 	t.Cleanup(sab.Close)
 	sab.Cats = []string{"*", "movies", "tv", "audio", "software"}

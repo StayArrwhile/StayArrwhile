@@ -54,8 +54,8 @@ func apiKey(t *testing.T, c *client) string {
 // TestRadarrCompat drives the compat API the way Recyclarr and request
 // apps do, with the API key only.
 func TestRadarrCompat(t *testing.T) {
-	w := newFilmWorld(t, northlightReleases, nil)
 	t.Parallel()
+	w := newFilmWorld(t, northlightReleases, nil)
 	key := apiKey(t, w.c)
 	tool := w.h.client()
 	tool.key = key

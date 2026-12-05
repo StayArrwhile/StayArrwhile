@@ -22,6 +22,7 @@ import (
 // import that was already placing files finishes, the film keeps its file,
 // and the download stays removed.
 func TestRemoveDuringImportStaysRemoved(t *testing.T) {
+	t.Parallel()
 	inImport, release := make(chan struct{}), make(chan struct{})
 	var once sync.Once
 	w := newFilmWorld(t, northlightReleases[:1], func(o *app.Options) {
@@ -32,7 +33,6 @@ func TestRemoveDuringImportStaysRemoved(t *testing.T) {
 			return errors.New("hardlinks are off in this test")
 		}
 	})
-	t.Parallel()
 	t.Cleanup(func() { once.Do(func() {}); closeOnce(release) })
 
 	var film map[string]any
@@ -91,12 +91,12 @@ func closeOnce(c chan struct{}) {
 // one film. Evaluate-and-grab now takes turns per item, so the second
 // search sees the first one's download.
 func TestTwoSearchesGrabOnce(t *testing.T) {
+	t.Parallel()
 	rels := []testfakes.Release{
 		{Title: "Northlight.2024.1080p.BluRay.x264-SPARKS", Size: 12 << 30, Age: 72 * time.Hour, Seeders: 90, TMDbID: 812001},
 		{Title: "Northlight.2024.1080p.BluRay.x264-GECKOS", Size: 11 << 30, Age: 70 * time.Hour, Seeders: 80, TMDbID: 812001},
 	}
 	w := newFilmWorld(t, rels, nil)
-	t.Parallel()
 	w.torznab.Hide(map[int]bool{1: true}) // only SPARKS is listed
 
 	// Hold the first grab between its queue check and its record, where a
@@ -253,8 +253,8 @@ func TestSlowBrowserIsToldToResync(t *testing.T) {
 // client under Settings · Connections". Nothing was wrong with the client.
 // It now answers 409 "Already downloading".
 func TestGrabbingWhatIsAlreadyDownloadingSaysSo(t *testing.T) {
-	w := newFilmWorld(t, northlightReleases[:1], nil)
 	t.Parallel()
+	w := newFilmWorld(t, northlightReleases[:1], nil)
 	var film map[string]any
 	expect(t, w.c.do("POST", "/api/v1/films", map[string]any{"tmdbId": 812001, "profileId": w.profiles["Any"], "monitored": true, "search": false}, &film), http.StatusCreated)
 	id := jsonNum(film["id"].(float64))

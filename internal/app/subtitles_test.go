@@ -200,6 +200,7 @@ func healthItem(hs []map[string]any, id string) map[string]any {
 // download → sync → "…en.srt" next to the video, and Activity shows the
 // Subtitles stage while it works.
 func TestSaltInTheWiringGetsEnglishSubtitles(t *testing.T) {
+	t.Parallel()
 	w := newSubWorld(t, []testfakes.Release{{Title: saltRelease, Size: 2300 << 20, Age: 30 * 24 * time.Hour, Seeders: 140, TVDbID: 401001}},
 		[]testfakes.OSSub{
 			{FileID: 301, Language: "en", Release: "Undertow.S02E03.720p.HDTV.x264-FGT", ParentTMDbID: 91001, Season: 2, Episode: 3, Count: 4000},
@@ -207,7 +208,6 @@ func TestSaltInTheWiringGetsEnglishSubtitles(t *testing.T) {
 				Content: testfakes.FakeSRT("Salt in the Wiring", 0)},
 			{FileID: 303, Language: "fr", Release: saltRelease, ParentTMDbID: 91001, Season: 2, Episode: 3},
 		})
-	t.Parallel()
 	w.syncer.gate = make(chan struct{})
 	ev := w.events(t)
 
@@ -303,9 +303,9 @@ func TestSaltInTheWiringGetsEnglishSubtitles(t *testing.T) {
 // TestEmbeddedEnglishMeansNoDownload is checklist item 2: a file with an
 // embedded English track already satisfies the profile.
 func TestEmbeddedEnglishMeansNoDownload(t *testing.T) {
+	t.Parallel()
 	w := newSubWorld(t, []testfakes.Release{{Title: saltRelease, Size: 2300 << 20, Age: 30 * 24 * time.Hour, Seeders: 140, TVDbID: 401001}},
 		[]testfakes.OSSub{{FileID: 302, Language: "en", Release: saltRelease, ParentTMDbID: 91001, Season: 2, Episode: 3}})
-	t.Parallel()
 	w.prober.tracks["Salt in the Wiring"] = []subtitles.Track{{Index: 2, Lang: "en", Codec: "subrip", Title: "English"}}
 
 	id, video := w.importEpisode(t, "S02E03", "Undertow - S02E03 - Salt in the Wiring [WEBDL-1080p].mkv")
@@ -339,9 +339,9 @@ func TestEmbeddedEnglishMeansNoDownload(t *testing.T) {
 // provider's download quota runs out, System health says so with the
 // reset time, the subtitle waits, and a search is queued for after it.
 func TestQuotaExhaustionIsAHealthWarning(t *testing.T) {
+	t.Parallel()
 	w := newSubWorld(t, []testfakes.Release{{Title: saltRelease, Size: 2300 << 20, Age: 30 * 24 * time.Hour, Seeders: 140, TVDbID: 401001}},
 		[]testfakes.OSSub{{FileID: 302, Language: "en", Release: saltRelease, ParentTMDbID: 91001, Season: 2, Episode: 3}})
-	t.Parallel()
 	ev := w.events(t)
 	w.os.SetUsed(20) // all 20 of today's downloads already used
 
@@ -417,12 +417,12 @@ func TestQuotaExhaustionIsAHealthWarning(t *testing.T) {
 // "Try the sync again" fixes it, "Find another" blocks it and fetches the
 // next best.
 func TestSyncFailureKeepsUnsyncedFile(t *testing.T) {
+	t.Parallel()
 	w := newSubWorld(t, []testfakes.Release{{Title: saltRelease, Size: 2300 << 20, Age: 30 * 24 * time.Hour, Seeders: 140, TVDbID: 401001}},
 		[]testfakes.OSSub{
 			{FileID: 302, Language: "en", Release: saltRelease, ParentTMDbID: 91001, Season: 2, Episode: 3},
 			{FileID: 304, Language: "en", Release: "Undertow.S02E03.1080p.WEB-DL.H.264-OTHER", ParentTMDbID: 91001, Season: 2, Episode: 3},
 		})
-	t.Parallel()
 	w.syncer.set(0, "alass couldn't sync it: error: no audio stream found in reference file")
 
 	id, video := w.importEpisode(t, "S02E03", "Undertow - S02E03 - Salt in the Wiring [WEBDL-1080p].mkv")
@@ -520,9 +520,9 @@ func TestSyncFailureKeepsUnsyncedFile(t *testing.T) {
 // ● have / ○ wanted / ▲ failed per language; a better match replaces a
 // weaker download within the upgrade window.
 func TestPerFileStatesAndUpgrade(t *testing.T) {
+	t.Parallel()
 	w := newSubWorld(t, []testfakes.Release{{Title: saltRelease, Size: 2300 << 20, Age: 30 * 24 * time.Hour, Seeders: 140, TVDbID: 401001}},
 		[]testfakes.OSSub{{FileID: 301, Language: "en", Release: "Undertow.S02E03.720p.HDTV.x264-FGT", ParentTMDbID: 91001, Season: 2, Episode: 3}})
-	t.Parallel()
 	// English + Welsh, also forced: a profile on the HD-1080p quality profile.
 	var prof map[string]any
 	expect(t, w.c.do("POST", "/api/v1/subtitles/profiles", map[string]any{"name": "English + Welsh", "languages": []string{"en", "cy"},

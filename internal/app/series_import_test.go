@@ -16,6 +16,7 @@ import (
 // renamed into the season folder; the sample and the extras are left
 // alone, and a subtitle follows its episode.
 func TestSeasonPackImport(t *testing.T) {
+	t.Parallel()
 	pack := "Undertow.S01.1080p.BluRay.x264-GROUP"
 	var files []testfakes.TorrentFile
 	for i := 1; i <= 6; i++ {
@@ -31,7 +32,6 @@ func TestSeasonPackImport(t *testing.T) {
 		{Title: pack, Size: 6 * 3700 << 20, Age: 30 * 24 * time.Hour, Seeders: 50, Files: files},
 		{Title: "Undertow.S01E02.1080p.WEB-DL.DDP5.1.H.264-NTb", Size: 2200 << 20, Age: 40 * 24 * time.Hour, Seeders: 20},
 	})
-	t.Parallel()
 	sr := w.addSeries(t, map[string]any{"tmdbId": 91001, "monitor": "firstSeason", "airTime": "21:00"})
 	id := sr["id"].(float64)
 
@@ -103,6 +103,7 @@ func TestSeasonPackImport(t *testing.T) {
 // release by its absolute number (the absolute episode group on TMDB),
 // each named with its own pattern; a scene title maps too.
 func TestDailyAndAnimeImport(t *testing.T) {
+	t.Parallel()
 	w := newSeriesWorld(t, []testfakes.Release{
 		{Title: "The.Evening.Tide.2026.11.19.Gale.Warning.1080p.WEB.h264-GRP", Size: 1200 << 20, Age: 20 * time.Hour, Seeders: 30},
 		{Title: "The.Evening.Tide.2026.11.18.Theo.Marsh.1080p.WEB.h264-GRP", Size: 1200 << 20, Age: 44 * time.Hour, Seeders: 30},
@@ -110,7 +111,6 @@ func TestDailyAndAnimeImport(t *testing.T) {
 		{Title: "[SubsPlease] Kite Runner Hana - 18 (1080p) [EF015678].mkv", Size: 1400 << 20, Age: 17 * 24 * time.Hour, Seeders: 280},
 		{Title: "[Erai-raws] Tako Hashiri Hana - 20 [1080p][Multiple Subtitle].mkv", Size: 1400 << 20, Age: 3 * 24 * time.Hour, Seeders: 90},
 	})
-	t.Parallel()
 
 	daily := w.addSeries(t, map[string]any{"tmdbId": 91007, "monitor": "missing", "airTime": "23:00"})
 	if daily["seriesType"] != "daily" {

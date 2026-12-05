@@ -15,9 +15,9 @@ import (
 // refused until the autopilot lowers the bar; then a search grabs it, and
 // the title page says so. The owner can take it back.
 func TestLowerTheBarGrabsTheFallback(t *testing.T) {
+	t.Parallel()
 	release := "Northlight.2024.720p.BluRay.x264-SPARKS"
 	w := newFilmWorld(t, []testfakes.Release{{Title: release, Size: 5 << 30, Age: 72 * time.Hour, Seeders: 90, TMDbID: 812001}}, nil)
-	t.Parallel()
 	ctx := context.Background()
 	hd := w.profiles["HD-1080p"]
 
@@ -99,9 +99,9 @@ func TestLowerTheBarGrabsTheFallback(t *testing.T) {
 // isn't offered on its titles' pages, the owner's switch is refused in
 // plain words, and a title already lowered takes nothing lower.
 func TestLowerTheBarIsntOfferedWhereUpgradesAreOff(t *testing.T) {
+	t.Parallel()
 	release := "Northlight.2024.720p.BluRay.x264-SPARKS"
 	w := newFilmWorld(t, []testfakes.Release{{Title: release, Size: 5 << 30, Age: 72 * time.Hour, Seeders: 90, TMDbID: 812001}}, nil)
-	t.Parallel()
 	hd := w.profiles["HD-1080p"]
 	var film map[string]any
 	expect(t, w.c.do("POST", "/api/v1/films", map[string]any{"tmdbId": 812001, "profileId": hd, "monitored": true, "search": false}, &film), http.StatusCreated)

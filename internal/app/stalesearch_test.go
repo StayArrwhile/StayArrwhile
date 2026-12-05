@@ -16,9 +16,9 @@ import (
 // search judged releases against the file as it was before and grabbed
 // the film again. The search now reads the film again once it has its turn.
 func TestSearchDecidesOnTheFileAsItIsNow(t *testing.T) {
+	t.Parallel()
 	release := "Northlight.2024.1080p.BluRay.x264-SPARKS"
 	w := newFilmWorld(t, []testfakes.Release{{Title: release, Size: 8 << 30, Age: 72 * time.Hour, Seeders: 90, TMDbID: 812001}}, nil)
-	t.Parallel()
 	w.qbit.Stick(release, testfakes.Stuck{State: "downloading", Seeds: 12, Speed: 1000})
 	var film map[string]any
 	expect(t, w.c.do("POST", "/api/v1/films", map[string]any{"tmdbId": 812001, "profileId": w.profiles["HD-1080p"], "monitored": true, "search": true}, &film), http.StatusCreated)

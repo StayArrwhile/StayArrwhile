@@ -36,11 +36,11 @@ func wantProblem(t *testing.T, what string, prob map[string]any, title, detail, 
 }
 
 func TestEveryFilmGrabFailureSaysWhatToDo(t *testing.T) {
+	t.Parallel()
 	rels := append([]testfakes.Release{}, northlightReleases...)
 	// Another film, by its name.
 	rels = append(rels, testfakes.Release{Title: "Southlight.2024.2160p.WEB-DL.DDP5.1.H.265-FLUX", Size: 18 << 30, Age: time.Hour, Seeders: 5})
 	w := newFilmWorld(t, rels, nil)
-	t.Parallel()
 	var film map[string]any
 	expect(t, w.c.do("POST", "/api/v1/films", map[string]any{"tmdbId": 812001, "profileId": w.profiles["Any"], "monitored": false}, &film), http.StatusCreated)
 	id := jsonNum(film["id"].(float64))
@@ -95,12 +95,12 @@ func TestEveryFilmGrabFailureSaysWhatToDo(t *testing.T) {
 }
 
 func TestASeriesGrabForAnotherSeriesSaysWhy(t *testing.T) {
+	t.Parallel()
 	w := newSeriesWorld(t, []testfakes.Release{
 		{Title: "Undertow.S01E01.Pilot.1080p.WEB-DL.DDP5.1.H.264-NTb", Size: 2300 << 20, Age: 200 * 24 * time.Hour, Seeders: 140, TVDbID: 401001},
 		// The indexer says this one is another series.
 		{Title: "Undertow.S01E01.1080p.WEB-DL.DDP5.1.H.264-ODD", Size: 2300 << 20, Age: 200 * 24 * time.Hour, Seeders: 140, TVDbID: 499999},
 	})
-	t.Parallel()
 	sr := w.addSeries(t, map[string]any{"tmdbId": 91001, "monitor": "all"})
 	sid := sr["id"].(float64)
 	ep := w.episodes(t, sid)["S01E01"]
@@ -125,11 +125,11 @@ func TestASeriesGrabForAnotherSeriesSaysWhy(t *testing.T) {
 }
 
 func TestAnAlbumGrabForAnotherAlbumSaysWhy(t *testing.T) {
+	t.Parallel()
 	// Another album whose name holds this one's.
 	rels := append(testfakes.AlbumReleases(), testfakes.Release{Title: "The Northern Arc - Glass Weather Sessions (2023) [FLAC]",
 		Size: 300 << 20, Age: 10 * time.Hour, Seeders: 9, Category: 3040})
 	w := newMusicWorld(t, rels)
-	t.Parallel()
 	ar := w.addArtist(t, testfakes.ArtistMBID(1), map[string]any{"monitor": "none"})
 	ar = w.waitArtistReady(t, ar["id"].(float64), 30*time.Second)
 	gw := albumsByTitle(ar)["Glass Weather"]

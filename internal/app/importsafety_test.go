@@ -24,8 +24,8 @@ import (
 // import must wait for the move instead of blocking on a folder it can't
 // see.
 func TestImportWaitsForTheMove(t *testing.T) {
-	w := newFilmWorld(t, northlightReleases[:1], nil)
 	t.Parallel()
+	w := newFilmWorld(t, northlightReleases[:1], nil)
 	incomplete := filepath.Join(t.TempDir(), "incomplete")
 	w.qbit.Configure(func(q *testfakes.QBit) {
 		q.DownloadDir = incomplete
@@ -107,6 +107,7 @@ func TestImportWaitsForTheMove(t *testing.T) {
 // without a leading dot (the NAS hides dot-files); and Activity hears the
 // copy's progress.
 func TestUpgradeKeepsTheOldFileUntilTheCopyIsDone(t *testing.T) {
+	t.Parallel()
 	var mu sync.Mutex
 	var oldAtCopy []bool
 	var staged []string
@@ -123,7 +124,6 @@ func TestUpgradeKeepsTheOldFileUntilTheCopyIsDone(t *testing.T) {
 			return &os.LinkError{Op: "link", Err: syscall.EXDEV} // copy, as across the network
 		}
 	})
-	t.Parallel()
 	upgradeToRemux(t, w)
 	var film map[string]any
 	expect(t, w.c.do("POST", "/api/v1/films", map[string]any{"tmdbId": 812001, "profileId": w.profiles["Any"], "monitored": true, "search": false}, &film), http.StatusCreated)
@@ -194,6 +194,7 @@ func TestUpgradeKeepsTheOldFileUntilTheCopyIsDone(t *testing.T) {
 // into place after the old one was moved aside, the old file comes back,
 // so the library never loses the title.
 func TestFailedPlacementPutsTheOldFileBack(t *testing.T) {
+	t.Parallel()
 	w := newFilmWorld(t, northlightReleases[:2], func(o *app.Options) {
 		o.Rename = func(from, to string) error {
 			base := filepath.Base(from)
@@ -203,7 +204,6 @@ func TestFailedPlacementPutsTheOldFileBack(t *testing.T) {
 			return os.Rename(from, to)
 		}
 	})
-	t.Parallel()
 	upgradeToRemux(t, w)
 	var film map[string]any
 	expect(t, w.c.do("POST", "/api/v1/films", map[string]any{"tmdbId": 812001, "profileId": w.profiles["Any"], "monitored": true, "search": false}, &film), http.StatusCreated)
@@ -321,6 +321,7 @@ func TestShutdownMidImportRecordsTheFile(t *testing.T) {
 // for one title now take turns, so the second sees the first's file and
 // either upgrades it or is turned down.
 func TestTwoImportsForOneFilmTakeTurns(t *testing.T) {
+	t.Parallel()
 	webdl, bluray := "Northlight.2024.1080p.WEB-DL.DDP5.1.H.264-NTb", "Northlight.2024.1080p.BluRay.x264-SPARKS"
 	var arrived atomic.Int32
 	both := make(chan struct{})
@@ -342,7 +343,6 @@ func TestTwoImportsForOneFilmTakeTurns(t *testing.T) {
 			return os.Link(src, tmp)
 		}
 	})
-	t.Parallel()
 	w.qbit.Stick(webdl, testfakes.Stuck{State: "downloading", Seeds: 12, Speed: 1000})
 	w.qbit.Stick(bluray, testfakes.Stuck{State: "downloading", Seeds: 12, Speed: 1000})
 	var film map[string]any

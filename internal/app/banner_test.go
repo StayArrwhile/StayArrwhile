@@ -11,8 +11,8 @@ import (
 // latest imports over their backdrops, newest first, one slide per film,
 // with what Play and the slide's line need.
 func TestBannerShowsTheLatestImports(t *testing.T) {
-	w := newFilmWorld(t, northlightReleases[:1], nil)
 	t.Parallel()
+	w := newFilmWorld(t, northlightReleases[:1], nil)
 	var slides []map[string]any
 	expect(t, w.c.do("GET", "/api/v1/banner?kind=film", nil, &slides), http.StatusOK)
 	if len(slides) != 0 {

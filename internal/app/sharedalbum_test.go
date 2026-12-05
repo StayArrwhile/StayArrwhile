@@ -16,8 +16,8 @@ import (
 // it failed after: none of its albums got an edition, none was ever
 // wanted or searched. Each artist now has its own copy of the album.
 func TestSharedReleaseGroupForTwoArtists(t *testing.T) {
-	w := newMusicWorld(t, []testfakes.Release{})
 	t.Parallel()
+	w := newMusicWorld(t, []testfakes.Release{})
 	rel := func(id, title, date string) testfakes.MBRelease {
 		return testfakes.MBRelease{ID: id, Title: title, Country: "XW", Date: date, Status: "Official", Label: "Pier",
 			Media: []testfakes.MBMedium{{Format: "Digital Media", Tracks: harbourTracks}}}

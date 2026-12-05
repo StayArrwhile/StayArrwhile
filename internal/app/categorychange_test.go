@@ -16,9 +16,9 @@ import (
 // downloading, untracked, in the old category. A download is now looked up
 // by its hash in any category before it counts as gone.
 func TestCategoryChangeKeepsDownloadsInFlight(t *testing.T) {
+	t.Parallel()
 	release := northlightReleases[0].Title
 	w := newSeriesWorld(t, northlightReleases[:1])
-	t.Parallel()
 	w.qbit.Stick(release, testfakes.Stuck{State: "downloading", Seeds: 12, Speed: 1 << 20})
 	var film map[string]any
 	expect(t, w.c.do("POST", "/api/v1/films", map[string]any{"tmdbId": 812001, "profileId": w.profiles["Any"], "monitored": true, "search": true}, &film), http.StatusCreated)

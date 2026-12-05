@@ -20,6 +20,7 @@ import (
 // it isn't imported: the queue says why and what to change, and nothing in
 // the folder is touched.
 func TestNoSubfolderLayoutIsNotImported(t *testing.T) {
+	t.Parallel()
 	rel := northlightReleases[0]
 	rel.Files = []testfakes.TorrentFile{
 		{Path: rel.Title + ".mkv", Size: 2 << 20},
@@ -27,7 +28,6 @@ func TestNoSubfolderLayoutIsNotImported(t *testing.T) {
 		{Path: rel.Title + ".nfo", Size: 1 << 10},
 	}
 	w := newFilmWorld(t, []testfakes.Release{rel}, nil)
-	t.Parallel()
 	w.qbit.Configure(func(q *testfakes.QBit) { q.NoSubfolder = true })
 	other := filepath.Join(w.downloads, "Other.Film.2023.2160p.UHD.BluRay.REMUX.HDR.HEVC-GRP.mkv")
 	if err := os.WriteFile(other, make([]byte, 6<<20), 0o644); err != nil {
@@ -61,8 +61,8 @@ func TestNoSubfolderLayoutIsNotImported(t *testing.T) {
 // path as its content path even with "Don't create subfolder", so it
 // imports as usual.
 func TestNoSubfolderLayoutOneFileImports(t *testing.T) {
-	w := newFilmWorld(t, northlightReleases[:1], nil)
 	t.Parallel()
+	w := newFilmWorld(t, northlightReleases[:1], nil)
 	w.qbit.Configure(func(q *testfakes.QBit) { q.NoSubfolder = true })
 	var film map[string]any
 	expect(t, w.c.do("POST", "/api/v1/films", map[string]any{"tmdbId": 812001, "profileId": w.profiles["Any"], "monitored": true, "search": true}, &film), http.StatusCreated)
