@@ -1806,6 +1806,27 @@ func (e InboxItemState) Valid() bool {
 	}
 }
 
+// Defines values for InboxListMode.
+const (
+	InboxListModeAsk       InboxListMode = "ask"
+	InboxListModeAutomatic InboxListMode = "automatic"
+	InboxListModeOff       InboxListMode = "off"
+)
+
+// Valid indicates whether the value is a known member of the InboxListMode enum.
+func (e InboxListMode) Valid() bool {
+	switch e {
+	case InboxListModeAsk:
+		return true
+	case InboxListModeAutomatic:
+		return true
+	case InboxListModeOff:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for IndexerAuth.
 const (
 	IndexerAuthApikey IndexerAuth = "apikey"
@@ -2271,6 +2292,27 @@ func (e MediaManagementFullMultiEpisodeStyle) Valid() bool {
 	case Repeat:
 		return true
 	case Scene:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MediaManagementFullMusicInbox.
+const (
+	MediaManagementFullMusicInboxAsk       MediaManagementFullMusicInbox = "ask"
+	MediaManagementFullMusicInboxAutomatic MediaManagementFullMusicInbox = "automatic"
+	MediaManagementFullMusicInboxOff       MediaManagementFullMusicInbox = "off"
+)
+
+// Valid indicates whether the value is a known member of the MediaManagementFullMusicInbox enum.
+func (e MediaManagementFullMusicInbox) Valid() bool {
+	switch e {
+	case MediaManagementFullMusicInboxAsk:
+		return true
+	case MediaManagementFullMusicInboxAutomatic:
+		return true
+	case MediaManagementFullMusicInboxOff:
 		return true
 	default:
 		return false
@@ -2774,6 +2816,7 @@ const (
 	NeedsItemKindAutopilot NeedsItemKind = "autopilot"
 	NeedsItemKindBlocked   NeedsItemKind = "blocked"
 	NeedsItemKindFound     NeedsItemKind = "found"
+	NeedsItemKindInbox     NeedsItemKind = "inbox"
 	NeedsItemKindRequests  NeedsItemKind = "requests"
 	NeedsItemKindStorms    NeedsItemKind = "storms"
 	NeedsItemKindSubtitles NeedsItemKind = "subtitles"
@@ -2789,6 +2832,8 @@ func (e NeedsItemKind) Valid() bool {
 	case NeedsItemKindBlocked:
 		return true
 	case NeedsItemKindFound:
+		return true
+	case NeedsItemKindInbox:
 		return true
 	case NeedsItemKindRequests:
 		return true
@@ -7087,8 +7132,12 @@ type InboxItemState string
 
 // InboxList defines model for InboxList.
 type InboxList struct {
-	Items []InboxItem `json:"items"`
+	Items []InboxItem   `json:"items"`
+	Mode  InboxListMode `json:"mode"`
 }
+
+// InboxListMode defines model for InboxList.Mode.
+type InboxListMode string
 
 // InboxMove defines model for InboxMove.
 type InboxMove struct {
@@ -7645,6 +7694,9 @@ type MediaManagementFull struct {
 	MinSeeders        int                                  `json:"minSeeders"`
 	MultiEpisodeStyle MediaManagementFullMultiEpisodeStyle `json:"multiEpisodeStyle"`
 
+	// MusicInbox The music inbox (#93), while it's built only with STAYARR_MUSIC_INBOX=1: off (the default; not read), ask (identified and planned, filed when you say) or automatic (sure albums filed by themselves, the rest in Needs you). Left out keeps it
+	MusicInbox *MediaManagementFullMusicInbox `json:"musicInbox,omitempty"`
+
 	// MusicPattern Track files from the music root: {Artist}/{Album} ({Year})/{track:00} - {Title}
 	MusicPattern      *string                              `json:"musicPattern,omitempty"`
 	PropersAndRepacks MediaManagementFullPropersAndRepacks `json:"propersAndRepacks"`
@@ -7666,6 +7718,9 @@ type MediaManagementFullFoundOnDisk string
 
 // MediaManagementFullMultiEpisodeStyle defines model for MediaManagementFull.MultiEpisodeStyle.
 type MediaManagementFullMultiEpisodeStyle string
+
+// MediaManagementFullMusicInbox The music inbox (#93), while it's built only with STAYARR_MUSIC_INBOX=1: off (the default; not read), ask (identified and planned, filed when you say) or automatic (sure albums filed by themselves, the rest in Needs you). Left out keeps it
+type MediaManagementFullMusicInbox string
 
 // MediaManagementFullPropersAndRepacks defines model for MediaManagementFull.PropersAndRepacks.
 type MediaManagementFullPropersAndRepacks string
@@ -8150,13 +8205,13 @@ type NeedsItem struct {
 	Detail string `json:"detail"`
 	Href   string `json:"href"`
 
-	// Kind autopilot and vpn: v0.4.0; found: v0.4.1 (Found on disk)
+	// Kind autopilot and vpn: v0.4.0; found: v0.4.1 (Found on disk); inbox: the music inbox
 	Kind  NeedsItemKind `json:"kind"`
 	Title string        `json:"title"`
 	Tone  NeedsItemTone `json:"tone"`
 }
 
-// NeedsItemKind autopilot and vpn: v0.4.0; found: v0.4.1 (Found on disk)
+// NeedsItemKind autopilot and vpn: v0.4.0; found: v0.4.1 (Found on disk); inbox: the music inbox
 type NeedsItemKind string
 
 // NeedsItemTone defines model for NeedsItem.Tone.
@@ -10479,6 +10534,17 @@ type GetAlbumCoverParams struct {
 	Size *string `form:"size,omitempty" json:"size,omitempty"`
 }
 
+// FileFromMusicInboxJSONBody defines parameters for FileFromMusicInbox.
+type FileFromMusicInboxJSONBody struct {
+	// Pick Which guess (0, the default: the best)
+	Pick *int `json:"pick,omitempty"`
+}
+
+// IgnoreInMusicInboxJSONBody defines parameters for IgnoreInMusicInbox.
+type IgnoreInMusicInboxJSONBody struct {
+	Ignore bool `json:"ignore"`
+}
+
 // LookupArtistsParams defines parameters for LookupArtists.
 type LookupArtistsParams struct {
 	Term string `form:"term" json:"term"`
@@ -10882,6 +10948,12 @@ type BulkArtistsJSONRequestBody = BulkInput
 
 // UpdateArtistJSONRequestBody defines body for UpdateArtist for application/json ContentType.
 type UpdateArtistJSONRequestBody = UpdateArtistInput
+
+// FileFromMusicInboxJSONRequestBody defines body for FileFromMusicInbox for application/json ContentType.
+type FileFromMusicInboxJSONRequestBody FileFromMusicInboxJSONBody
+
+// IgnoreInMusicInboxJSONRequestBody defines body for IgnoreInMusicInbox for application/json ContentType.
+type IgnoreInMusicInboxJSONRequestBody IgnoreInMusicInboxJSONBody
 
 // CreateMetadataProfileJSONRequestBody defines body for CreateMetadataProfile for application/json ContentType.
 type CreateMetadataProfileJSONRequestBody = MetadataProfileInput
@@ -11685,9 +11757,21 @@ type ServerInterface interface {
 	// ListMusicInbox The music inbox (#93), still being built; 404 unless switched on (STAYARR_MUSIC_INBOX=1)
 	// (GET /music/inbox)
 	ListMusicInbox(w http.ResponseWriter, r *http.Request)
+	// FileSureFromMusicInbox File every sure album in the inbox, one at a time (Ask me's "File all sure"); 404 while off
+	// (POST /music/inbox/file-sure)
+	FileSureFromMusicInbox(w http.ResponseWriter, r *http.Request)
 	// LookInMusicInbox Look now; reads the inboxes and identifies their new albums on MusicBrainz, moving nothing
 	// (POST /music/inbox/look)
 	LookInMusicInbox(w http.ResponseWriter, r *http.Request)
+	// FileFromMusicInbox File one album as its best guess, or the guess picked; it is looked up again first
+	// (POST /music/inbox/{id}/file)
+	FileFromMusicInbox(w http.ResponseWriter, r *http.Request, id int64)
+	// IgnoreInMusicInbox Leave an album in the inbox, never filed or looked up (ignore false brings it back)
+	// (POST /music/inbox/{id}/ignore)
+	IgnoreInMusicInbox(w http.ResponseWriter, r *http.Request, id int64)
+	// UndoMusicInboxFiling Put a filed album's files back in the inbox, within 30 days, if nothing has changed them
+	// (POST /music/inbox/{id}/undo)
+	UndoMusicInboxFiling(w http.ResponseWriter, r *http.Request, id int64)
 	// LookupArtists Search MusicBrainz for artists (by name, or "mbid:" plus an id)
 	// (GET /music/lookup)
 	LookupArtists(w http.ResponseWriter, r *http.Request, params LookupArtistsParams)
@@ -15284,11 +15368,103 @@ func (siw *ServerInterfaceWrapper) ListMusicInbox(w http.ResponseWriter, r *http
 	handler.ServeHTTP(w, r)
 }
 
+// FileSureFromMusicInbox operation middleware
+func (siw *ServerInterfaceWrapper) FileSureFromMusicInbox(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.FileSureFromMusicInbox(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // LookInMusicInbox operation middleware
 func (siw *ServerInterfaceWrapper) LookInMusicInbox(w http.ResponseWriter, r *http.Request) {
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.LookInMusicInbox(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// FileFromMusicInbox operation middleware
+func (siw *ServerInterfaceWrapper) FileFromMusicInbox(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id int64
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int64", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.FileFromMusicInbox(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// IgnoreInMusicInbox operation middleware
+func (siw *ServerInterfaceWrapper) IgnoreInMusicInbox(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id int64
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int64", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.IgnoreInMusicInbox(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UndoMusicInboxFiling operation middleware
+func (siw *ServerInterfaceWrapper) UndoMusicInboxFiling(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id int64
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int64", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UndoMusicInboxFiling(w, r, id)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -19101,6 +19277,10 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/music/lookup", wrapper.LookupArtists)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/music/inbox", wrapper.ListMusicInbox)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/music/inbox/look", wrapper.LookInMusicInbox)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/music/inbox/file-sure", wrapper.FileSureFromMusicInbox)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/music/inbox/{id}/file", wrapper.FileFromMusicInbox)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/music/inbox/{id}/ignore", wrapper.IgnoreInMusicInbox)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/music/inbox/{id}/undo", wrapper.UndoMusicInboxFiling)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/music/artists", wrapper.ListArtists)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/music/artists", wrapper.AddArtist)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/music/artists/{id}", wrapper.DeleteArtist)

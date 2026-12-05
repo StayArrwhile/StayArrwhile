@@ -597,6 +597,16 @@ func (s *Server) needsYou(ctx context.Context, queue []downloads.QueueItem, pend
 			add(apigen.NeedsItemKindFound, n, plural(n, "title found on disk", "titles found on disk"), detail, "/library/found")
 		}
 	}
+	if s.Inbox != nil {
+		// The music inbox: albums to pick a match for, file, or ignore.
+		if n, first := s.Inbox.NeedsYou(ctx); n > 0 {
+			detail := first
+			if n > 1 {
+				detail += fmt.Sprintf(" · and %d more", n-1)
+			}
+			add(apigen.NeedsItemKindInbox, n, plural(n, "album in the music inbox needs you", "albums in the music inbox need you"), detail, "/music/inbox")
+		}
+	}
 	add(apigen.NeedsItemKindRequests, pending, plural(pending, "request waits for approval", "requests wait for approval"),
 		"From the household · approve or decline", "/requests")
 	return out

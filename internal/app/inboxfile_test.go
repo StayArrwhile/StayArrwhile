@@ -34,6 +34,7 @@ type inboxWorld struct {
 func newInboxWorld(t *testing.T) *inboxWorld {
 	t.Helper()
 	w := newMusicWorldWith(t, nil, func(o *app.Options) { o.MusicInbox = true })
+	setInboxMode(t, w.c, "ask")
 	music := filepath.Join(w.media, "music")
 	return &inboxWorld{musicWorld: w, music: music, inbox: filepath.Join(music, "_inbox")}
 }

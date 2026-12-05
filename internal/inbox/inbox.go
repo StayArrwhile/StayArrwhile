@@ -288,10 +288,16 @@ func (s *Service) artistPath(ctx context.Context) func(string) (string, bool) {
 	}
 }
 
-// Register adds the look's job.
+// Register adds the look's job and the filing jobs. In Automatic a look
+// files the sure albums after it, each looked up again first.
 func (s *Service) Register(q *jobs.Queue) {
 	// MusicBrainz's pace: with the metadata work.
 	q.Register(jobs.Kind{Name: LookJob, Label: "Look in the music inbox", Pool: "metadata", Handler: func(ctx context.Context, r *jobs.Run) error {
+		mode := s.Mode(ctx)
+		if mode == Off {
+			r.Progress(ctx, 1, "The music inbox is off (Files and naming)")
+			return nil
+		}
 		r.Progress(ctx, 0.05, "Reading the music inbox")
 		sum, err := s.Look(ctx, func(done, total int, name string) {
 			r.Progress(ctx, float64(done)/float64(max(total, 1)), fmt.Sprintf("Looking at %d of %d · %s", done+1, total, name))
@@ -299,9 +305,35 @@ func (s *Service) Register(q *jobs.Queue) {
 		if err != nil {
 			return err
 		}
-		r.Progress(ctx, 1, sum.line())
+		line := sum.line()
+		if mode == Automatic {
+			filed, left, err := s.FileSure(ctx, func(done, total int, name string) {
+				r.Progress(ctx, 0.99, fmt.Sprintf("Filing %d of %d · %s", done+1, total, name))
+			})
+			if err != nil {
+				return err
+			}
+			if filed > 0 {
+				line += fmt.Sprintf(" · %d filed", filed)
+			}
+			if left > 0 {
+				line += fmt.Sprintf(" · %d sure but not filed now", left)
+			}
+		}
+		r.Progress(ctx, 1, line)
 		return nil
 	}})
+	s.registerFiling(q)
+}
+
+// QueueLook asks for a look, as the disk scan does when the inbox is on.
+func (s *Service) QueueLook(ctx context.Context, q *jobs.Queue, trigger string) {
+	if s.Mode(ctx) == Off {
+		return
+	}
+	if _, _, err := q.Enqueue(ctx, LookJob, map[string]any{}, jobs.EnqueueOptions{Trigger: trigger}); err != nil {
+		s.Log.Warn("music inbox: queue a look", "err", err)
+	}
 }
 
 func (sum Summary) line() string {

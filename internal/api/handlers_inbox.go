@@ -1,8 +1,10 @@
 package api
 
 import (
+	"errors"
 	"net/http"
 
+	apigen "github.com/stayarrwhile/stayarrwhile/internal/api/gen"
 	"github.com/stayarrwhile/stayarrwhile/internal/inbox"
 	"github.com/stayarrwhile/stayarrwhile/internal/jobs"
 )
@@ -19,6 +21,16 @@ func (s *Server) inboxReady(w http.ResponseWriter) bool {
 	return true
 }
 
+// inboxFail answers an inbox refusal in its own words, else as any error.
+func (s *Server) inboxFail(w http.ResponseWriter, r *http.Request, what string, err error) {
+	var p *inbox.Problem
+	if errors.As(err, &p) {
+		problem(w, p.Status, p.Title, p.Detail, p.Fix)
+		return
+	}
+	s.fail(w, r, what, err)
+}
+
 // ListMusicInbox implements GET /music/inbox.
 func (s *Server) ListMusicInbox(w http.ResponseWriter, r *http.Request) {
 	if _, ok := requireAdmin(w, r); !ok || !s.inboxReady(w) {
@@ -29,7 +41,7 @@ func (s *Server) ListMusicInbox(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, "list the music inbox", err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"items": items})
+	writeJSON(w, http.StatusOK, map[string]any{"mode": s.Inbox.Mode(r.Context()), "items": items})
 }
 
 // LookInMusicInbox implements POST /music/inbox/look.
@@ -37,10 +49,70 @@ func (s *Server) LookInMusicInbox(w http.ResponseWriter, r *http.Request) {
 	if _, ok := requireAdmin(w, r); !ok || !s.inboxReady(w) {
 		return
 	}
-	job, _, err := s.Jobs.Enqueue(r.Context(), inbox.LookJob, map[string]any{}, jobs.EnqueueOptions{Trigger: jobs.TriggerManual, Priority: 10})
+	s.queueInboxJob(w, r, inbox.LookJob, map[string]any{})
+}
+
+// FileSureFromMusicInbox implements POST /music/inbox/file-sure.
+func (s *Server) FileSureFromMusicInbox(w http.ResponseWriter, r *http.Request) {
+	if _, ok := requireAdmin(w, r); !ok || !s.inboxReady(w) {
+		return
+	}
+	s.queueInboxJob(w, r, inbox.FileSureJob, map[string]any{})
+}
+
+// FileFromMusicInbox implements POST /music/inbox/{id}/file: a job, since
+// filing looks the album up again on MusicBrainz and moves its files, and
+// must run to its end whether or not the browser waits.
+func (s *Server) FileFromMusicInbox(w http.ResponseWriter, r *http.Request, id int64) {
+	if _, ok := requireAdmin(w, r); !ok || !s.inboxReady(w) {
+		return
+	}
+	var in apigen.FileFromMusicInboxJSONRequestBody
+	if !decodeOptional(w, r, &in) {
+		return
+	}
+	a := inbox.FileArgs{ID: id}
+	if in.Pick != nil {
+		a.Pick = *in.Pick
+	}
+	s.queueInboxJob(w, r, inbox.FileJob, a)
+}
+
+func (s *Server) queueInboxJob(w http.ResponseWriter, r *http.Request, kind string, args any) {
+	job, _, err := s.Jobs.Enqueue(r.Context(), kind, args, jobs.EnqueueOptions{Trigger: jobs.TriggerManual, Priority: 10})
 	if err != nil {
-		s.fail(w, r, "queue the look", err)
+		s.fail(w, r, "queue it", err)
 		return
 	}
 	writeJSON(w, http.StatusAccepted, toAPIJob(job))
+}
+
+// IgnoreInMusicInbox implements POST /music/inbox/{id}/ignore.
+func (s *Server) IgnoreInMusicInbox(w http.ResponseWriter, r *http.Request, id int64) {
+	if _, ok := requireAdmin(w, r); !ok || !s.inboxReady(w) {
+		return
+	}
+	var in apigen.IgnoreInMusicInboxJSONRequestBody
+	if !decode(w, r, &in) {
+		return
+	}
+	it, err := s.Inbox.Ignore(r.Context(), id, in.Ignore)
+	if err != nil {
+		s.inboxFail(w, r, "change it", err)
+		return
+	}
+	writeJSON(w, http.StatusOK, it)
+}
+
+// UndoMusicInboxFiling implements POST /music/inbox/{id}/undo.
+func (s *Server) UndoMusicInboxFiling(w http.ResponseWriter, r *http.Request, id int64) {
+	if _, ok := requireAdmin(w, r); !ok || !s.inboxReady(w) {
+		return
+	}
+	summary, err := s.Inbox.Undo(r.Context(), id)
+	if err != nil {
+		s.inboxFail(w, r, "undo the filing", err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"summary": summary})
 }

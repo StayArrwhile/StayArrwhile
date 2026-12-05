@@ -220,6 +220,7 @@ func mmToAPI(m settings.MediaManagement) apigen.MediaManagementFull {
 		MinSeeders: m.MinSeeders, BlockHardSubs: m.BlockHardSubs, RenameEpisodes: m.RenameEpisodes, DailyPattern: m.DailyPattern,
 		AnimePattern: m.AnimePattern, MultiEpisodeStyle: apigen.MediaManagementFullMultiEpisodeStyle(m.MultiEpisodeStyle),
 		EpisodeDots: m.EpisodeDots, MusicPattern: &m.MusicPattern, FoundOnDisk: (*apigen.MediaManagementFullFoundOnDisk)(&m.FoundOnDisk),
+		MusicInbox: (*apigen.MediaManagementFullMusicInbox)(&m.MusicInbox),
 	}
 }
 
@@ -298,6 +299,11 @@ func (s *Server) UpdateMediaManagement(w http.ResponseWriter, r *http.Request) {
 		m.FoundOnDisk = string(*in.FoundOnDisk)
 	} else if cur, err := s.Settings.MediaManagement(r.Context()); err == nil {
 		m.FoundOnDisk = cur.FoundOnDisk // a page from before v0.4.1 keeps it
+	}
+	if in.MusicInbox != nil {
+		m.MusicInbox = string(*in.MusicInbox)
+	} else if cur, err := s.Settings.MediaManagement(r.Context()); err == nil {
+		m.MusicInbox = cur.MusicInbox // a page that doesn't show it keeps it
 	}
 	var fields []apigen.FieldError
 	if bad := naming.UnknownTokens(m.TrackPattern(), library.MusicTokens); len(bad) > 0 {
