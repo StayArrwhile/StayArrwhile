@@ -18,10 +18,25 @@ import {
   platformsOf,
   refsFor,
   REPO_URL,
+  reportJson,
   tagArgs,
   tagsFor,
   throwawayOnly,
 } from './publish-images.mjs'
+
+test("--report: the digest, the tags, and each repo as this machine's docker reaches it", () => {
+  const reg = 'stayarr-dryrun-registry:5000'
+  const r = {
+    digest: `sha256:${'c'.repeat(64)}`,
+    tags: ['v9.9.9-rehearsal', '9.9.9-rehearsal'],
+    refs: refsFor([`${reg}/ghcr/stayarrwhile/stayarrwhile`, `${reg}/dockerhub/stayarrwhile/stayarrwhile`], ['v9.9.9-rehearsal', '9.9.9-rehearsal']),
+    platforms: [{ platform: 'linux/amd64', digest: `sha256:${'d'.repeat(64)}`, bytes: 73e6, sbom: 'x' }],
+  }
+  const j = reportJson(r, (ref) => ref.replace(reg, 'localhost:5123'))
+  assert.equal(j.digest, r.digest)
+  assert.deepEqual(j.repos, ['localhost:5123/ghcr/stayarrwhile/stayarrwhile', 'localhost:5123/dockerhub/stayarrwhile/stayarrwhile'])
+  assert.deepEqual(j.platforms, [{ platform: 'linux/amd64', digest: `sha256:${'d'.repeat(64)}`, bytes: 73e6 }])
+})
 
 test('a release is vX.Y.Z, X.Y.Z, X.Y and latest; a suffixed one only its own', () => {
   assert.deepEqual(tagsFor({ track: 'release', version: 'v0.4.5' }), ['v0.4.5', '0.4.5', '0.4', 'latest'])

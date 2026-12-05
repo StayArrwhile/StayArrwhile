@@ -367,6 +367,7 @@ try {
   Check ($info.version -eq $tag -and $head.StartsWith($info.commit) -and $info.imageDigest -eq $digest) "The bundle says $tag, commit $($info.commit), image $($digest.Substring(0, 19))…"
 
   # 7. The image released is the image tested.
+  Step '7. The image released is the image tested: the published image, each zip, the upgrade, every check'
   $image = "stayarrwhile:$tag"
   $created.Images += $image
   Test-ReleaseImage $image $tag $schema 'published'

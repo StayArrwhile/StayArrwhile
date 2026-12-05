@@ -35,3 +35,12 @@ test('the release refuses without CI and the Nightly green, and has no way round
   // The candidate is tested before the tag is pushed.
   assert.ok(release.indexOf("Passed 'The candidate passed every check") < push)
 })
+
+test("the release's gitleaks reads the commit's own .gitleaks.toml", () => {
+  // Its clone has no files checked out: without --config, gitleaks fell back to
+  // its defaults and flagged the tests' invented values the file allows.
+  const checks = readFileSync(file('tools/release/checks.ps1'), 'utf8')
+  assert.match(checks, /git -C \$repo show "\$\{commit\}:\.gitleaks\.toml"/)
+  assert.match(checks, /\$script:gitleaksImage git \/repo @glConfig --log-opts=/)
+  assert.match(readFileSync(file('.gitleaks.toml'), 'utf8'), /^\[\[allowlists\]\]$/m)
+})

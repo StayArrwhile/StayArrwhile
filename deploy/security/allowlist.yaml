@@ -65,28 +65,6 @@ entries:
     reason: Build-only containers (CI and the stress harness) that install toolchains and write caches; never shipped. The release image runs as uid 1000, checked at every release.
     reviewed: 2026-11-27
     expires: 2027-02-27
-  # gitleaks' generic-api-key on four v0.4.3 tests: each line holds
-  # "sab-api-key-1234", the made-up key the tests start the fake SABnzbd
-  # with (testfakes.NewSAB, used since v0.2). It opens nothing. The entries
-  # name the exact lines, so a real key anywhere else still fails; the next
-  # release no longer scans these commits, so remove them then.
-  - tool: gitleaks
-    id: "*:internal/app/sharelimit_test.go:generic-api-key:57"
-    reason: sab-api-key-1234, the fake SABnzbd's made-up key in a test (testfakes.NewSAB); not a key to anything.
-    reviewed: 2026-12-03
-    expires: 2027-03-03
-  - tool: gitleaks
-    id: "*:internal/app/packpartial_test.go:generic-api-key:55"
-    reason: sab-api-key-1234, the fake SABnzbd's made-up key in a test (testfakes.NewSAB); not a key to anything.
-    reviewed: 2026-12-03
-    expires: 2027-03-03
-  - tool: gitleaks
-    id: "*:internal/app/usenetcleanup_test.go:generic-api-key:36"
-    reason: sab-api-key-1234, the fake SABnzbd's made-up key in a test (testfakes.NewSAB); not a key to anything.
-    reviewed: 2026-12-03
-    expires: 2027-03-03
-  - tool: gitleaks
-    id: "*:internal/app/albumpartial_test.go:generic-api-key:57"
-    reason: sab-api-key-1234, the fake SABnzbd's made-up key in a test (testfakes.NewSAB); not a key to anything.
-    reviewed: 2026-12-03
-    expires: 2027-03-03
+  # gitleaks: the tests' invented values (the fake SABnzbd's key and the
+  # like) are allowed by exact value in .gitleaks.toml, which the release's
+  # scan reads, so they need no entry here.

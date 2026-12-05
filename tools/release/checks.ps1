@@ -94,6 +94,15 @@ function Test-Upgrade([string]$previousZip, [string]$previous, [string]$bundleDi
   Remove-TestInstall $name
 }
 
+# gitleaks' --config for the commit's own .gitleaks.toml, written to $file
+# (in the folder mounted at /out); none when the commit has no such file.
+function Get-GitleaksConfig([string]$commit, [string]$file) {
+  $text = Quiet { git -C $repo show "${commit}:.gitleaks.toml" }
+  if ($LASTEXITCODE -ne 0 -or -not "$text") { return @() }
+  [IO.File]::WriteAllText($file, ((@($text) -join "`n") + "`n"))
+  return @('--config', "/out/$(Split-Path $file -Leaf)")
+}
+
 function Remove-TestInstall([string]$name) {
   # Never the real install.
   if ($name -eq 'stayarrwhile' -or -not $name.StartsWith('stayarr-rel-')) { return }
@@ -121,14 +130,18 @@ function Invoke-SecurityChecks([string]$image, [string]$tag, [string]$head, [str
     Say 'No code scans (a rehearsal without a Nightly on this commit): the report says they did not run.'
   }
   # gitleaks over the commits since the last release, from a clone (a
-  # worktree's .git points at a Windows path a container can't follow).
+  # worktree's .git points at a Windows path a container can't follow), with
+  # the release commit's own .gitleaks.toml: the clone has no files checked
+  # out, and without it gitleaks fell back to its defaults and flagged the
+  # tests' invented values the file allows.
   $glSrc = Join-Path $created.Temp "gitleaks-src-$stamp"
   if (-not (Test-Path $glSrc)) { $null = Quiet { git clone --quiet --no-checkout $repo $glSrc } }
+  $glConfig = Get-GitleaksConfig $head (Join-Path $sec 'gitleaks.toml')
   $null = Quiet {
     docker run --rm -v "${glSrc}:/repo:ro" -v "${sec}:/out" -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0='*' `
-      $script:gitleaksImage git /repo --log-opts="$previous..$head" --redact --no-banner --exit-code 0 --report-format json --report-path /out/gitleaks.json
+      $script:gitleaksImage git /repo @glConfig --log-opts="$previous..$head" --redact --no-banner --exit-code 0 --report-format json --report-path /out/gitleaks.json
   }
-  Check (Test-Path (Join-Path $sec 'gitleaks.json')) "gitleaks read the commits $previous..$($head.Substring(0,7))"
+  Check (Test-Path (Join-Path $sec 'gitleaks.json')) "gitleaks read the commits $previous..$($head.Substring(0,7))$(if ($glConfig) { ', with the repo''s .gitleaks.toml' })"
   & node (Join-Path $repo 'tools\security\image-checks.mjs') --image $image --out $sec --repo $repo
   Check ($LASTEXITCODE -eq 0) "The image's checks ran (Trivy, SBOMs, ZAP, the egress test)" 'The step that stopped is above.'
   New-Item -ItemType Directory -Force -Path (Split-Path $reportBase) | Out-Null
@@ -138,6 +151,14 @@ function Invoke-SecurityChecks([string]$image, [string]$tag, [string]$head, [str
       -version $tag -commit $head -md "$reportBase.md" -json "$reportBase.json"
     $verdict = $LASTEXITCODE
   } finally { Pop-Location }
+  if ($verdict -ne 0 -and (Test-Path "$reportBase.md")) {
+    # Say which, here: the report is removed with the rest when the run stops.
+    $open = $false
+    foreach ($line in [IO.File]::ReadAllLines("$reportBase.md")) {
+      if ($line -match '^## ') { $open = $line -match 'Open findings|Allowlist problems' }
+      if ($open -and $line.Trim()) { Say $line }
+    }
+  }
   Check ($verdict -eq 0) "The security report has no open findings ($(Split-Path "$reportBase.md" -Leaf))" 'Fix each open finding, or list it in deploy\security\allowlist.yaml with a reason and an expiry date.'
   return $sec
 }
@@ -162,7 +183,7 @@ function Test-ShippedPrivacy([string[]]$files, [string]$image, $ownerDetails) {
 # SHA256SUMS of everything that ships (sha256sum's format, LF only), then
 # signed with the project's key, offline. Returns @{ Sums; Signature }.
 function Write-SignedSums([string[]]$files, [string]$sums, [string]$privateDir, [switch]$Unsigned) {
-  Step 'Checksums, and the signature (the project''s key, offline, on this PC)'
+  Step '8. Checksums, and the signature (the project''s key, offline, on this PC)'
   $text = (($files | ForEach-Object { '{0}  {1}' -f (Get-FileHash -Algorithm SHA256 $_).Hash.ToLower(), (Split-Path $_ -Leaf) }) -join "`n") + "`n"
   [IO.File]::WriteAllText($sums, $text, [Text.Encoding]::ASCII)
   Check (-not ([IO.File]::ReadAllBytes($sums) -contains 13)) "The checksums file has Unix line endings only ($(Split-Path $sums -Leaf))"
