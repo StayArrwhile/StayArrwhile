@@ -185,9 +185,11 @@ func (s *Service) unitNow(ctx context.Context, root dbgen.RootFolder, row dbgen.
 	return Unit{}, false, nil
 }
 
-// again sends a unit back to be looked at, saying why.
+// again sends a unit back to be looked at, saying why: only while it is
+// still as it was read, so a filing that finished meanwhile (its files
+// gone from the inbox because it filed them) is never undone by this.
 func (s *Service) again(ctx context.Context, row dbgen.MusicInbox, why string) {
-	if err := s.DB.Q.SetInboxState(ctx, dbgen.SetInboxStateParams{ID: row.ID, State: StateNew, Note: why}); err != nil {
+	if _, err := s.DB.Q.SetInboxStateIf(ctx, dbgen.SetInboxStateIfParams{ID: row.ID, State: StateNew, Note: why, Was: row.State}); err != nil {
 		s.Log.Warn("music inbox: mark it to be looked at again", "name", row.Name, "err", err)
 	}
 }

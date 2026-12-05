@@ -195,6 +195,32 @@ func (q *Queries) SetInboxState(ctx context.Context, arg SetInboxStateParams) er
 	return err
 }
 
+const setInboxStateIf = `-- name: SetInboxStateIf :execrows
+UPDATE music_inbox SET state = ?1, note = ?2 WHERE id = ?3 AND state = ?4
+`
+
+type SetInboxStateIfParams struct {
+	State string
+	Note  string
+	ID    int64
+	Was   string
+}
+
+// Only while it is still in the state it was read in: a filing that
+// finished meanwhile is never undone by a stale answer.
+func (q *Queries) SetInboxStateIf(ctx context.Context, arg SetInboxStateIfParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, setInboxStateIf,
+		arg.State,
+		arg.Note,
+		arg.ID,
+		arg.Was,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
 const setInboxVerdict = `-- name: SetInboxVerdict :exec
 UPDATE music_inbox SET state = ?1, note = ?2, artist = ?3, album = ?4, year = ?5, found_from = ?6,
     guesses_json = ?7, plan_json = ?8, looked_at = ?9

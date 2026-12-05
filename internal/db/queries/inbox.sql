@@ -41,3 +41,8 @@ UPDATE music_inbox SET state = @state, note = @note, plan_json = @plan_json WHER
 
 -- name: ListInboxInState :many
 SELECT * FROM music_inbox WHERE state = ? ORDER BY id;
+
+-- name: SetInboxStateIf :execrows
+-- Only while it is still in the state it was read in: a filing that
+-- finished meanwhile is never undone by a stale answer.
+UPDATE music_inbox SET state = @state, note = @note WHERE id = @id AND state = @was;
