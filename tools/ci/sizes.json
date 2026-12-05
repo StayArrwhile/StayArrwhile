@@ -22,7 +22,7 @@
     "web/src/features/films/FilmsPage.tsx": 869,
     "web/src/features/profiles/ProfilesPage.tsx": 913,
     "web/src/features/settings/MediaServers.tsx": 880,
-    "web/src/features/settings/MediaSettingsPage.tsx": 861,
+    "web/src/features/settings/MediaSettingsPage.tsx": 834,
     "web/src/features/shell/CommandPalette.tsx": 825,
     "web/src/features/users/UserPage.tsx": 902
   }
