@@ -28,9 +28,9 @@
        can't be moved once pushed, so whatever can fail, fails here.
     5. The tag, pushed. It starts .github/workflows/images.yml, which
        publishes the image to Docker Hub and ghcr.io (amd64 and arm64,
-       signed keyless). This waits for it, reads the digest from both
-       registries, and checks the signature was made by that workflow at
-       this tag.
+       signed keyless) as vX.Y.Z and X.Y.Z only. This waits for it, reads
+       the digest from both registries, and checks the signature was made
+       by that workflow at this tag. latest and X.Y don't move yet.
     6. The Windows zips from that exact image (deploy\windows\build-bundle.ps1
        -ImageRef): the small one, whose installer downloads the image by
        digest, and the -offline one with the image inside.
@@ -40,7 +40,9 @@
     8. SHA256SUMS of everything that ships, signed with the project's key,
        offline, on this PC (the owner's signing step).
     9. A draft pre-release on GitHub with every file, which the owner checks
-       and publishes.
+       and publishes. Publishing it is what moves latest and X.Y to this
+       image (images.yml runs on the published release); a draft that is
+       never published leaves them where they were.
 
   Docker-heavy steps hold the build PC's lock (tools\ci\pc-lock.mjs); it is
   given back while this waits for GitHub. If anything fails before the tag
@@ -454,7 +456,8 @@ try {
   if (-not $Rehearse) {
     Say ''
     Say 'Next (docs\releasing.md, "After"):'
-    Say '  1. Check the draft on GitHub, then publish it.'
+    Say '  1. Check the draft on GitHub, then publish it. That moves latest and X.Y to this image: check that'
+    Say '     Actions, Images, "Images (latest)" passed on the published release.'
     Say '  2. The after-release pull request: the README''s version and install text, ROADMAP.md, THIRD-PARTY.md from the SBOMs, release\<version>\assets.txt.'
     Say '  3. The update gist, if your installs check one.'
     Say "  Anyone can check the image: $(Get-KeylessVerifyLine "$($script:ImageRepos.hub):$tag")"

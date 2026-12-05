@@ -9,6 +9,7 @@
 //
 //   node tools/ci/publish-images.mjs --track release --version v0.4.5 [options]
 //   node tools/ci/publish-images.mjs --track nightly [options]
+//   node tools/ci/publish-images.mjs --follow --version v0.4.5 [--allow-older] [--registries …]
 //   node tools/ci/publish-images.mjs --dry-run [--track …] [--port 5000] [--keep] [--report <file>]
 //
 // Keyless signing needs GitHub's OIDC token, so it runs in the workflow
@@ -21,17 +22,25 @@
 //   --skip-if-current            nightly: stop if ghcr.io's nightly already
 //                                is this commit
 //
-// The tags (tagsFor): a release vX.Y.Z is vX.Y.Z, X.Y.Z, X.Y and latest (a
-// release with a suffix, vX.Y.Z-rc.1, only its own two); the Nightly is
-// nightly. Until v0.7 the releases are Alpha and the only track, so latest
-// follows them; from v0.7 it follows Stable.
+// The tags (tagsFor): a release vX.Y.Z is published as vX.Y.Z and X.Y.Z
+// when its tag is pushed; the Nightly is nightly. X.Y and latest (followTags)
+// move only once the release is published on GitHub (--follow, run by
+// images.yml on the published release): until then a draft that is never
+// published leaves them where they were. --follow builds and signs nothing:
+// it checks the signature on the digest vX.Y.Z already names, then points
+// X.Y and latest at that digest (the signature is the digest's, so it holds
+// for them too). It only moves them forward, unless --allow-older (a manual
+// run, to undo a bad release). A release with a suffix, vX.Y.Z-rc.1, never
+// moves them. Until v0.7 the releases are Alpha and the only track, so
+// latest follows them; from v0.7 it follows Stable.
 //
 // --dry-run proves the rest on this machine without touching a real
 // registry: it starts a throwaway registry (registry:2), pushes to two repos
 // there standing in for ghcr.io and Docker Hub, runs each architecture,
 // attaches the SBOMs, signs and verifies (with a throwaway key: keyless
-// can't sign here), reports the tags, the manifest list and each
-// architecture's size, then removes the registry, its images and the builder.
+// can't sign here), moves X.Y and latest as a published release would,
+// reports the tags, the manifest list and each architecture's size, then
+// removes the registry, its images and the builder.
 // --keep leaves the registry running on 127.0.0.1:<port> with the image in
 // it (tools/release.ps1 -Rehearse installs from it, then removes it:
 // keptRegistry), and --report writes what was published as JSON.
@@ -84,15 +93,58 @@ export function checkPlatforms(platforms) {
   return platforms
 }
 
-/** The tags for a track: release (from its version) or nightly. */
+/** A release's version, read: { major, minor, patch, pre } (numbers, and the suffix or ''). */
+export function parseVersion(version) {
+  const m = /^v?(\d+)\.(\d+)\.(\d+)(-[0-9A-Za-z][0-9A-Za-z.-]*)?$/.exec(version ?? '') // RELEASE_TAG's shape
+  if (!m) throw new Error(`a release needs a version vX.Y.Z (got "${version ?? ''}")`)
+  return { major: Number(m[1]), minor: Number(m[2]), patch: Number(m[3]), pre: m[4] ?? '' }
+}
+
+/** The tags a track publishes: a release's own two (from its version), or nightly. */
 export function tagsFor({ track, version }) {
   if (track === 'nightly') return ['nightly']
   if (track !== 'release') throw new Error(`unknown track "${track}": release or nightly`)
-  const m = /^v?(\d+)\.(\d+)\.(\d+)(-[0-9A-Za-z][0-9A-Za-z.-]*)?$/.exec(version ?? '') // RELEASE_TAG's shape
-  if (!m) throw new Error(`a release needs a version vX.Y.Z (got "${version ?? ''}")`)
-  const [, major, minor, patch, pre] = m
-  const full = `${major}.${minor}.${patch}${pre ?? ''}`
-  return pre ? [`v${full}`, full] : [`v${full}`, full, `${major}.${minor}`, 'latest']
+  const { major, minor, patch, pre } = parseVersion(version)
+  const full = `${major}.${minor}.${patch}${pre}`
+  return [`v${full}`, full]
+}
+
+/** The tags that follow a published release: X.Y and latest; none for one with a suffix. */
+export function followTags(version) {
+  const { major, minor, pre } = parseVersion(version)
+  return pre ? [] : [`${major}.${minor}`, 'latest']
+}
+
+/** Whether release a is newer than b (a suffixed one comes before its plain release). */
+export function newer(a, b) {
+  const x = parseVersion(a)
+  const y = parseVersion(b)
+  for (const k of ['major', 'minor', 'patch']) if (x[k] !== y[k]) return x[k] > y[k]
+  if (x.pre === y.pre) return false
+  if (!x.pre || !y.pre) return !x.pre
+  return x.pre > y.pre
+}
+
+/**
+ * Which follow tags move to a published release: [{ tag, from, move, why, unread }].
+ * current maps each tag to the release it names now ('' when the tag doesn't
+ * exist, null when what it names couldn't be read). Forward only, unless
+ * allowOlder; a tag whose release couldn't be read moves only then.
+ */
+export function followPlan(version, current, { allowOlder = false } = {}) {
+  return followTags(version).map((tag) => {
+    const from = current[tag]
+    if (from === '' || from === undefined) return { tag, from: '', move: true, why: 'new' }
+    if (from === null) return { tag, from: '', move: allowOlder, why: "couldn't read which release it names", unread: true }
+    let older = false
+    try {
+      older = newer(from, version)
+    } catch {
+      return { tag, from, move: true, why: `it names ${from}, not a release` }
+    }
+    if (older && !allowOlder) return { tag, from, move: false, why: `it already names ${from}, a newer release` }
+    return { tag, from, move: true, why: older ? `back from ${from} (by hand)` : `from ${from}` }
+  })
 }
 
 /** Every reference to push: each registry's repo with each tag. */
@@ -351,6 +403,76 @@ export function publish(opts) {
   }
 }
 
+/**
+ * The release a tag names now, from its version label: '' when the tag
+ * doesn't exist, null when it exists but couldn't be read.
+ */
+function releaseAt(ref) {
+  const r = spawnSync('docker', ['buildx', 'imagetools', 'inspect', '--format', '{{json (index .Image "linux/amd64").Config.Labels}}', ref], { cwd: ROOT, encoding: 'utf8' })
+  if (r.status !== 0) return /not found|manifest unknown|name unknown/i.test(r.stderr ?? '') ? '' : null
+  try {
+    return JSON.parse(r.stdout)['org.opencontainers.image.version'] || null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Points a published release's follow tags (X.Y, latest) at the digest its
+ * own tag already names, in every repo, once that digest's signature checks
+ * (images.yml on main or a release tag, keyless; the dry run's key). Builds
+ * and signs nothing. Returns { digest, moved: [ref], kept: [sentence] }.
+ * as: the release the tags follow, when it isn't version (the rehearsal's
+ * vX.Y.Z-rehearsal stands in for vX.Y.Z).
+ */
+export function follow(opts) {
+  const { version, repos, sign, insecure = false, work, network, hostAlias, allowOlder = false } = opts
+  const as = opts.as ?? version
+  const viaHost = (ref) => (hostAlias ? ref.replace(hostAlias.from, hostAlias.to) : ref)
+  const [own] = tagsFor({ track: 'release', version })
+  if (!followTags(as).length) {
+    say(`${own} has a suffix: X.Y and latest stay where they are`)
+    return { digest: '', moved: [], kept: [] }
+  }
+  const env = {}
+  for (const k of cosignEnvNames(sign)) {
+    if (process.env[k] !== undefined) env[k] = process.env[k]
+  }
+  const t = { work, dockerConfig: opts.dockerConfig ?? loginsDir(), env, network }
+  const digestOf = (ref) => {
+    try {
+      return JSON.parse(tryRun('docker', ['buildx', 'imagetools', 'inspect', '--format', '{{json .Manifest}}', viaHost(ref)]) || '{}').digest ?? ''
+    } catch {
+      return ''
+    }
+  }
+  const digests = repos.map((r) => digestOf(`${r}:${own}`))
+  const lacking = repos.filter((_, i) => !digests[i])
+  if (lacking.length) throw new Error(`${own} isn't published in ${lacking.join(', ')}: the run on its tag publishes it (Re-run failed jobs there)`)
+  const digest = digests[0]
+  if (digests.some((d) => d !== digest)) throw new Error(`the registries hold different images for ${own}: ${[...new Set(digests)].join(', ')}`)
+  const moved = []
+  const kept = []
+  for (const repo of repos) {
+    // Its signature first: nothing points at an image that isn't ours.
+    tool(COSIGN_IMAGE, cosignArgs('verify', { sign, ref: `${repo}@${digest}`, insecure }), t)
+    const current = Object.fromEntries(followTags(as).map((tag) => [tag, releaseAt(viaHost(`${repo}:${tag}`))]))
+    const plan = followPlan(as, current, { allowOlder })
+    const unread = plan.filter((p) => p.unread && !p.move)
+    if (unread.length) throw new Error(`couldn't read which release ${unread.map((p) => `${repo}:${p.tag}`).join(', ')} names, so it isn't moved: run this again`)
+    const go = plan.filter((p) => p.move)
+    for (const p of plan.filter((x) => !x.move)) kept.push(`${repo}:${p.tag} stays (${p.why})`)
+    if (go.length) run('docker', tagArgs({ repo: viaHost(repo), tags: go.map((p) => p.tag), source: viaHost(`${repo}@${digest}`) }), { quiet: true })
+    for (const p of go) {
+      if (digestOf(`${repo}:${p.tag}`) !== digest) throw new Error(`${repo}:${p.tag} doesn't name ${digest} after the move`)
+      moved.push(`${repo}:${p.tag}`)
+      say(`${repo}:${p.tag} → ${own} (${digest.slice(0, 19)}…), ${p.why}`)
+    }
+  }
+  for (const k of kept) say(k)
+  return { digest, moved, kept }
+}
+
 /** Whether ghcr.io's nightly already is this commit (its revision label). */
 function nightlyIsCurrent(commit) {
   const out = tryRun('docker', ['buildx', 'imagetools', 'inspect', '--format', '{{json (index .Image "linux/amd64").Config.Labels}}', `${IMAGES.ghcr}:nightly`])
@@ -424,6 +546,13 @@ function dryRun(o) {
       const again = publish({ ...o, repos, sign: 'key=/w/cosign.key', insecure: true, work, network, buildkitdConfig, hostAlias, dockerConfig: '' })
       if (again.digest !== r.digest) throw new Error(`publishing ${o.version} again changed its digest: ${r.digest} → ${again.digest}`)
       say(`published again: the same digest, ${again.digest}, nothing rebuilt`)
+      // Then as the owner publishing the release would: X.Y and latest follow
+      // it, by the digest already signed (the rehearsal's tag stands in for its release).
+      const as = o.version.replace(/-rehearsal$/, '')
+      say(`the release is published: X.Y and latest follow ${as}`)
+      const f = follow({ version: o.version, as, repos, sign: 'key=/w/cosign.key', insecure: true, work, network, hostAlias, dockerConfig: '' })
+      if (f.digest && f.digest !== r.digest) throw new Error(`X.Y and latest followed ${f.digest}, not the published ${r.digest}`)
+      r.tags = [...r.tags, ...f.moved.map((ref) => ref.slice(ref.lastIndexOf(':') + 1)).filter((t, i, all) => all.indexOf(t) === i)]
     }
 
     report(r, `Dry run: ${o.track} ${o.version}, pushed to a throwaway registry (${registry}), signed with a throwaway key`)
@@ -475,6 +604,19 @@ function main(argv = process.argv.slice(2)) {
   const names = (opt('--registries') ?? 'ghcr,dockerhub').split(',').map((s) => s.trim()).filter(Boolean)
   for (const n of names) if (!IMAGES[n]) throw new Error(`unknown registry ${n}: ${Object.keys(IMAGES).join(', ')}`)
   if (!names.length) throw new Error('no registry to push to')
+  if (argv.includes('--follow')) {
+    // A published release: X.Y and latest follow it (images.yml, on the published release).
+    const work = mkdtempSync(join(tmpdir(), 'stayarr-publish-'))
+    try {
+      const f = follow({ version, repos: names.map((n) => IMAGES[n]), sign: 'keyless', work, allowOlder: argv.includes('--allow-older') })
+      const lines = [`### Images: ${version} published`, '', ...(f.moved.length ? f.moved.map((m) => `- ${m} → ${f.digest}`) : ['Nothing moved.']), ...f.kept.map((k) => `- ${k}`), '']
+      console.log(lines.join('\n'))
+      if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join('\n') + '\n')
+      return 0
+    } finally {
+      rmSync(work, { recursive: true, force: true })
+    }
+  }
   if (track === 'nightly' && argv.includes('--skip-if-current') && nightlyIsCurrent(commit)) {
     say(`${IMAGES.ghcr}:nightly already is ${commit.slice(0, 12)}: nothing to publish`)
     return 0

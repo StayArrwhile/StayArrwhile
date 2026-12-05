@@ -10,11 +10,14 @@ import {
   buildArgs,
   cosignArgs,
   cosignEnvNames,
+  followPlan,
+  followTags,
   IMAGES,
   KEYLESS_IDENTITY,
   labelsFor,
   loginsDir,
   manifestBytes,
+  newer,
   platformsOf,
   checkPlatforms,
   refsFor,
@@ -51,14 +54,63 @@ test("--report: the digest, the tags, and each repo as this machine's docker rea
   assert.deepEqual(j.platforms, [{ platform: 'linux/amd64', digest: `sha256:${'d'.repeat(64)}`, bytes: 73e6 }])
 })
 
-test('a release is vX.Y.Z, X.Y.Z, X.Y and latest; a suffixed one only its own', () => {
-  assert.deepEqual(tagsFor({ track: 'release', version: 'v0.4.5' }), ['v0.4.5', '0.4.5', '0.4', 'latest'])
-  assert.deepEqual(tagsFor({ track: 'release', version: '1.2.3' }), ['v1.2.3', '1.2.3', '1.2', 'latest'])
+test("a release's tag publishes vX.Y.Z and X.Y.Z; X.Y and latest wait for the published release", () => {
+  assert.deepEqual(tagsFor({ track: 'release', version: 'v0.4.5' }), ['v0.4.5', '0.4.5'])
+  assert.deepEqual(tagsFor({ track: 'release', version: '1.2.3' }), ['v1.2.3', '1.2.3'])
   assert.deepEqual(tagsFor({ track: 'release', version: 'v0.7.0-rc.1' }), ['v0.7.0-rc.1', '0.7.0-rc.1'])
   assert.deepEqual(tagsFor({ track: 'nightly' }), ['nightly'])
   assert.throws(() => tagsFor({ track: 'release', version: 'v0.4' }), /vX\.Y\.Z/)
   assert.throws(() => tagsFor({ track: 'release', version: 'v0.4.5; rm -rf /' }), /vX\.Y\.Z/)
   assert.throws(() => tagsFor({ track: 'beta', version: 'v1.0.0' }), /unknown track/)
+  // What follows a published release; a suffixed one never moves them.
+  assert.deepEqual(followTags('v0.4.5'), ['0.4', 'latest'])
+  assert.deepEqual(followTags('v0.7.0-rc.1'), [])
+  assert.deepEqual(followTags('v0.4.5-rehearsal'), [])
+  for (const v of ['v0.4.5', 'v0.7.0-rc.1']) for (const t of followTags(v)) assert.ok(!tagsFor({ track: 'release', version: v }).includes(t), `${v} pushes ${t} only once published`)
+})
+
+test('X.Y and latest move forward only, unless by hand', () => {
+  assert.ok(newer('v0.4.6', 'v0.4.5') && newer('v0.5.0', 'v0.4.9') && newer('v1.0.0', 'v0.99.99') && newer('v0.10.0', 'v0.9.0'))
+  assert.ok(!newer('v0.4.5', 'v0.4.5') && !newer('v0.4.4', 'v0.4.5'))
+  assert.ok(newer('v0.7.0', 'v0.7.0-rc.1') && !newer('v0.7.0-rc.1', 'v0.7.0') && newer('v0.7.0-rc.2', 'v0.7.0-rc.1'))
+  const plan = (v, current, o) => followPlan(v, current, o).map((p) => [p.tag, p.move])
+  // The first release to publish them, and the next one.
+  assert.deepEqual(plan('v0.4.5', { 0.4: '', latest: '' }), [['0.4', true], ['latest', true]])
+  assert.deepEqual(plan('v0.4.6', { 0.4: 'v0.4.5', latest: 'v0.4.5' }), [['0.4', true], ['latest', true]])
+  // The same release again (a re-run): they stay on it.
+  assert.deepEqual(plan('v0.4.6', { 0.4: 'v0.4.6', latest: 'v0.4.6' }), [['0.4', true], ['latest', true]])
+  // An older draft published late moves nothing; a new minor leaves the old X.Y alone.
+  assert.deepEqual(plan('v0.4.4', { 0.4: 'v0.4.6', latest: 'v0.4.6' }), [['0.4', false], ['latest', false]])
+  assert.deepEqual(plan('v0.4.7', { 0.4: 'v0.4.6', latest: 'v0.5.0' }), [['0.4', true], ['latest', false]])
+  // By hand (--allow-older): back to the previous release, to undo a bad one.
+  assert.deepEqual(plan('v0.4.5', { 0.4: 'v0.4.6', latest: 'v0.4.6' }, { allowOlder: true }), [['0.4', true], ['latest', true]])
+  // A tag that names something unreadable is never moved on a guess.
+  const unread = followPlan('v0.4.6', { 0.4: null, latest: 'v0.4.5' })
+  assert.deepEqual(unread.map((p) => [p.tag, p.move, !!p.unread]), [['0.4', false, true], ['latest', true, false]])
+  assert.equal(followPlan('v0.4.6', { 0.4: null, latest: null }, { allowOlder: true }).every((p) => p.move), true)
+  // A tag that names something that isn't a release (pushed by hand once) is taken over.
+  assert.deepEqual(plan('v0.4.6', { 0.4: 'dev', latest: 'v0.4.5' }), [['0.4', true], ['latest', true]])
+  assert.deepEqual(plan('v0.7.0-rc.1', { 0.7: '', latest: 'v0.6.0' }), [])
+})
+
+test('images.yml: the tag publishes its own tags; X.Y and latest follow the published release only', () => {
+  const images = readFileSync(new URL('../../.github/workflows/images.yml', import.meta.url), 'utf8').replaceAll('\r\n', '\n')
+  assert.match(images, /^ {2}release:\n {4}types: \[published\]$/m)
+  assert.ok(images.indexOf('\n  publish:\n') > 0 && images.indexOf('\n  follow:\n') > images.indexOf('\n  publish:\n'), 'publish, then follow')
+  const follow = images.slice(images.indexOf('\n  follow:\n'))
+  const publish = images.slice(images.indexOf('\n  publish:\n'), images.indexOf('\n  follow:\n'))
+  // The tag's run never runs on the release event, and follow never on a tag push or the Nightly.
+  assert.match(publish, /contains\(fromJSON\('\["push", "workflow_dispatch", "schedule"\]'\), github\.event_name\)/)
+  assert.match(follow, /contains\(fromJSON\('\["release", "workflow_dispatch"\]'\), github\.event_name\)/)
+  // By hand: from main, ticked, never a dry run, and only after the tag published.
+  assert.match(follow, /github\.ref == 'refs\/heads\/main' && inputs\.latest && !inputs\.dry_run && needs\.publish\.result == 'success'/)
+  // It asks GitHub that the release is published (a draft can't be seen with contents: read), and moves nothing back unless by hand.
+  assert.match(follow, /gh release view "\$VERSION" -R "\$GITHUB_REPOSITORY" --json isDraft --jq \.isDraft/)
+  assert.match(follow, /if \[ "\$draft" != false \]; then[\s\S]*?exit 1/)
+  assert.match(follow, /OLDER: \$\{\{ github\.event_name == 'workflow_dispatch' && '--allow-older' \|\| '' \}\}/)
+  assert.match(follow, /publish-images\.mjs --follow --version "\$VERSION" --registries "\$REGISTRIES" \$OLDER/)
+  // It writes tags only: no identity to sign with.
+  assert.doesNotMatch(follow, /id-token: write/)
 })
 
 test('every registry gets every tag', () => {

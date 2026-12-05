@@ -3,20 +3,25 @@
 # list, signed with cosign, each architecture's SBOM (CycloneDX) attached as
 # a signed attestation, with the OCI labels (tools/ci/publish-images.mjs).
 #
-#   a release tag  vX.Y.Z pushed to the public repo: vX.Y.Z, X.Y.Z, X.Y and
-#                  latest (until v0.7 the Alpha releases are the only track,
-#                  so latest follows them; from v0.7, Stable)
+#   a release tag  vX.Y.Z pushed to the public repo: vX.Y.Z and X.Y.Z
+#   the release    published on GitHub by the owner: X.Y and latest follow
+#                  it, moved to the digest the tag's run published (until
+#                  v0.7 the Alpha releases are the only track, so latest
+#                  follows them; from v0.7, Stable)
 #   the Nightly    called by .github/workflows/nightly.yml after its green
 #                  run, for the commit it proved: nightly
-#   a manual run   Actions, Images, Run workflow, with a release's tag: that
-#                  release again
+#   a manual run   Actions, Images, Run workflow, from main, with a release's
+#                  tag: that release again; with "latest", X.Y and latest
+#                  point at it too (a published release; to undo a bad one)
 #
 # On the tag, not the published GitHub release: the release's Windows zip
 # names the image's exact digest, so the image is published first. The
 # release command waits for this run, reads the digest from the registry,
 # tests that very image and packs it (deploy/windows/build-bundle.ps1
 # -ImageRef). A release's image never changes once published: running this
-# again copies it to a registry that lacks it, and builds nothing.
+# again copies it to a registry that lacks it, and builds nothing. The
+# tags everyone pulls by name (latest, X.Y) wait for the owner's check of
+# the draft: only publishing it moves them.
 #
 # Nothing is published unless the repo variable PUBLISH_IMAGES is true
 # (tools/ci/go-public.mjs sets it at the flip), and only in the public repo,
@@ -43,12 +48,18 @@ name: Images
 on:
   push:
     tags: ['v*']
+  release:
+    types: [published]
   workflow_dispatch:
     inputs:
       tag:
         description: 'The release tag to publish again (vX.Y.Z); with a dry run, the version to rehearse'
         required: true
         type: string
+      latest:
+        description: 'Also point X.Y and latest at it (a published release only; can move them back, to undo a bad release)'
+        type: boolean
+        default: false
       dry_run:
         description: 'Dry run: publish nothing (a throwaway registry and key, on this branch)'
         type: boolean
@@ -156,6 +167,78 @@ jobs:
           node tools/ci/publish-images.mjs --track "$TRACK" ${VERSION:+--version "$VERSION"}
           --commit "$(git rev-parse HEAD)" --registries "$REGISTRIES"
           --platforms "$PLATFORMS" --skip-if-current
+
+      - name: Sign out
+        if: always()
+        run: |
+          docker logout ghcr.io || true
+          docker logout docker.io || true
+
+  # X.Y and latest follow a release only once the owner publishes it on
+  # GitHub: a draft that is never published moves nothing. They are pointed
+  # at the digest the tag's own run published and signed, after that
+  # signature checks; nothing is built or signed here. On a published
+  # release they only move forward (publishing an older draft late leaves
+  # them be). By hand (Run workflow on main, a published release's tag, with
+  # "latest" ticked) they can be pointed back at an earlier release, to undo
+  # a bad one; that run publishes the tag again first (a no-op once it is).
+  follow:
+    name: Images (latest)
+    needs: publish
+    if: >-
+      ${{ !cancelled()
+      && vars.PUBLISH_IMAGES == 'true'
+      && contains(fromJSON('["StayArrwhile/StayArrwhile"]'), github.repository)
+      && contains(fromJSON('["release", "workflow_dispatch"]'), github.event_name)
+      && (github.event_name != 'release' || startsWith(github.ref, 'refs/tags/v'))
+      && (github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main' && inputs.latest && !inputs.dry_run && needs.publish.result == 'success') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read # the release, to see it is published
+      packages: write # ghcr.io's tags, with this job's GITHUB_TOKEN
+    env:
+      VERSION: ${{ github.event_name == 'release' && github.ref_name || inputs.tag }}
+      OLDER: ${{ github.event_name == 'workflow_dispatch' && '--allow-older' || '' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Is the release published?
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          draft=$(gh release view "$VERSION" -R "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft) || draft='not there (or still a draft)'
+          if [ "$draft" != false ]; then
+            echo "::error::$VERSION has no published release on GitHub ($draft): X.Y and latest follow only a published release."
+            exit 1
+          fi
+
+      - name: Sign in to ghcr.io
+        env:
+          TOKEN: ${{ github.token }}
+          ACTOR: ${{ github.actor }}
+        run: printf '%s' "$TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
+
+      - name: Sign in to Docker Hub
+        id: hub
+        env:
+          HUB_USER: ${{ secrets.DOCKERHUB_USERNAME }}
+          HUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          if [ -z "$HUB_USER" ] || [ -z "$HUB_TOKEN" ]; then
+            echo "::notice::Docker Hub is skipped: the secrets DOCKERHUB_USERNAME and DOCKERHUB_TOKEN aren't set. ghcr.io only."
+            echo "registries=ghcr" >> "$GITHUB_OUTPUT"
+          else
+            printf '%s' "$HUB_TOKEN" | docker login docker.io -u "$HUB_USER" --password-stdin
+            echo "registries=ghcr,dockerhub" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Check the signature, then point X.Y and latest at it (tools/ci/publish-images.mjs --follow)
+        env:
+          REGISTRIES: ${{ steps.hub.outputs.registries }}
+        run: node tools/ci/publish-images.mjs --follow --version "$VERSION" --registries "$REGISTRIES" $OLDER
 
       - name: Sign out
         if: always()
