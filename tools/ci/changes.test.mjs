@@ -81,7 +81,7 @@ test('nothing a build embeds or copies by name is classed as documentation (READ
   const read = readByBuild(tracked, (f) => fs.readFileSync(path.join(root, f), 'utf8'))
   // It finds what it should: the migrations, the indexer definitions, the web app's build.
   const all = read.flatMap((r) => r.files)
-  for (const want of [/^internal\/db\/migrations\/.+\.sql$/, /^internal\/indexers\/cardigann\/definitions\//, /^web\/package\.json$/]) {
+  for (const want of [/^internal\/db\/migrations\/.+\.sql$/, /^indexer-definitions\/.+\.yml$/, /^internal\/indexers\/cardigann\/own\//, /^web\/package\.json$/]) {
     assert.ok(all.some((p) => want.test(p)), `${want} is read by a build`)
   }
   const docs = read.flatMap((r) => r.files.filter(isDocumentation).map((p) => `${p} (${r.by})`))

@@ -43,6 +43,7 @@ export const READ_BY_BUILD_OR_TESTS = [
   /^docs\/release-notes-[^/]*\.md$/i,
   /^release\//,
   /^internal\//,
+  /^indexer-definitions\//, // copied whole into the image (deploy/Dockerfile), its README and NOTICE too
   /^deploy\//,
   /^testdata\//,
   /^web\//,
