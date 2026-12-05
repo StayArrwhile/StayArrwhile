@@ -13,6 +13,9 @@
 //   - every action from another repo pinned to a full commit SHA, and every
 //     image to a digest (Dependabot keeps the pins current);
 //   - every checkout without persisted credentials;
+//   - a job that runs a dry run (--dry-run) reads no secret, signs in
+//     nowhere and is granted no write and no identity token, so a rehearsal
+//     can't publish even by mistake;
 //   - values a fork controls (its branch name, a title, a body, a commit
 //     message) reach a script only through env, never pasted into it;
 //   - main's required checks (tools/ci/go-public.mjs) come only from a run
@@ -221,14 +224,23 @@ export function auditWorkflow(text) {
     }
     const body = job.lines.join('\n')
     const perms = job.lines.findIndex((l) => /^ {4}permissions:/.test(l))
+    const permBlock = []
     if (perms >= 0) {
-      const block = [job.lines[perms]]
-      for (let i = perms + 1; i < job.lines.length && indentOf(job.lines[i]) > 4; i++) block.push(job.lines[i])
-      if (block.some((l) => /write-all|:\s*write\b/.test(l)) && !guarded) {
-        problems.push(`${where} grants write permissions but doesn't run on trusted events only (its if)`)
-      }
+      permBlock.push(job.lines[perms])
+      for (let i = perms + 1; i < job.lines.length && indentOf(job.lines[i]) > 4; i++) permBlock.push(job.lines[i])
     }
+    const writes = permBlock.some((l) => /write-all|:\s*write\b/.test(l))
+    if (writes && !guarded) problems.push(`${where} grants write permissions but doesn't run on trusted events only (its if)`)
     if (/\bsecrets\s*:\s*inherit\b/.test(body)) problems.push(`${where} passes every secret on (secrets: inherit)`)
+    // A rehearsal publishes nothing: no secret, no sign-in, no write, no identity.
+    if (/--dry-run\b/.test(body)) {
+      const why = []
+      if (/\bsecrets\./.test(body)) why.push('reads a secret')
+      if (/docker\s+login\b|login-action@/.test(body)) why.push('signs in to a registry')
+      if (writes) why.push('is granted write permissions (an identity token too)')
+      if (/^\s*uses:\s*\.\/\.github\/workflows\//m.test(body)) why.push('calls another workflow')
+      if (why.length) problems.push(`${where} runs a dry run but ${why.join(', ')}: a dry run must be unable to publish`)
+    }
     if (/\$\{\{[^}]*\bsecrets\./.test(body) && !guarded) {
       problems.push(`${where} uses a secret but doesn't run on trusted events only (its if)`)
     }

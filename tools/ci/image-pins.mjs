@@ -1,0 +1,114 @@
+#!/usr/bin/env node
+// Every image a script pins by digest is pinned the same in a Dockerfile
+// Dependabot reads (deploy/*Dockerfile), so Dependabot's bumps reach the
+// scripts too.
+//
+//   node tools/ci/image-pins.mjs          check; exit 1 with what differs
+//   node tools/ci/image-pins.mjs --fix    rewrite the scripts' pins to the
+//                                         Dockerfiles' (after a Dependabot bump)
+//
+// Dependabot updates the FROM lines of deploy/Dockerfile, ci.Dockerfile,
+// stress.Dockerfile and tool-images.Dockerfile, but not an image named in a
+// script (publish-images.mjs, image-checks.mjs, signing.ps1, release.ps1),
+// which kept its old digest. Run by node --test (tools/ci, in Quick), so a
+// Dependabot pull request that bumps a tool fails until the scripts follow.
+import { execFileSync } from 'node:child_process'
+import { readFileSync, writeFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+
+export const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
+
+// name[:tag]@sha256:<64 hex>, where name is a registry path (lowercase).
+const PIN = /([a-z0-9][a-z0-9._-]*(?:\/[a-z0-9][a-z0-9._-]*)*)(?::([A-Za-z0-9][A-Za-z0-9._-]*))?@sha256:([0-9a-f]{64})/g
+
+/** The pins in a text: [{ name, tag, digest, ref, index }]. */
+export function pinsIn(text) {
+  return [...text.matchAll(PIN)].map((m) => ({ name: m[1], tag: m[2] ?? '', digest: m[3], ref: m[0], index: m.index }))
+}
+
+/** A Dockerfile's FROM pins (comments ignored). */
+export function dockerfilePins(text) {
+  return text
+    .split(/\r?\n/)
+    .filter((l) => /^\s*FROM\s/i.test(l))
+    .flatMap((l) => pinsIn(l))
+}
+
+export const isDockerfile = (path) => /(^|\/)([^/]*\.)?Dockerfile$/.test(path)
+const SCRIPT = /\.(mjs|cjs|js|ps1|sh|ya?ml)$/
+const TEST = /\.test\.(mjs|cjs|js|ps1|ts)$/
+
+/** The tracked files to read: { dockerfiles, scripts } (paths from the root). */
+export function trackedFiles(root = ROOT) {
+  const files = execFileSync('git', ['ls-files', 'deploy', 'tools', '.github', 'Makefile'], { cwd: root, encoding: 'utf8' })
+    .split('\n')
+    .filter(Boolean)
+  return {
+    dockerfiles: files.filter((f) => f.startsWith('deploy/') && isDockerfile(f)),
+    scripts: files.filter((f) => !isDockerfile(f) && (SCRIPT.test(f) || f === 'Makefile') && !TEST.test(f)),
+  }
+}
+
+/**
+ * The verdict for the files' texts: { problems: [sentence], want: Map(name → ref) }.
+ * dockerfiles and scripts are { path: text }.
+ */
+export function verdict(dockerfiles, scripts) {
+  const problems = []
+  const want = new Map()
+  for (const [path, text] of Object.entries(dockerfiles)) {
+    for (const p of dockerfilePins(text)) {
+      const had = want.get(p.name)
+      if (had && had.ref !== p.ref) problems.push(`${p.name} is pinned twice in the Dockerfiles: ${had.ref} (${had.path}) and ${p.ref} (${path})`)
+      else want.set(p.name, { ref: p.ref, path })
+    }
+  }
+  for (const [path, text] of Object.entries(scripts)) {
+    for (const p of pinsIn(text)) {
+      const w = want.get(p.name)
+      if (!w) {
+        problems.push(`${path} pins ${p.name}, which no deploy/*Dockerfile names, so Dependabot never updates it: add it to deploy/tool-images.Dockerfile`)
+      } else if (w.ref !== p.ref) {
+        problems.push(`${path} pins ${p.ref.replace(/@sha256:(.{12}).*/, '@sha256:$1…')}, but ${w.path} has ${w.ref.replace(/@sha256:(.{12}).*/, '@sha256:$1…')}: run node tools/ci/image-pins.mjs --fix`)
+      }
+    }
+  }
+  return { problems, want }
+}
+
+/** A script's text with every pin of a known image set to the Dockerfiles' one. */
+export function fixed(text, want) {
+  return text.replace(PIN, (ref, name) => want.get(name)?.ref ?? ref)
+}
+
+function read(root, paths) {
+  return Object.fromEntries(paths.map((p) => [p, readFileSync(join(root, p), 'utf8')]))
+}
+
+export function main(argv = process.argv.slice(2), { root = ROOT, log = console.log } = {}) {
+  const files = trackedFiles(root)
+  const dockerfiles = read(root, files.dockerfiles)
+  const scripts = read(root, files.scripts)
+  const { problems, want } = verdict(dockerfiles, scripts)
+  if (argv.includes('--fix')) {
+    let changed = 0
+    for (const [path, text] of Object.entries(scripts)) {
+      const next = fixed(text, want)
+      if (next !== text) {
+        writeFileSync(join(root, path), next)
+        changed++
+        log(`● ${path}: pins set to the Dockerfiles'`)
+      }
+    }
+    const after = verdict(dockerfiles, read(root, files.scripts)).problems
+    for (const p of after) log(`✕ ${p}`)
+    log(after.length ? '' : `● ${changed ? `${changed} files changed; ` : ''}every script pins its images as the Dockerfiles do.`)
+    return after.length ? 1 : 0
+  }
+  for (const p of problems) log(`✕ ${p}`)
+  if (!problems.length) log(`● ${want.size} images pinned in deploy/*Dockerfile; every script pins them the same.`)
+  return problems.length ? 1 : 0
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) process.exit(main())

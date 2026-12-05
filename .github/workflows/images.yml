@@ -43,9 +43,13 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'The release tag to publish again (vX.Y.Z)'
+        description: 'The release tag to publish again (vX.Y.Z); with a dry run, the version to rehearse'
         required: true
         type: string
+      dry_run:
+        description: 'Dry run: publish nothing (a throwaway registry and key, on this branch)'
+        type: boolean
+        default: false
   workflow_call:
     inputs:
       track:
@@ -61,16 +65,45 @@ on:
 permissions:
   contents: read
 
-# One publish per tag at a time; a second waits.
+# One publish per tag at a time; a second waits. A dry run never waits for one.
 concurrency:
-  group: images-${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || inputs.tag || 'nightly' }}
+  group: images-${{ inputs.dry_run && format('dry-run-{0}', github.run_id) || startsWith(github.ref, 'refs/tags/v') && github.ref_name || inputs.tag || 'nightly' }}
   cancel-in-progress: false
 
 jobs:
+  # A rehearsal of the publish on GitHub's runners that publishes nothing:
+  # Actions, Images, Run workflow, on any branch, with "Dry run" ticked. It
+  # builds both platforms, runs each, pushes to a throwaway registry inside
+  # the runner, signs and attests with a throwaway key, publishes the same
+  # version again (its digest must not change) and reports the sizes
+  # (tools/ci/publish-images.mjs --dry-run). It reads no secret, signs in
+  # nowhere, and its token can't write packages or ask for an identity
+  # (tools/ci/workflow-guards.mjs holds a --dry-run job to that).
+  dry-run:
+    name: Images (dry run, publishes nothing)
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 150 # arm64's alass compiles under QEMU
+    permissions:
+      contents: read
+    env:
+      VERSION: ${{ inputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Publish to a throwaway registry (tools/ci/publish-images.mjs --dry-run)
+        env:
+          PLATFORMS: ${{ vars.IMAGE_PLATFORMS || 'linux/amd64,linux/arm64' }}
+        run: >-
+          node tools/ci/publish-images.mjs --dry-run --track release --version "$VERSION"
+          --commit "$(git rev-parse HEAD)" --platforms "$PLATFORMS"
+
   publish:
     name: Images
     if: >-
       ${{ vars.PUBLISH_IMAGES == 'true'
+      && !inputs.dry_run
       && contains(fromJSON('["StayArrwhile/StayArrwhile"]'), github.repository)
       && contains(fromJSON('["push", "workflow_dispatch", "schedule"]'), github.event_name)
       && (github.event_name != 'push' || startsWith(github.ref, 'refs/tags/v')) }}

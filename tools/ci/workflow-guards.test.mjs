@@ -1,5 +1,6 @@
 // node --test tools/githooks tools/ci   (CI's Quick tier runs these)
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import {
   auditRepo,
@@ -86,6 +87,23 @@ test('actions are pinned to full SHAs, images to digests', () => {
   assert.match(auditUses('    uses: docker/login-action@main').join(), /full commit SHA/)
   assert.match(auditUses('  - uses: docker://alpine:3').join(), /digest/)
   assert.deepEqual(auditUses(`  - uses: docker://alpine@sha256:${'b'.repeat(64)}`), [])
+})
+
+test('a dry run can publish nothing: no secret, no sign-in, no write or identity', () => {
+  const dry = '      - run: node tools/ci/publish-images.mjs --dry-run --track release --version "$VERSION"'
+  assert.deepEqual(problems(workflow(job({ steps: dry }))), [])
+  assert.deepEqual(problems(workflow(job({ steps: dry, extra: '    permissions:\n      contents: read' }))), [])
+  // Each way it could publish, even on a trusted job.
+  const login = '      - run: printf "%s" "$T" | docker login ghcr.io -u x --password-stdin'
+  has(workflow(job({ cond: GUARD, steps: `${login}\n${dry}` })), /runs a dry run but signs in to a registry/)
+  const secret = `${dry}\n        env:\n          T: \${{ secrets.DOCKERHUB_TOKEN }}`
+  has(workflow(job({ cond: GUARD, steps: secret })), /runs a dry run but reads a secret/)
+  for (const grant of ['packages: write', 'id-token: write']) {
+    has(workflow(job({ cond: GUARD, steps: dry, extra: `    permissions:\n      contents: read\n      ${grant}` })), /runs a dry run but is granted write/)
+  }
+  // The images workflow's own dry run passes (the repo test above), and its publish job isn't a dry run.
+  const images = readFileSync(new URL('../../.github/workflows/images.yml', import.meta.url), 'utf8')
+  assert.match(images, /--dry-run/)
 })
 
 test('a checkout must not keep its credentials', () => {

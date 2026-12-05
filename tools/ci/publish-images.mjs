@@ -47,12 +47,15 @@ const ROOT = join(here, '..', '..')
 export const REPO_URL = 'https://github.com/StayArrwhile/StayArrwhile'
 export const IMAGES = { ghcr: 'ghcr.io/stayarrwhile/stayarrwhile', dockerhub: 'docker.io/stayarrwhile/stayarrwhile' }
 export const PLATFORMS = ['linux/amd64', 'linux/arm64']
-// The tools, each pinned by digest (as in deploy/ci.Dockerfile and tools/security/signing.ps1).
+// The tools, each pinned by digest as in deploy/ci.Dockerfile and
+// deploy/tool-images.Dockerfile, which Dependabot keeps current
+// (tools/ci/image-pins.mjs checks they agree; --fix follows a bump).
 export const COSIGN_IMAGE = 'ghcr.io/sigstore/cosign/cosign:v3.1.6@sha256:7d08ec40d6f6fd9ced81a498c367ee6d4dd90d73218f58a791f78661bdbef769'
 export const TRIVY_IMAGE = 'aquasec/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb'
 export const BUILDKIT_IMAGE = 'moby/buildkit:buildx-stable-1@sha256:baf6138eb8c37644800c7c913fba051e840ebb9ba13eaf92d92ef9a1712d0b4c'
 export const BINFMT_IMAGE = 'tonistiigi/binfmt:latest@sha256:400a4873b838d1b89194d982c45e5fb3cda4593fbfd7e08a02e76b03b21166f0'
 export const REGISTRY_IMAGE = 'registry:2@sha256:a3d8aaa63ed8681a604f1dea0aa03f100d5895b6a58ace528858a7b332415373'
+export const ALPINE_IMAGE = 'alpine:3.22@sha256:49340b346798875b5592e5d420241f2f9cfba5f47e62ebb1446a1b34734e898f'
 // The workflow that signs keyless, as Sigstore's certificate names it.
 export const KEYLESS_IDENTITY = '^https://github\\.com/StayArrwhile/StayArrwhile/\\.github/workflows/images\\.yml@refs/'
 export const KEYLESS_ISSUER = 'https://token.actions.githubusercontent.com'
@@ -145,6 +148,18 @@ export function cosignArgs(action, { sign, ref, predicate, insecure }) {
   throw new Error(`unknown cosign action ${action}`)
 }
 
+/** What cosign may see of this process's environment: keyless, GitHub's OIDC request; a key, its password. */
+export function cosignEnvNames(sign) {
+  return sign.startsWith('key=') ? ['COSIGN_PASSWORD'] : ['ACTIONS_ID_TOKEN_REQUEST_URL', 'ACTIONS_ID_TOKEN_REQUEST_TOKEN']
+}
+
+/** The dry run pushes to its throwaway registry and nowhere else: every repo is on it. */
+export function throwawayOnly(repos, registry) {
+  const elsewhere = repos.filter((r) => !r.startsWith(`${registry}/`))
+  if (elsewhere.length) throw new Error(`the dry run would push outside its throwaway registry (${registry}): ${elsewhere.join(', ')}`)
+  return repos
+}
+
 // --- running -----------------------------------------------------------------
 
 function run(cmd, args, { input, quiet = false, env } = {}) {
@@ -211,9 +226,10 @@ export function publish(opts) {
   const created = new Date().toISOString()
   const labels = labelsFor({ version, commit, created })
   const metadataFile = join(work, 'metadata.json')
-  // GitHub's OIDC request (keyless), or the dry run's empty key password, reach cosign through the environment.
+  // GitHub's OIDC request (keyless), or the dry run's empty key password,
+  // reach cosign through the environment: each only for its own way of signing.
   const env = {}
-  for (const k of ['ACTIONS_ID_TOKEN_REQUEST_URL', 'ACTIONS_ID_TOKEN_REQUEST_TOKEN', 'COSIGN_PASSWORD']) {
+  for (const k of cosignEnvNames(sign)) {
     if (process.env[k] !== undefined) env[k] = process.env[k]
   }
   const dockerConfig = opts.dockerConfig ?? loginsDir()
@@ -355,7 +371,7 @@ function dryRun(o) {
     // A throwaway key pair (no password), for this run only.
     run('docker', ['run', '--rm', '-v', `${work}:/w`, '-w', '/w', '-e', 'COSIGN_PASSWORD=', '--entrypoint', 'cosign', COSIGN_IMAGE, 'generate-key-pair'], { quiet: true })
     process.env.COSIGN_PASSWORD = ''
-    const repos = [`${registry}/ghcr/stayarrwhile/stayarrwhile`, `${registry}/dockerhub/stayarrwhile/stayarrwhile`]
+    const repos = throwawayOnly([`${registry}/ghcr/stayarrwhile/stayarrwhile`, `${registry}/dockerhub/stayarrwhile/stayarrwhile`], registry)
     // The throwaway registry needs no login.
     const r = publish({ ...o, repos, sign: 'key=/w/cosign.key', insecure: true, work, network, buildkitdConfig, hostAlias, dockerConfig: '' })
     if (o.track === 'release') {
@@ -368,7 +384,7 @@ function dryRun(o) {
     }
 
     report(r, `Dry run: ${o.track} ${o.version}, pushed to a throwaway registry (${registry}), signed with a throwaway key`)
-    const get = (path) => tryRun('docker', ['run', '--rm', '--network', network, '--entrypoint', 'wget', 'alpine:3.24', '-qO-', `http://${registry}${path}`])
+    const get = (path) => tryRun('docker', ['run', '--rm', '--network', network, '--entrypoint', 'wget', ALPINE_IMAGE, '-qO-', `http://${registry}${path}`])
     console.log(`registry catalog: ${get('/v2/_catalog')}`)
     for (const repo of repos) {
       const path = repo.slice(registry.length + 1)

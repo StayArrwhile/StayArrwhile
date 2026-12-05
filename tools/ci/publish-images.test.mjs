@@ -8,6 +8,7 @@ import { test } from 'node:test'
 import {
   buildArgs,
   cosignArgs,
+  cosignEnvNames,
   IMAGES,
   KEYLESS_IDENTITY,
   labelsFor,
@@ -18,6 +19,7 @@ import {
   REPO_URL,
   tagArgs,
   tagsFor,
+  throwawayOnly,
 } from './publish-images.mjs'
 
 test('a release is vX.Y.Z, X.Y.Z, X.Y and latest; a suffixed one only its own', () => {
@@ -117,4 +119,14 @@ test('cosign: keyless in CI, a key offline; attestations are CycloneDX; verifica
   assert.ok(cosignArgs('verify-attestation', { sign: 'key=x', ref, insecure: true }).includes('--allow-http-registry'))
   assert.match('https://github.com/StayArrwhile/StayArrwhile/.github/workflows/images.yml@refs/tags/v0.4.5', new RegExp(KEYLESS_IDENTITY))
   assert.doesNotMatch('https://github.com/someone/fork/.github/workflows/images.yml@refs/tags/v0.4.5', new RegExp(KEYLESS_IDENTITY))
+})
+
+test("the dry run pushes only to its throwaway registry, and its signing never sees GitHub's token", () => {
+  const reg = 'stayarr-dryrun-registry:5000'
+  assert.deepEqual(throwawayOnly([`${reg}/ghcr/x`, `${reg}/dockerhub/x`], reg), [`${reg}/ghcr/x`, `${reg}/dockerhub/x`])
+  assert.throws(() => throwawayOnly([`${reg}/ghcr/x`, IMAGES.ghcr], reg), /outside its throwaway registry/)
+  assert.throws(() => throwawayOnly([`${reg}.evil/x`], reg), /outside/)
+  // A key (the dry run) gets its password only; keyless gets GitHub's OIDC request only.
+  assert.deepEqual(cosignEnvNames('key=/w/cosign.key'), ['COSIGN_PASSWORD'])
+  assert.deepEqual(cosignEnvNames('keyless'), ['ACTIONS_ID_TOKEN_REQUEST_URL', 'ACTIONS_ID_TOKEN_REQUEST_TOKEN'])
 })

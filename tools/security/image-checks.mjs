@@ -28,7 +28,8 @@
 // the fakes (it may reach only them). A name looked up or an address tried
 // that the test didn't give it is a finding.
 //
-// Every tool is an official image, pinned by digest below. Trivy and Syft
+// Every tool is an official image, pinned by digest below (kept current from
+// deploy/tool-images.Dockerfile and ci.Dockerfile: tools/ci/image-pins.mjs). Trivy and Syft
 // read the image through the Docker socket. Nothing here contacts the
 // owner's real services; Trivy fetches its vulnerability database.
 import { spawn, spawnSync } from 'node:child_process'
