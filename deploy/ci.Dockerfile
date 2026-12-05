@@ -31,6 +31,19 @@ RUN cargo install alass-cli --version 2.0.0 --locked --root /out
 FROM aquasec/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb AS trivy
 FROM hadolint/hadolint:v2.15.1@sha256:32dac94127fd60b7b7e3fbfc65e1383b9b5e25c9bfd7b8536de7a539fe68a12d AS hadolint
 
+# Built from a linked git worktree, .git is a file naming the worktree's
+# folder inside the main checkout's .git: a host path the build can't see,
+# and every git command failed on it. make ci and tools/ci/full-part.mjs
+# (through tools/ci/git-context.mjs) then pass the main checkout's .git as
+# the build context "gitcommon", and the base stage points the worktree at
+# it. Otherwise it is this stage, which holds only a note: not empty,
+# because BuildKit reused an earlier build's copy of the passed .git for an
+# empty stage, so a plain docker build from a worktree read stale git.
+FROM go AS nogit
+RUN mkdir /nogit && echo 'No gitcommon build context was passed (tools/ci/git-context.mjs).' > /nogit/NO-GIT-CONTEXT
+FROM scratch AS gitcommon
+COPY --from=nogit /nogit/ /
+
 # Playwright's image ships Node and the browsers that match @playwright/test.
 # ffmpeg (with ffprobe) and alass run the real-tool subtitle test.
 FROM mcr.microsoft.com/playwright:v1.65.2-noble AS base
@@ -66,7 +79,18 @@ RUN --mount=type=cache,id=stayarr-ci-npm,target=/root/.npm \
     make web-deps
 
 COPY . .
-RUN git config --global --add safe.directory /src
+COPY --from=gitcommon / /git-common/
+RUN if [ -f .git ]; then \
+      name=$(sed -n 's|^gitdir: .*/worktrees/\([^/]*\)/*$|\1|p' .git); \
+      if [ -z "$name" ] || [ ! -f "/git-common/worktrees/$name/HEAD" ]; then \
+        echo "This is a linked git worktree, and its git folder isn't in the build. Build it with make ci, or node tools/ci/git-context.mjs <docker build arguments>."; \
+        exit 1; \
+      fi; \
+      printf 'gitdir: /git-common/worktrees/%s\n' "$name" > .git; \
+    fi \
+ && git config --global --add safe.directory /src \
+ && git config --global --add safe.directory /git-common \
+ && git rev-parse HEAD
 
 # --- the checks, side by side -------------------------------------------------
 

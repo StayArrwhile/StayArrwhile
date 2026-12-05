@@ -33,6 +33,7 @@ import { execFileSync, spawn, spawnSync } from 'node:child_process'
 import { appendFileSync, mkdirSync, readdirSync, rmSync, statSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { gitContextArgs } from './git-context.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const ROOT = join(here, '..', '..')
@@ -223,7 +224,7 @@ export function pipe([fromCmd, fromArgs], [toCmd, toArgs]) {
 
 /** Builds deploy/ci.Dockerfile's base stage as `image`; exits if it doesn't build. */
 function buildBase(image) {
-  const build = spawnSync('docker', ['build', '-f', 'deploy/ci.Dockerfile', '--target', 'base', '--progress=plain', '-t', image, '.'], {
+  const build = spawnSync('docker', ['build', ...gitContextArgs(ROOT), '-f', 'deploy/ci.Dockerfile', '--target', 'base', '--progress=plain', '-t', image, '.'], {
     cwd: ROOT,
     stdio: 'inherit',
   })
