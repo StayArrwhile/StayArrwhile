@@ -377,8 +377,19 @@ func (s *Service) place(ctx context.Context, d Disk, id int64, j *Journal, af in
 			return fmt.Errorf("couldn't note the filing: %w", err)
 		}
 		how, err := placeOne(d, m)
+		var arrived *arrivedError
+		if errors.As(err, &arrived) {
+			// What is at the new name came from elsewhere, nothing of this
+			// filing's (the link or the move refused before placing anything):
+			// its entry goes, so putting back never takes that file, even an
+			// exact copy of this one.
+			j.Placed = j.Placed[:len(j.Placed)-1]
+			if jerr := s.journal(ctx, id, StateFiling, "Being filed", *j); jerr != nil {
+				s.Log.Warn("music inbox: note a file that arrived", "to", m.To, "err", jerr)
+			}
+		}
 		if err != nil {
-			return err // its entry stays: putting back tells what, if anything, is ours
+			return err // otherwise its entry stays: putting back tells what, if anything, is ours
 		}
 		j.Placed[len(j.Placed)-1].How = how
 		if err := s.verify(m, how, src, af); err != nil {
@@ -388,10 +399,18 @@ func (s *Service) place(ctx context.Context, d Disk, id int64, j *Journal, af in
 	return nil
 }
 
+// arrivedError: a file came to a new name before this filing could put
+// one there.
+type arrivedError struct{ to string }
+
+func (e *arrivedError) Error() string {
+	return fmt.Sprintf("a file arrived at %s; nothing is filed over another file", e.to)
+}
+
 // placeOne links a file to its new name, or moves it there where links
 // aren't allowed; neither replaces anything.
 func placeOne(d Disk, m Move) (string, error) {
-	inTheWay := fmt.Errorf("a file arrived at %s; nothing is filed over another file", m.To)
+	inTheWay := &arrivedError{to: m.To}
 	acrossDisks := fmt.Errorf("the inbox and %s are on different disks, and filing only moves within one", filepath.Dir(m.To))
 	switch err := d.Link(m.From, m.To); {
 	case err == nil:

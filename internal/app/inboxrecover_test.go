@@ -434,3 +434,68 @@ func TestStoppingWaitsForAFilingUnderWay(t *testing.T) {
 		t.Errorf("a filing after the stop: %v", err)
 	}
 }
+
+// A file that arrives at a new name before the filing places one there,
+// even an exact copy (the same size and time: a second copy of the same
+// rip), is never taken away when the filing is put back.
+func TestAnExactCopyThatArrivesIsNeverTakenBack(t *testing.T) {
+	w := newInboxWorld(t)
+	w.drop(t, "Glass Weather", glassWeather())
+	it := w.look(t, "Glass Weather")
+	album := filepath.Join(w.music, "The Northern Arc", "Glass Weather (2022)")
+	dest := filepath.Join(album, "05 - Fair by Morning.flac")
+	w.svc().Disk = inbox.Disk{Link: func(from, to string) error {
+		if to == dest {
+			if err := copyAsLink(from, to); err != nil { // arrives just before
+				return err
+			}
+		}
+		return os.Link(from, to)
+	}}
+	if _, err := w.svc().File(context.Background(), it.ID, 0); err == nil || !strings.Contains(err.Error(), "a file arrived") {
+		t.Fatalf("filing: %v", err)
+	}
+	if lib := contents(t, album); len(lib) != 1 || lib["05 - Fair by Morning.flac"] == "" {
+		t.Errorf("the library folder: %v", fileNames(lib))
+	}
+}
+
+// An Undo stopped inside a move back that had only claimed the inbox name
+// leaves an empty, marked placeholder there; the next start takes it away
+// with the rest of the put-right, so the inbox holds no stray.
+func TestAPlaceholderAStoppedUndoLeftGoes(t *testing.T) {
+	w := newInboxWorld(t)
+	w.drop(t, "Glass Weather", glassWeather())
+	it := w.look(t, "Glass Weather")
+	ctx := context.Background()
+	if _, err := w.svc().File(ctx, it.ID, 0); err != nil {
+		t.Fatal(err)
+	}
+	mark := time.Date(2001, time.January, 1, 0, 0, 0, 0, time.UTC) // fsx's placeholder mark
+	moves := 0
+	w.svc().Disk = inbox.Disk{Move: func(from, to string) error {
+		if moves++; moves == 4 {
+			if err := os.WriteFile(to, nil, 0o644); err != nil {
+				t.Error(err)
+			}
+			_ = os.Chtimes(to, mark, mark)
+			panic("the power went, after the claim")
+		}
+		return fsx.RenameNoReplace(from, to)
+	}}
+	func() {
+		defer func() { _ = recover() }()
+		_, _ = w.svc().Undo(ctx, it.ID)
+	}()
+	w.svc().Disk = inbox.Disk{}
+	w.svc().Recover(ctx)
+	if left := contents(t, filepath.Join(w.inbox, "Glass Weather")); len(left) != 0 {
+		t.Errorf("left in the inbox: %v", fileNames(left))
+	}
+	if lib := contents(t, filepath.Join(w.music, "The Northern Arc", "Glass Weather (2022)")); len(lib) != 8 {
+		t.Errorf("the library holds %d of 8", len(lib))
+	}
+	if st, _ := unitState(t, w, it.ID); st != "filed" {
+		t.Errorf("the unit: %s", st)
+	}
+}
