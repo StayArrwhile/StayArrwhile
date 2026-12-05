@@ -1,23 +1,33 @@
-# CI's Nightly tier (field notes F35, item 4), on the build PC: everything
-# in deploy/ci.Dockerfile's default (green) target, which adds to Full the
-# 10k-library tests, the parser's million-title fuzz, two simulated days of
-# every schedule (the accelerated soak), the timed budgets asserted
-# (STAYARR_BUDGETS=1, item 146), and lint and the web again; then the stress
-# harness (deploy/stress.Dockerfile: the Go suite again and again under the
-# race detector, shuffled, on a starved CPU).
+# CI's Nightly tier: everything, on GitHub's runners, in parts that each fit
+# one of them (4 CPUs, 16 GB of memory, 6 hours):
 #
-# A green run keeps the image stayarrwhile-ci:<commit>, exactly what
-# tools/release.ps1 reuses: run this on main (Actions, Nightly, Run workflow)
-# before a release, and the release needn't run CI itself.
+#   Full's parts       the race suite in six parts, the browser specs in four
+#                      shares and the security checks, as ci.yml's Full runs them
+#   the rest of green  the 10k-library tests under the race detector (tenk), the
+#                      parser's million-title fuzz and two simulated days of
+#                      every schedule (long), the timed budgets on a 10k library
+#                      (budgets, STAYARR_BUDGETS=1), vitest and the Storybook
+#                      build (web), and lint again (lint)
+#   the stress run     the Go suite again under the race detector, shuffled, on
+#                      a starved CPU (-load 4), in shards: internal/app once per
+#                      shard, three times, and the rest three times over
+#
+# Every part runs in deploy/ci.Dockerfile's base image, built once a run and
+# handed to the parts (tools/ci/full-part.mjs), as in ci.yml's Full. Together
+# they are what deploy/ci.Dockerfile's green target runs, plus the stress run.
+#
+# A release needs this green on its exact commit, beside CI's own run
+# (tools/release.ps1 asks GitHub, and reads the security part's findings from
+# this run's security-<commit> artifact for the release's report).
 #
 # After a green run on main, the images job publishes the Nightly track's
-# image (the nightly tag) for that commit, on GitHub's runners
-# (.github/workflows/images.yml), once the public repo sets PUBLISH_IMAGES.
+# image (the nightly tag) for that commit (.github/workflows/images.yml),
+# when the repo sets PUBLISH_IMAGES.
 #
-# Main's newest commit, each night at 01:30 UTC; skipped when that commit is
-# already green. Push events and pull requests never start it: the build PC
-# takes only the schedule and manual runs (write access), and only in this
-# project's own repos, never in a fork's copy of this file.
+# Main's newest commit, each night at 01:30 UTC; skipped when a Nightly
+# already passed that commit. Push events and pull requests never start it:
+# only the schedule and manual runs (write access). No job here runs on a
+# self-hosted runner.
 name: Nightly
 
 on:
@@ -26,9 +36,13 @@ on:
   workflow_dispatch:
     inputs:
       stress:
-        description: 'The stress run''s arguments (tools/stress); "skip" for none'
-        type: string
-        default: '-n 3 -load 4'
+        description: 'Run the stress shards too'
+        type: boolean
+        default: true
+      again:
+        description: 'Run even if a Nightly already passed this commit'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -39,95 +53,190 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  nightly:
-    name: Everything + stress (build PC)
-    if: >-
-      ${{ contains(fromJSON('["GREMLINX/StayArrwhile", "StayArrwhile/StayArrwhile"]'), github.repository)
-      && contains(fromJSON('["schedule", "workflow_dispatch"]'), github.event_name) }}
-    runs-on: [self-hosted, stayarrwhile]
-    timeout-minutes: 300 # up to 60 waiting for the build-PC lock
+  # A Nightly that already passed this exact commit isn't run again.
+  green:
+    name: Already green?
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read # the Nightly's earlier runs
+    outputs:
+      skip: ${{ steps.green.outputs.skip }}
+    steps:
+      - name: Has a Nightly passed this commit?
+        id: green
+        env:
+          GH_TOKEN: ${{ github.token }}
+          AGAIN: ${{ inputs.again }}
+        run: |
+          passed=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/nightly.yml/runs?head_sha=$GITHUB_SHA&status=success&per_page=1" --jq '.total_count')
+          if [ "$AGAIN" != true ] && [ "${passed:-0}" -gt 0 ]; then
+            echo "A Nightly already passed $GITHUB_SHA: not run again (Run workflow with \"again\" to run it anyway)."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  # The base image, built once and handed to every part (as ci.yml's full-base).
+  base:
+    name: Everything, the base image
+    needs: green
+    if: needs.green.outputs.skip != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          clean: true
           persist-credentials: false # the checkout goes into a Docker build
-      - uses: ./.github/actions/docker-up
-
-      - name: Is this exact commit already green?
-        id: green
-        shell: powershell -NoProfile -ExecutionPolicy Bypass -Command ". '{0}'"
+      - name: Room on the disk
         run: |
-          $ErrorActionPreference = 'Continue'
-          $image = "stayarrwhile-ci:$env:GITHUB_SHA"
-          $green = ''
-          docker image inspect $image *> $null
-          if ($LASTEXITCODE -eq 0) { $green = (docker run --rm --entrypoint cat $image /ci-green | Out-String).Trim() }
-          $skip = 'false'
-          if ($green -eq $env:GITHUB_SHA) { Write-Host "already green on $env:GITHUB_SHA ($image): not run again"; $skip = 'true' }
-          [IO.File]::AppendAllText($env:GITHUB_OUTPUT, "skip=$skip`n")  # no BOM: Out-File would write one
-          exit 0
+          df -h /
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+          df -h /
+      - name: The base image (tools/ci/full-part.mjs base)
+        run: node tools/ci/full-part.mjs base --save "$RUNNER_TEMP/base/base.tar"
+      - name: Hand it to the parts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: nightly-base
+          path: ${{ runner.temp }}/base/base.tar
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0 # docker save keeps the layers compressed (tools/ci/full-part.mjs)
+          overwrite: true # a re-run of this job replaces it
 
-      - name: Build-PC lock, take (one heavy run at a time, item 166)
-        if: steps.green.outputs.skip != 'true'
-        shell: cmd
-        run: node tools/ci/pc-lock.mjs take --owner "CI nightly run %GITHUB_RUN_ID%-%GITHUB_RUN_ATTEMPT% (job timeout 300 min)" --wait-min 60
-
-      - name: Everything (deploy/ci.Dockerfile, the green target)
-        if: steps.green.outputs.skip != 'true'
-        shell: cmd
+  part:
+    name: Everything, ${{ matrix.part }} ${{ matrix.args }}
+    needs: [green, base]
+    if: needs.green.outputs.skip != 'true' && needs.base.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false # every part's verdict, in one run
+      matrix:
+        include:
+          # Full's parts (.github/workflows/ci.yml).
+          - { part: race, args: rest }
+          - { part: race, args: twice }
+          - { part: race, args: app0 app1 }
+          - { part: race, args: app2 app3 }
+          - { part: race, args: app4 app5 }
+          - { part: race, args: app6 app7 }
+          - { part: e2e, args: 1/4 }
+          - { part: e2e, args: 2/4 }
+          - { part: e2e, args: 3/4 }
+          - { part: e2e, args: 4/4 }
+          - { part: security, args: '' }
+          # The rest of deploy/ci.Dockerfile's green target.
+          - { part: tenk, args: '' }
+          - { part: long, args: '' }
+          - { part: budgets, args: '' }
+          - { part: web, args: '' }
+          - { part: lint, args: '' }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false # the checkout goes into a Docker build
+      # Clearing the runner's unused toolchains takes about two minutes, so
+      # it runs while the base image downloads (as in ci.yml).
+      - name: Room on the disk
         run: |
-          docker build -f deploy/ci.Dockerfile --progress=plain -t stayarrwhile-ci . || exit /b 1
-          docker run --rm --entrypoint cat stayarrwhile-ci /ci-green
-
-      - name: Keep the green image for this commit (tools/release.ps1 reuses it)
-        # Another run retags stayarrwhile-ci (latest), so each green run also
-        # keeps stayarrwhile-ci:<commit>. The newest 6 are kept.
-        if: steps.green.outputs.skip != 'true'
-        shell: powershell -NoProfile -ExecutionPolicy Bypass -Command ". '{0}'"
+          df -h /
+          ( sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+            touch "$RUNNER_TEMP/room-cleared" ) > /dev/null 2>&1 &
+      - name: The base image, from the base job
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: nightly-base
+          path: ${{ runner.temp }}/base
+      - name: The part (tools/ci/full-part.mjs)
         run: |
-          $ErrorActionPreference = 'Continue'
-          $green = (docker run --rm --entrypoint cat stayarrwhile-ci /ci-green | Out-String).Trim()
-          if ($green -ne $env:GITHUB_SHA) { throw "The CI image says '$green', not $env:GITHUB_SHA." }
-          docker tag stayarrwhile-ci "stayarrwhile-ci:$env:GITHUB_SHA"
-          if ($LASTEXITCODE -ne 0) { throw 'docker tag failed' }
-          $old = docker images stayarrwhile-ci --format '{{.CreatedAt}}|{{.Tag}}' |
-            Where-Object { $_ -match '\|[0-9a-f]{40}$' } | Sort-Object -Descending | Select-Object -Skip 6
-          foreach ($line in $old) { docker image rm "stayarrwhile-ci:$(($line -split '\|')[1])" | Out-Null }
-          Write-Host "Kept stayarrwhile-ci:$env:GITHUB_SHA ($(@($old).Count) older removed)"
-          exit 0
+          for i in $(seq 300); do test -f "$RUNNER_TEMP/room-cleared" && break; sleep 2; done
+          df -h /
+          mkdir -p "$RUNNER_TEMP/out"
+          node tools/ci/full-part.mjs ${{ matrix.part }} "${{ matrix.args }}" --load "$RUNNER_TEMP/base/base.tar" --out "$RUNNER_TEMP/out"
+      # The code scans' findings, for the release's security report
+      # (tools/release.ps1 reads them from the Nightly that passed its commit).
+      - name: The security checks' findings
+        if: matrix.part == 'security' && success()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: security-${{ github.sha }}
+          path: ${{ runner.temp }}/out/
+          if-no-files-found: error
+          retention-days: 90
 
-      - name: Stress (deploy/stress.Dockerfile)
+  stress:
+    name: Stress, ${{ matrix.shard }}
+    needs: [green, base]
+    # The schedule always runs them (a boolean input is null there, which would read as false).
+    if: needs.green.outputs.skip != 'true' && needs.base.result == 'success' && (github.event_name == 'schedule' || inputs.stress)
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        # internal/app is a third of the suite's time: one iteration of it a
+        # shard, three shards; the rest of the suite three times in one.
+        shard: [app 1/3, app 2/3, app 3/3, rest]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Room on the disk
+        run: |
+          ( sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+            touch "$RUNNER_TEMP/room-cleared" ) > /dev/null 2>&1 &
+      - name: The base image, from the base job
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: nightly-base
+          path: ${{ runner.temp }}/base
+      - name: Stress (tools/ci/full-part.mjs stress)
         id: stress
-        if: steps.green.outputs.skip != 'true' && inputs.stress != 'skip'
-        shell: cmd
-        env:
-          STRESS_ARGS: ${{ inputs.stress || '-n 3 -load 4' }}
         run: |
-          if exist .stress rmdir /s /q .stress
-          mkdir .stress
-          docker build -f deploy/stress.Dockerfile -t stayarrwhile-stress . || exit /b 1
-          docker run --rm --name stayarr-stress-nightly --cpus 4 -v "%CD%\.stress:/out" stayarrwhile-stress %STRESS_ARGS%
-
+          for i in $(seq 300); do test -f "$RUNNER_TEMP/room-cleared" && break; sleep 2; done
+          mkdir -p .stress
+          node tools/ci/full-part.mjs stress "${{ matrix.shard }}" --load "$RUNNER_TEMP/base/base.tar" --out "$PWD/.stress"
       - name: The stress run's findings
         if: failure() && steps.stress.conclusion == 'failure'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: stress-${{ github.sha }}
+          name: stress-${{ github.sha }}-${{ strategy.job-index }}
           path: .stress/
+          # .stress starts with a dot: upload-artifact leaves such folders
+          # out unless told (tools/ci/workflow-guards.mjs checks it).
+          include-hidden-files: true
           retention-days: 14
 
-      - name: Build-PC lock, give back
-        if: always()
-        shell: cmd
-        run: node tools/ci/pc-lock.mjs give --if-owner "run %GITHUB_RUN_ID%-%GITHUB_RUN_ATTEMPT% " & exit /b 0
+  # One verdict for the whole Nightly.
+  verdict:
+    name: Nightly (everything)
+    needs: [green, base, part, stress]
+    if: ${{ !cancelled() && needs.green.outputs.skip != 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every part passed?
+        env:
+          BASE: ${{ needs.base.result }}
+          PARTS: ${{ needs.part.result }}
+          STRESS: ${{ needs.stress.result }}
+          WANT_STRESS: ${{ github.event_name == 'schedule' || inputs.stress }}
+        run: |
+          echo "The base image: $BASE. Everything's parts: $PARTS. Stress: $STRESS."
+          test "$BASE" = success && test "$PARTS" = success || exit 1
+          if [ "$WANT_STRESS" = true ]; then test "$STRESS" = success || exit 1; fi
 
   # The Nightly track's image, for the commit this run proved green (the
-  # public repo only, once PUBLISH_IMAGES is true; on GitHub's runners).
+  # public repo only, once PUBLISH_IMAGES is true).
   images:
     name: Images (nightly)
-    needs: nightly
+    needs: verdict
     if: >-
       ${{ vars.PUBLISH_IMAGES == 'true'
+      && needs.verdict.result == 'success'
       && contains(fromJSON('["StayArrwhile/StayArrwhile"]'), github.repository)
       && contains(fromJSON('["schedule", "workflow_dispatch"]'), github.event_name)
       && github.ref == 'refs/heads/main' }}

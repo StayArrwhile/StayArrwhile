@@ -6,6 +6,15 @@
 //   node tools/ci/full-part.mjs race "<parts>"   deploy/ci-race.sh's parts (RACE_ONLY): rest, twice, app0 …
 //   node tools/ci/full-part.mjs e2e <i>/<n>      the binary, then the i-th of n shares of the browser specs, in one lane
 //   node tools/ci/full-part.mjs security         the toolchain versions and deploy/ci-security.sh
+// and for the Nightly (.github/workflows/nightly.yml), the rest of the green target and the stress run:
+//   node tools/ci/full-part.mjs tenk             internal/app's 10k-library tests under the race detector
+//   node tools/ci/full-part.mjs lint|long|web|budgets
+//                                                deploy/ci-green.sh's parts
+//   node tools/ci/full-part.mjs stress "app <i>/<n>"|rest
+//                                                the stress harness (tools/stress) on a starved CPU:
+//                                                internal/app once, or the rest of the suite three times
+//   … --out <dir>                                a folder of this machine's at /out in the container:
+//                                                security's findings, or the stress run's
 //   node tools/ci/full-part.mjs base --save <file.tar>
 //                                                only the base image, saved to a file for the parts
 //   node tools/ci/full-part.mjs <part> … --load <file.tar>
@@ -45,8 +54,30 @@ const ROOT = join(here, '..', '..')
 export const HOSTED = { cpus: 4, memory: '16g' } // GitHub's standard Linux runner for public repos
 export const BINARY_LIMIT = 62914560 // 60 MiB, as deploy/ci.Dockerfile's e2e stage
 
-/** The shell script a part runs in the container, and its environment. */
-export function partCommand(part, args = []) {
+// The parts deploy/ci-green.sh runs, as deploy/ci.Dockerfile's green stages do.
+export const GREEN_PARTS = ['lint', 'long', 'web', 'budgets']
+// The stress run's CPU starvation: busy loops beside the tests (tools/stress -load).
+export const STRESS_LOAD = 4
+
+/** The stress harness's arguments for a shard: "app <i>/<n>" (internal/app once) or "rest" (the rest, three times). */
+export function stressArgs(shard) {
+  const s = (shard ?? '').trim()
+  if (/^app \d+\/\d+$/.test(s)) return '-n 1 -pkgs ./internal/app'
+  if (s === 'rest') return `-n 3 -pkgs "$(go list ./... | grep -v '/internal/app$' | paste -sd, -)"`
+  throw new Error(`stress needs its shard: "app <i>/<n>" or "rest" (got "${s}")`)
+}
+
+/** The shell script a part runs in the container, and its environment. out: a folder mounted at /out. */
+export function partCommand(part, args = [], { out = false } = {}) {
+  if (part === 'tenk') return { env: {}, script: 'sh deploy/ci-race.sh tenk' }
+  if (GREEN_PARTS.includes(part)) return { env: {}, script: `sh deploy/ci-green.sh ${part}` }
+  if (part === 'stress') {
+    const dir = out ? '/out' : '/tmp/stress'
+    return {
+      env: {},
+      script: ['set -e', 'go build -o /tmp/stress ./tools/stress', `/tmp/stress -out ${dir} -load ${STRESS_LOAD} ${stressArgs(args[0])}`].join('\n'),
+    }
+  }
   if (part === 'race') {
     const only = (args[0] ?? '').trim()
     if (!only) throw new Error('race needs its parts, e.g. "rest" or "app0 app1"')
@@ -69,9 +100,9 @@ export function partCommand(part, args = []) {
     }
   }
   if (part === 'security') {
-    return { env: { SEC_OUT: '/tmp/security' }, script: 'set -e\nsh deploy/ci-versions.sh\nsh deploy/ci-security.sh' }
+    return { env: { SEC_OUT: out ? '/out' : '/tmp/security' }, script: 'set -e\nsh deploy/ci-versions.sh\nsh deploy/ci-security.sh' }
   }
-  throw new Error(`unknown part "${part}": race, e2e or security`)
+  throw new Error(`unknown part "${part}": race, e2e, security, tenk, ${GREEN_PARTS.join(', ')} or stress`)
 }
 
 function shardArgs(args) {
@@ -97,9 +128,10 @@ export function shardFiles(lanes, specs, shard, of) {
 }
 
 /** docker run's arguments for a part. */
-export function runArgs({ name, image, env, script, emulate }) {
+export function runArgs({ name, image, env, script, emulate, out = '' }) {
   const args = ['run', '--name', name, '--shm-size', '1g']
   if (emulate) args.push('--cpus', String(HOSTED.cpus), '--memory', HOSTED.memory, '--memory-swap', HOSTED.memory)
+  if (out) args.push('-v', `${out}:/out`)
   for (const [k, v] of Object.entries(env)) args.push('-e', `${k}=${v}`)
   args.push('--entrypoint', 'sh', image, '-c', script)
   return args
@@ -152,15 +184,15 @@ function sample(name) {
  */
 export function parseArgs(argv) {
   const rest = []
-  const files = { save: '', load: '' }
+  const files = { save: '', load: '', out: '' }
   for (let i = 0; i < argv.length; i++) {
-    const flag = /^--(save|load)$/.exec(argv[i])
+    const flag = /^--(save|load|out)$/.exec(argv[i])
     if (!flag) {
       rest.push(argv[i])
       continue
     }
     const file = argv[i + 1] ?? ''
-    if (!file || file.startsWith('--')) throw new Error(`${argv[i]} needs a file`)
+    if (!file || file.startsWith('--')) throw new Error(`${argv[i]} needs a ${flag[1] === 'out' ? 'folder' : 'file'}`)
     files[flag[1]] = file
     i++
   }
@@ -254,12 +286,12 @@ async function main() {
     return
   }
 
-  const { part, args, save, load } = parseArgs(argv)
+  const { part, args, save, load, out } = parseArgs(argv)
   const sha = process.env.GITHUB_SHA || quiet('git', ['rev-parse', 'HEAD']) || 'local'
   const image = baseImage(sha)
   if (part === 'base') return saveBase(image, save)
 
-  const { env, script } = partCommand(part, args)
+  const { env, script } = partCommand(part, args, { out: Boolean(out) })
   const label = [part, ...args].join(' ')
   const name = `stayarr-full-${process.env.GITHUB_RUN_ID ?? 'local'}-${process.env.GITHUB_JOB ?? part}-${process.pid}`
   const emulate = process.env.RUNNER_ENVIRONMENT !== 'github-hosted'
@@ -282,7 +314,7 @@ async function main() {
     peak.disk = Math.max(peak.disk, usedOn('/'))
   }
   const t1 = Date.now()
-  const child = spawn('docker', runArgs({ name, image, env, script, emulate }), { cwd: ROOT, stdio: 'inherit' })
+  const child = spawn('docker', runArgs({ name, image, env, script, emulate, out }), { cwd: ROOT, stdio: 'inherit' })
   const timer = setInterval(take, 30_000)
   const code = await new Promise((resolve) => child.on('close', (c) => resolve(c ?? 1)))
   clearInterval(timer)

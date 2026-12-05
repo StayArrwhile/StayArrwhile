@@ -99,8 +99,7 @@ RUN if [ -f .git ]; then \
 FROM base AS lint
 RUN --mount=type=cache,id=stayarr-ci-gobuild,target=/root/.cache/go-build \
     --mount=type=cache,id=stayarr-ci-golangci,target=/root/.cache/golangci-lint \
-    make gen-check \
- && make lint \
+    sh deploy/ci-green.sh lint \
  && touch /passed
 
 # The whole Go suite under the race detector, then a second pass, twice
@@ -118,19 +117,15 @@ RUN --mount=type=cache,id=stayarr-ci-gobuild,target=/root/.cache/go-build \
 # Long runs, without the race detector, side by side: the parser fuzz's
 # full million titles, and two simulated days of every schedule on the fake
 # clock, with no goroutine or heap growth (a regression guard; the real
-# soak runs 7 days in Docker).
+# soak runs 7 days in Docker). deploy/ci-green.sh, as the Nightly runs it.
 FROM base AS long
 RUN --mount=type=cache,id=stayarr-ci-gobuild,target=/root/.cache/go-build \
-    go test -count=1 -run TestFuzzNoPanic ./internal/parser > /tmp/fuzz.log 2>&1 & fuzz=$!; \
-    STAYARR_SOAK_DAYS=2 go test -count=1 -timeout 30m -run TestSoakAccelerated -v ./internal/app > /tmp/soak.log 2>&1 & soak=$!; \
-    wait $fuzz; f=$?; wait $soak; s=$?; \
-    cat /tmp/fuzz.log /tmp/soak.log; \
-    test "$f" = 0 && test "$s" = 0 && touch /passed
+    sh deploy/ci-green.sh long \
+ && touch /passed
 
 # The web: vitest, then the Storybook build.
 FROM base AS web
-RUN make test-web \
- && npm --prefix web run build-storybook -- -o storybook-static --quiet \
+RUN sh deploy/ci-green.sh web \
  && touch /passed
 
 # The binary (under 60 MiB), then the browser suite in parallel lanes
@@ -174,7 +169,7 @@ COPY --from=lint /passed /after/lint
 # STAYARR_BUDGETS=1: the one place the budgets are asserted; elsewhere they
 # only log their times (internal/app/budgets_test.go, field notes item 146).
 RUN --mount=type=cache,id=stayarr-ci-gobuild,target=/root/.cache/go-build \
-    STAYARR_BUDGETS=1 go test -count=1 -run 'TestTenThousand|TestBulkTenThousand' -v ./internal/app \
+    sh deploy/ci-green.sh budgets \
  && touch /passed
 
 # The code half of the security checks (field notes F27,
