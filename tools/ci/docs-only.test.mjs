@@ -10,6 +10,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
 import { classify } from './changes.mjs'
+import { mainRuleset, MERGE_QUEUE, rulesetProblem } from './go-public.mjs'
 import { auditWorkflow } from './workflow-guards.mjs'
 
 const here = import.meta.dirname
@@ -122,4 +123,49 @@ test('the classify step: the base decides, never the change', { skip: !hasSh && 
   assert.equal(run(base, commit('code, and a classifier that says otherwise')), 'docs_only=false')
   fs.rmSync(dir, { recursive: true, force: true })
   fs.rmSync(tmp, { recursive: true, force: true })
+})
+
+// A merge group is judged on its own diff (its base is the group ahead),
+// which is safe only while the queue groups ALLGREEN: every group must pass
+// its own checks to merge. Under HEADGREEN a documentation group's verdict
+// alone could merge the code group ahead of it.
+test('a merge group skips Full only while the queue groups ALLGREEN', { skip: !hasSh && 'no sh here' }, () => {
+  const step = runOf(job('changes'), 'Documentation only?')
+  assert.match(job('changes'), /GH_TOKEN: \$\{\{ github\.token \}\}/)
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'docs-only-queue-'))
+  const run = (env) => {
+    const out = path.join(tmp, 'out')
+    fs.writeFileSync(out, '')
+    // A stand-in for gh: prints the grouping (what gh prints after its --jq), or fails.
+    const gh = 'gh() { if [ -n "$GH_FAILS" ]; then return 1; fi; echo "$GROUPING"; }'
+    const r = spawnSync('sh', ['-c', `set -e\n${gh}\n${step}`], {
+      cwd: tmp,
+      encoding: 'utf8',
+      env: { ...process.env, GITHUB_REPOSITORY: 'o/r', BASE: '', HEAD: 'h', RUNNER_TEMP: tmp, GITHUB_OUTPUT: out, GITHUB_STEP_SUMMARY: '', ...env },
+    })
+    assert.equal(r.status, 0, r.stderr)
+    return { out: fs.readFileSync(out, 'utf8').trim(), log: r.stdout }
+  }
+  for (const [grouping, fails] of [['HEADGREEN', ''], ['none', ''], ['', 'yes']]) {
+    const r = run({ EVENT: 'merge_group', GROUPING: grouping, GH_FAILS: fails })
+    assert.equal(r.out, 'docs_only=false', grouping || 'gh failed')
+    assert.match(r.log, /the merge queue's grouping is \S+, not ALLGREEN, so everything runs/, grouping || 'gh failed')
+  }
+  // ALLGREEN: on to the classifier (here, a base without one, which runs everything for its own reason).
+  const ok = run({ EVENT: 'merge_group', GROUPING: 'ALLGREEN' })
+  assert.doesNotMatch(ok.log, /grouping/)
+  assert.match(ok.log, /the base has no tools\/ci\/changes\.mjs/)
+  // A pull request never asks.
+  assert.doesNotMatch(run({ EVENT: 'pull_request', GROUPING: 'HEADGREEN' }).log, /grouping/)
+  fs.rmSync(tmp, { recursive: true, force: true })
+})
+
+test('go-public.mjs sets the queue ALLGREEN, and refuses to send any other grouping', () => {
+  assert.equal(MERGE_QUEUE.grouping_strategy, 'ALLGREEN')
+  const body = mainRuleset({ mergeQueue: true })
+  assert.equal(rulesetProblem(body), '')
+  for (const grouping of ['HEADGREEN', undefined]) {
+    const other = { ...body, rules: body.rules.map((r) => (r.type === 'merge_queue' ? { ...r, parameters: { ...r.parameters, grouping_strategy: grouping } } : r)) }
+    assert.match(rulesetProblem(other), /not ALLGREEN: CI judges each group on its own diff/, String(grouping))
+  }
 })

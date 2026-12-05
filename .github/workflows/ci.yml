@@ -39,7 +39,18 @@
 # verdict still runs and passes, saying "documentation only: the app's
 # tests aren't needed" (once Quick passed). The changes job decides, with
 # the base commit's copy of changes.mjs, so no change classifies itself.
-# A merge group holding any code runs everything.
+#
+# In the merge queue, each queued pull request is a merge group of its own,
+# judged on its own diff: merge_group.base_sha is the head of the group
+# ahead of it, not main. So a documentation pull request queued behind a
+# code one skips Full, while the code one's group runs everything. That is
+# safe because the queue's grouping is ALLGREEN (tools/ci/go-public.mjs,
+# MERGE_QUEUE): a group merges only when its own checks passed, so the code
+# ahead is proven by its own Full. Under HEADGREEN the documentation
+# group's verdict alone could merge the code ahead of it, its Full failed
+# or unfinished. So go-public.mjs refuses to set any other grouping, and
+# for a merge group the changes job reads the queue's grouping from main's
+# rules and runs everything unless it is ALLGREEN (or can't be read).
 #
 # Where Full runs: the repo variable FULL_RUNNER, or a manual run's choice:
 #   pc (or unset)  the build PC, one job (full), as before.
@@ -500,7 +511,18 @@ jobs:
           EVENT: ${{ inputs.simulate == 'merge-group' && 'workflow_dispatch' || github.event_name }}
           BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
           HEAD: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha || github.sha }}
+          GH_TOKEN: ${{ github.token }} # main's rules, read-only (anyone who can read the repo can)
         run: |
+          # A merge group is judged on its own diff: safe only while every
+          # group must pass its own checks (the comment at the top).
+          if [ "$EVENT" = merge_group ]; then
+            grouping=$(gh api "repos/$GITHUB_REPOSITORY/rules/branches/main" --jq '[.[] | select(.type == "merge_queue") | .parameters.grouping_strategy] | first // "none"') || grouping='unreadable'
+            if [ "$grouping" != ALLGREEN ]; then
+              echo "changes: the merge queue's grouping is $grouping, not ALLGREEN, so everything runs"
+              echo "docs_only=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          fi
           if [ -n "$BASE" ] && ! printf '%s' "$BASE" | grep -qE '^0+$' \
             && git show "$BASE:tools/ci/changes.mjs" > "$RUNNER_TEMP/changes.mjs" 2> /dev/null; then
             node "$RUNNER_TEMP/changes.mjs" --event "$EVENT" --base "$BASE" --head "$HEAD" \
