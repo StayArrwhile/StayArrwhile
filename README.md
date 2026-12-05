@@ -11,6 +11,7 @@
   <a href="PRIVACY.md"><img alt="Telemetry: none. Read the privacy promises." src="https://img.shields.io/badge/telemetry-none-6fd6c8?style=flat&labelColor=111815"></a>
   <a href="#check-a-download"><img alt="Releases: signed. How to check a download." src="https://img.shields.io/badge/releases-signed-6fd6c8?style=flat&labelColor=111815"></a>
   <a href="https://scorecard.dev/viewer/?uri=github.com/StayArrwhile/StayArrwhile"><img alt="OpenSSF Scorecard: how the project is run and protected, scored out of 10" src="https://api.scorecard.dev/projects/github.com/StayArrwhile/StayArrwhile/badge"></a>
+  <a href="https://goreportcard.com/report/github.com/stayarrwhile/stayarrwhile"><img alt="Go Report Card: the Go code's grade" src="https://goreportcard.com/badge/github.com/stayarrwhile/stayarrwhile"></a>
 </p>
 
 <p align="center">
