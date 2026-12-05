@@ -75,6 +75,16 @@ test('Found on disk: a loose film in the films root, added from the page', async
     await axe(page, '/library/found at 390 px')
     await page.setViewportSize({ width: 1440, height: 1000 })
 
+    // Add all sure matches asks first, saying how many it adds and leaves;
+    // Not now leaves everything as it was.
+    const filmsSection = page.getByRole('region', { name: 'Films' })
+    await filmsSection.getByRole('button', { name: /^Add all sure matches \(\d+\)$/ }).click()
+    const confirm = page.getByRole('dialog', { name: /^Add \d+ sure films?\?$/ })
+    await expect(confirm.getByText(/added as its own Add would/)).toBeVisible()
+    await axe(page, '/library/found, Add all')
+    await confirm.getByRole('button', { name: 'Not now' }).click()
+    await expect(confirm).toBeHidden()
+
     // Add it, where it is.
     const name = `${pick!.title} (${pick!.year})`
     await page

@@ -739,6 +739,37 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Job" }
 
+  /library/found/add-all:
+    post:
+      operationId: addAllFoundOnDisk
+      x-access: admin
+      summary: Add all sure matches of one section, as one background job, one title at a time
+      description: >-
+        Takes the section's rows whose addAll is true: a sure TMDB match, or an artist folder, added when MusicBrainz
+        has exactly one artist by its name (looked up one a second). Each add is the same as the row's Add. The rest
+        stay listed with why. One job per section: while one is queued or running, it is returned. Stop it with
+        /system/jobs/{id}/cancel; the title in hand is finished first.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [kind]
+              properties:
+                kind: { type: string, enum: [film, tv, music] }
+                monitor:
+                  type: string
+                  enum: [existing, all, none]
+                  description: Music only, which albums each artist follows (default existing, the albums on disk)
+      responses:
+        "202":
+          description: Queued, or the section's Add all already under way
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FoundAddAll" }
+        "422": { $ref: "#/components/responses/Problem" }
+
   /library/found/title:
     get:
       operationId: getFoundForTitle
@@ -5896,7 +5927,7 @@ components:
 
     FoundItem:
       type: object
-      required: [id, kind, path, loose, name, title, year, quality, size, files, status, note, foundAt, matchTmdbId, matchTitle, matchYear, matchPoster, confidence, canAdd]
+      required: [id, kind, path, loose, name, title, year, quality, size, files, status, note, foundAt, matchTmdbId, matchTitle, matchYear, matchPoster, confidence, canAdd, addAll]
       properties:
         id: { type: integer, format: int64 }
         kind: { type: string, enum: [film, tv, music] }
@@ -5917,14 +5948,30 @@ components:
         matchPoster: { type: string }
         confidence: { type: integer, format: int64, description: "0–100; 90 and over is sure (Automatic adds those)" }
         canAdd: { type: boolean, description: "Can be added from here: every kind since v0.4.3 (music was listed only before, item 105)" }
+        addAll:
+          type: boolean
+          description: >-
+            Its section's Add all sure matches takes it: a sure TMDB match, or an artist folder (not an album folder,
+            not Various Artists) that MusicBrainz hasn't been found unsure about
 
     FoundList:
       type: object
-      required: [mode, newCount, items]
+      required: [mode, newCount, items, adding]
       properties:
         mode: { type: string, enum: [off, ask, automatic] }
         newCount: { type: integer }
         items: { type: array, items: { $ref: "#/components/schemas/FoundItem" } }
+        adding:
+          type: array
+          description: The sections' Add all jobs queued or running
+          items: { $ref: "#/components/schemas/FoundAddAll" }
+
+    FoundAddAll:
+      type: object
+      required: [kind, job]
+      properties:
+        kind: { type: string, enum: [film, tv, music] }
+        job: { $ref: "#/components/schemas/Job" }
 
     FoundAdded:
       type: object

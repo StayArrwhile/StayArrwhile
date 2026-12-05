@@ -1512,6 +1512,27 @@ func (e ForecastItemState) Valid() bool {
 	}
 }
 
+// Defines values for FoundAddAllKind.
+const (
+	FoundAddAllKindFilm  FoundAddAllKind = "film"
+	FoundAddAllKindMusic FoundAddAllKind = "music"
+	FoundAddAllKindTv    FoundAddAllKind = "tv"
+)
+
+// Valid indicates whether the value is a known member of the FoundAddAllKind enum.
+func (e FoundAddAllKind) Valid() bool {
+	switch e {
+	case FoundAddAllKindFilm:
+		return true
+	case FoundAddAllKindMusic:
+		return true
+	case FoundAddAllKindTv:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for FoundAddedKind.
 const (
 	FoundAddedKindArtist FoundAddedKind = "artist"
@@ -4635,6 +4656,48 @@ func (e GetHealth200JSONResponseBodyStatus) Valid() bool {
 	}
 }
 
+// Defines values for AddAllFoundOnDiskJSONBodyKind.
+const (
+	AddAllFoundOnDiskJSONBodyKindFilm  AddAllFoundOnDiskJSONBodyKind = "film"
+	AddAllFoundOnDiskJSONBodyKindMusic AddAllFoundOnDiskJSONBodyKind = "music"
+	AddAllFoundOnDiskJSONBodyKindTv    AddAllFoundOnDiskJSONBodyKind = "tv"
+)
+
+// Valid indicates whether the value is a known member of the AddAllFoundOnDiskJSONBodyKind enum.
+func (e AddAllFoundOnDiskJSONBodyKind) Valid() bool {
+	switch e {
+	case AddAllFoundOnDiskJSONBodyKindFilm:
+		return true
+	case AddAllFoundOnDiskJSONBodyKindMusic:
+		return true
+	case AddAllFoundOnDiskJSONBodyKindTv:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AddAllFoundOnDiskJSONBodyMonitor.
+const (
+	AddAllFoundOnDiskJSONBodyMonitorAll      AddAllFoundOnDiskJSONBodyMonitor = "all"
+	AddAllFoundOnDiskJSONBodyMonitorExisting AddAllFoundOnDiskJSONBodyMonitor = "existing"
+	AddAllFoundOnDiskJSONBodyMonitorNone     AddAllFoundOnDiskJSONBodyMonitor = "none"
+)
+
+// Valid indicates whether the value is a known member of the AddAllFoundOnDiskJSONBodyMonitor enum.
+func (e AddAllFoundOnDiskJSONBodyMonitor) Valid() bool {
+	switch e {
+	case AddAllFoundOnDiskJSONBodyMonitorAll:
+		return true
+	case AddAllFoundOnDiskJSONBodyMonitorExisting:
+		return true
+	case AddAllFoundOnDiskJSONBodyMonitorNone:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for GetFoundForTitleParamsKind.
 const (
 	GetFoundForTitleParamsKindFilm GetFoundForTitleParamsKind = "film"
@@ -6701,6 +6764,15 @@ type FormatSpec struct {
 	Value          *string  `json:"value,omitempty"`
 }
 
+// FoundAddAll defines model for FoundAddAll.
+type FoundAddAll struct {
+	Job  Job             `json:"job"`
+	Kind FoundAddAllKind `json:"kind"`
+}
+
+// FoundAddAllKind defines model for FoundAddAll.Kind.
+type FoundAddAllKind string
+
 // FoundAdded defines model for FoundAdded.
 type FoundAdded struct {
 	Id   int64          `json:"id"`
@@ -6722,6 +6794,9 @@ type FoundAddedKind string
 
 // FoundItem defines model for FoundItem.
 type FoundItem struct {
+	// AddAll Its section's Add all sure matches takes it: a sure TMDB match, or an artist folder (not an album folder, not Various Artists) that MusicBrainz hasn't been found unsure about
+	AddAll bool `json:"addAll"`
+
 	// CanAdd Can be added from here: every kind since v0.4.3 (music was listed only before, item 105)
 	CanAdd bool `json:"canAdd"`
 
@@ -6760,6 +6835,8 @@ type FoundItemStatus string
 
 // FoundList defines model for FoundList.
 type FoundList struct {
+	// Adding The sections' Add all jobs queued or running
+	Adding   []FoundAddAll `json:"adding"`
 	Items    []FoundItem   `json:"items"`
 	Mode     FoundListMode `json:"mode"`
 	NewCount int           `json:"newCount"`
@@ -10272,6 +10349,20 @@ type FixIndexerRateLimitJSONBody struct {
 	Minutes int `json:"minutes"`
 }
 
+// AddAllFoundOnDiskJSONBody defines parameters for AddAllFoundOnDisk.
+type AddAllFoundOnDiskJSONBody struct {
+	Kind AddAllFoundOnDiskJSONBodyKind `json:"kind"`
+
+	// Monitor Music only, which albums each artist follows (default existing, the albums on disk)
+	Monitor *AddAllFoundOnDiskJSONBodyMonitor `json:"monitor,omitempty"`
+}
+
+// AddAllFoundOnDiskJSONBodyKind defines parameters for AddAllFoundOnDisk.
+type AddAllFoundOnDiskJSONBodyKind string
+
+// AddAllFoundOnDiskJSONBodyMonitor defines parameters for AddAllFoundOnDisk.
+type AddAllFoundOnDiskJSONBodyMonitor string
+
 // GetFoundForTitleParams defines parameters for GetFoundForTitle.
 type GetFoundForTitleParams struct {
 	Kind   GetFoundForTitleParamsKind `form:"kind" json:"kind"`
@@ -10691,6 +10782,9 @@ type SetIndexerEnabledJSONRequestBody SetIndexerEnabledJSONBody
 
 // FixIndexerRateLimitJSONRequestBody defines body for FixIndexerRateLimit for application/json ContentType.
 type FixIndexerRateLimitJSONRequestBody FixIndexerRateLimitJSONBody
+
+// AddAllFoundOnDiskJSONRequestBody defines body for AddAllFoundOnDisk for application/json ContentType.
+type AddAllFoundOnDiskJSONRequestBody AddAllFoundOnDiskJSONBody
 
 // AddFoundOnDiskJSONRequestBody defines body for AddFoundOnDisk for application/json ContentType.
 type AddFoundOnDiskJSONRequestBody AddFoundOnDiskJSONBody
@@ -11416,6 +11510,9 @@ type ServerInterface interface {
 	// ListFoundOnDisk Folders and loose files in a root folder that no title owns, with a suggested match (Found on disk, item 97)
 	// (GET /library/found)
 	ListFoundOnDisk(w http.ResponseWriter, r *http.Request)
+	// AddAllFoundOnDisk Add all sure matches of one section, as one background job, one title at a time
+	// (POST /library/found/add-all)
+	AddAllFoundOnDisk(w http.ResponseWriter, r *http.Request)
 	// ScanFoundOnDisk Look now (the root folders only, none of the disk scan's other checks)
 	// (POST /library/found/scan)
 	ScanFoundOnDisk(w http.ResponseWriter, r *http.Request)
@@ -14186,6 +14283,20 @@ func (siw *ServerInterfaceWrapper) ListFoundOnDisk(w http.ResponseWriter, r *htt
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ListFoundOnDisk(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// AddAllFoundOnDisk operation middleware
+func (siw *ServerInterfaceWrapper) AddAllFoundOnDisk(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.AddAllFoundOnDisk(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -18702,6 +18813,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/bulk/undo", wrapper.UndoBulk)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/library/found", wrapper.ListFoundOnDisk)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/library/found/scan", wrapper.ScanFoundOnDisk)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/library/found/add-all", wrapper.AddAllFoundOnDisk)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/library/found/title", wrapper.GetFoundForTitle)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/library/found/{id}/add", wrapper.AddFoundOnDisk)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/library/found/{id}/ignore", wrapper.IgnoreFoundOnDisk)

@@ -10,7 +10,37 @@ import { FoundOnDiskPage } from './FoundOnDiskPage'
 const server = vi.hoisted(() => ({
   adds: [] as unknown[],
   lookups: [] as string[],
+  // Add all: what was asked for, the stops, and its job as it stands.
+  addAlls: [] as unknown[],
+  stops: [] as number[],
+  adding: [] as unknown[],
+  job: {
+    id: 90,
+    kind: 'found_add_all',
+    label: 'Add all sure matches from disk',
+    status: 'running',
+    progress: 0,
+    message: 'Adding 1 of 1 · The Northern Arc',
+    trigger: 'manual',
+    attempts: 1,
+    createdAt: 1,
+    startedAt: 1,
+    finishedAt: 0,
+  },
 }))
+
+vi.mock('@/api/queries', async (orig) => {
+  const rq = await import('@tanstack/react-query')
+  return {
+    ...(await orig<typeof import('@/api/queries')>()),
+    jobQuery: (id: number) =>
+      rq.queryOptions({
+        queryKey: ['job', id],
+        enabled: id > 0,
+        queryFn: () => Promise.resolve(server.job),
+      }),
+  }
+})
 
 const artistFolder: FoundItem = {
   id: 7,
@@ -32,6 +62,7 @@ const artistFolder: FoundItem = {
   matchPoster: '',
   confidence: 0,
   canAdd: true,
+  addAll: true,
 }
 // Item 155: an album folder put straight into the music folder.
 const albumFolder: FoundItem = {
@@ -41,17 +72,46 @@ const albumFolder: FoundItem = {
   name: '2022 - Glass Weather',
   files: 8,
   note: 'This looks like an album: Glass Weather (2022), The Northern Arc. Add adds the artist and keeps these files where they are.',
+  addAll: false,
+}
+// Add all looked this one up, and MusicBrainz couldn't settle it.
+const unsureFolder: FoundItem = {
+  ...artistFolder,
+  id: 9,
+  path: '/media/music/Saltmarsh',
+  name: 'Saltmarsh',
+  title: 'Saltmarsh',
+  note: 'Not added: MusicBrainz has 2 artists called "Saltmarsh". Use Match to… and pick the artist from MusicBrainz.',
+  addAll: false,
 }
 const list: FoundList = {
   mode: 'ask',
-  newCount: 2,
-  items: [artistFolder, albumFolder],
+  newCount: 3,
+  items: [artistFolder, albumFolder, unsureFolder],
+  adding: [],
 } as unknown as FoundList
 
 vi.mock('@/api/found', async () => {
   const rq = await import('@tanstack/react-query')
   return {
-    foundQuery: rq.queryOptions({ queryKey: ['found', 'list'], queryFn: () => Promise.resolve(list) }),
+    foundQuery: rq.queryOptions({
+      queryKey: ['found', 'list'],
+      queryFn: () => Promise.resolve({ ...list, adding: server.adding }),
+    }),
+    useAddAllFound: () =>
+      rq.useMutation({
+        mutationFn: (v: unknown) => {
+          server.addAlls.push(v)
+          return Promise.resolve({ kind: 'music', job: server.job })
+        },
+      }),
+    useStopAddAll: () =>
+      rq.useMutation({
+        mutationFn: (id: number) => {
+          server.stops.push(id)
+          return Promise.resolve(undefined)
+        },
+      }),
     useAddFound: () =>
       rq.useMutation({
         mutationFn: (v: AddFound) => {
@@ -114,6 +174,8 @@ vi.mock('@/api/music', async () => {
 async function show() {
   server.adds = []
   server.lookups = []
+  server.addAlls = []
+  server.stops = []
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   const router = createRouter({
     routeTree: createRootRoute({ component: FoundOnDiskPage }),
@@ -165,5 +227,46 @@ describe('Found on disk: an album folder in the music folder (item 155)', () => 
     expect(screen.getByRole('article', { name: 'The Northern Arc' })).toHaveTextContent(
       'The artist MusicBrainz has by this name',
     )
+  })
+})
+
+describe('Found on disk: Add all sure matches', () => {
+  it('says how many it adds and leaves, follows the choice, and can be stopped', async () => {
+    server.adding = []
+    await show()
+    const music = screen.getByRole('region', { name: 'Music' })
+    await userEvent.click(within(music).getByRole('button', { name: 'Add all sure matches (1)' }))
+    const sheet = await screen.findByRole('dialog', { name: 'Add the sure artist folders?' })
+    expect(sheet).toHaveTextContent(
+      'looks this artist folder up on MusicBrainz, one a second (about a minute)',
+    )
+    expect(sheet).toHaveTextContent('2 others stay listed as they are: album folders, Various Artists')
+    // Not now has the focus: nothing starts by a stray Enter.
+    expect(within(sheet).getByRole('button', { name: 'Not now' })).toHaveFocus()
+    await userEvent.selectOptions(within(sheet).getByLabelText('Follow'), 'all')
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Look up and add 1' }))
+    await waitFor(() => expect(server.addAlls).toEqual([{ kind: 'music', monitor: 'all' }]))
+    expect(await within(music).findByText('◐ Adding 1 of 1 · The Northern Arc')).toBeInTheDocument()
+    await userEvent.click(within(music).getByRole('button', { name: 'Stop' }))
+    await waitFor(() => expect(server.stops).toEqual([90]))
+    expect(within(music).getByRole('button', { name: 'Stopping after this one…' })).toBeDisabled()
+  })
+
+  it('shows an Add all already under way after a reload, with its Stop', async () => {
+    server.adding = [{ kind: 'music', job: server.job }]
+    await show()
+    const music = screen.getByRole('region', { name: 'Music' })
+    expect(await within(music).findByText('◐ Adding 1 of 1 · The Northern Arc')).toBeInTheDocument()
+    expect(within(music).getByRole('button', { name: 'Stop' })).toBeInTheDocument()
+    expect(within(music).queryByRole('button', { name: /Add all sure matches/ })).toBeNull()
+    server.adding = []
+  })
+
+  it('marks a folder MusicBrainz couldn’t settle as not sure, in words', async () => {
+    server.adding = []
+    await show()
+    const row = screen.getByRole('article', { name: 'Saltmarsh' })
+    expect(row).toHaveTextContent('Not sure')
+    expect(row).toHaveTextContent('Not added: MusicBrainz has 2 artists called "Saltmarsh".')
   })
 })
