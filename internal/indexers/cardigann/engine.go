@@ -17,8 +17,6 @@ import (
 	"sync"
 	"time"
 
-	"golang.org/x/text/encoding/htmlindex"
-
 	"github.com/stayarrwhile/stayarrwhile/internal/httpx"
 	"github.com/stayarrwhile/stayarrwhile/internal/indexers/newznab"
 )
@@ -176,13 +174,13 @@ func (p *page) doc() *Node { return ParseHTML(string(p.body)) }
 func (e *Engine) request(ctx context.Context, method, rawURL string, form url.Values, headers map[string]StringList, vars map[string]any) (*page, error) {
 	var body io.Reader
 	if strings.EqualFold(method, http.MethodPost) {
-		body = strings.NewReader(form.Encode())
+		body = strings.NewReader(e.encodeValues(form))
 	} else if len(form) > 0 {
 		sep := "?"
 		if strings.Contains(rawURL, "?") {
 			sep = "&"
 		}
-		rawURL += sep + form.Encode()
+		rawURL += sep + e.encodeValues(form)
 	}
 	if method == "" {
 		method = http.MethodGet
@@ -214,14 +212,7 @@ func (e *Engine) request(ctx context.Context, method, rawURL string, form url.Va
 	if err != nil {
 		return nil, fmt.Errorf("read response: %w", err)
 	}
-	if enc := strings.TrimSpace(e.Def.Encoding); enc != "" && !strings.EqualFold(enc, "utf-8") && !strings.EqualFold(enc, "utf8") {
-		if en, err := htmlindex.Get(enc); err == nil {
-			if d, err := en.NewDecoder().Bytes(b); err == nil {
-				b = d
-			}
-		}
-	}
-	return &page{body: b, url: resp.Request.URL, status: resp.StatusCode, header: resp.Header}, nil
+	return &page{body: e.fromSite(b), url: resp.Request.URL, status: resp.StatusCode, header: resp.Header}, nil
 }
 
 func (e *Engine) loginURL(p string) string { return e.resolve(p, nil) }
@@ -679,7 +670,7 @@ func overlaps(a, b []string) bool {
 }
 
 func (e *Engine) searchPath(ctx context.Context, sp SearchPath, vars map[string]any) ([]newznab.Release, error) {
-	p, err := Render(sp.Path, pathVars(vars))
+	p, err := Render(sp.Path, pathVars(vars, e.queryEscape))
 	if err != nil {
 		return nil, err
 	}
@@ -710,7 +701,7 @@ func (e *Engine) searchPath(ctx context.Context, sp SearchPath, vars map[string]
 	}
 	method := strings.ToUpper(firstNonEmpty(sp.Method, http.MethodGet))
 	if raw != "" && method == http.MethodGet {
-		enc := form.Encode()
+		enc := e.encodeValues(form)
 		sep := "?"
 		if strings.Contains(target, "?") {
 			sep = "&"
@@ -1277,12 +1268,13 @@ func compileT(sel string, vars map[string]any) (*Selector, error) {
 
 // pathVars URL-encodes the search values a path template inserts (as
 // Jackett does for paths): keywords, query values and categories. The
-// owner's settings (an API host, say) are left as they are.
-func pathVars(vars map[string]any) map[string]any {
+// owner's settings (an API host, say) are left as they are. esc writes in
+// the site's character set (queryEscape).
+func pathVars(vars map[string]any, esc func(string) string) map[string]any {
 	out := copyVars(vars)
 	enc := func(v any) any {
 		if s, ok := v.(string); ok {
-			return url.QueryEscape(s)
+			return esc(s)
 		}
 		return v
 	}
@@ -1297,7 +1289,7 @@ func pathVars(vars map[string]any) map[string]any {
 	if cs, ok := vars["Categories"].([]string); ok {
 		cc := make([]string, len(cs))
 		for i, c := range cs {
-			cc[i] = url.QueryEscape(c)
+			cc[i] = esc(c)
 		}
 		out["Categories"] = cc
 	}
