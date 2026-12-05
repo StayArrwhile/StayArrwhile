@@ -31,9 +31,11 @@
 # them it publishes to ghcr.io only and says so.
 # Signing: keyless, always (owner, 4 Dec 2026): Sigstore, with this
 # workflow's identity (the Nightly's too, since it calls this workflow), in
-# the public transparency log. The release zips keep their offline key.
+# the public transparency log. The identity is this file on main or on a
+# release's tag, never another branch (tools/ci/publish-images.mjs,
+# KEYLESS_IDENTITY). The release zips keep their offline key.
 #   cosign verify ghcr.io/stayarrwhile/stayarrwhile:<tag> \
-#     --certificate-identity-regexp '^https://github\.com/StayArrwhile/StayArrwhile/\.github/workflows/images\.yml@refs/' \
+#     --certificate-identity-regexp '^https://github\.com/StayArrwhile/StayArrwhile/\.github/workflows/images\.yml@refs/(heads/main|tags/v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z][0-9A-Za-z.-]*)?)$' \
 #     --certificate-oidc-issuer https://token.actions.githubusercontent.com
 # The SBOMs: cosign verify-attestation --type cyclonedx, same identity.
 # IMAGE_PLATFORMS (a repo variable) narrows the platforms, e.g. linux/amd64.
