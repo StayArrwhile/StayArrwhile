@@ -146,6 +146,15 @@ Pick titles one by one or all at once, then change their quality profile, monito
 
 ## Also aboard
 
+<p align="center">
+  <img src="assets/also-aboard.svg" width="100%" alt="Ten more things on board, each in short: the same as the table below.">
+</p>
+
+<sub>The privacy promises are in [PRIVACY.md](PRIVACY.md), and the release checks in [SECURITY.md](SECURITY.md).</sub>
+
+<details>
+<summary>The same as a table</summary>
+
 | On board | In short |
 |---|---|
 | **Storm warnings** | Coming up shows the next 7 days, with warnings before trouble arrives: 4K on day one, packs while a season airs, a disk running out, no indexer for a kind of download. Each with a one-click fix. |
@@ -158,6 +167,8 @@ Pick titles one by one or all at once, then change their quality profile, monito
 | **Backups** | Scheduled, before every upgrade, and off-site to a second folder. |
 | **Made for everyone** | Keyboard first, visible focus, 4.5:1 contrast, reduced motion respected, 44 px targets on a phone, and every status with a symbol and a word as well as a colour. |
 | **Built to be trusted** | [No telemetry](PRIVACY.md). Every release signed, with a security report, SBOMs and vulnerability, secrets and ZAP scans ([SECURITY.md](SECURITY.md)). |
+
+</details>
 
 <br>
 
