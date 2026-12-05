@@ -8,8 +8,10 @@
 #             security checks: on the build PC in one job (deploy/ci.Dockerfile
 #             --target full), or split into parts that each fit one of
 #             GitHub's runners (below).
-#   Nightly   .github/workflows/nightly.yml: everything, plus the stress run.
-#   Release   tools/release.ps1, on the build PC (unchanged).
+#   Nightly   .github/workflows/nightly.yml: everything, plus the stress run,
+#             on GitHub's runners.
+#   Release   tools/release.ps1 needs this run and the Nightly green on its
+#             exact commit (docs/releasing.md).
 #
 # Where Full runs: the repo variable FULL_RUNNER, or a manual run's choice:
 #   pc (or unset)  the build PC, one job (full), as before.

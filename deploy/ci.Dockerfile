@@ -11,8 +11,8 @@
 #           the security checks
 #   green   (the default, last stage) everything: Full plus the 10k-library
 #           tests, the long runs and the timed budgets, and lint and the web
-#           again. The Nightly tier and tools/release.ps1 build this, and only
-#           this records the commit a release may reuse (stayarrwhile-ci:<sha>).
+#           again (make ci builds it). The Nightly runs the same checks on
+#           GitHub's runners, in parts (.github/workflows/nightly.yml).
 #
 # v0.4.0 (field notes item 66): the checks are stages of their own, which
 # BuildKit runs side by side, and the Go build cache, golangci-lint's cache
@@ -176,7 +176,8 @@ RUN --mount=type=cache,id=stayarr-ci-gobuild,target=/root/.cache/go-build \
 # deploy/ci-security.sh): govulncheck, OSV-Scanner, npm audit, Trivy on the
 # source tree, hadolint and the web-bundle check, judged by tools/secreport
 # against deploy/security/allowlist.yaml. Their JSON and report stay in the
-# green image as /security, for each release's report (tools/release.ps1).
+# image as /security (the Nightly keeps them as its security-<commit>
+# artifact, which each release's report reads: tools/release.ps1).
 FROM base AS security
 RUN --mount=type=cache,id=stayarr-ci-gobuild,target=/root/.cache/go-build \
     --mount=type=cache,id=stayarr-ci-trivy,target=/root/.cache/trivy \
@@ -246,8 +247,8 @@ COPY --from=web /passed /passed/web
 COPY --from=e2e /passed /passed/e2e
 COPY --from=budgets /passed /passed/budgets
 RUN ls /passed && echo "CI green: $(git rev-parse --short HEAD)$(git diff --quiet || echo ' + local changes')"
-# What this green run was built from, for tools/release.ps1: the full commit,
-# and nothing after it unless the checkout had uncommitted changes.
+# What this green run was built from: the full commit, and nothing after it
+# unless the checkout had uncommitted changes.
 RUN git status --porcelain | head -20 \
  && printf '%s%s\n' "$(git rev-parse HEAD)" "$(test -z "$(git status --porcelain)" || echo ' + local changes')" > /ci-green \
  && cat /ci-green
