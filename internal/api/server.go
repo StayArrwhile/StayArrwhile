@@ -258,6 +258,7 @@ func (s *Server) Handler() http.Handler {
 	}
 
 	var h http.Handler = mux
+	h = s.finishWrites(h)
 	h = s.authenticate(h)
 	h = s.csrf(h)
 	h = securityHeaders(h)
