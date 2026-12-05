@@ -493,9 +493,14 @@ func (f *Films) Item(ctx context.Context, film dbgen.Film) (decision.Item, error
 	}
 	// And the films TMDB knows by a title, asked only for a release name
 	// with no year (item 149; the client keeps answers for six hours).
+	// With no TMDB key there is no TMDB to ask: the library's own films,
+	// above, are the whole check, as before TMDB was asked.
 	if f.TMDB != nil {
 		it.OtherFilms = func(title string) ([]int, error) {
 			rs, err := f.TMDB.Search(ctx, title, 0)
+			if errors.Is(err, tmdb.ErrNoKey) {
+				return nil, nil
+			}
 			if err != nil {
 				return nil, fmt.Errorf("search TMDB for %q: %w", title, err)
 			}

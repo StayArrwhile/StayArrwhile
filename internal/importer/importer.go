@@ -449,8 +449,10 @@ func (im *Importer) importFilm(ctx context.Context, d dbgen.Download, o Options)
 					{Action: "inspect", Label: "Inspect files"}}}
 		}
 		// Neither the file nor the release names a year: the same question
-		// a grab asks, for one grabbed before it was asked (item 149).
-		if parsed.Year == 0 && parser.ParseFilm(d.Title).Year == 0 {
+		// a grab asks, for one grabbed before it was asked (item 149). One
+		// the owner grabbed with Override, though it couldn't tell which
+		// film, is the film they chose it for: asked and answered.
+		if parsed.Year == 0 && parser.ParseFilm(d.Title).Year == 0 && !grabbed.Has(decision.CodeAmbiguousItem) {
 			if why := decision.YearlessAmbiguity(item, parsed.Title); why != "" {
 				return &Blocked{Code: "name_mismatch", Title: "Import blocked: can't tell which film this is",
 					Detail: fmt.Sprintf("%s. If it's %s (%d), import it anyway.", why, film.Title, film.Year),
