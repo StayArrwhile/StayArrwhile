@@ -102,6 +102,11 @@ var placed = map[string]rule{
 	"found.(Service).linkEpisodes":     {lock: "s.turn("},
 	"found.(Service).recordAlbumFiles": {lock: "s.turn("},
 
+	// The music inbox: filing an album, and undoing it, in the album's turn.
+	"inbox.(Service).file":   {lock: "s.turn("},
+	"inbox.(Service).record": {through: []string{"inbox.(Service).file"}, calls: `\.record\(`},
+	"inbox.(Service).Undo":   {lock: "s.turn("},
+
 	// Before anything runs.
 	"migrate.(Service).consumeOneArtist": {safe: setupSafe},
 	"migrate.(Service).consumeOneSeries": {safe: setupSafe},
