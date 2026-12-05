@@ -4,7 +4,7 @@
 # The tests run when a container starts, not while the image builds, so a
 # CPU limit can be put on them. See docs/hardening-0.2.3.md.
 
-FROM rust:1.99-alpine AS alass
+FROM rust:1.100-alpine AS alass
 RUN apk add --no-cache musl-dev
 RUN cargo install alass-cli --version 2.0.0 --locked --root /out
 
