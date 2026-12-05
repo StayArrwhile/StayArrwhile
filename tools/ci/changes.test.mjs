@@ -15,7 +15,7 @@ test('a documentation-only change: Markdown anywhere, docs/, the README pictures
   assert.match(r.why, /^documentation only \(7 files\): the app's tests aren't needed$/)
 })
 
-test('a mixed change runs everything (so does a merge group holding a docs pull request and a code one)', () => {
+test('a mixed change runs everything (a merge group is judged on its own pull request: see ci.yml)', () => {
   const r = classify(['README.md', 'internal/api/handlers.go'])
   assert.equal(r.docsOnly, false)
   assert.match(r.why, /^internal\/api\/handlers\.go isn't documentation, so everything runs$/)
@@ -40,6 +40,57 @@ test('documentation a build or a test reads runs everything: docs/brand, embedde
     assert.match(r.why, /is read by a build or a test, so everything runs$/, p)
   }
   assert.equal(classify(['docs/brand/stayarrwhile-wordmark.svg']).docsOnly, false)
+})
+
+/**
+ * The tracked files a build reads by name: every //go:embed pattern (from
+ * its Go file's folder; a folder means every file under it), and every
+ * Dockerfile COPY or ADD source from the build context (not --from another
+ * stage). COPY . . copies everything and names nothing, so it's left out.
+ */
+function readByBuild(tracked, readText) {
+  const expand = (pattern) => {
+    const re = new RegExp(
+      `^${pattern
+        .split('/')
+        .map((seg) => seg.replace(/[.+^${}()|\\]/g, '\\$&').replaceAll('*', '[^/]*').replaceAll('?', '[^/]'))
+        .join('/')}(/.*)?$`,
+    )
+    return tracked.filter((p) => re.test(p))
+  }
+  const read = []
+  for (const f of tracked.filter((p) => p.endsWith('.go'))) {
+    for (const m of readText(f).matchAll(/^\/\/go:embed\s+(.+)$/gm)) {
+      for (const pat of m[1].trim().split(/\s+/)) read.push({ by: f, files: expand(path.posix.join(path.posix.dirname(f), pat.replace(/^all:/, ''))) })
+    }
+  }
+  for (const f of tracked.filter((p) => /(^|\/)([^/]*\.)?Dockerfile$/.test(p))) {
+    for (const line of readText(f).split(/\r?\n/)) {
+      const m = /^\s*(?:COPY|ADD)\s+(.*)$/i.exec(line)
+      if (!m || /--from=/.test(m[1])) continue
+      const args = m[1].split(/\s+/).filter((a) => a && !a.startsWith('--'))
+      for (const src of args.slice(0, -1)) if (src !== '.' && src !== './') read.push({ by: f, files: expand(src.replace(/^\.\//, '').replace(/\/$/, '')) })
+    }
+  }
+  return read
+}
+
+test('nothing a build embeds or copies by name is classed as documentation (READ_BY_BUILD_OR_TESTS is complete)', () => {
+  const root = path.join(import.meta.dirname, '..', '..')
+  const tracked = execFileSync('git', ['ls-files', '-z'], { cwd: root, encoding: 'utf8' }).split('\0').filter(Boolean)
+  const read = readByBuild(tracked, (f) => fs.readFileSync(path.join(root, f), 'utf8'))
+  // It finds what it should: the migrations, the indexer definitions, the web app's build.
+  const all = read.flatMap((r) => r.files)
+  for (const want of [/^internal\/db\/migrations\/.+\.sql$/, /^internal\/indexers\/cardigann\/definitions\//, /^web\/package\.json$/]) {
+    assert.ok(all.some((p) => want.test(p)), `${want} is read by a build`)
+  }
+  const docs = read.flatMap((r) => r.files.filter(isDocumentation).map((p) => `${p} (${r.by})`))
+  assert.deepEqual(docs, [], 'a build reads these, but tools/ci/changes.mjs calls them documentation: add their folder to READ_BY_BUILD_OR_TESTS')
+  // And it would see one: a Dockerfile copying a guide, an embed of a Markdown file outside internal/.
+  const fake = ['deploy/x.Dockerfile', 'docs/guide.md', 'tools/x/x.go', 'tools/x/notes.md', 'README.md']
+  const text = { 'deploy/x.Dockerfile': 'FROM a AS b\nCOPY --from=b /x /y\nCOPY docs/guide.md /g\nCOPY . .\n', 'tools/x/x.go': 'package x\n\n//go:embed notes.md\nvar notes string\n' }
+  const hits = readByBuild(fake, (f) => text[f] ?? '').flatMap((r) => r.files.filter(isDocumentation))
+  assert.deepEqual(hits.sort(), ['docs/guide.md', 'tools/x/notes.md'])
 })
 
 test('nothing to compare runs everything: a manual run, a new branch, no files', () => {
