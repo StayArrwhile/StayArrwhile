@@ -482,6 +482,9 @@ func (l *Library) add(b []byte, source, file string) {
 		l.Problems = append(l.Problems, LoadProblem{File: file, Problem: err.Error()})
 		return
 	}
+	if source == "bundled" && Unverified[d.ID] && !previewed(d.ID) {
+		return // not checked against the live site yet (preview.go)
+	}
 	d.Source, d.File = source, file
 	l.Defs[d.ID] = d
 }

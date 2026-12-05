@@ -1,0 +1,140 @@
+---
+# Maintained by StayArrwhile, not taken from Prowlarr/Indexers or Jackett
+# (both support RuTracker in their own code, not with a definition). Written
+# from the structure of TorrentPier, the forum software RuTracker runs: its
+# sign-in form, the tracker search page and its results table. NOT YET
+# CHECKED against the live site with an account, so it stays hidden unless
+# STAYARR_PREVIEW_INDEXERS=rutracker (preview.go). own/NOTICE.md says what a
+# check needs.
+id: rutracker
+name: RuTracker
+description: "RuTracker is a large Russian tracker for music (lossless and lossy), films and series. A free account: sign in with it, or paste the site's cookie when it asks for a captcha. One request every two seconds."
+language: ru-RU
+type: semi-private
+encoding: windows-1251
+# One request every two seconds at most, for sign-ins, searches and grabs.
+requestDelay: 2
+# The site's own addresses; any other mirror can be typed as the indexer's
+# address.
+links:
+  - https://rutracker.org/
+  - https://rutracker.net/
+
+caps:
+  # The site files each release in a forum. Forum ids change and number in
+  # the hundreds, so a row's category is read from its forum's NAME and its
+  # title instead (search.fields.category). These are the names it gives.
+  categorymappings:
+    - {id: lossless, cat: Audio/Lossless, desc: "Music, lossless"}
+    - {id: lossy, cat: Audio/MP3, desc: "Music, lossy"}
+    - {id: music, cat: Audio, desc: "Music, other"}
+    - {id: concerts, cat: Audio/Video, desc: "Concerts and music video"}
+    - {id: films, cat: Movies, desc: "Films"}
+    - {id: series, cat: TV, desc: "Series"}
+    - {id: anime, cat: TV/Anime, desc: "Anime"}
+    - {id: other, cat: Other, desc: "Everything else"}
+
+  modes:
+    search: [q]
+    tv-search: [q, season, ep]
+    movie-search: [q]
+    music-search: [q, artist, album]
+
+settings:
+  - name: username
+    type: text
+    label: Username
+  - name: password
+    type: password
+    label: Password
+  - name: info_captcha
+    type: info
+    label: When it asks for a captcha
+    default: "RuTracker sometimes asks for a captcha at sign-in, which StayArrwhile never answers. Sign in at the site in your browser, then paste its cookie (bb_session=…) into this indexer's cookie field."
+
+login:
+  path: forum/login.php
+  method: post
+  inputs:
+    login_username: "{{ .Config.username }}"
+    login_password: "{{ .Config.password }}"
+    login: "Вход"
+  # The site shows a captcha image on the sign-in page, or in its answer to
+  # a sign-in it doubts. StayArrwhile stops there and asks for the cookie.
+  captcha:
+    type: image
+    selector: img[src*="/captcha/"]
+    input: cap_code
+  error:
+    - selector: h4.warnColor1
+  test:
+    path: forum/index.php
+    selector: "#logged-in-username"
+
+search:
+  paths:
+    # No forum filter: the categories are read from each row.
+    - path: forum/tracker.php
+  inputs:
+    nm: "{{ .Keywords }}"
+
+  # The site's answer when asked too often: the indexer rests and tries
+  # again later, as after a 429.
+  error:
+    - selector: 'div.mrg_16:contains("Слишком много запросов"), div.mrg_16:contains("Too many requests")'
+      message:
+        text: "RuTracker says: too many requests. StayArrwhile waits before asking again"
+
+  rows:
+    selector: table#tor-tbl tr.hl-tr:has(a.tLink)
+
+  fields:
+    category:
+      # The forum's name first, then the release's own title.
+      case:
+        'a.gen.f:contains("lossless")': lossless
+        'a.gen.f:contains("Hi-Res")': lossless
+        'a.gen.f:contains("lossy")': lossy
+        'a.gen.f:contains("MP3")': lossy
+        'a.gen.f:contains("Концерт")': concerts
+        'a.gen.f:contains("ериал")': series
+        'a.gen.f:contains("Аниме")': anime
+        'a.gen.f:contains("кино")': films
+        'a.gen.f:contains("Кино")': films
+        'a.gen.f:contains("ильм")': films
+        'a.tLink:contains("lossless")': lossless
+        'a.tLink:contains("kbps")': lossy
+        'a.gen.f:contains("узык")': music
+        "*": other
+    title:
+      selector: a.tLink
+    details:
+      selector: a.tLink
+      attribute: href
+    download:
+      # The .torrent is dl.php?t=<topic>, for a signed-in account.
+      selector: a.tLink
+      attribute: href
+      filters:
+        - name: replace
+          args: ["viewtopic.php", "dl.php"]
+    size:
+      # Bytes, in the cell's sort key.
+      selector: td.tor-size
+      attribute: data-ts_text
+    seeders:
+      selector: .seedmed
+    leechers:
+      selector: .leechmed
+    grabs:
+      selector: td.number-format
+      optional: true
+    date:
+      # Unix seconds, in the last cell's sort key.
+      selector: td:last-child
+      attribute: data-ts_text
+    downloadvolumefactor:
+      text: 1
+    uploadvolumefactor:
+      text: 1
+# engine n/a
