@@ -243,6 +243,26 @@ type MusicBrainz struct {
 	failNext  int
 	lastAt    time.Time
 	vaBrowses int
+	// removed are artists MusicBrainz no longer has (Remove).
+	removed map[string]bool
+}
+
+// Remove makes an artist's own page answer 404, as MusicBrainz does for an
+// artist merged into another or deleted; Restore brings it back.
+func (m *MusicBrainz) Remove(mbid string) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.removed == nil {
+		m.removed = map[string]bool{}
+	}
+	m.removed[mbid] = true
+}
+
+// Restore undoes Remove.
+func (m *MusicBrainz) Restore(mbid string) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	delete(m.removed, mbid)
 }
 
 // VABrowses counts the requests that read Various Artists' catalogue
@@ -376,8 +396,12 @@ func (m *MusicBrainz) serve(w http.ResponseWriter, r *http.Request) {
 	case path == "/artist" && q.Get("query") != "":
 		m.searchArtists(w, q.Get("query"))
 	case strings.HasPrefix(path, "/artist/"):
-		a := m.artist(strings.TrimPrefix(path, "/artist/"))
-		if a == nil {
+		id := strings.TrimPrefix(path, "/artist/")
+		m.mu.Lock()
+		removed := m.removed[id]
+		m.mu.Unlock()
+		a := m.artist(id)
+		if a == nil || removed {
 			setStatus(404)
 			w.WriteHeader(http.StatusNotFound)
 			_, _ = w.Write([]byte(`{"error":"Not Found"}`))
