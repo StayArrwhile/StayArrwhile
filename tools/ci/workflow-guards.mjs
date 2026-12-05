@@ -289,6 +289,15 @@ export function auditWorkflow(text) {
       }
     }
     if (/\bsecrets\s*:\s*inherit\b/.test(body)) problems.push(`${where} passes every secret on (secrets: inherit)`)
+    // The runner context exists only once a step runs: in a job's own env,
+    // if or runs-on, GitHub refuses the whole workflow and the run starts no job.
+    for (const key of ['env', 'if', 'runs-on']) {
+      const at = job.lines.findIndex((l) => new RegExp(`^ {4}${key}:`).test(l))
+      if (at < 0) continue
+      const block = [job.lines[at]]
+      for (let i = at + 1; i < job.lines.length && (job.lines[i].trim() === '' || indentOf(job.lines[i]) > 4); i++) block.push(job.lines[i])
+      if (block.some((l) => /\$\{\{[^}]*\brunner\./.test(l))) problems.push(`${where}: its ${key} uses the runner context, which exists only in steps: GitHub refuses the workflow (use $RUNNER_TEMP and the like in a step)`)
+    }
     if (/\$\{\{[^}]*\bsecrets\./.test(body) && !guarded) {
       problems.push(`${where} uses a secret but doesn't run on trusted events only (its if)`)
     }

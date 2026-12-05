@@ -111,6 +111,15 @@ test('an upload of a hidden folder or file must include hidden files', () => {
   assert.match(auditUploads(upload('.stress/').replace(/^ {6}/gm, '    ')).join(), /include-hidden-files/)
 })
 
+test("the runner context only in steps: a job's env, if or runs-on with it fails the whole workflow", () => {
+  // The base image's first try at a cache folder in the job's env: the run started no job.
+  has(workflow(job({ extra: '    env:\n      DEPS: ${{ runner.temp }}/deps-cache' })), /its env uses the runner context/)
+  has(workflow(job({ cond: "runner.os == 'Linux'" })), /its if uses the runner context/)
+  // In a step it's fine.
+  assert.deepEqual(problems(workflow(job({ steps: '      - run: echo hi\n        env:\n          T: ${{ runner.temp }}' }))), [])
+  assert.deepEqual(problems(workflow(job({ steps: "      - run: echo hi\n        if: runner.environment == 'github-hosted'" }))), [])
+})
+
 test('a checkout must not keep its credentials', () => {
   const bare = workflow(job({}).replace('          persist-credentials: false\n', ''))
   has(bare, /keeps its credentials/)

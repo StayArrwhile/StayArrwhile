@@ -477,8 +477,6 @@ jobs:
       && (github.event_name == 'pull_request' && 'hosted' || (inputs.full_runner && inputs.full_runner != 'default') && inputs.full_runner || vars.FULL_RUNNER || 'pc') == 'hosted' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    env:
-      DEPS: ${{ runner.temp }}/deps-cache
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -502,6 +500,7 @@ jobs:
           WRITE: ${{ steps.deps.outputs.cache-hit != 'true' && github.event_name == 'push' && 'true' || '' }}
         run: |
           for i in $(seq 300); do test -f "$RUNNER_TEMP/room-cleared" && break; sleep 2; done
+          DEPS="$RUNNER_TEMP/deps-cache"
           node tools/ci/full-part.mjs base --save "$RUNNER_TEMP/full-base/base.tar" --cache-from "$DEPS" ${WRITE:+--cache-to "$DEPS-new"}
           if [ -n "$WRITE" ]; then rm -rf "$DEPS" && mv "$DEPS-new" "$DEPS"; fi
       - name: The dependencies' layers, kept for the next run
