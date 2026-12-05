@@ -745,7 +745,7 @@ func (e *Engine) parseHTML(pg *page, vars map[string]any) ([]newznab.Release, er
 					msg = v
 				}
 			}
-			return nil, fmt.Errorf("the site said: %s", msg)
+			return nil, &SiteError{Msg: msg}
 		}
 	}
 	if e.Def.Login != nil && e.Def.Login.Test != nil && e.Def.Login.Test.Selector != "" && e.Def.Login.Method != "cookie" {
