@@ -1,0 +1,1 @@
+{"configured":["fakes"],"attempts":[{"kind":"dns","name":"fakes","allowed":true,"count":40},{"kind":"dns","name":"api.themoviedb.org","allowed":false,"count":2},{"kind":"connect","name":"192.0.2.10:443","allowed":false,"count":1}]}

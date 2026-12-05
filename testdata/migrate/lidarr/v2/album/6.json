@@ -1,0 +1,26 @@
+[
+ {
+  "albumType": "Album",
+  "anyReleaseOk": true,
+  "artistId": 6,
+  "foreignAlbumId": "00000000-0000-4000-8000-000000000601",
+  "id": 601,
+  "monitored": true,
+  "profileId": 1,
+  "releaseDate": "2014-04-01T00:00:00Z",
+  "secondaryTypes": [],
+  "title": "Drift Spire I"
+ },
+ {
+  "albumType": "Album",
+  "anyReleaseOk": true,
+  "artistId": 6,
+  "foreignAlbumId": "00000000-0000-4000-8000-000000000602",
+  "id": 602,
+  "monitored": true,
+  "profileId": 1,
+  "releaseDate": "2016-04-01T00:00:00Z",
+  "secondaryTypes": [],
+  "title": "Drift Spire II"
+ }
+]

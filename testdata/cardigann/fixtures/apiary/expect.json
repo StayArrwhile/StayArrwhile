@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Kestrel.2024.2160p.BluRay.REMUX.HEVC.DTS-HD.MA.7.1-FGT",
+    "link": "magnet:?xt=urn:btih:cccc000000000000000000000000000000000001\u0026dn=Kestrel.2024.2160p.BluRay.REMUX.HEVC.DTS-HD.MA.7.1-FGT",
+    "infoUrl": "https://apiary.example/description.php?id=5501",
+    "magnet": "magnet:?xt=urn:btih:cccc000000000000000000000000000000000001\u0026dn=Kestrel.2024.2160p.BluRay.REMUX.HEVC.DTS-HD.MA.7.1-FGT",
+    "infoHash": "cccc000000000000000000000000000000000001",
+    "size": 62277025792,
+    "published": "2026-11-18T09:00:00Z",
+    "categories": [
+      2040
+    ],
+    "seeders": 30,
+    "peers": 39,
+    "imdb": "tt9100003",
+    "downloadVolumeFactor": 1,
+    "uploadVolumeFactor": 1
+  },
+  {
+    "title": "Paper.Planets.S01E06-E08.720p.HDTV.x264-FGT",
+    "link": "magnet:?xt=urn:btih:cccc000000000000000000000000000000000002\u0026dn=Paper.Planets.S01E06-E08.720p.HDTV.x264-FGT",
+    "infoUrl": "https://apiary.example/description.php?id=5502",
+    "magnet": "magnet:?xt=urn:btih:cccc000000000000000000000000000000000002\u0026dn=Paper.Planets.S01E06-E08.720p.HDTV.x264-FGT",
+    "infoHash": "cccc000000000000000000000000000000000002",
+    "size": 2202009600,
+    "published": "2026-11-20T08:40:00Z",
+    "categories": [
+      5000
+    ],
+    "seeders": 60,
+    "peers": 64,
+    "downloadVolumeFactor": 1,
+    "uploadVolumeFactor": 1
+  }
+]

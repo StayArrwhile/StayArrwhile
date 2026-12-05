@@ -1,0 +1,78 @@
+[
+ {
+  "albumId": 2401,
+  "artistId": 24,
+  "dateAdded": "2025-02-02T12:00:00Z",
+  "id": 240101,
+  "path": "/media/music/Shale Wharf/Shale Wharf I (2014)/01 - Track 1.flac",
+  "quality": {
+   "quality": {
+    "id": 6,
+    "name": "FLAC"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "size": 31000000
+ },
+ {
+  "albumId": 2401,
+  "artistId": 24,
+  "dateAdded": "2025-02-02T12:00:00Z",
+  "id": 240102,
+  "path": "/media/music/Shale Wharf/Shale Wharf I (2014)/02 - Track 2.flac",
+  "quality": {
+   "quality": {
+    "id": 6,
+    "name": "FLAC"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "size": 31000000
+ },
+ {
+  "albumId": 2402,
+  "artistId": 24,
+  "dateAdded": "2025-02-02T12:00:00Z",
+  "id": 240201,
+  "path": "/media/music/Shale Wharf/Shale Wharf II (2016)/01 - Track 1.flac",
+  "quality": {
+   "quality": {
+    "id": 6,
+    "name": "FLAC"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "size": 31000000
+ },
+ {
+  "albumId": 2402,
+  "artistId": 24,
+  "dateAdded": "2025-02-02T12:00:00Z",
+  "id": 240202,
+  "path": "/media/music/Shale Wharf/Shale Wharf II (2016)/02 - Track 2.flac",
+  "quality": {
+   "quality": {
+    "id": 6,
+    "name": "FLAC"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "size": 31000000
+ }
+]

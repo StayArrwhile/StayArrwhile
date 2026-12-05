@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>StayArrwhile D2 — Settings · Media management</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=Instrument+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0A0F0E}
+a{color:#E8B04B}a:hover{color:#F6D089}
+</style>
+</helmet>
+<div style="width: 100%; min-height: 2140px; background: #0A0F0E; color: #ECE7DA; font-family: 'Instrument Sans', system-ui, sans-serif; display: flex; flex-wrap: wrap">
+  <aside style="flex: 1 0 232px; max-width: 100%; display: flex; flex-direction: column; gap: 20px; padding: 22px 16px; box-sizing: border-box; background: #070B0A; border-right: 1px solid #26332D">
+    <a href="D2Overview.dc.html" aria-label="StayArrwhile overview" style="display: flex; align-items: center; gap: 10px; min-height: 40px; text-decoration: none; color: #ECE7DA">
+      <svg aria-hidden="true" width="34" height="34" viewBox="0 0 34 34" fill="none" stroke="#E8B04B" stroke-width="1.5" stroke-linecap="round"><circle cx="17" cy="17" r="15"></circle><path d="M17 4v3M4 17h3M27 17h3M7.8 7.8l2.1 2.1M26.2 7.8l-2.1 2.1"></path><path d="M17 17l6-7" stroke="#6FD6C8" stroke-width="2"></path><circle cx="17" cy="17" r="1.8" fill="#E8B04B"></circle></svg>
+      <span style="font-family: 'Archivo', sans-serif; font-stretch: 125%; font-weight: 800; font-size: 16px; letter-spacing: 0.04em; text-transform: uppercase">Stay<span style="color: #E8B04B">Arr</span>while</span>
+    </a>
+    <sc-for list="{{nav}}" as="g" hint-placeholder-count="3">
+      <nav aria-label="{{g.name}}" style="display: flex; flex-direction: column; gap: 2px">
+        <span style="padding: 0 10px 6px; font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: #8C9A90">{{g.name}}</span>
+        <sc-for list="{{g.links}}" as="l" hint-placeholder-count="4">
+          <a href="{{l.href}}" aria-current="{{l.cur}}" style="{{l.style}}"><span aria-hidden="true" style="{{l.dot}}"></span><span style="flex: 1">{{l.label}}</span><span style="{{l.countStyle}}">{{l.count}}</span></a>
+        </sc-for>
+      </nav>
+    </sc-for>
+    <div style="flex: 1"></div>
+    <div style="display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid #26332D; border-radius: 4px">
+      <span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: #8C9A90">Disk /media</span>
+      <span aria-hidden="true" style="display: grid; grid-template-columns: repeat(16, minmax(0, 1fr)); gap: 2px"><sc-for list="{{diskSegs}}" as="s" hint-placeholder-count="16"><span style="{{s}}"></span></sc-for></span>
+      <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #B9C2B8">6.2 / 8.0 TB · 1.8 free</span>
+    </div>
+  </aside>
+
+  <main style="flex: 999 1 640px; min-width: 0; display: flex; flex-direction: column">
+    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 14px 32px; border-bottom: 1px solid #26332D">
+      <a href="D2Search.dc.html" style="flex: 1 1 300px; max-width: 480px; display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 12px; box-sizing: border-box; border: 1px solid #3A4A42; border-radius: 4px; background: #111815; color: #B9C2B8; text-decoration: none; font-size: 14px">
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+        <span style="flex: 1">Search, add or run a command</span>
+        <kbd style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; padding: 2px 6px; border: 1px solid #3A4A42; border-radius: 2px; color: #ECE7DA">⌘K</kbd>
+      </a>
+      <div style="flex: 1"></div>
+      <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #B9C2B8">FRI 20 NOV 10:58 · RSS 04:12 · <span style="color: #6FD6C8">↓ 52.0 MB/s</span></span>
+      <span aria-label="Signed in as H, owner" style="display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 50%; border: 1px solid #E8B04B; font-family: 'IBM Plex Mono', monospace; font-size: 14px; font-weight: 600; color: #E8B04B">H</span>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 32px; padding: 36px 32px 40px">
+      <header style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 20px">
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <span style="{{dirtyStyle}}">{{dirtyText}}</span>
+          <h1 style="margin: 0; font-family: 'Archivo', sans-serif; font-stretch: 125%; font-weight: 800; font-size: clamp(40px, 4.6vw, 64px); line-height: 0.92; text-transform: uppercase">Media management</h1>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; gap: 10px">
+          <button type="button" onClick="{{discard}}" style="height: 48px; padding: 0 20px; border-radius: 4px; border: 1px solid #3A4A42; background: #111815; color: #ECE7DA; font-family: 'Instrument Sans', sans-serif; font-weight: 600; font-size: 15px; cursor: pointer">Discard changes</button>
+          <button type="button" style="height: 48px; padding: 0 22px; border-radius: 4px; border: 0; background: #E8B04B; color: #1A1204; font-family: 'Instrument Sans', sans-serif; font-weight: 700; font-size: 15px; cursor: pointer">Save settings</button>
+        </div>
+      </header>
+
+      <nav aria-label="Settings sections" style="display: flex; flex-wrap: wrap; gap: 1px; background: #26332D; border: 1px solid #26332D; border-radius: 4px; overflow: hidden">
+        <sc-for list="{{subnav}}" as="s" hint-placeholder-count="7"><a href="{{s.href}}" aria-current="{{s.cur}}" style="{{s.style}}"><span aria-hidden="true" style="{{s.dot}}"></span>{{s.label}}</a></sc-for>
+      </nav>
+
+      <section aria-labelledby="root-h" style="display: flex; flex-direction: column; gap: 14px">
+        <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px">
+          <h2 id="root-h" style="margin: 0; font-family: 'Archivo', sans-serif; font-stretch: 112%; font-weight: 700; font-size: 20px; letter-spacing: 0.04em; text-transform: uppercase">Root folders <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; font-weight: 400; letter-spacing: 0; color: #8C9A90">3 · one 8.0 TB volume · 1.8 TB free</span></h2>
+          <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 16px">
+            <span style="display: flex; flex-wrap: wrap; gap: 14px; font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #B9C2B8">
+              <span style="display: flex; align-items: center; gap: 6px"><span aria-hidden="true" style="width: 10px; height: 10px; border-radius: 1px; background: #6FD6C8"></span>this folder</span>
+              <span style="display: flex; align-items: center; gap: 6px"><span aria-hidden="true" style="width: 10px; height: 10px; border-radius: 1px; background: #56635B"></span>other folders</span>
+              <span style="display: flex; align-items: center; gap: 6px"><span aria-hidden="true" style="width: 10px; height: 10px; border-radius: 1px; border: 1px solid #3A4A42; box-sizing: border-box"></span>free</span>
+            </span>
+            <button type="button" style="display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 14px; border-radius: 4px; border: 1px solid #3A4A42; background: #111815; color: #ECE7DA; font-family: 'Instrument Sans', sans-serif; font-size: 14px; font-weight: 600; cursor: pointer">
+              <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg>
+              Add root folder
+            </button>
+          </div>
+        </div>
+        <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 1px; background: #26332D; border: 1px solid #26332D; border-radius: 4px; overflow: hidden">
+          <sc-for list="{{roots}}" as="r" hint-placeholder-count="3">
+            <li style="display: flex; flex-wrap: wrap; align-items: center; gap: 14px 24px; padding: 16px 20px; background: #111815">
+              <div aria-hidden="true" style="{{r.g.wrap}}"><div style="{{r.g.face}}"></div><sc-for list="{{r.g.ticks}}" as="t" hint-placeholder-count="11"><span style="{{t}}"></span></sc-for><span style="{{r.g.needle}}"></span><span style="{{r.g.hub}}"></span></div>
+              <div style="flex: 1 1 220px; min-width: 0; display: flex; flex-direction: column; gap: 3px">
+                <span style="font-family: 'IBM Plex Mono', monospace; font-size: 17px; font-weight: 600; overflow-wrap: anywhere">{{r.path}}</span>
+                <span style="font-size: 14px; color: #B9C2B8">{{r.holds}}</span>
+                <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #8FD99B">✓ Writable · hardlinks OK</span>
+              </div>
+              <div style="flex: 3 1 360px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+                <span aria-hidden="true" style="display: grid; grid-template-columns: repeat(32, minmax(0, 1fr)); gap: 3px"><sc-for list="{{r.segs}}" as="s" hint-placeholder-count="32"><span style="{{s}}"></span></sc-for></span>
+                <span style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #B9C2B8"><span>{{r.used}}</span><span>{{r.share}}</span></span>
+              </div>
+              <div style="flex: 0 0 auto; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; min-width: 96px">
+                <span style="font-family: 'IBM Plex Mono', monospace; font-size: 24px; font-weight: 600; line-height: 1.1; color: #6FD6C8">1.8 TB</span>
+                <span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: #8C9A90">free · shared</span>
+              </div>
+            </li>
+          </sc-for>
+        </ul>
+        <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; line-height: 1.6; color: #B9C2B8">All three folders and /media/downloads sit on the same filesystem, so they share free space. New titles are refused when less than 100 GB is free.</span>
+      </section>
+    </div>
+
+    <section aria-labelledby="name-h" style="position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 18px; padding: 40px 32px 48px; background: #0E2B33; border-top: 1px solid #26332D; border-bottom: 1px solid #26332D">
+      <div aria-hidden="true" style="position: absolute; width: 380px; height: 380px; border-radius: 50%; background: #E8B04B; right: -4%; top: -250px"></div>
+      <div aria-hidden="true" style="position: absolute; width: 620px; height: 620px; border-radius: 50%; border: 1px solid rgba(236,231,218,0.28); right: calc(-4% - 120px); top: -370px; box-sizing: border-box"></div>
+      <div aria-hidden="true" style="position: absolute; width: 860px; height: 860px; border-radius: 50%; border: 1px solid rgba(236,231,218,0.14); right: calc(-4% - 240px); top: -490px; box-sizing: border-box"></div>
+      <div aria-hidden="true" style="position: absolute; left: -15%; right: -5%; bottom: -480px; height: 600px; border-radius: 50%; background: #0A1F25"></div>
+      <div aria-hidden="true" style="position: absolute; left: -5%; right: -25%; bottom: -540px; height: 600px; border-radius: 50%; background: #08171B"></div>
+
+      <div style="position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px">
+        <h2 id="name-h" style="margin: 0; font-family: 'Archivo', sans-serif; font-stretch: 125%; font-weight: 800; font-size: 32px; line-height: 1; text-transform: uppercase">Naming</h2>
+        <div role="group" aria-label="Naming template for" style="display: flex; flex-wrap: wrap; gap: 6px">
+          <sc-for list="{{kinds}}" as="k" hint-placeholder-count="3">
+            <button type="button" aria-pressed="{{k.pressed}}" onClick="{{k.pick}}" style="{{k.style}}">{{k.label}}</button>
+          </sc-for>
+        </div>
+      </div>
+
+      <div style="position: relative; display: flex; flex-wrap: wrap; align-items: stretch; gap: 16px">
+        <div style="flex: 1 1 440px; min-width: 0; display: flex; flex-direction: column; gap: 16px; padding: 20px; border-radius: 4px; background: rgba(10,15,14,0.86); border: 1px solid rgba(236,231,218,0.18)">
+          <span style="display: flex; justify-content: space-between; gap: 8px; font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: #8C9A90"><span>{{patternLabel}}</span><span>{{tokenCount}}</span></span>
+          <p aria-label="{{patternText}}" style="margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 0; font-family: 'IBM Plex Mono', monospace; font-size: 13px; line-height: 1.4"><sc-for list="{{chips}}" as="c" hint-placeholder-count="14"><span aria-hidden="true" style="{{c.style}}">{{c.text}}</span></sc-for></p>
+          <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column">
+            <sc-for list="{{opts}}" as="o" hint-placeholder-count="5">
+              <li style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 0; min-height: 56px; box-sizing: border-box; border-top: 1px solid rgba(236,231,218,0.16)">
+                <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px"><span style="font-size: 15px; font-weight: 700">{{o.label}}</span><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #B9C2B8">{{o.token}}</span></span>
+                <button type="button" aria-pressed="{{o.sw.pressed}}" aria-label="{{o.label}}" onClick="{{o.toggle}}" style="flex: 0 0 auto; display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 4px; border: 0; background: transparent; color: #ECE7DA; font-family: 'IBM Plex Mono', monospace; font-size: 13px; cursor: pointer"><span aria-hidden="true" style="{{o.sw.track}}"><span style="{{o.sw.knob}}"></span></span><span style="display: inline-block; width: 24px; text-align: left">{{o.sw.text}}</span></button>
+              </li>
+            </sc-for>
+          </ul>
+        </div>
+
+        <div style="flex: 1.3 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 16px; padding: 20px; border-radius: 4px; background: rgba(10,15,14,0.86); border: 1px solid rgba(236,231,218,0.18)">
+          <span style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: #8C9A90"><span>Live preview · {{sampleName}}</span><span style="color: #6FD6C8">● updates as you toggle</span></span>
+          <div role="status" aria-label="{{previewText}}" style="display: flex; flex-direction: column; gap: 6px; padding: 16px; border-radius: 4px; background: #0C1211; border: 1px solid #26332D; font-family: 'IBM Plex Mono', monospace">
+            <sc-for list="{{levels}}" as="lv" hint-placeholder-count="3">
+              <span aria-hidden="true" style="{{lv.style}}"><span style="flex: 0 0 auto; color: #8C9A90">{{lv.glyph}}</span><span style="min-width: 0; overflow-wrap: anywhere">{{lv.text}}</span></span>
+            </sc-for>
+          </div>
+          <dl style="margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px 16px; font-family: 'IBM Plex Mono', monospace; font-size: 13px">
+            <sc-for list="{{pvStats}}" as="s" hint-placeholder-count="4">
+              <div style="display: flex; flex-direction: column; gap: 2px"><dt style="font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #8C9A90">{{s.k}}</dt><dd style="{{s.vStyle}}">{{s.v}}</dd></div>
+            </sc-for>
+          </dl>
+          <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column">
+            <sc-for list="{{checks}}" as="c" hint-placeholder-count="2">
+              <li style="display: flex; align-items: baseline; gap: 10px; padding: 10px 0; border-top: 1px solid rgba(236,231,218,0.16); font-size: 14px; line-height: 1.5"><span style="{{c.symStyle}}">{{c.sym}}</span><span style="color: #ECE7DA">{{c.text}}</span></li>
+            </sc-for>
+          </ul>
+          <div style="flex: 1"></div>
+          <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+            <span style="flex: 1 1 220px; font-size: 13px; line-height: 1.5; color: #B9C2B8">{{renameNote}}</span>
+            <button type="button" style="height: 44px; padding: 0 16px; border-radius: 4px; border: 1px solid rgba(236,231,218,0.3); background: transparent; color: #ECE7DA; font-family: 'Instrument Sans', sans-serif; font-weight: 600; font-size: 14px; cursor: pointer">Preview rename</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div style="display: flex; flex-direction: column; gap: 32px; padding: 40px 32px 72px">
+      <section aria-labelledby="imp-h" style="display: flex; flex-direction: column; gap: 14px">
+        <h2 id="imp-h" style="margin: 0; font-family: 'Archivo', sans-serif; font-stretch: 112%; font-weight: 700; font-size: 20px; letter-spacing: 0.04em; text-transform: uppercase">Import behaviour <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; font-weight: 400; letter-spacing: 0; color: #8C9A90">what happens when a download finishes</span></h2>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1px; background: #26332D; border: 1px solid #26332D; border-radius: 4px; overflow: hidden">
+
+          <div style="display: flex; flex-direction: column; gap: 12px; padding: 20px; background: #111815">
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px">
+              <h3 style="margin: 0; font-family: 'Archivo', sans-serif; font-stretch: 118%; font-weight: 800; font-size: 18px; text-transform: uppercase">Hardlinks</h3>
+              <button type="button" aria-pressed="{{hard.sw.pressed}}" aria-label="Use hardlinks instead of copy" onClick="{{hard.toggle}}" style="display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 4px; border: 0; background: transparent; color: #ECE7DA; font-family: 'IBM Plex Mono', monospace; font-size: 13px; cursor: pointer"><span aria-hidden="true" style="{{hard.sw.track}}"><span style="{{hard.sw.knob}}"></span></span><span style="display: inline-block; width: 24px; text-align: left">{{hard.sw.text}}</span></button>
+            </div>
+            <p style="margin: 0; font-size: 14px; line-height: 1.5; color: #B9C2B8">Link the finished file into the library instead of copying it. The torrent keeps seeding from the same bytes.</p>
+            <div style="display: flex; align-items: center; gap: 10px; padding: 12px; border-radius: 4px; background: #0C1211; border: 1px solid #26332D; font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #B9C2B8; overflow-wrap: anywhere">
+              <span>/media/downloads</span><span aria-hidden="true" style="{{hard.linkStyle}}">{{hard.linkGlyph}}</span><span>/media/tv</span>
+            </div>
+            <p role="status" style="{{hard.noteStyle}}">{{hard.note}}</p>
+          </div>
+
+          <div style="display: flex; flex-direction: column; gap: 12px; padding: 20px; background: #111815">
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px">
+              <h3 style="margin: 0; font-family: 'Archivo', sans-serif; font-stretch: 118%; font-weight: 800; font-size: 18px; text-transform: uppercase">Recycle bin</h3>
+              <button type="button" aria-pressed="{{bin.sw.pressed}}" aria-label="Move replaced files to the recycle bin" onClick="{{bin.toggle}}" style="display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 4px; border: 0; background: transparent; color: #ECE7DA; font-family: 'IBM Plex Mono', monospace; font-size: 13px; cursor: pointer"><span aria-hidden="true" style="{{bin.sw.track}}"><span style="{{bin.sw.knob}}"></span></span><span style="display: inline-block; width: 24px; text-align: left">{{bin.sw.text}}</span></button>
+            </div>
+            <p style="margin: 0; font-size: 14px; line-height: 1.5; color: #B9C2B8">{{bin.body}}</p>
+            <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px">
+              <div style="flex: 1 1 160px; display: flex; flex-direction: column; gap: 4px">
+                <label for="bin-path" style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #8C9A90">Folder</label>
+                <input id="bin-path" type="text" value="/media/.recycle" style="height: 44px; padding: 0 12px; box-sizing: border-box; width: 100%; border-radius: 4px; border: 1px solid #3A4A42; background: #0C1211; color: #ECE7DA; font-family: 'IBM Plex Mono', monospace; font-size: 13px">
+              </div>
+              <div style="display: flex; flex-direction: column; gap: 4px">
+                <span id="bin-days-l" style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #8C9A90">Empty after</span>
+                <span role="group" aria-labelledby="bin-days-l" style="display: flex; align-items: center; gap: 4px">
+                  <button type="button" aria-label="One day fewer" onClick="{{bin.dec}}" style="width: 44px; height: 44px; border-radius: 4px; border: 1px solid #3A4A42; background: transparent; color: #ECE7DA; cursor: pointer"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M5 12h14"></path></svg></button>
+                  <span style="display: inline-block; width: 72px; text-align: center; font-family: 'IBM Plex Mono', monospace; font-size: 17px; font-weight: 600; color: #6FD6C8">{{bin.days}}</span>
+                  <button type="button" aria-label="One day more" onClick="{{bin.inc}}" style="width: 44px; height: 44px; border-radius: 4px; border: 1px solid #3A4A42; background: transparent; color: #ECE7DA; cursor: pointer"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg></button>
+                </span>
+              </div>
+            </div>
+            <div role="status" style="{{bin.warnStyle}}">
+              <span style="flex: 1 1 200px; font-size: 13px; line-height: 1.5; color: #ECE7DA"><span style="{{bin.warnHeadStyle}}">{{bin.warnHead}}</span><br>{{bin.warnText}}</span>
+              <sc-if value="{{bin.canEmpty}}" hint-placeholder-val="{{true}}">
+                <button type="button" onClick="{{bin.empty}}" style="height: 40px; padding: 0 14px; border-radius: 4px; border: 1px solid #FF9B54; background: transparent; color: #FF9B54; font-family: 'Instrument Sans', sans-serif; font-weight: 600; font-size: 14px; cursor: pointer">Empty now</button>
+              </sc-if>
+            </div>
+          </div>
+
+          <div style="display: flex; flex-direction: column; gap: 12px; padding: 20px; background: #111815">
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px">
+              <h3 style="margin: 0; font-family: 'Archivo', sans-serif; font-stretch: 118%; font-weight: 800; font-size: 18px; text-transform: uppercase">File permissions</h3>
+              <button type="button" aria-pressed="{{perm.sw.pressed}}" aria-label="Set permissions on imported files" onClick="{{perm.toggle}}" style="display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 4px; border: 0; background: transparent; color: #ECE7DA; font-family: 'IBM Plex Mono', monospace; font-size: 13px; cursor: pointer"><span aria-hidden="true" style="{{perm.sw.track}}"><span style="{{perm.sw.knob}}"></span></span><span style="display: inline-block; width: 24px; text-align: left">{{perm.sw.text}}</span></button>
+            </div>
+            <p style="margin: 0; font-size: 14px; line-height: 1.5; color: #B9C2B8">{{perm.body}}</p>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 12px">
+              <div style="display: flex; flex-direction: column; gap: 4px">
+                <label for="pm-file" style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #8C9A90">Files</label>
+                <input id="pm-file" type="text" inputmode="numeric" value="0644" style="height: 44px; padding: 0 12px; box-sizing: border-box; width: 100%; border-radius: 4px; border: 1px solid #3A4A42; background: #0C1211; color: #ECE7DA; font-family: 'IBM Plex Mono', monospace; font-size: 15px">
+              </div>
+              <div style="display: flex; flex-direction: column; gap: 4px">
+                <label for="pm-dir" style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #8C9A90">Folders</label>
+                <input id="pm-dir" type="text" inputmode="numeric" value="0755" style="height: 44px; padding: 0 12px; box-sizing: border-box; width: 100%; border-radius: 4px; border: 1px solid #3A4A42; background: #0C1211; color: #ECE7DA; font-family: 'IBM Plex Mono', monospace; font-size: 15px">
+              </div>
+              <div style="display: flex; flex-direction: column; gap: 4px">
+                <label for="pm-grp" style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #8C9A90">Group</label>
+                <input id="pm-grp" type="text" value="media" style="height: 44px; padding: 0 12px; box-sizing: border-box; width: 100%; border-radius: 4px; border: 1px solid #3A4A42; background: #0C1211; color: #ECE7DA; font-family: 'IBM Plex Mono', monospace; font-size: 15px">
+              </div>
+            </div>
+            <p style="margin: 0; font-family: 'IBM Plex Mono', monospace; font-size: 12px; line-height: 1.6; color: #B9C2B8">files rw-r--r-- · folders rwxr-xr-x<br><span style="color: #8FD99B">✓ Jellyfin and Plex can read; only StayArrwhile writes</span></p>
+          </div>
+        </div>
+
+        <ul style="list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 1px; background: #26332D; border: 1px solid #26332D; border-radius: 4px; overflow: hidden">
+          <sc-for list="{{extras}}" as="o" hint-placeholder-count="4">
+            <li style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px 10px 20px; min-height: 64px; box-sizing: border-box; background: #111815">
+              <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; font-weight: 700">{{o.label}}</span><span style="font-size: 13px; line-height: 1.4; color: #B9C2B8">{{o.note}}</span></span>
+              <button type="button" aria-pressed="{{o.sw.pressed}}" aria-label="{{o.label}}" onClick="{{o.toggle}}" style="flex: 0 0 auto; display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 4px; border: 0; background: transparent; color: #ECE7DA; font-family: 'IBM Plex Mono', monospace; font-size: 13px; cursor: pointer"><span aria-hidden="true" style="{{o.sw.track}}"><span style="{{o.sw.knob}}"></span></span><span style="display: inline-block; width: 24px; text-align: left">{{o.sw.text}}</span></button>
+            </li>
+          </sc-for>
+        </ul>
+      </section>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2140}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const st = this.state || {};
+    const kind = st.kind || 'series';
+    const ed = st.o || {};
+    const DEF = { sYear: true, sFolder: true, sTitle: true, sQual: true, sDots: false, fFolder: true, fYear: true, fQual: true, fDots: false, mAlbum: true, mYear: true, mNum: true, mQual: false, hard: true, bin: true, days: 7, perm: true, extra: true, empty: true, free: true, unmon: false };
+    const o = Object.assign({}, DEF, ed);
+    const set = (k, v) => this.setState({ o: Object.assign({}, ed, { [k]: v }) });
+    const C = { line: '#26332D', line2: '#3A4A42', text: '#ECE7DA', text2: '#B9C2B8', mute: '#8C9A90', brass: '#E8B04B', teal: '#6FD6C8', ok: '#8FD99B', warn: '#FF9B54', err: '#FF7A6B' };
+    const MONO = "font-family:'IBM Plex Mono', monospace;";
+    const navOf = (cur) => {
+      const L = (label, href, count, hot) => ({ label, href, count: count || '', cur: label === cur ? 'page' : 'false',
+        style: `display:flex; align-items:center; gap:10px; min-height:40px; padding:0 10px; border-radius:4px; text-decoration:none; font-size:14px; font-weight:${label === cur ? 600 : 500}; color:${label === cur ? C.text : C.text2}; background:${label === cur ? '#18211D' : 'transparent'}`,
+        dot: `flex:0 0 auto; width:6px; height:6px; border-radius:50%; background:${label === cur ? C.brass : 'transparent'}; border:1px solid ${label === cur ? C.brass : C.line2}`,
+        countStyle: `${MONO} font-size:12px; color:${hot ? C.brass : C.mute}` });
+      return [
+        { name: 'Library', links: [L('Films', 'D2Films.dc.html', '412'), L('Series', 'D2Series.dc.html', '86'), L('Music', 'D2Artist.dc.html', '57')] },
+        { name: 'Automation', links: [L('Overview', 'D2Overview.dc.html'), L('Forecast', 'D2Forecast.dc.html', '11'), L('Activity', 'D2Activity.dc.html', '4'), L('Requests', 'D2Requests.dc.html', '1', true)] },
+        { name: 'System', links: [L('Indexers', 'D2Indexers.dc.html', '4/5', true), L('Profiles', 'D2Profiles.dc.html'), L('Settings', 'D2Settings.dc.html'), L('Phone view', 'D2Phone.dc.html')] }
+      ];
+    };
+    const subnavOf = (cur) => [['Media management', 'D2Settings.dc.html'], ['Connections', 'D2Connections.dc.html'], ['Notifications', 'D2Notifications.dc.html'], ['Profiles', 'D2Profiles.dc.html'], ['Indexers', 'D2Indexers.dc.html'], ['Users', 'D2User.dc.html'], ['General', '#']].map((x) => {
+      const on = x[0] === cur;
+      return { label: x[0], href: x[1], cur: on ? 'page' : 'false',
+        style: `flex:1 1 auto; display:flex; align-items:center; justify-content:center; gap:8px; min-height:44px; padding:0 16px; background:${on ? '#18211D' : '#111815'}; color:${on ? C.text : C.text2}; text-decoration:none; font-size:14px; font-weight:${on ? 700 : 500}; white-space:nowrap`,
+        dot: `width:6px; height:6px; border-radius:50%; background:${on ? C.brass : 'transparent'}; border:1px solid ${on ? C.brass : C.line2}` };
+    });
+    const segs = (n, on, col, h) => Array.from({ length: n }, (_, i) => `height:${h || 8}px; border-radius:1px; background:${i < on ? col : '#26332D'}`);
+    const gauge = (pct, col, d, n) => {
+      const r = d / 2, step = 270 / (n - 1);
+      return {
+        wrap: `position:relative; flex:0 0 auto; width:${d}px; height:${d}px; border-radius:50%; background:conic-gradient(from 225deg, ${col} 0deg ${2.7 * pct}deg, #26332D ${2.7 * pct}deg 270deg, transparent 270deg)`,
+        face: `position:absolute; inset:5px; border-radius:50%; background:#0C1211; border:1px solid #26332D`,
+        ticks: Array.from({ length: n }, (_, i) => { const big = i % 5 === 0; return `position:absolute; left:50%; top:50%; width:${big ? 2 : 1}px; height:${big ? 8 : 5}px; margin:${big ? '-4px 0 0 -1px' : '-2.5px 0 0 -0.5px'}; background:${big ? C.text : C.mute}; transform:rotate(${-135 + i * step}deg) translateY(-${r - 13}px)`; }),
+        needle: `position:absolute; left:50%; bottom:50%; width:2px; height:${r - 15}px; margin-left:-1px; border-radius:1px; background:${C.brass}; transform-origin:50% 100%; transform:rotate(${-135 + 2.7 * pct}deg)`,
+        hub: `position:absolute; left:50%; top:50%; width:10px; height:10px; margin:-5px 0 0 -5px; border-radius:50%; background:${C.brass}; border:2px solid #0C1211; box-sizing:border-box`
+      };
+    };
+    const sw = (on) => ({ pressed: on ? 'true' : 'false', text: on ? 'on' : 'off',
+      track: `position:relative; display:inline-block; width:36px; height:20px; border-radius:2px; border:1px solid ${on ? C.brass : C.line2}; background:${on ? C.brass : '#0C1211'}; box-sizing:border-box`,
+      knob: `position:absolute; top:2px; left:${on ? 18 : 2}px; width:14px; height:14px; border-radius:1px; background:${on ? '#1A1204' : C.text}; transition:left 0.2s` });
+
+    // Root folders: one 8.0 TB volume drawn as 32 segments of 0.25 TB; 25 used, 7 free.
+    const ROOT = (path, holds, tb, own, before) => ({ path, holds, g: gauge(tb / 8 * 100, C.teal, 80, 11),
+      used: `${tb.toFixed(1)} TB in this folder`, share: `${Math.round(tb / 8 * 100)}% of the volume`,
+      segs: Array.from({ length: 32 }, (_, i) => {
+        const mine = i >= before && i < before + own, used = i < 25;
+        return `height:14px; border-radius:1px; box-sizing:border-box; background:${mine ? C.teal : used ? '#56635B' : 'transparent'}; border:${used ? '0' : '1px solid ' + C.line2}`;
+      }) });
+    const roots = [
+      ROOT('/media/films', '412 films · default profile HD-1080p', 3.9, 16, 0),
+      ROOT('/media/tv', '86 series · default profile HD-1080p', 2.1, 8, 16),
+      ROOT('/media/music', '57 artists · default profile Lossless', 0.2, 1, 24)
+    ];
+
+    // Naming: parts are [type, pattern text, sample text]; type t = token, l = literal, s = folder separator.
+    const T = (p, v) => ['t', p, v], Lt = (s) => ['l', s, s], SL = ['s', '/', '/'];
+    let parts = [], ext, sampleName, optDefs, checks = [];
+    const warn = (text) => checks.push({ sym: '▲', text, symStyle: `flex:0 0 auto; ${MONO} font-weight:600; color:${C.warn}` });
+    const good = (text) => checks.push({ sym: '✓', text, symStyle: `flex:0 0 auto; ${MONO} font-weight:600; color:${C.ok}` });
+    let dots = false;
+    if (kind === 'series') {
+      sampleName = 'Undertow S2E4'; ext = '.mkv'; dots = o.sDots;
+      parts.push(T('{Series Title}', 'Undertow'));
+      if (o.sYear) parts.push(Lt(' ('), T('{Year}', '2025'), Lt(')'));
+      parts.push(SL);
+      if (o.sFolder) parts.push(Lt('Season '), T('{season:00}', '02'), SL);
+      parts.push(T('{Series Title}', 'Undertow'), Lt(' - S'), T('{season:00}', '02'), Lt('E'), T('{episode:00}', '04'));
+      if (o.sTitle) parts.push(Lt(' - '), T('{Episode Title}', 'Harbour Lights'));
+      if (o.sQual) parts.push(Lt(' ['), T('{Quality Full}', 'WEBDL-1080p'), Lt(']'));
+      optDefs = [['sYear', 'Year in the series folder', '({Year})'], ['sFolder', 'Season folders', 'Season {season:00}/'], ['sTitle', 'Episode title', '- {Episode Title}'], ['sQual', 'Include quality', '[{Quality Full}]'], ['sDots', 'Dots instead of spaces in filenames', 'Undertow.S02E04']];
+      if (!o.sQual) warn('Without {Quality Full} an upgrade lands under the same filename, so you can no longer see on disk which version you have.');
+      if (!o.sFolder) warn('Season folders are off. All 9 Undertow files would share one folder; Jellyfin and Plex still match by S02E04, but specials are easy to mis-file.');
+      if (!o.sYear) warn('Two series with the same title would share a folder. The year keeps remakes apart.');
+    } else if (kind === 'film') {
+      sampleName = 'Glass Harbour'; ext = '.mkv'; dots = o.fDots;
+      const head = () => { const a = [T('{Movie Title}', 'Glass Harbour')]; if (o.fYear) a.push(Lt(' ('), T('{Release Year}', '2025'), Lt(')')); return a; };
+      if (o.fFolder) parts = parts.concat(head(), [SL]);
+      parts = parts.concat(head());
+      if (o.fQual) parts.push(Lt(' ['), T('{Quality Full}', 'Bluray-1080p'), Lt(']'));
+      optDefs = [['fFolder', 'One folder per film', '{Movie Title} ({Release Year})/'], ['fYear', 'Release year', '({Release Year})'], ['fQual', 'Include quality', '[{Quality Full}]'], ['fDots', 'Dots instead of spaces in filenames', 'Glass.Harbour.(2025)']];
+      if (!o.fFolder) warn('Without a folder per film, subtitles and extras for different films end up side by side in /media/films.');
+      if (!o.fYear) warn('Films that share a title would collide. The year is also what Jellyfin and Plex match on.');
+      if (!o.fQual) warn('Without {Quality Full} an upgrade lands under the same filename, so you can no longer see on disk which version you have.');
+    } else {
+      sampleName = 'The Northern Arc · Glass Weather'; ext = '.flac'; dots = false;
+      parts.push(T('{Artist Name}', 'The Northern Arc'), SL);
+      if (o.mAlbum) { parts.push(T('{Album Title}', 'Glass Weather')); if (o.mYear) parts.push(Lt(' ('), T('{Release Year}', '2022'), Lt(')')); parts.push(SL); }
+      if (o.mNum) parts.push(T('{track:00}', '01'), Lt(' - '));
+      parts.push(T('{Track Title}', 'Barometer Falling'));
+      if (o.mQual) parts.push(Lt(' ['), T('{Quality}', 'FLAC 24-96'), Lt(']'));
+      optDefs = [['mAlbum', 'Album folders', '{Album Title}/'], ['mYear', 'Release year on the album folder', '({Release Year})'], ['mNum', 'Track number first', '{track:00} -'], ['mQual', 'Include quality', '[{Quality}]']];
+      if (!o.mAlbum) warn('Without album folders, tracks with the same title on different albums overwrite each other (“Glass Weather” is also a track name).');
+      if (!o.mNum) warn('Without the track number, players that sort by filename will play the album alphabetically.');
+    }
+    const lastSep = parts.reduce((a, p, i) => (p[0] === 's' ? i : a), -1);
+    const dotIf = (s, i) => (dots && i > lastSep ? s.replace(/ /g, '.') : s);
+    const chips = parts.map((p, i) => ({ text: p[0] === 't' ? p[1] : dotIf(p[1], i),
+      style: p[0] === 't' ? `display:inline-block; padding:4px 7px; margin:0 1px; border-radius:2px; border:1px solid ${C.brass}; color:#F6D089; font-weight:500; white-space:nowrap`
+        : p[0] === 's' ? `display:inline-block; padding:4px 8px; color:${C.teal}; font-weight:600`
+        : `display:inline-block; padding:4px 0; color:${C.text}; white-space:pre` }));
+    const patternText = parts.map((p, i) => dotIf(p[1], i)).join('');
+    const full = parts.map((p, i) => dotIf(p[2], i)).join('') + ext;
+    const segsOfPath = full.split('/');
+    const levels = segsOfPath.map((s, i) => {
+      const last = i === segsOfPath.length - 1;
+      return { text: s + (last ? '' : '/'), glyph: i === 0 ? '▸' : '└',
+        style: `display:flex; gap:10px; padding-left:${i * 22}px; font-size:${last ? 17 : 14}px; line-height:1.5; font-weight:${last ? 600 : 400}; color:${last ? C.text : C.text2}` };
+    });
+    const root = { series: '/media/tv', film: '/media/films', music: '/media/music' }[kind];
+    const len = (root + '/' + full).length;
+    if (!checks.length) good('Valid pattern. Every file gets a unique name, and Jellyfin and Plex can both match it.');
+    const kindKeys = optDefs.map((d) => d[0]);
+    const changed = kindKeys.filter((k) => o[k] !== DEF[k]).length;
+    const stat = (k, v, col) => ({ k, v, vStyle: `margin:0; font-weight:600; color:${col || C.text}` });
+    const pvStats = [
+      stat('root folder', root),
+      stat('full path', len + ' of 255 chars', len > 255 ? C.err : C.teal),
+      stat('folder depth', String(segsOfPath.length - 1)),
+      stat('vs saved', changed ? changed + ' changed' : 'no change', changed ? C.brass : C.text)
+    ];
+    const opts = optDefs.map((d) => ({ label: d[1], token: d[2], sw: sw(!!o[d[0]]), toggle: () => set(d[0], !o[d[0]]) }));
+    const kinds = [['series', 'Series'], ['film', 'Films'], ['music', 'Music']].map((k) => ({ label: k[1], pressed: k[0] === kind ? 'true' : 'false', pick: () => this.setState({ kind: k[0] }),
+      style: `height:44px; padding:0 18px; border-radius:4px; border:1px solid ${k[0] === kind ? C.brass : 'rgba(236,231,218,0.3)'}; background:${k[0] === kind ? C.brass : 'rgba(10,15,14,0.86)'}; color:${k[0] === kind ? '#1A1204' : C.text}; font-family:'Instrument Sans', sans-serif; font-size:14px; font-weight:${k[0] === kind ? 700 : 600}; cursor:pointer` }));
+
+    // Import behaviour
+    const emptied = !!st.emptied;
+    const binWarn = o.bin && !emptied;
+    const hard = { sw: sw(o.hard), toggle: () => set('hard', !o.hard),
+      linkGlyph: o.hard ? '══ link ══' : '── copy ──▸',
+      linkStyle: `flex:1; text-align:center; white-space:nowrap; font-weight:600; color:${o.hard ? C.teal : C.warn}`,
+      note: o.hard ? '✓ Same filesystem. Imports are instant and use no extra space.' : '▲ Copying instead. Undertow S2E4 would take 2.30 GB twice for as long as it seeds.',
+      noteStyle: `margin:0; ${MONO} font-size:12px; line-height:1.6; color:${o.hard ? C.ok : C.warn}` };
+    const bin = { sw: sw(o.bin), toggle: () => set('bin', !o.bin), days: o.days + (o.days === 1 ? ' day' : ' days'),
+      dec: () => set('days', Math.max(1, o.days - 1)), inc: () => set('days', Math.min(30, o.days + 1)),
+      body: o.bin ? 'Files replaced by an upgrade, or deleted from the library, are moved here first so a bad grab can be undone.' : 'Off. Replaced and deleted files are removed straight away and cannot be restored.',
+      canEmpty: binWarn, empty: () => this.setState({ emptied: true }),
+      warnHead: !o.bin ? '○ Recycle bin off' : emptied ? '✓ Emptied just now' : '▲ Holding 212 GB',
+      warnText: !o.bin ? 'The 212 GB already in /media/.recycle stays until you remove it.' : emptied ? '212 GB returned to /media. Free space is now 2.0 TB.' : `That is 12% of the 1.8 TB left on /media. Items are removed ${o.days} ${o.days === 1 ? 'day' : 'days'} after they arrive.`,
+      warnHeadStyle: `${MONO} font-size:12px; font-weight:600; letter-spacing:0.08em; text-transform:uppercase; color:${!o.bin ? C.text2 : emptied ? C.ok : C.warn}`,
+      warnStyle: `display:flex; flex-wrap:wrap; align-items:center; gap:10px 12px; padding:12px; border-radius:4px; background:#0C1211; border:1px solid ${binWarn ? C.warn : C.line}` };
+    const perm = { sw: sw(o.perm), toggle: () => set('perm', !o.perm),
+      body: o.perm ? 'Applied to every imported file and any folder StayArrwhile creates.' : 'Off. Imported files keep whatever the download client set.' };
+    const X = (k, label, note) => ({ label, note, sw: sw(!!o[k]), toggle: () => set(k, !o[k]) });
+    const extras = [
+      X('extra', 'Import extra files', 'Bring .srt, .ass and .nfo files along and rename them to match.'),
+      X('empty', 'Delete empty folders', 'Tidy up series and film folders left empty after a move.'),
+      X('free', 'Check free space before importing', 'Hold the import if /media would drop below 100 GB.'),
+      X('unmon', 'Unmonitor deleted files', 'Stop searching for a title once its file is deleted by hand.')
+    ];
+
+    const dirty = Object.keys(ed).some((k) => ed[k] !== DEF[k]);
+    return {
+      nav: navOf('Settings'), subnav: subnavOf('Media management'), diskSegs: segs(16, 12, C.brass, 8),
+      dirtyText: dirty ? '● Unsaved changes · files and folders' : 'Settings · files and folders',
+      dirtyStyle: `${MONO} font-size:12px; font-weight:500; letter-spacing:0.16em; text-transform:uppercase; color:${dirty ? C.brass : C.teal}`,
+      discard: () => this.setState({ o: {} }),
+      roots, kinds, chips, opts, levels, pvStats, checks, sampleName, patternText,
+      previewText: 'Preview: ' + full,
+      patternLabel: { series: 'Series pattern', film: 'Film pattern', music: 'Music pattern' }[kind],
+      tokenCount: parts.filter((p) => p[0] === 't').length + ' tokens',
+      renameNote: changed ? 'Existing files keep their names until you run a rename. New imports use this pattern as soon as you save.' : 'Matches what is on disk. Nothing would be renamed.',
+      hard, bin, perm, extras
+    };
+  }
+}
+</script>
+</body>
+</html>

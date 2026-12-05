@@ -1,0 +1,43 @@
+{
+  "out": "docs/brand/release/0.4.0",
+  "pageColourFrom": "docs/brand/release/0.3.3/home-1440.webp",
+  "beforeDir": "v033-shots/after",
+  "afterDir": "v040-shots/after",
+  "quality": 0.8,
+  "pictures": [
+    {
+      "name": "home-1440",
+      "groups": [
+        { "label": "Before · v0.3.3", "panels": [{ "before": "home-1440.png", "cropH": 900, "w": 900 }] },
+        { "label": "After · v0.4.0", "panels": [{ "after": "home-vpn-down-1440.png", "cropH": 900, "w": 900 }] }
+      ]
+    },
+    {
+      "name": "activity-1440",
+      "groups": [
+        { "label": "Before · v0.3.3", "panels": [{ "before": "activity-1440.png", "cropH": 900, "w": 900 }] },
+        { "label": "After · v0.4.0", "panels": [{ "after": "activity-autopilot-1440.png", "cropH": 900, "w": 900 }] }
+      ]
+    },
+    {
+      "name": "autopilot",
+      "groups": [
+        { "label": "New · The bridge · Autopilot", "panels": [{ "after": "autopilot-settings-1440.png", "cropH": 900, "w": 1400 }] },
+        { "label": "On a phone", "panels": [{ "after": "autopilot-settings-390.png", "cropH": 844, "w": 380 }] }
+      ]
+    },
+    {
+      "name": "phone-390",
+      "groups": [
+        { "label": "Before · v0.3.3", "panels": [{ "before": "home-390.png", "cropH": 844, "w": 390 }] },
+        {
+          "label": "After · v0.4.0",
+          "panels": [
+            { "after": "home-vpn-down-390.png", "cropH": 844, "w": 390 },
+            { "after": "discover-390.png", "cropH": 844, "w": 390 }
+          ]
+        }
+      ]
+    }
+  ]
+}

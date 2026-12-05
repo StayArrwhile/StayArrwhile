@@ -1,0 +1,866 @@
+[
+ {
+  "customFormatScore": 1650,
+  "dateAdded": "2020-03-03T23:00:00Z",
+  "id": 27001,
+  "languages": [
+   {
+    "id": 1,
+    "name": "English"
+   }
+  ],
+  "mediaInfo": {
+   "audioBitrate": 640000,
+   "audioChannels": 5.1,
+   "audioCodec": "EAC3",
+   "audioLanguages": "eng",
+   "audioStreamCount": 1,
+   "resolution": "1920x1080",
+   "runTime": "52:00",
+   "scanType": "Progressive",
+   "subtitles": "eng",
+   "videoBitDepth": 8,
+   "videoBitrate": 6200000,
+   "videoCodec": "h264",
+   "videoDynamicRange": "",
+   "videoDynamicRangeType": "",
+   "videoFps": 23.976
+  },
+  "path": "/media/tv/Rook Reef (2020)/Season 01/Rook Reef - S01E01 - Episode 1 [WEBDL-1080p].mkv",
+  "quality": {
+   "quality": {
+    "id": 3,
+    "name": "WEBDL-1080p",
+    "resolution": 1080,
+    "source": "web"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "relativePath": "Season 01/Rook Reef - S01E01 - Episode 1 [WEBDL-1080p].mkv",
+  "releaseGroup": "NTb",
+  "releaseType": "singleEpisode",
+  "seasonNumber": 1,
+  "seriesId": 27,
+  "size": 2200000000
+ },
+ {
+  "customFormatScore": 1650,
+  "dateAdded": "2020-03-06T23:00:00Z",
+  "id": 27002,
+  "languages": [
+   {
+    "id": 1,
+    "name": "English"
+   }
+  ],
+  "mediaInfo": {
+   "audioBitrate": 640000,
+   "audioChannels": 5.1,
+   "audioCodec": "EAC3",
+   "audioLanguages": "eng",
+   "audioStreamCount": 1,
+   "resolution": "1920x1080",
+   "runTime": "52:00",
+   "scanType": "Progressive",
+   "subtitles": "eng",
+   "videoBitDepth": 8,
+   "videoBitrate": 6200000,
+   "videoCodec": "h264",
+   "videoDynamicRange": "",
+   "videoDynamicRangeType": "",
+   "videoFps": 23.976
+  },
+  "path": "/media/tv/Rook Reef (2020)/Season 01/Rook Reef - S01E02 - Episode 2 [WEBDL-1080p].mkv",
+  "quality": {
+   "quality": {
+    "id": 3,
+    "name": "WEBDL-1080p",
+    "resolution": 1080,
+    "source": "web"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "relativePath": "Season 01/Rook Reef - S01E02 - Episode 2 [WEBDL-1080p].mkv",
+  "releaseGroup": "NTb",
+  "releaseType": "singleEpisode",
+  "seasonNumber": 1,
+  "seriesId": 27,
+  "size": 2200000000
+ },
+ {
+  "customFormatScore": 1650,
+  "dateAdded": "2020-03-09T23:00:00Z",
+  "id": 27003,
+  "languages": [
+   {
+    "id": 1,
+    "name": "English"
+   }
+  ],
+  "mediaInfo": {
+   "audioBitrate": 640000,
+   "audioChannels": 5.1,
+   "audioCodec": "EAC3",
+   "audioLanguages": "eng",
+   "audioStreamCount": 1,
+   "resolution": "1920x1080",
+   "runTime": "52:00",
+   "scanType": "Progressive",
+   "subtitles": "eng",
+   "videoBitDepth": 8,
+   "videoBitrate": 6200000,
+   "videoCodec": "h264",
+   "videoDynamicRange": "",
+   "videoDynamicRangeType": "",
+   "videoFps": 23.976
+  },
+  "path": "/media/tv/Rook Reef (2020)/Season 01/Rook Reef - S01E03 - Episode 3 [WEBDL-1080p].mkv",
+  "quality": {
+   "quality": {
+    "id": 3,
+    "name": "WEBDL-1080p",
+    "resolution": 1080,
+    "source": "web"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "relativePath": "Season 01/Rook Reef - S01E03 - Episode 3 [WEBDL-1080p].mkv",
+  "releaseGroup": "NTb",
+  "releaseType": "singleEpisode",
+  "seasonNumber": 1,
+  "seriesId": 27,
+  "size": 2200000000
+ },
+ {
+  "customFormatScore": 1650,
+  "dateAdded": "2020-03-12T23:00:00Z",
+  "id": 27004,
+  "languages": [
+   {
+    "id": 1,
+    "name": "English"
+   }
+  ],
+  "mediaInfo": {
+   "audioBitrate": 640000,
+   "audioChannels": 5.1,
+   "audioCodec": "EAC3",
+   "audioLanguages": "eng",
+   "audioStreamCount": 1,
+   "resolution": "1920x1080",
+   "runTime": "52:00",
+   "scanType": "Progressive",
+   "subtitles": "eng",
+   "videoBitDepth": 8,
+   "videoBitrate": 6200000,
+   "videoCodec": "h264",
+   "videoDynamicRange": "",
+   "videoDynamicRangeType": "",
+   "videoFps": 23.976
+  },
+  "path": "/media/tv/Rook Reef (2020)/Season 01/Rook Reef - S01E04 - Episode 4 [WEBDL-1080p].mkv",
+  "quality": {
+   "quality": {
+    "id": 3,
+    "name": "WEBDL-1080p",
+    "resolution": 1080,
+    "source": "web"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "relativePath": "Season 01/Rook Reef - S01E04 - Episode 4 [WEBDL-1080p].mkv",
+  "releaseGroup": "NTb",
+  "releaseType": "singleEpisode",
+  "seasonNumber": 1,
+  "seriesId": 27,
+  "size": 2200000000
+ },
+ {
+  "customFormatScore": 1650,
+  "dateAdded": "2020-03-15T23:00:00Z",
+  "id": 27005,
+  "languages": [
+   {
+    "id": 1,
+    "name": "English"
+   }
+  ],
+  "mediaInfo": {
+   "audioBitrate": 640000,
+   "audioChannels": 5.1,
+   "audioCodec": "EAC3",
+   "audioLanguages": "eng",
+   "audioStreamCount": 1,
+   "resolution": "1920x1080",
+   "runTime": "52:00",
+   "scanType": "Progressive",
+   "subtitles": "eng",
+   "videoBitDepth": 8,
+   "videoBitrate": 6200000,
+   "videoCodec": "h264",
+   "videoDynamicRange": "",
+   "videoDynamicRangeType": "",
+   "videoFps": 23.976
+  },
+  "path": "/media/tv/Rook Reef (2020)/Season 01/Rook Reef - S01E05 - Episode 5 [WEBDL-1080p].mkv",
+  "quality": {
+   "quality": {
+    "id": 3,
+    "name": "WEBDL-1080p",
+    "resolution": 1080,
+    "source": "web"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "relativePath": "Season 01/Rook Reef - S01E05 - Episode 5 [WEBDL-1080p].mkv",
+  "releaseGroup": "NTb",
+  "releaseType": "singleEpisode",
+  "seasonNumber": 1,
+  "seriesId": 27,
+  "size": 2200000000
+ },
+ {
+  "customFormatScore": 1650,
+  "dateAdded": "2020-03-18T23:00:00Z",
+  "id": 27006,
+  "languages": [
+   {
+    "id": 1,
+    "name": "English"
+   }
+  ],
+  "mediaInfo": {
+   "audioBitrate": 640000,
+   "audioChannels": 5.1,
+   "audioCodec": "EAC3",
+   "audioLanguages": "eng",
+   "audioStreamCount": 1,
+   "resolution": "1920x1080",
+   "runTime": "52:00",
+   "scanType": "Progressive",
+   "subtitles": "eng",
+   "videoBitDepth": 8,
+   "videoBitrate": 6200000,
+   "videoCodec": "h264",
+   "videoDynamicRange": "",
+   "videoDynamicRangeType": "",
+   "videoFps": 23.976
+  },
+  "path": "/media/tv/Rook Reef (2020)/Season 01/Rook Reef - S01E06 - Episode 6 [WEBDL-1080p].mkv",
+  "quality": {
+   "quality": {
+    "id": 3,
+    "name": "WEBDL-1080p",
+    "resolution": 1080,
+    "source": "web"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "relativePath": "Season 01/Rook Reef - S01E06 - Episode 6 [WEBDL-1080p].mkv",
+  "releaseGroup": "NTb",
+  "releaseType": "singleEpisode",
+  "seasonNumber": 1,
+  "seriesId": 27,
+  "size": 2200000000
+ },
+ {
+  "customFormatScore": 1650,
+  "dateAdded": "2020-04-03T23:00:00Z",
+  "id": 27007,
+  "languages": [
+   {
+    "id": 1,
+    "name": "English"
+   }
+  ],
+  "mediaInfo": {
+   "audioBitrate": 640000,
+   "audioChannels": 5.1,
+   "audioCodec": "EAC3",
+   "audioLanguages": "eng",
+   "audioStreamCount": 1,
+   "resolution": "1920x1080",
+   "runTime": "52:00",
+   "scanType": "Progressive",
+   "subtitles": "eng",
+   "videoBitDepth": 8,
+   "videoBitrate": 6200000,
+   "videoCodec": "h264",
+   "videoDynamicRange": "",
+   "videoDynamicRangeType": "",
+   "videoFps": 23.976
+  },
+  "path": "/media/tv/Rook Reef (2020)/Season 02/Rook Reef - S02E01 - Episode 1 [WEBDL-1080p].mkv",
+  "quality": {
+   "quality": {
+    "id": 3,
+    "name": "WEBDL-1080p",
+    "resolution": 1080,
+    "source": "web"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "relativePath": "Season 02/Rook Reef - S02E01 - Episode 1 [WEBDL-1080p].mkv",
+  "releaseGroup": "NTb",
+  "releaseType": "singleEpisode",
+  "seasonNumber": 2,
+  "seriesId": 27,
+  "size": 2200000000
+ },
+ {
+  "customFormatScore": 1650,
+  "dateAdded": "2020-04-06T23:00:00Z",
+  "id": 27008,
+  "languages": [
+   {
+    "id": 1,
+    "name": "English"
+   }
+  ],
+  "mediaInfo": {
+   "audioBitrate": 640000,
+   "audioChannels": 5.1,
+   "audioCodec": "EAC3",
+   "audioLanguages": "eng",
+   "audioStreamCount": 1,
+   "resolution": "1920x1080",
+   "runTime": "52:00",
+   "scanType": "Progressive",
+   "subtitles": "eng",
+   "videoBitDepth": 8,
+   "videoBitrate": 6200000,
+   "videoCodec": "h264",
+   "videoDynamicRange": "",
+   "videoDynamicRangeType": "",
+   "videoFps": 23.976
+  },
+  "path": "/media/tv/Rook Reef (2020)/Season 02/Rook Reef - S02E02 - Episode 2 [WEBDL-1080p].mkv",
+  "quality": {
+   "quality": {
+    "id": 3,
+    "name": "WEBDL-1080p",
+    "resolution": 1080,
+    "source": "web"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "relativePath": "Season 02/Rook Reef - S02E02 - Episode 2 [WEBDL-1080p].mkv",
+  "releaseGroup": "NTb",
+  "releaseType": "singleEpisode",
+  "seasonNumber": 2,
+  "seriesId": 27,
+  "size": 2200000000
+ },
+ {
+  "customFormatScore": 1650,
+  "dateAdded": "2020-04-09T23:00:00Z",
+  "id": 27009,
+  "languages": [
+   {
+    "id": 1,
+    "name": "English"
+   }
+  ],
+  "mediaInfo": {
+   "audioBitrate": 640000,
+   "audioChannels": 5.1,
+   "audioCodec": "EAC3",
+   "audioLanguages": "eng",
+   "audioStreamCount": 1,
+   "resolution": "1920x1080",
+   "runTime": "52:00",
+   "scanType": "Progressive",
+   "subtitles": "eng",
+   "videoBitDepth": 8,
+   "videoBitrate": 6200000,
+   "videoCodec": "h264",
+   "videoDynamicRange": "",
+   "videoDynamicRangeType": "",
+   "videoFps": 23.976
+  },
+  "path": "/media/tv/Rook Reef (2020)/Season 02/Rook Reef - S02E03 - Episode 3 [WEBDL-1080p].mkv",
+  "quality": {
+   "quality": {
+    "id": 3,
+    "name": "WEBDL-1080p",
+    "resolution": 1080,
+    "source": "web"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "relativePath": "Season 02/Rook Reef - S02E03 - Episode 3 [WEBDL-1080p].mkv",
+  "releaseGroup": "NTb",
+  "releaseType": "singleEpisode",
+  "seasonNumber": 2,
+  "seriesId": 27,
+  "size": 2200000000
+ },
+ {
+  "customFormatScore": 1650,
+  "dateAdded": "2020-04-12T23:00:00Z",
+  "id": 27010,
+  "languages": [
+   {
+    "id": 1,
+    "name": "English"
+   }
+  ],
+  "mediaInfo": {
+   "audioBitrate": 640000,
+   "audioChannels": 5.1,
+   "audioCodec": "EAC3",
+   "audioLanguages": "eng",
+   "audioStreamCount": 1,
+   "resolution": "1920x1080",
+   "runTime": "52:00",
+   "scanType": "Progressive",
+   "subtitles": "eng",
+   "videoBitDepth": 8,
+   "videoBitrate": 6200000,
+   "videoCodec": "h264",
+   "videoDynamicRange": "",
+   "videoDynamicRangeType": "",
+   "videoFps": 23.976
+  },
+  "path": "/media/tv/Rook Reef (2020)/Season 02/Rook Reef - S02E04 - Episode 4 [WEBDL-1080p].mkv",
+  "quality": {
+   "quality": {
+    "id": 3,
+    "name": "WEBDL-1080p",
+    "resolution": 1080,
+    "source": "web"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "relativePath": "Season 02/Rook Reef - S02E04 - Episode 4 [WEBDL-1080p].mkv",
+  "releaseGroup": "NTb",
+  "releaseType": "singleEpisode",
+  "seasonNumber": 2,
+  "seriesId": 27,
+  "size": 2200000000
+ },
+ {
+  "customFormatScore": 1650,
+  "dateAdded": "2020-04-15T23:00:00Z",
+  "id": 27011,
+  "languages": [
+   {
+    "id": 1,
+    "name": "English"
+   }
+  ],
+  "mediaInfo": {
+   "audioBitrate": 640000,
+   "audioChannels": 5.1,
+   "audioCodec": "EAC3",
+   "audioLanguages": "eng",
+   "audioStreamCount": 1,
+   "resolution": "1920x1080",
+   "runTime": "52:00",
+   "scanType": "Progressive",
+   "subtitles": "eng",
+   "videoBitDepth": 8,
+   "videoBitrate": 6200000,
+   "videoCodec": "h264",
+   "videoDynamicRange": "",
+   "videoDynamicRangeType": "",
+   "videoFps": 23.976
+  },
+  "path": "/media/tv/Rook Reef (2020)/Season 02/Rook Reef - S02E05 - Episode 5 [WEBDL-1080p].mkv",
+  "quality": {
+   "quality": {
+    "id": 3,
+    "name": "WEBDL-1080p",
+    "resolution": 1080,
+    "source": "web"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "relativePath": "Season 02/Rook Reef - S02E05 - Episode 5 [WEBDL-1080p].mkv",
+  "releaseGroup": "NTb",
+  "releaseType": "singleEpisode",
+  "seasonNumber": 2,
+  "seriesId": 27,
+  "size": 2200000000
+ },
+ {
+  "customFormatScore": 1650,
+  "dateAdded": "2020-04-18T23:00:00Z",
+  "id": 27012,
+  "languages": [
+   {
+    "id": 1,
+    "name": "English"
+   }
+  ],
+  "mediaInfo": {
+   "audioBitrate": 640000,
+   "audioChannels": 5.1,
+   "audioCodec": "EAC3",
+   "audioLanguages": "eng",
+   "audioStreamCount": 1,
+   "resolution": "1920x1080",
+   "runTime": "52:00",
+   "scanType": "Progressive",
+   "subtitles": "eng",
+   "videoBitDepth": 8,
+   "videoBitrate": 6200000,
+   "videoCodec": "h264",
+   "videoDynamicRange": "",
+   "videoDynamicRangeType": "",
+   "videoFps": 23.976
+  },
+  "path": "/media/tv/Rook Reef (2020)/Season 02/Rook Reef - S02E06 - Episode 6 [WEBDL-1080p].mkv",
+  "quality": {
+   "quality": {
+    "id": 3,
+    "name": "WEBDL-1080p",
+    "resolution": 1080,
+    "source": "web"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "relativePath": "Season 02/Rook Reef - S02E06 - Episode 6 [WEBDL-1080p].mkv",
+  "releaseGroup": "NTb",
+  "releaseType": "singleEpisode",
+  "seasonNumber": 2,
+  "seriesId": 27,
+  "size": 2200000000
+ },
+ {
+  "customFormatScore": 1650,
+  "dateAdded": "2020-05-03T23:00:00Z",
+  "id": 27013,
+  "languages": [
+   {
+    "id": 1,
+    "name": "English"
+   }
+  ],
+  "mediaInfo": {
+   "audioBitrate": 640000,
+   "audioChannels": 5.1,
+   "audioCodec": "EAC3",
+   "audioLanguages": "eng",
+   "audioStreamCount": 1,
+   "resolution": "1920x1080",
+   "runTime": "52:00",
+   "scanType": "Progressive",
+   "subtitles": "eng",
+   "videoBitDepth": 8,
+   "videoBitrate": 6200000,
+   "videoCodec": "h264",
+   "videoDynamicRange": "",
+   "videoDynamicRangeType": "",
+   "videoFps": 23.976
+  },
+  "path": "/media/tv/Rook Reef (2020)/Season 03/Rook Reef - S03E01 - Episode 1 [WEBDL-1080p].mkv",
+  "quality": {
+   "quality": {
+    "id": 3,
+    "name": "WEBDL-1080p",
+    "resolution": 1080,
+    "source": "web"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "relativePath": "Season 03/Rook Reef - S03E01 - Episode 1 [WEBDL-1080p].mkv",
+  "releaseGroup": "NTb",
+  "releaseType": "singleEpisode",
+  "seasonNumber": 3,
+  "seriesId": 27,
+  "size": 2200000000
+ },
+ {
+  "customFormatScore": 1650,
+  "dateAdded": "2020-05-06T23:00:00Z",
+  "id": 27014,
+  "languages": [
+   {
+    "id": 1,
+    "name": "English"
+   }
+  ],
+  "mediaInfo": {
+   "audioBitrate": 640000,
+   "audioChannels": 5.1,
+   "audioCodec": "EAC3",
+   "audioLanguages": "eng",
+   "audioStreamCount": 1,
+   "resolution": "1920x1080",
+   "runTime": "52:00",
+   "scanType": "Progressive",
+   "subtitles": "eng",
+   "videoBitDepth": 8,
+   "videoBitrate": 6200000,
+   "videoCodec": "h264",
+   "videoDynamicRange": "",
+   "videoDynamicRangeType": "",
+   "videoFps": 23.976
+  },
+  "path": "/media/tv/Rook Reef (2020)/Season 03/Rook Reef - S03E02 - Episode 2 [WEBDL-1080p].mkv",
+  "quality": {
+   "quality": {
+    "id": 3,
+    "name": "WEBDL-1080p",
+    "resolution": 1080,
+    "source": "web"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "relativePath": "Season 03/Rook Reef - S03E02 - Episode 2 [WEBDL-1080p].mkv",
+  "releaseGroup": "NTb",
+  "releaseType": "singleEpisode",
+  "seasonNumber": 3,
+  "seriesId": 27,
+  "size": 2200000000
+ },
+ {
+  "customFormatScore": 1650,
+  "dateAdded": "2020-05-09T23:00:00Z",
+  "id": 27015,
+  "languages": [
+   {
+    "id": 1,
+    "name": "English"
+   }
+  ],
+  "mediaInfo": {
+   "audioBitrate": 640000,
+   "audioChannels": 5.1,
+   "audioCodec": "EAC3",
+   "audioLanguages": "eng",
+   "audioStreamCount": 1,
+   "resolution": "1920x1080",
+   "runTime": "52:00",
+   "scanType": "Progressive",
+   "subtitles": "eng",
+   "videoBitDepth": 8,
+   "videoBitrate": 6200000,
+   "videoCodec": "h264",
+   "videoDynamicRange": "",
+   "videoDynamicRangeType": "",
+   "videoFps": 23.976
+  },
+  "path": "/media/tv/Rook Reef (2020)/Season 03/Rook Reef - S03E03 - Episode 3 [WEBDL-1080p].mkv",
+  "quality": {
+   "quality": {
+    "id": 3,
+    "name": "WEBDL-1080p",
+    "resolution": 1080,
+    "source": "web"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "relativePath": "Season 03/Rook Reef - S03E03 - Episode 3 [WEBDL-1080p].mkv",
+  "releaseGroup": "NTb",
+  "releaseType": "singleEpisode",
+  "seasonNumber": 3,
+  "seriesId": 27,
+  "size": 2200000000
+ },
+ {
+  "customFormatScore": 1650,
+  "dateAdded": "2020-05-12T23:00:00Z",
+  "id": 27016,
+  "languages": [
+   {
+    "id": 1,
+    "name": "English"
+   }
+  ],
+  "mediaInfo": {
+   "audioBitrate": 640000,
+   "audioChannels": 5.1,
+   "audioCodec": "EAC3",
+   "audioLanguages": "eng",
+   "audioStreamCount": 1,
+   "resolution": "1920x1080",
+   "runTime": "52:00",
+   "scanType": "Progressive",
+   "subtitles": "eng",
+   "videoBitDepth": 8,
+   "videoBitrate": 6200000,
+   "videoCodec": "h264",
+   "videoDynamicRange": "",
+   "videoDynamicRangeType": "",
+   "videoFps": 23.976
+  },
+  "path": "/media/tv/Rook Reef (2020)/Season 03/Rook Reef - S03E04 - Episode 4 [WEBDL-1080p].mkv",
+  "quality": {
+   "quality": {
+    "id": 3,
+    "name": "WEBDL-1080p",
+    "resolution": 1080,
+    "source": "web"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "relativePath": "Season 03/Rook Reef - S03E04 - Episode 4 [WEBDL-1080p].mkv",
+  "releaseGroup": "NTb",
+  "releaseType": "singleEpisode",
+  "seasonNumber": 3,
+  "seriesId": 27,
+  "size": 2200000000
+ },
+ {
+  "customFormatScore": 1650,
+  "dateAdded": "2020-05-15T23:00:00Z",
+  "id": 27017,
+  "languages": [
+   {
+    "id": 1,
+    "name": "English"
+   }
+  ],
+  "mediaInfo": {
+   "audioBitrate": 640000,
+   "audioChannels": 5.1,
+   "audioCodec": "EAC3",
+   "audioLanguages": "eng",
+   "audioStreamCount": 1,
+   "resolution": "1920x1080",
+   "runTime": "52:00",
+   "scanType": "Progressive",
+   "subtitles": "eng",
+   "videoBitDepth": 8,
+   "videoBitrate": 6200000,
+   "videoCodec": "h264",
+   "videoDynamicRange": "",
+   "videoDynamicRangeType": "",
+   "videoFps": 23.976
+  },
+  "path": "/media/tv/Rook Reef (2020)/Season 03/Rook Reef - S03E05 - Episode 5 [WEBDL-1080p].mkv",
+  "quality": {
+   "quality": {
+    "id": 3,
+    "name": "WEBDL-1080p",
+    "resolution": 1080,
+    "source": "web"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "relativePath": "Season 03/Rook Reef - S03E05 - Episode 5 [WEBDL-1080p].mkv",
+  "releaseGroup": "NTb",
+  "releaseType": "singleEpisode",
+  "seasonNumber": 3,
+  "seriesId": 27,
+  "size": 2200000000
+ },
+ {
+  "customFormatScore": 1650,
+  "dateAdded": "2020-05-18T23:00:00Z",
+  "id": 27018,
+  "languages": [
+   {
+    "id": 1,
+    "name": "English"
+   }
+  ],
+  "mediaInfo": {
+   "audioBitrate": 640000,
+   "audioChannels": 5.1,
+   "audioCodec": "EAC3",
+   "audioLanguages": "eng",
+   "audioStreamCount": 1,
+   "resolution": "1920x1080",
+   "runTime": "52:00",
+   "scanType": "Progressive",
+   "subtitles": "eng",
+   "videoBitDepth": 8,
+   "videoBitrate": 6200000,
+   "videoCodec": "h264",
+   "videoDynamicRange": "",
+   "videoDynamicRangeType": "",
+   "videoFps": 23.976
+  },
+  "path": "/media/tv/Rook Reef (2020)/Season 03/Rook Reef - S03E06 - Episode 6 [WEBDL-1080p].mkv",
+  "quality": {
+   "quality": {
+    "id": 3,
+    "name": "WEBDL-1080p",
+    "resolution": 1080,
+    "source": "web"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "relativePath": "Season 03/Rook Reef - S03E06 - Episode 6 [WEBDL-1080p].mkv",
+  "releaseGroup": "NTb",
+  "releaseType": "singleEpisode",
+  "seasonNumber": 3,
+  "seriesId": 27,
+  "size": 2200000000
+ }
+]

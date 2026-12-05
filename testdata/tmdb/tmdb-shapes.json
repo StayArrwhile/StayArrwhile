@@ -1,0 +1,22 @@
+{
+  "_about": "Field names (no values) of the TMDB v3 answers Discover (F2) reads. The fake in internal/testfakes must answer with at least these fields (TestTMDBFakeMatchesRecordedShapes), and TestLiveTMDB checks the real TMDB still has them when the owner runs it with their key. Source: TMDB's published API reference (developer.themoviedb.org, v3), field names only.",
+  "GET /trending/all/week": ["page", "results", "total_pages", "total_results"],
+  "GET /trending/all/week results[] movie": ["adult", "backdrop_path", "id", "title", "original_language", "original_title", "overview", "poster_path", "media_type", "genre_ids", "popularity", "release_date", "video", "vote_average", "vote_count"],
+  "GET /trending/all/week results[] tv": ["adult", "backdrop_path", "id", "name", "original_language", "original_name", "overview", "poster_path", "media_type", "genre_ids", "popularity", "first_air_date", "vote_average", "vote_count", "origin_country"],
+  "GET /movie/popular": ["page", "results", "total_pages", "total_results"],
+  "GET /movie/popular results[]": ["adult", "backdrop_path", "genre_ids", "id", "original_language", "original_title", "overview", "popularity", "poster_path", "release_date", "title", "video", "vote_average", "vote_count"],
+  "GET /movie/now_playing": ["dates", "page", "results", "total_pages", "total_results"],
+  "GET /movie/upcoming": ["dates", "page", "results", "total_pages", "total_results"],
+  "GET /tv/popular results[]": ["adult", "backdrop_path", "genre_ids", "id", "origin_country", "original_language", "original_name", "overview", "popularity", "poster_path", "first_air_date", "name", "vote_average", "vote_count"],
+  "GET /tv/on_the_air": ["page", "results", "total_pages", "total_results"],
+  "GET /discover/movie": ["page", "results", "total_pages", "total_results"],
+  "GET /discover/tv": ["page", "results", "total_pages", "total_results"],
+  "GET /genre/movie/list genres[]": ["id", "name"],
+  "GET /genre/tv/list genres[]": ["id", "name"],
+  "GET /movie/{id}/credits": ["id", "cast", "crew"],
+  "GET /movie/{id}/credits cast[]": ["adult", "gender", "id", "known_for_department", "name", "original_name", "popularity", "profile_path", "cast_id", "character", "credit_id", "order"],
+  "GET /tv/{id}/credits cast[]": ["adult", "gender", "id", "known_for_department", "name", "original_name", "popularity", "profile_path", "character", "credit_id", "order"],
+  "GET /movie/{id}/recommendations results[]": ["adult", "backdrop_path", "id", "title", "original_language", "original_title", "overview", "poster_path", "media_type", "genre_ids", "popularity", "release_date", "video", "vote_average", "vote_count"],
+  "GET /tv/{id}/recommendations results[]": ["adult", "backdrop_path", "id", "name", "original_language", "original_name", "overview", "poster_path", "media_type", "genre_ids", "popularity", "first_air_date", "vote_average", "vote_count", "origin_country"],
+  "GET /movie/{id} genres[]": ["id", "name"]
+}

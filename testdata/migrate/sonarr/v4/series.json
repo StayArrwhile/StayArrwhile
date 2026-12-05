@@ -1,0 +1,5246 @@
+[
+ {
+  "added": "2024-05-01T10:00:00Z",
+  "airTime": "21:00",
+  "certification": "TV-14",
+  "cleanTitle": "undertow",
+  "ended": false,
+  "firstAired": "2025-03-03T00:00:00Z",
+  "genres": [
+   "Drama"
+  ],
+  "id": 1,
+  "images": [
+   {
+    "coverType": "poster",
+    "remoteUrl": "https://image.tmdb.org/t/p/original/s000001.jpg",
+    "url": "/MediaCover/poster.jpg"
+   }
+  ],
+  "imdbId": "tt8000001",
+  "monitorNewItems": "all",
+  "monitored": true,
+  "network": "Harbour TV",
+  "overview": "An invented series from the StayArrwhile fixture.",
+  "path": "/media/tv/Undertow (2025)",
+  "qualityProfileId": 1,
+  "ratings": {
+   "value": 7.9,
+   "votes": 50
+  },
+  "rootFolderPath": "/media/tv",
+  "runtime": 52,
+  "seasonFolder": true,
+  "seasons": [
+   {
+    "monitored": true,
+    "seasonNumber": 1
+   }
+  ],
+  "seriesType": "standard",
+  "sortTitle": "undertow",
+  "statistics": {
+   "episodeCount": 6,
+   "episodeFileCount": 6,
+   "seasonCount": 1,
+   "sizeOnDisk": 13200000000,
+   "totalEpisodeCount": 6
+  },
+  "status": "continuing",
+  "tags": [],
+  "title": "Undertow",
+  "titleSlug": "undertow",
+  "tmdbId": 700001,
+  "tvMazeId": 0,
+  "tvRageId": 0,
+  "tvdbId": 400001,
+  "year": 2025
+ },
+ {
+  "added": "2024-05-01T10:00:00Z",
+  "airTime": "21:00",
+  "certification": "TV-14",
+  "cleanTitle": "saltwaterkings",
+  "ended": false,
+  "firstAired": "2011-03-03T00:00:00Z",
+  "genres": [
+   "Drama"
+  ],
+  "id": 2,
+  "images": [
+   {
+    "coverType": "poster",
+    "remoteUrl": "https://image.tmdb.org/t/p/original/s000002.jpg",
+    "url": "/MediaCover/poster.jpg"
+   }
+  ],
+  "imdbId": "tt8000002",
+  "monitorNewItems": "all",
+  "monitored": true,
+  "network": "Harbour TV",
+  "overview": "An invented series from the StayArrwhile fixture.",
+  "path": "/media/tv/Saltwater Kings (2011)",
+  "qualityProfileId": 1,
+  "ratings": {
+   "value": 7.9,
+   "votes": 50
+  },
+  "rootFolderPath": "/media/tv",
+  "runtime": 52,
+  "seasonFolder": true,
+  "seasons": [
+   {
+    "monitored": true,
+    "seasonNumber": 1
+   },
+   {
+    "monitored": true,
+    "seasonNumber": 2
+   }
+  ],
+  "seriesType": "standard",
+  "sortTitle": "saltwater kings",
+  "statistics": {
+   "episodeCount": 12,
+   "episodeFileCount": 12,
+   "seasonCount": 2,
+   "sizeOnDisk": 26400000000,
+   "totalEpisodeCount": 12
+  },
+  "status": "continuing",
+  "tags": [],
+  "title": "Saltwater Kings",
+  "titleSlug": "saltwater-kings",
+  "tmdbId": 700002,
+  "tvMazeId": 0,
+  "tvRageId": 0,
+  "tvdbId": 400002,
+  "year": 2011
+ },
+ {
+  "added": "2024-05-01T10:00:00Z",
+  "airTime": "21:00",
+  "certification": "TV-14",
+  "cleanTitle": "elevenbells",
+  "ended": false,
+  "firstAired": "2012-03-03T00:00:00Z",
+  "genres": [
+   "Drama"
+  ],
+  "id": 3,
+  "images": [
+   {
+    "coverType": "poster",
+    "remoteUrl": "https://image.tmdb.org/t/p/original/s000003.jpg",
+    "url": "/MediaCover/poster.jpg"
+   }
+  ],
+  "imdbId": "tt8000003",
+  "monitorNewItems": "all",
+  "monitored": true,
+  "network": "Harbour TV",
+  "overview": "An invented series from the StayArrwhile fixture.",
+  "path": "/media/tv/Eleven Bells (2012)",
+  "qualityProfileId": 2,
+  "ratings": {
+   "value": 7.9,
+   "votes": 50
+  },
+  "rootFolderPath": "/media/tv",
+  "runtime": 52,
+  "seasonFolder": true,
+  "seasons": [
+   {
+    "monitored": true,
+    "seasonNumber": 1
+   },
+   {
+    "monitored": true,
+    "seasonNumber": 2
+   },
+   {
+    "monitored": true,
+    "seasonNumber": 3
+   }
+  ],
+  "seriesType": "standard",
+  "sortTitle": "eleven bells",
+  "statistics": {
+   "episodeCount": 18,
+   "episodeFileCount": 18,
+   "seasonCount": 3,
+   "sizeOnDisk": 39600000000,
+   "totalEpisodeCount": 18
+  },
+  "status": "continuing",
+  "tags": [],
+  "title": "Eleven Bells",
+  "titleSlug": "eleven-bells",
+  "tmdbId": 700003,
+  "tvMazeId": 0,
+  "tvRageId": 0,
+  "tvdbId": 400003,
+  "year": 2012
+ },
+ {
+  "added": "2024-05-01T10:00:00Z",
+  "airTime": "21:00",
+  "certification": "TV-14",
+  "cleanTitle": "paperplanets",
+  "ended": false,
+  "firstAired": "2013-03-03T00:00:00Z",
+  "genres": [
+   "Drama"
+  ],
+  "id": 4,
+  "images": [
+   {
+    "coverType": "poster",
+    "remoteUrl": "https://image.tmdb.org/t/p/original/s000004.jpg",
+    "url": "/MediaCover/poster.jpg"
+   }
+  ],
+  "imdbId": "tt8000004",
+  "monitorNewItems": "all",
+  "monitored": true,
+  "network": "Harbour TV",
+  "overview": "An invented series from the StayArrwhile fixture.",
+  "path": "/media/tv/Paper Planets (2013)",
+  "qualityProfileId": 1,
+  "ratings": {
+   "value": 7.9,
+   "votes": 50
+  },
+  "rootFolderPath": "/media/tv",
+  "runtime": 52,
+  "seasonFolder": true,
+  "seasons": [
+   {
+    "monitored": true,
+    "seasonNumber": 1
+   }
+  ],
+  "seriesType": "standard",
+  "sortTitle": "paper planets",
+  "statistics": {
+   "episodeCount": 6,
+   "episodeFileCount": 6,
+   "seasonCount": 1,
+   "sizeOnDisk": 13200000000,
+   "totalEpisodeCount": 6
+  },
+  "status": "continuing",
+  "tags": [],
+  "title": "Paper Planets",
+  "titleSlug": "paper-planets",
+  "tmdbId": 700004,
+  "tvMazeId": 0,
+  "tvRageId": 0,
+  "tvdbId": 400004,
+  "year": 2013
+ },
+ {
+  "added": "2024-05-01T10:00:00Z",
+  "airTime": "21:00",
+  "certification": "TV-14",
+  "cleanTitle": "loworbit",
+  "ended": false,
+  "firstAired": "2014-03-03T00:00:00Z",
+  "genres": [
+   "Drama"
+  ],
+  "id": 5,
+  "images": [
+   {
+    "coverType": "poster",
+    "remoteUrl": "https://image.tmdb.org/t/p/original/s000005.jpg",
+    "url": "/MediaCover/poster.jpg"
+   }
+  ],
+  "imdbId": "tt8000005",
+  "monitorNewItems": "all",
+  "monitored": true,
+  "network": "Harbour TV",
+  "overview": "An invented series from the StayArrwhile fixture.",
+  "path": "/media/tv/Low Orbit (2014)",
+  "qualityProfileId": 2,
+  "ratings": {
+   "value": 7.9,
+   "votes": 50
+  },
+  "rootFolderPath": "/media/tv",
+  "runtime": 52,
+  "seasonFolder": true,
+  "seasons": [
+   {
+    "monitored": true,
+    "seasonNumber": 1
+   },
+   {
+    "monitored": true,
+    "seasonNumber": 2
+   }
+  ],
+  "seriesType": "standard",
+  "sortTitle": "low orbit",
+  "statistics": {
+   "episodeCount": 12,
+   "episodeFileCount": 12,
+   "seasonCount": 2,
+   "sizeOnDisk": 26400000000,
+   "totalEpisodeCount": 12
+  },
+  "status": "continuing",
+  "tags": [],
+  "title": "Low Orbit",
+  "titleSlug": "low-orbit",
+  "tmdbId": 700005,
+  "tvMazeId": 0,
+  "tvRageId": 0,
+  "tvdbId": 400005,
+  "year": 2014
+ },
+ {
+  "added": "2024-05-01T10:00:00Z",
+  "airTime": "21:00",
+  "certification": "TV-14",
+  "cleanTitle": "signalfires",
+  "ended": false,
+  "firstAired": "2015-03-03T00:00:00Z",
+  "genres": [
+   "Drama"
+  ],
+  "id": 6,
+  "images": [
+   {
+    "coverType": "poster",
+    "remoteUrl": "https://image.tmdb.org/t/p/original/s000006.jpg",
+    "url": "/MediaCover/poster.jpg"
+   }
+  ],
+  "imdbId": "tt8000006",
+  "monitorNewItems": "all",
+  "monitored": true,
+  "network": "Harbour TV",
+  "overview": "An invented series from the StayArrwhile fixture.",
+  "path": "/media/tv/Signal Fires (2015)",
+  "qualityProfileId": 1,
+  "ratings": {
+   "value": 7.9,
+   "votes": 50
+  },
+  "rootFolderPath": "/media/tv",
+  "runtime": 52,
+  "seasonFolder": true,
+  "seasons": [
+   {
+    "monitored": true,
+    "seasonNumber": 1
+   },
+   {
+    "monitored": true,
+    "seasonNumber": 2
+   },
+   {
+    "monitored": true,
+    "seasonNumber": 3
+   }
+  ],
+  "seriesType": "standard",
+  "sortTitle": "signal fires",
+  "statistics": {
+   "episodeCount": 18,
+   "episodeFileCount": 18,
+   "seasonCount": 3,
+   "sizeOnDisk": 39600000000,
+   "totalEpisodeCount": 18
+  },
+  "status": "continuing",
+  "tags": [],
+  "title": "Signal Fires",
+  "titleSlug": "signal-fires",
+  "tmdbId": 700006,
+  "tvMazeId": 0,
+  "tvRageId": 0,
+  "tvdbId": 400006,
+  "year": 2015
+ },
+ {
+  "added": "2024-05-01T10:00:00Z",
+  "airTime": "21:00",
+  "certification": "TV-14",
+  "cleanTitle": "saltmarsh",
+  "ended": false,
+  "firstAired": "2016-03-03T00:00:00Z",
+  "genres": [
+   "Drama"
+  ],
+  "id": 7,
+  "images": [
+   {
+    "coverType": "poster",
+    "remoteUrl": "https://image.tmdb.org/t/p/original/s000007.jpg",
+    "url": "/MediaCover/poster.jpg"
+   }
+  ],
+  "imdbId": "tt8000007",
+  "monitorNewItems": "all",
+  "monitored": true,
+  "network": "Harbour TV",
+  "overview": "An invented series from the StayArrwhile fixture.",
+  "path": "/media/tv/Saltmarsh (2016)",
+  "qualityProfileId": 1,
+  "ratings": {
+   "value": 7.9,
+   "votes": 50
+  },
+  "rootFolderPath": "/media/tv",
+  "runtime": 52,
+  "seasonFolder": true,
+  "seasons": [
+   {
+    "monitored": true,
+    "seasonNumber": 1
+   }
+  ],
+  "seriesType": "standard",
+  "sortTitle": "saltmarsh",
+  "statistics": {
+   "episodeCount": 6,
+   "episodeFileCount": 5,
+   "seasonCount": 1,
+   "sizeOnDisk": 11000000000,
+   "totalEpisodeCount": 6
+  },
+  "status": "continuing",
+  "tags": [
+   2
+  ],
+  "title": "Saltmarsh",
+  "titleSlug": "saltmarsh",
+  "tmdbId": 700007,
+  "tvMazeId": 0,
+  "tvRageId": 0,
+  "tvdbId": 400007,
+  "year": 2016
+ },
+ {
+  "added": "2024-05-01T10:00:00Z",
+  "airTime": "21:00",
+  "certification": "TV-14",
+  "cleanTitle": "brassestuary",
+  "ended": false,
+  "firstAired": "2017-03-03T00:00:00Z",
+  "genres": [
+   "Drama"
+  ],
+  "id": 8,
+  "images": [
+   {
+    "coverType": "poster",
+    "remoteUrl": "https://image.tmdb.org/t/p/original/s000008.jpg",
+    "url": "/MediaCover/poster.jpg"
+   }
+  ],
+  "imdbId": "tt8000008",
+  "monitorNewItems": "all",
+  "monitored": true,
+  "network": "Harbour TV",
+  "overview": "An invented series from the StayArrwhile fixture.",
+  "path": "/media/tv/Brass Estuary (2017)",
+  "qualityProfileId": 1,
+  "ratings": {
+   "value": 7.9,
+   "votes": 50
+  },
+  "rootFolderPath": "/media/tv",
+  "runtime": 52,
+  "seasonFolder": true,
+  "seasons": [
+   {
+    "monitored": true,
+    "seasonNumber": 1
+   },
+   {
+    "monitored": true,
+    "seasonNumber": 2
+   }
+  ],
+  "seriesType": "standard",
+  "sortTitle": "brass estuary",
+  "statistics": {
+   "episodeCount": 12,
+   "episodeFileCount": 12,
+   "seasonCount": 2,
+   "sizeOnDisk": 26400000000,
+   "totalEpisodeCount": 12
+  },
+  "status": "continuing",
+  "tags": [],
+  "title": "Brass Estuary",
+  "titleSlug": "brass-estuary",
+  "tmdbId": 700008,
+  "tvMazeId": 0,
+  "tvRageId": 0,
+  "tvdbId": 400008,
+  "year": 2017
+ },
+ {
+  "added": "2024-05-01T10:00:00Z",
+  "airTime": "21:00",
+  "certification": "TV-14",
+  "cleanTitle": "cinderkestrel",
+  "ended": false,
+  "firstAired": "2018-03-03T00:00:00Z",
+  "genres": [
+   "Drama"
+  ],
+  "id": 9,
+  "images": [
+   {
+    "coverType": "poster",
+    "remoteUrl": "https://image.tmdb.org/t/p/original/s000009.jpg",
+    "url": "/MediaCover/poster.jpg"
+   }
+  ],
+  "imdbId": "tt8000009",
+  "monitorNewItems": "all",
+  "monitored": true,
+  "network": "Harbour TV",
+  "overview": "An invented series from the StayArrwhile fixture.",
+  "path": "/media/tv/Cinder Kestrel (2018)",
+  "qualityProfileId": 1,
+  "ratings": {
+   "value": 7.9,
+   "votes": 50
+  },
+  "rootFolderPath": "/media/tv",
+  "runtime": 52,
+  "seasonFolder": true,
+  "seasons": [
+   {
+    "monitored": true,
+    "seasonNumber": 1
+   },
+   {
+    "monitored": true,
+    "seasonNumber": 2
+   },
+   {
+    "monitored": true,
+    "seasonNumber": 3
+   }
+  ],
+  "seriesType": "standard",
+  "sortTitle": "cinder kestrel",
+  "statistics": {
+   "episodeCount": 18,
+   "episodeFileCount": 18,
+   "seasonCount": 3,
+   "sizeOnDisk": 39600000000,
+   "totalEpisodeCount": 18
+  },
+  "status": "continuing",
+  "tags": [],
+  "title": "Cinder Kestrel",
+  "titleSlug": "cinder-kestrel",
+  "tmdbId": 700009,
+  "tvMazeId": 0,
+  "tvRageId": 0,
+  "tvdbId": 400009,
+  "year": 2018
+ },
+ {
+  "added": "2024-05-01T10:00:00Z",
+  "airTime": "21:00",
+  "certification": "TV-14",
+  "cleanTitle": "coppershoal",
+  "ended": false,
+  "firstAired": "2019-03-03T00:00:00Z",
+  "genres": [
+   "Drama"
+  ],
+  "id": 10,
+  "images": [
+   {
+    "coverType": "poster",
+    "remoteUrl": "https://image.tmdb.org/t/p/original/s000010.jpg",
+    "url": "/MediaCover/poster.jpg"
+   }
+  ],
+  "imdbId": "tt8000010",
+  "monitorNewItems": "all",
+  "monitored": true,
+  "network": "Harbour TV",
+  "overview": "An invented series from the StayArrwhile fixture.",
+  "path": "/media/tv/Copper Shoal (2019)",
+  "qualityProfileId": 1,
+  "ratings": {
+   "value": 7.9,
+   "votes": 50
+  },
+  "rootFolderPath": "/media/tv",
+  "runtime": 52,
+  "seasonFolder": true,
+  "seasons": [
+   {
+    "monitored": true,
+    "seasonNumber": 1
+   }
+  ],
+  "seriesType": "standard",
+  "sortTitle": "copper shoal",
+  "statistics": {
+   "episodeCount": 6,
+   "episodeFileCount": 6,
+   "seasonCount": 1,
+   "sizeOnDisk": 13200000000,
+   "totalEpisodeCount": 6
+  },
+  "status": "continuing",
+  "tags": [],
+  "title": "Copper Shoal",
+  "titleSlug": "copper-shoal",
+  "tmdbId": 700010,
+  "tvMazeId": 0,
+  "tvRageId": 0,
+  "tvdbId": 400010,
+  "year": 2019
+ },
+ {
+  "added": "2024-05-01T10:00:00Z",
+  "airTime": "21:00",
+  "certification": "TV-14",
+  "cleanTitle": "thedriftwake",
+  "ended": false,
+  "firstAired": "2020-03-03T00:00:00Z",
+  "genres": [
+   "Drama"
+  ],
+  "id": 11,
+  "images": [
+   {
+    "coverType": "poster",
+    "remoteUrl": "https://image.tmdb.org/t/p/original/s000011.jpg",
+    "url": "/MediaCover/poster.jpg"
+   }
+  ],
+  "imdbId": "tt8000011",
+  "monitorNewItems": "all",
+  "monitored": true,
+  "network": "Harbour TV",
+  "overview": "An invented series from the StayArrwhile fixture.",
+  "path": "/media/tv/The Drift Wake (2020)",
+  "qualityProfileId": 1,
+  "ratings": {
+   "value": 7.9,
+   "votes": 50
+  },
+  "rootFolderPath": "/media/tv",
+  "runtime": 52,
+  "seasonFolder": true,
+  "seasons": [
+   {
+    "monitored": true,
+    "seasonNumber": 1
+   },
+   {
+    "monitored": true,
+    "seasonNumber": 2
+   }
+  ],
+  "seriesType": "standard",
+  "sortTitle": "the drift wake",
+  "statistics": {
+   "episodeCount": 12,
+   "episodeFileCount": 12,
+   "seasonCount": 2,
+   "sizeOnDisk": 26400000000,
+   "totalEpisodeCount": 12
+  },
+  "status": "continuing",
+  "tags": [],
+  "title": "The Drift Wake",
+  "titleSlug": "the-drift-wake",
+  "tmdbId": 700011,
+  "tvMazeId": 0,
+  "tvRageId": 0,
+  "tvdbId": 400011,
+  "year": 2020
+ },
+ {
+  "added": "2024-05-01T10:00:00Z",
+  "airTime": "21:00",
+  "certification": "TV-14",
+  "cleanTitle": "embercurrent",
+  "ended": false,
+  "firstAired": "2021-03-03T00:00:00Z",
+  "genres": [
+   "Drama"
+  ],
+  "id": 12,
+  "images": [
+   {
+    "coverType": "poster",
+    "remoteUrl": "https://image.tmdb.org/t/p/original/s000012.jpg",
+    "url": "/MediaCover/poster.jpg"
+   }
+  ],
+  "imdbId": "tt8000012",
+  "monitorNewItems": "all",
+  "monitored": true,
+  "network": "Harbour TV",
+  "overview": "An invented series from the StayArrwhile fixture.",
+  "path": "/media/tv/Ember Current (2021)",
+  "qualityProfileId": 1,
+  "ratings": {
+   "value": 7.9,
+   "votes": 50
+  },
+  "rootFolderPath": "/media/tv",
+  "runtime": 52,
+  "seasonFolder": true,
+  "seasons": [
+   {
+    "monitored": true,
+    "seasonNumber": 1
+   },
+   {
+    "monitored": true,
+    "seasonNumber": 2
+   },
+   {
+    "monitored": true,
+    "seasonNumber": 3
+   }
+  ],
+  "seriesType": "standard",
+  "sortTitle": "ember current",
+  "statistics": {
+   "episodeCount": 18,
+   "episodeFileCount": 18,
+   "seasonCount": 3,
+   "sizeOnDisk": 39600000000,
+   "totalEpisodeCount": 18
+  },
+  "status": "continuing",
+  "tags": [],
+  "title": "Ember Current",
+  "titleSlug": "ember-current",
+  "tmdbId": 700012,
+  "tvMazeId": 0,
+  "tvRageId": 0,
+  "tvdbId": 400012,
+  "year": 2021
+ },
+ {
+  "added": "2024-05-01T10:00:00Z",
+  "airTime": "21:00",
+  "certification": "TV-14",
+  "cleanTitle": "fallowinlet",
+  "ended": false,
+  "firstAired": "2022-03-03T00:00:00Z",
+  "genres": [
+   "Drama"
+  ],
+  "id": 13,
+  "images": [
+   {
+    "coverType": "poster",
+    "remoteUrl": "https://image.tmdb.org/t/p/original/s000013.jpg",
+    "url": "/MediaCover/poster.jpg"
+   }
+  ],
+  "imdbId": "tt8000013",
+  "monitorNewItems": "all",
+  "monitored": true,
+  "network": "Harbour TV",
+  "overview": "An invented series from the StayArrwhile fixture.",
+  "path": "/media/tv/Fallow Inlet (2022)",
+  "qualityProfileId": 1,
+  "ratings": {
+   "value": 7.9,
+   "votes": 50
+  },
+  "rootFolderPath": "/media/tv",
+  "runtime": 52,
+  "seasonFolder": true,
+  "seasons": [
+   {
+    "monitored": true,
+    "seasonNumber": 1
+   }
+  ],
+  "seriesType": "standard",
+  "sortTitle": "fallow inlet",
+  "statistics": {
+   "episodeCount": 6,
+   "episodeFileCount": 6,
+   "seasonCount": 1,
+   "sizeOnDisk": 13200000000,
+   "totalEpisodeCount": 6
+  },
+  "status": "continuing",
+  "tags": [],
+  "title": "Fallow Inlet",
+  "titleSlug": "fallow-inlet",
+  "tmdbId": 700013,
+  "tvMazeId": 0,
+  "tvRageId": 0,
+  "tvdbId": 400013,
+  "year": 2022
+ },
+ {
+  "added": "2024-05-01T10:00:00Z",
+  "airTime": "21:00",
+  "certification": "TV-14",
+  "cleanTitle": "glassquay",
+  "ended": false,
+  "firstAired": "2023-03-03T00:00:00Z",
+  "genres": [
+   "Drama"
+  ],
+  "id": 14,
+  "images": [
+   {
+    "coverType": "poster",
+    "remoteUrl": "https://image.tmdb.org/t/p/original/s000014.jpg",
+    "url": "/MediaCover/poster.jpg"
+   }
+  ],
+  "imdbId": "tt8000014",
+  "monitorNewItems": "all",
+  "monitored": true,
+  "network": "Harbour TV",
+  "overview": "An invented series from the StayArrwhile fixture.",
+  "path": "/media/tv/Glass Quay (2023)",
+  "qualityProfileId": 2,
+  "ratings": {
+   "value": 7.9,
+   "votes": 50
+  },
+  "rootFolderPath": "/media/tv",
+  "runtime": 52,
+  "seasonFolder": true,
+  "seasons": [
+   {
+    "monitored": true,
+    "seasonNumber": 1
+   },
+   {
+    "monitored": true,
+    "seasonNumber": 2
+   }
+  ],
+  "seriesType": "standard",
+  "sortTitle": "glass quay",
+  "statistics": {
+   "episodeCount": 12,
+   "episodeFileCount": 12,
+   "seasonCount": 2,
+   "sizeOnDisk": 26400000000,
+   "totalEpisodeCount": 12
+  },
+  "status": "continuing",
+  "tags": [],
+  "title": "Glass Quay",
+  "titleSlug": "glass-quay",
+  "tmdbId": 700014,
+  "tvMazeId": 0,
+  "tvRageId": 0,
+  "tvdbId": 400014,
+  "year": 2023
+ },
+ {
+  "added": "2024-05-01T10:00:00Z",
+  "airTime": "21:00",
+  "certification": "TV-14",
+  "cleanTitle": "gullswell",
+  "ended": false,
+  "firstAired": "2024-03-03T00:00:00Z",
+  "genres": [
+   "Drama"
+  ],
+  "id": 15,
+  "images": [
+   {
+    "coverType": "poster",
+    "remoteUrl": "https://image.tmdb.org/t/p/original/s000015.jpg",
+    "url": "/MediaCover/poster.jpg"
+   }
+  ],
+  "imdbId": "tt8000015",
+  "monitorNewItems": "all",
+  "monitored": true,
+  "network": "Harbour TV",
+  "overview": "An invented series from the StayArrwhile fixture.",
+  "path": "/media/tv/Gull Swell (2024)",
+  "qualityProfileId": 1,
+  "ratings": {
+   "value": 7.9,
+   "votes": 50
+  },
+  "rootFolderPath": "/media/tv",
+  "runtime": 52,
+  "seasonFolder": true,
+  "seasons": [
+   {
+    "monitored": true,
+    "seasonNumber": 1
+   },
+   {
+    "monitored": true,
+    "seasonNumber": 2
+   },
+   {
+    "monitored": true,
+    "seasonNumber": 3
+   }
+  ],
+  "seriesType": "standard",
+  "sortTitle": "gull swell",
+  "statistics": {
+   "episodeCount": 18,
+   "episodeFileCount": 18,
+   "seasonCount": 3,
+   "sizeOnDisk": 39600000000,
+   "totalEpisodeCount": 18
+  },
+  "status": "continuing",
+  "tags": [],
+  "title": "Gull Swell",
+  "titleSlug": "gull-swell",
+  "tmdbId": 700015,
+  "tvMazeId": 0,
+  "tvRageId": 0,
+  "tvdbId": 400015,
+  "year": 2024
+ },
+ {
+  "added": "2024-05-01T10:00:00Z",
+  "airTime": "21:00",
+  "certification": "TV-14",
+  "cleanTitle": "theharbourcauseway",
+  "ended": false,
+  "firstAired": "2025-03-03T00:00:00Z",
+  "genres": [
+   "Drama"
+  ],
+  "id": 16,
+  "images": [
+   {
+    "coverType": "poster",
+    "remoteUrl": "https://image.tmdb.org/t/p/original/s000016.jpg",
+    "url": "/MediaCover/poster.jpg"
+   }
+  ],
+  "imdbId": "tt8000016",
+  "monitorNewItems": "all",
+  "monitored": true,
+  "network": "Harbour TV",
+  "overview": "An invented series from the StayArrwhile fixture.",
+  "path": "/media/tv/The Harbour Causeway (2025)",
+  "qualityProfileId": 1,
+  "ratings": {
+   "value": 7.9,
+   "votes": 50
+  },
+  "rootFolderPath": "/media/tv",
+  "runtime": 52,
+  "seasonFolder": true,
+  "seasons": [
+   {
+    "monitored": true,
+    "seasonNumber": 1
+   }
+  ],
+  "seriesType": "standard",
+  "sortTitle": "the harbour causeway",
+  "statistics": {
+   "episodeCount": 6,
+   "episodeFileCount": 6,
+   "seasonCount": 1,
+   "sizeOnDisk": 13200000000,
+   "totalEpisodeCount": 6
+  },
+  "status": "continuing",
+  "tags": [],
+  "title": "The Harbour Causeway",
+  "titleSlug": "the-harbour-causeway",
+  "tmdbId": 700016,
+  "tvMazeId": 0,
+  "tvRageId": 0,
+  "tvdbId": 400016,
+  "year": 2025
+ },
+ {
+  "added": "2024-05-01T10:00:00Z",
+  "airTime": "21:00",
+  "certification": "TV-14",
+  "cleanTitle": "hollowharbour",
+  "ended": false,
+  "firstAired": "2010-03-03T00:00:00Z",
+  "genres": [
+   "Drama"
+  ],
+  "id": 17,
+  "images": [
+   {
+    "coverType": "poster",
+    "remoteUrl": "https://image.tmdb.org/t/p/original/s000017.jpg",
+    "url": "/MediaCover/poster.jpg"
+   }
+  ],
+  "imdbId": "tt8000017",
+  "monitorNewItems": "all",
+  "monitored": true,
+  "network": "Harbour TV",
+  "overview": "An invented series from the StayArrwhile fixture.",
+  "path": "/media/tv/Hollow Harbour (2010)",
+  "qualityProfileId": 1,
+  "ratings": {
+   "value": 7.9,
+   "votes": 50
+  },
+  "rootFolderPath": "/media/tv",
+  "runtime": 52,
+  "seasonFolder": true,
+  "seasons": [
+   {
+    "monitored": true,
+    "seasonNumber": 1
+   },
+   {
+    "monitored": true,
+    "seasonNumber": 2
+   }
+  ],
+  "seriesType": "standard",
+  "sortTitle": "hollow harbour",
+  "statistics": {
+   "episodeCount": 12,
+   "episodeFileCount": 12,
+   "seasonCount": 2,
+   "sizeOnDisk": 26400000000,
+   "totalEpisodeCount": 12
+  },
+  "status": "continuing",
+  "tags": [],
+  "title": "Hollow Harbour",
+  "titleSlug": "hollow-harbour",
+  "tmdbId": 700017,
+  "tvMazeId": 0,
+  "tvRageId": 0,
+  "tvdbId": 400017,
+  "year": 2010
+ },
+ {
+  "added": "2024-05-01T10:00:00Z",
+  "airTime": "21:00",
+  "certification": "TV-14",
+  "cleanTitle": "ironorchard",
+  "ended": false,
+  "firstAired": "2011-03-03T00:00:00Z",
+  "genres": [
+   "Drama"
+  ],
+  "id": 18,
+  "images": [
+   {
+    "coverType": "poster",
+    "remoteUrl": "https://image.tmdb.org/t/p/original/s000018.jpg",
+    "url": "/MediaCover/poster.jpg"
+   }
+  ],
+  "imdbId": "tt8000018",
+  "monitorNewItems": "all",
+  "monitored": true,
+  "network": "Harbour TV",
+  "overview": "An invented series from the StayArrwhile fixture.",
+  "path": "/media/tv/Iron Orchard (2011)",
+  "qualityProfileId": 1,
+  "ratings": {
+   "value": 7.9,
+   "votes": 50
+  },
+  "rootFolderPath": "/media/tv",
+  "runtime": 52,
+  "seasonFolder": true,
+  "seasons": [
+   {
+    "monitored": true,
+    "seasonNumber": 1
+   },
+   {
+    "monitored": true,
+    "seasonNumber": 2
+   },
+   {
+    "monitored": true,
+    "seasonNumber": 3
+   }
+  ],
+  "seriesType": "standard",
+  "sortTitle": "iron orchard",
+  "statistics": {
+   "episodeCount": 18,
+   "episodeFileCount": 18,
+   "seasonCount": 3,
+   "sizeOnDisk": 39600000000,
+   "totalEpisodeCount": 18
+  },
+  "status": "continuing",
+  "tags": [],
+  "title": "Iron Orchard",
+  "titleSlug": "iron-orchard",
+  "tmdbId": 700018,
+  "tvMazeId": 0,
+  "tvRageId": 0,
+  "tvdbId": 400018,
+  "year": 2011
+ },
+ {
+  "added": "2024-05-01T10:00:00Z",
+  "airTime": "21:00",
+  "certification": "TV-14",
+  "cleanTitle": "juniperspire",
+  "ended": false,
+  "firstAired": "2012-03-03T00:00:00Z",
+  "genres": [
+   "Drama"
+  ],
+  "id": 19,
+  "images": [
+   {
+    "coverType": "poster",
+    "remoteUrl": "https://image.tmdb.org/t/p/original/s000019.jpg",
+    "url": "/MediaCover/poster.jpg"
+   }
+  ],
+  "imdbId": "tt8000019",
+  "monitorNewItems": "all",
+  "monitored": true,
+  "network": "Harbour TV",
+  "overview": "An invented series from the StayArrwhile fixture.",
+  "path": "/media/tv/Juniper Spire (2012)",
+  "qualityProfileId": 1,
+  "ratings": {
+   "value": 7.9,
+   "votes": 50
+  },
+  "rootFolderPath": "/media/tv",
+  "runtime": 52,
+  "seasonFolder": true,
+  "seasons": [
+   {
+    "monitored": true,
+    "seasonNumber": 1
+   }
+  ],
+  "seriesType": "standard",
+  "sortTitle": "juniper spire",
+  "statistics": {
+   "episodeCount": 6,
+   "episodeFileCount": 6,
+   "seasonCount": 1,
+   "sizeOnDisk": 13200000000,
+   "totalEpisodeCount": 6
+  },
+  "status": "continuing",
+  "tags": [],
+  "title": "Juniper Spire",
+  "titleSlug": "juniper-spire",
+  "tmdbId": 700019,
+  "tvMazeId": 0,
+  "tvRageId": 0,
+  "tvdbId": 400019,
+  "year": 2012
+ },
+ {
+  "added": "2024-05-01T10:00:00Z",
+  "airTime": "21:00",
+  "certification": "TV-14",
+  "cleanTitle": "lanternanchor",
+  "ended": false,
+  "firstAired": "2013-03-03T00:00:00Z",
+  "genres": [
+   "Drama"
+  ],
+  "id": 20,
+  "images": [
+   {
+    "coverType": "poster",
+    "remoteUrl": "https://image.tmdb.org/t/p/original/s000020.jpg",
+    "url": "/MediaCover/poster.jpg"
+   }
+  ],
+  "imdbId": "tt8000020",
+  "monitorNewItems": "all",
+  "monitored": true,
+  "network": "Harbour TV",
+  "overview": "An invented series from the StayArrwhile fixture.",
+  "path": "/media/tv/Lantern Anchor (2013)",
+  "qualityProfileId": 1,
+  "ratings": {
+   "value": 7.9,
+   "votes": 50
+  },
+  "rootFolderPath": "/media/tv",
+  "runtime": 52,
+  "seasonFolder": true,
+  "seasons": [
+   {
+    "monitored": true,
+    "seasonNumber": 1
+   },
+   {
+    "monitored": true,
+    "seasonNumber": 2
+   }
+  ],
+  "seriesType": "standard",
+  "sortTitle": "lantern anchor",
+  "statistics": {
+   "episodeCount": 12,
+   "episodeFileCount": 11,
+   "seasonCount": 2,
+   "sizeOnDisk": 24200000000,
+   "totalEpisodeCount": 12
+  },
+  "status": "continuing",
+  "tags": [],
+  "title": "Lantern Anchor",
+  "titleSlug": "lantern-anchor",
+  "tmdbId": 700020,
+  "tvMazeId": 0,
+  "tvRageId": 0,
+  "tvdbId": 400020,
+  "year": 2013
+ },
+ {
+  "added": "2024-05-01T10:00:00Z",
+  "airTime": "21:00",
+  "certification": "TV-14",
+  "cleanTitle": "thelowferry",
+  "ended": false,
+  "firstAired": "2014-03-03T00:00:00Z",
+  "genres": [
+   "Drama"
+  ],
+  "id": 21,
+  "images": [
+   {
+    "coverType": "poster",
+    "remoteUrl": "https://image.tmdb.org/t/p/original/s000021.jpg",
+    "url": "/MediaCover/poster.jpg"
+   }
+  ],
+  "imdbId": "tt8000021",
+  "monitorNewItems": "all",
+  "monitored": true,
+  "network": "Harbour TV",
+  "overview": "An invented series from the StayArrwhile fixture.",
+  "path": "/media/tv/The Low Ferry (2014)",
+  "qualityProfileId": 1,
+  "ratings": {
+   "value": 7.9,
+   "votes": 50
+  },
+  "rootFolderPath": "/media/tv",
+  "runtime": 52,
+  "seasonFolder": true,
+  "seasons": [
+   {
+    "monitored": true,
+    "seasonNumber": 1
+   },
+   {
+    "monitored": true,
+    "seasonNumber": 2
+   },
+   {
+    "monitored": true,
+    "seasonNumber": 3
+   }
+  ],
+  "seriesType": "standard",
+  "sortTitle": "the low ferry",
+  "statistics": {
+   "episodeCount": 18,
+   "episodeFileCount": 18,
+   "seasonCount": 3,
+   "sizeOnDisk": 39600000000,
+   "totalEpisodeCount": 18
+  },
+  "status": "continuing",
+  "tags": [],
+  "title": "The Low Ferry",
+  "titleSlug": "the-low-ferry",
+  "tmdbId": 700021,
+  "tvMazeId": 0,
+  "tvRageId": 0,
+  "tvdbId": 400021,
+  "year": 2014
+ },
+ {
+  "added": "2024-05-01T10:00:00Z",
+  "airTime": "21:00",
+  "certification": "TV-14",
+  "cleanTitle": "marshlighthouse",
+  "ended": false,
+  "firstAired": "2015-03-03T00:00:00Z",
+  "genres": [
+   "Drama"
+  ],
+  "id": 22,
+  "images": [
+   {
+    "coverType": "poster",
+    "remoteUrl": "https://image.tmdb.org/t/p/original/s000022.jpg",
+    "url": "/MediaCover/poster.jpg"
+   }
+  ],
+  "imdbId": "tt8000022",
+  "monitorNewItems": "all",
+  "monitored": true,
+  "network": "Harbour TV",
+  "overview": "An invented series from the StayArrwhile fixture.",
+  "path": "/media/tv/Marsh Lighthouse (2015)",
+  "qualityProfileId": 1,
+  "ratings": {
+   "value": 7.9,
+   "votes": 50
+  },
+  "rootFolderPath": "/media/tv",
+  "runtime": 52,
+  "seasonFolder": true,
+  "seasons": [
+   {
+    "monitored": true,
+    "seasonNumber": 1
+   }
+  ],
+  "seriesType": "standard",
+  "sortTitle": "marsh lighthouse",
+  "statistics": {
+   "episodeCount": 6,
+   "episodeFileCount": 6,
+   "seasonCount": 1,
+   "sizeOnDisk": 13200000000,
+   "totalEpisodeCount": 6
+  },
+  "status": "continuing",
+  "tags": [],
+  "title": "Marsh Lighthouse",
+  "titleSlug": "marsh-lighthouse",
+  "tmdbId": 700022,
+  "tvMazeId": 0,
+  "tvRageId": 0,
+  "tvdbId": 400022,
+  "year": 2015
+ },
+ {
+  "added": "2024-05-01T10:00:00Z",
+  "airTime": "21:00",
+  "certification": "TV-14",
+  "cleanTitle": "mothsignal",
+  "ended": false,
+  "firstAired": "2016-03-03T00:00:00Z",
+  "genres": [
+   "Drama"
+  ],
+  "id": 23,
+  "images": [
+   {
+    "coverType": "poster",
+    "remoteUrl": "https://image.tmdb.org/t/p/original/s000023.jpg",
+    "url": "/MediaCover/poster.jpg"
+   }
+  ],
+  "imdbId": "tt8000023",
+  "monitorNewItems": "all",
+  "monitored": true,
+  "network": "Harbour TV",
+  "overview": "An invented series from the StayArrwhile fixture.",
+  "path": "/media/tv/Moth Signal (2016)",
+  "qualityProfileId": 2,
+  "ratings": {
+   "value": 7.9,
+   "votes": 50
+  },
+  "rootFolderPath": "/media/tv",
+  "runtime": 52,
+  "seasonFolder": true,
+  "seasons": [
+   {
+    "monitored": true,
+    "seasonNumber": 1
+   },
+   {
+    "monitored": true,
+    "seasonNumber": 2
+   }
+  ],
+  "seriesType": "standard",
+  "sortTitle": "moth signal",
+  "statistics": {
+   "episodeCount": 12,
+   "episodeFileCount": 12,
+   "seasonCount": 2,
+   "sizeOnDisk": 26400000000,
+   "totalEpisodeCount": 12
+  },
+  "status": "continuing",
+  "tags": [],
+  "title": "Moth Signal",
+  "titleSlug": "moth-signal",
+  "tmdbId": 700023,
+  "tvMazeId": 0,
+  "tvRageId": 0,
+  "tvdbId": 400023,
+  "year": 2016
+ },
+ {
+  "added": "2024-05-01T10:00:00Z",
+  "airTime": "21:00",
+  "certification": "TV-14",
+  "cleanTitle": "northweir",
+  "ended": false,
+  "firstAired": "2017-03-03T00:00:00Z",
+  "genres": [
+   "Drama"
+  ],
+  "id": 24,
+  "images": [
+   {
+    "coverType": "poster",
+    "remoteUrl": "https://image.tmdb.org/t/p/original/s000024.jpg",
+    "url": "/MediaCover/poster.jpg"
+   }
+  ],
+  "imdbId": "tt8000024",
+  "monitorNewItems": "all",
+  "monitored": true,
+  "network": "Harbour TV",
+  "overview": "An invented series from the StayArrwhile fixture.",
+  "path": "/media/tv/North Weir (2017)",
+  "qualityProfileId": 1,
+  "ratings": {
+   "value": 7.9,
+   "votes": 50
+  },
+  "rootFolderPath": "/media/tv",
+  "runtime": 52,
+  "seasonFolder": true,
+  "seasons": [
+   {
+    "monitored": true,
+    "seasonNumber": 1
+   },
+   {
+    "monitored": true,
+    "seasonNumber": 2
+   },
+   {
+    "monitored": true,
+    "seasonNumber": 3
+   }
+  ],
+  "seriesType": "standard",
+  "sortTitle": "north weir",
+  "statistics": {
+   "episodeCount": 18,
+   "episodeFileCount": 18,
+   "seasonCount": 3,
+   "sizeOnDisk": 39600000000,
+   "totalEpisodeCount": 18
+  },
+  "status": "continuing",
+  "tags": [],
+  "title": "North Weir",
+  "titleSlug": "north-weir",
+  "tmdbId": 700024,
+  "tvMazeId": 0,
+  "tvRageId": 0,
+  "tvdbId": 400024,
+  "year": 2017
+ },
+ {
+  "added": "2024-05-01T10:00:00Z",
+  "airTime": "21:00",
+  "certification": "TV-14",
+  "cleanTitle": "paledune",
+  "ended": false,
+  "firstAired": "2018-03-03T00:00:00Z",
+  "genres": [
+   "Drama"
+  ],
+  "id": 25,
+  "images": [
+   {
+    "coverType": "poster",
+    "remoteUrl": "https://image.tmdb.org/t/p/original/s000025.jpg",
+    "url": "/MediaCover/poster.jpg"
+   }
+  ],
+  "imdbId": "tt8000025",
+  "monitorNewItems": "all",
+  "monitored": true,
+  "network": "Harbour TV",
+  "overview": "An invented series from the StayArrwhile fixture.",
+  "path": "/media/tv/Pale Dune (2018)",
+  "qualityProfileId": 1,
+  "ratings": {
+   "value": 7.9,
+   "votes": 50
+  },
+  "rootFolderPath": "/media/tv",
+  "runtime": 52,
+  "seasonFolder": true,
+  "seasons": [
+   {
+    "monitored": true,
+    "seasonNumber": 1
+   }
+  ],
+  "seriesType": "standard",
+  "sortTitle": "pale dune",
+  "statistics": {
+   "episodeCount": 6,
+   "episodeFileCount": 6,
+   "seasonCount": 1,
+   "sizeOnDisk": 13200000000,
+   "totalEpisodeCount": 6
+  },
+  "status": "continuing",
+  "tags": [],
+  "title": "Pale Dune",
+  "titleSlug": "pale-dune",
+  "tmdbId": 700025,
+  "tvMazeId": 0,
+  "tvRageId": 0,
+  "tvdbId": 400025,
+  "year": 2018
+ },
+ {
+  "added": "2024-05-01T10:00:00Z",
+  "airTime": "21:00",
+  "certification": "TV-14",
+  "cleanTitle": "thequietjetty",
+  "ended": false,
+  "firstAired": "2019-03-03T00:00:00Z",
+  "genres": [
+   "Drama"
+  ],
+  "id": 26,
+  "images": [
+   {
+    "coverType": "poster",
+    "remoteUrl": "https://image.tmdb.org/t/p/original/s000026.jpg",
+    "url": "/MediaCover/poster.jpg"
+   }
+  ],
+  "imdbId": "tt8000026",
+  "monitorNewItems": "all",
+  "monitored": true,
+  "network": "Harbour TV",
+  "overview": "An invented series from the StayArrwhile fixture.",
+  "path": "/media/tv/The Quiet Jetty (2019)",
+  "qualityProfileId": 1,
+  "ratings": {
+   "value": 7.9,
+   "votes": 50
+  },
+  "rootFolderPath": "/media/tv",
+  "runtime": 52,
+  "seasonFolder": true,
+  "seasons": [
+   {
+    "monitored": true,
+    "seasonNumber": 1
+   },
+   {
+    "monitored": true,
+    "seasonNumber": 2
+   }
+  ],
+  "seriesType": "standard",
+  "sortTitle": "the quiet jetty",
+  "statistics": {
+   "episodeCount": 12,
+   "episodeFileCount": 12,
+   "seasonCount": 2,
+   "sizeOnDisk": 26400000000,
+   "totalEpisodeCount": 12
+  },
+  "status": "continuing",
+  "tags": [],
+  "title": "The Quiet Jetty",
+  "titleSlug": "the-quiet-jetty",
+  "tmdbId": 700026,
+  "tvMazeId": 0,
+  "tvRageId": 0,
+  "tvdbId": 400026,
+  "year": 2019
+ },
+ {
+  "added": "2024-05-01T10:00:00Z",
+  "airTime": "21:00",
+  "certification": "TV-14",
+  "cleanTitle": "rookreef",
+  "ended": false,
+  "firstAired": "2020-03-03T00:00:00Z",
+  "genres": [
+   "Drama"
+  ],
+  "id": 27,
+  "images": [
+   {
+    "coverType": "poster",
+    "remoteUrl": "https://image.tmdb.org/t/p/original/s000027.jpg",
+    "url": "/MediaCover/poster.jpg"
+   }
+  ],
+  "imdbId": "tt8000027",
+  "monitorNewItems": "all",
+  "monitored": true,
+  "network": "Harbour TV",
+  "overview": "An invented series from the StayArrwhile fixture.",
+  "path": "/media/tv/Rook Reef (2020)",
+  "qualityProfileId": 1,
+  "ratings": {
+   "value": 7.9,
+   "votes": 50
+  },
+  "rootFolderPath": "/media/tv",
+  "runtime": 52,
+  "seasonFolder": true,
+  "seasons": [
+   {
+    "monitored": true,
+    "seasonNumber": 1
+   },
+   {
+    "monitored": true,
+    "seasonNumber": 2
+   },
+   {
+    "monitored": true,
+    "seasonNumber": 3
+   }
+  ],
+  "seriesType": "standard",
+  "sortTitle": "rook reef",
+  "statistics": {
+   "episodeCount": 18,
+   "episodeFileCount": 18,
+   "seasonCount": 3,
+   "sizeOnDisk": 39600000000,
+   "totalEpisodeCount": 18
+  },
+  "status": "continuing",
+  "tags": [],
+  "title": "Rook Reef",
+  "titleSlug": "rook-reef",
+  "tmdbId": 700027,
+  "tvMazeId": 0,
+  "tvRageId": 0,
+  "tvdbId": 400027,
+  "year": 2020
+ },
+ {
+  "added": "2024-05-01T10:00:00Z",
+  "airTime": "21:00",
+  "certification": "TV-14",
+  "cleanTitle": "salttern",
+  "ended": false,
+  "firstAired": "2021-03-03T00:00:00Z",
+  "genres": [
+   "Drama"
+  ],
+  "id": 28,
+  "images": [
+   {
+    "coverType": "poster",
+    "remoteUrl": "https://image.tmdb.org/t/p/original/s000028.jpg",
+    "url": "/MediaCover/poster.jpg"
+   }
+  ],
+  "imdbId": "tt8000028",
+  "monitorNewItems": "all",
+  "monitored": true,
+  "network": "Harbour TV",
+  "overview": "An invented series from the StayArrwhile fixture.",
+  "path": "/media/tv/Salt Tern (2021)",
+  "qualityProfileId": 1,
+  "ratings": {
+   "value": 7.9,
+   "votes": 50
+  },
+  "rootFolderPath": "/media/tv",
+  "runtime": 52,
+  "seasonFolder": true,
+  "seasons": [
+   {
+    "monitored": true,
+    "seasonNumber": 1
+   }
+  ],
+  "seriesType": "standard",
+  "sortTitle": "salt tern",
+  "statistics": {
+   "episodeCount": 6,
+   "episodeFileCount": 6,
+   "seasonCount": 1,
+   "sizeOnDisk": 13200000000,
+   "totalEpisodeCount": 6
+  },
+  "status": "continuing",
+  "tags": [],
+  "title": "Salt Tern",
+  "titleSlug": "salt-tern",
+  "tmdbId": 700028,
+  "tvMazeId": 0,
+  "tvRageId": 0,
+  "tvdbId": 400028,
+  "year": 2021
+ },
+ {
+  "added": "2024-05-01T10:00:00Z",
+  "airTime": "21:00",
+  "certification": "TV-14",
+  "cleanTitle": "shalecrossing",
+  "ended": false,
+  "firstAired": "2022-03-03T00:00:00Z",
+  "genres": [
+   "Drama"
+  ],
+  "id": 29,
+  "images": [
+   {
+    "coverType": "poster",
+    "remoteUrl": "https://image.tmdb.org/t/p/original/s000029.jpg",
+    "url": "/MediaCover/poster.jpg"
+   }
+  ],
+  "imdbId": "tt8000029",
+  "monitorNewItems": "all",
+  "monitored": true,
+  "network": "Harbour TV",
+  "overview": "An invented series from the StayArrwhile fixture.",
+  "path": "/media/tv/Shale Crossing (2022)",
+  "qualityProfileId": 1,
+  "ratings": {
+   "value": 7.9,
+   "votes": 50
+  },
+  "rootFolderPath": "/media/tv",
+  "runtime": 52,
+  "seasonFolder": true,
+  "seasons": [
+   {
+    "monitored": true,
+    "seasonNumber": 1
+   },
+   {
+    "monitored": true,
+    "seasonNumber": 2
+   }
+  ],
+  "seriesType": "standard",
+  "sortTitle": "shale crossing",
+  "statistics": {
+   "episodeCount": 12,
+   "episodeFileCount": 12,
+   "seasonCount": 2,
+   "sizeOnDisk": 26400000000,
+   "totalEpisodeCount": 12
+  },
+  "status": "continuing",
+  "tags": [],
+  "title": "Shale Crossing",
+  "titleSlug": "shale-crossing",
+  "tmdbId": 700029,
+  "tvMazeId": 0,
+  "tvRageId": 0,
+  "tvdbId": 400029,
+  "year": 2022
+ },
+ {
+  "added": "2024-05-01T10:00:00Z",
+  "airTime": "21:00",
+  "certification": "TV-14",
+  "cleanTitle": "silverheron",
+  "ended": false,
+  "firstAired": "2023-03-03T00:00:00Z",
+  "genres": [
+   "Drama"
+  ],
+  "id": 30,
+  "images": [
+   {
+    "coverType": "poster",
+    "remoteUrl": "https://image.tmdb.org/t/p/original/s000030.jpg",
+    "url": "/MediaCover/poster.jpg"
+   }
+  ],
+  "imdbId": "tt8000030",
+  "monitorNewItems": "all",
+  "monitored": true,
+  "network": "Harbour TV",
+  "overview": "An invented series from the StayArrwhile fixture.",
+  "path": "/media/tv/Silver Heron (2023)",
+  "qualityProfileId": 1,
+  "ratings": {
+   "value": 7.9,
+   "votes": 50
+  },
+  "rootFolderPath": "/media/tv",
+  "runtime": 52,
+  "seasonFolder": true,
+  "seasons": [
+   {
+    "monitored": true,
+    "seasonNumber": 1
+   },
+   {
+    "monitored": true,
+    "seasonNumber": 2
+   },
+   {
+    "monitored": true,
+    "seasonNumber": 3
+   }
+  ],
+  "seriesType": "standard",
+  "sortTitle": "silver heron",
+  "statistics": {
+   "episodeCount": 18,
+   "episodeFileCount": 18,
+   "seasonCount": 3,
+   "sizeOnDisk": 39600000000,
+   "totalEpisodeCount": 18
+  },
+  "status": "continuing",
+  "tags": [],
+  "title": "Silver Heron",
+  "titleSlug": "silver-heron",
+  "tmdbId": 700030,
+  "tvMazeId": 0,
+  "tvRageId": 0,
+  "tvdbId": 400030,
+  "year": 2023
+ },
+ {
+  "added": "2024-05-01T10:00:00Z",
+  "airTime": "21:00",
+  "certification": "TV-14",
+  "cleanTitle": "theslatepier",
+  "ended": false,
+  "firstAired": "2024-03-03T00:00:00Z",
+  "genres": [
+   "Drama"
+  ],
+  "id": 31,
+  "images": [
+   {
+    "coverType": "poster",
+    "remoteUrl": "https://image.tmdb.org/t/p/original/s000031.jpg",
+    "url": "/MediaCover/poster.jpg"
+   }
+  ],
+  "imdbId": "tt8000031",
+  "monitorNewItems": "all",
+  "monitored": true,
+  "network": "Harbour TV",
+  "overview": "An invented series from the StayArrwhile fixture.",
+  "path": "/media/tv/The Slate Pier (2024)",
+  "qualityProfileId": 1,
+  "ratings": {
+   "value": 7.9,
+   "votes": 50
+  },
+  "rootFolderPath": "/media/tv",
+  "runtime": 52,
+  "seasonFolder": true,
+  "seasons": [
+   {
+    "monitored": true,
+    "seasonNumber": 1
+   }
+  ],
+  "seriesType": "standard",
+  "sortTitle": "the slate pier",
+  "statistics": {
+   "episodeCount": 6,
+   "episodeFileCount": 6,
+   "seasonCount": 1,
+   "sizeOnDisk": 13200000000,
+   "totalEpisodeCount": 6
+  },
+  "status": "continuing",
+  "tags": [],
+  "title": "The Slate Pier",
+  "titleSlug": "the-slate-pier",
+  "tmdbId": 700031,
+  "tvMazeId": 0,
+  "tvRageId": 0,
+  "tvdbId": 400031,
+  "year": 2024
+ },
+ {
+  "added": "2024-05-01T10:00:00Z",
+  "airTime": "21:00",
+  "certification": "TV-14",
+  "cleanTitle": "tidestrand",
+  "ended": false,
+  "firstAired": "2025-03-03T00:00:00Z",
+  "genres": [
+   "Drama"
+  ],
+  "id": 32,
+  "images": [
+   {
+    "coverType": "poster",
+    "remoteUrl": "https://image.tmdb.org/t/p/original/s000032.jpg",
+    "url": "/MediaCover/poster.jpg"
+   }
+  ],
+  "imdbId": "tt8000032",
+  "monitorNewItems": "all",
+  "monitored": true,
+  "network": "Harbour TV",
+  "overview": "An invented series from the StayArrwhile fixture.",
+  "path": "/media/tv/Tide Strand (2025)",
+  "qualityProfileId": 2,
+  "ratings": {
+   "value": 7.9,
+   "votes": 50
+  },
+  "rootFolderPath": "/media/tv",
+  "runtime": 52,
+  "seasonFolder": true,
+  "seasons": [
+   {
+    "monitored": true,
+    "seasonNumber": 1
+   },
+   {
+    "monitored": true,
+    "seasonNumber": 2
+   }
+  ],
+  "seriesType": "standard",
+  "sortTitle": "tide strand",
+  "statistics": {
+   "episodeCount": 12,
+   "episodeFileCount": 12,
+   "seasonCount": 2,
+   "sizeOnDisk": 26400000000,
+   "totalEpisodeCount": 12
+  },
+  "status": "continuing",
+  "tags": [],
+  "title": "Tide Strand",
+  "titleSlug": "tide-strand",
+  "tmdbId": 700032,
+  "tvMazeId": 0,
+  "tvRageId": 0,
+  "tvdbId": 400032,
+  "year": 2025
+ },
+ {
+  "added": "2024-05-01T10:00:00Z",
+  "airTime": "21:00",
+  "certification": "TV-14",
+  "cleanTitle": "umberbells",
+  "ended": false,
+  "firstAired": "2010-03-03T00:00:00Z",
+  "genres": [
+   "Drama"
+  ],
+  "id": 33,
+  "images": [
+   {
+    "coverType": "poster",
+    "remoteUrl": "https://image.tmdb.org/t/p/original/s000033.jpg",
+    "url": "/MediaCover/poster.jpg"
+   }
+  ],
+  "imdbId": "tt8000033",
+  "monitorNewItems": "all",
+  "monitored": true,
+  "network": "Harbour TV",
+  "overview": "An invented series from the StayArrwhile fixture.",
+  "path": "/media/tv/Umber Bells (2010)",
+  "qualityProfileId": 1,
+  "ratings": {
+   "value": 7.9,
+   "votes": 50
+  },
+  "rootFolderPath": "/media/tv",
+  "runtime": 52,
+  "seasonFolder": true,
+  "seasons": [
+   {
+    "monitored": true,
+    "seasonNumber": 1
+   },
+   {
+    "monitored": true,
+    "seasonNumber": 2
+   },
+   {
+    "monitored": true,
+    "seasonNumber": 3
+   }
+  ],
+  "seriesType": "standard",
+  "sortTitle": "umber bells",
+  "statistics": {
+   "episodeCount": 18,
+   "episodeFileCount": 17,
+   "seasonCount": 3,
+   "sizeOnDisk": 37400000000,
+   "totalEpisodeCount": 18
+  },
+  "status": "continuing",
+  "tags": [],
+  "title": "Umber Bells",
+  "titleSlug": "umber-bells",
+  "tmdbId": 700033,
+  "tvMazeId": 0,
+  "tvRageId": 0,
+  "tvdbId": 400033,
+  "year": 2010
+ },
+ {
+  "added": "2024-05-01T10:00:00Z",
+  "airTime": "21:00",
+  "certification": "TV-14",
+  "cleanTitle": "velvetfog",
+  "ended": false,
+  "firstAired": "2011-03-03T00:00:00Z",
+  "genres": [
+   "Drama"
+  ],
+  "id": 34,
+  "images": [
+   {
+    "coverType": "poster",
+    "remoteUrl": "https://image.tmdb.org/t/p/original/s000034.jpg",
+    "url": "/MediaCover/poster.jpg"
+   }
+  ],
+  "imdbId": "tt8000034",
+  "monitorNewItems": "all",
+  "monitored": true,
+  "network": "Harbour TV",
+  "overview": "An invented series from the StayArrwhile fixture.",
+  "path": "/media/tv/Velvet Fog (2011)",
+  "qualityProfileId": 1,
+  "ratings": {
+   "value": 7.9,
+   "votes": 50
+  },
+  "rootFolderPath": "/media/tv",
+  "runtime": 52,
+  "seasonFolder": true,
+  "seasons": [
+   {
+    "monitored": true,
+    "seasonNumber": 1
+   }
+  ],
+  "seriesType": "standard",
+  "sortTitle": "velvet fog",
+  "statistics": {
+   "episodeCount": 6,
+   "episodeFileCount": 6,
+   "seasonCount": 1,
+   "sizeOnDisk": 13200000000,
+   "totalEpisodeCount": 6
+  },
+  "status": "continuing",
+  "tags": [],
+  "title": "Velvet Fog",
+  "titleSlug": "velvet-fog",
+  "tmdbId": 700034,
+  "tvMazeId": 0,
+  "tvRageId": 0,
+  "tvdbId": 400034,
+  "year": 2011
+ },
+ {
+  "added": "2024-05-01T10:00:00Z",
+  "airTime": "21:00",
+  "certification": "TV-14",
+  "cleanTitle": "wintermeridian",
+  "ended": false,
+  "firstAired": "2012-03-03T00:00:00Z",
+  "genres": [
+   "Drama"
+  ],
+  "id": 35,
+  "images": [
+   {
+    "coverType": "poster",
+    "remoteUrl": "https://image.tmdb.org/t/p/original/s000035.jpg",
+    "url": "/MediaCover/poster.jpg"
+   }
+  ],
+  "imdbId": "tt8000035",
+  "monitorNewItems": "all",
+  "monitored": true,
+  "network": "Harbour TV",
+  "overview": "An invented series from the StayArrwhile fixture.",
+  "path": "/media/tv/Winter Meridian (2012)",
+  "qualityProfileId": 1,
+  "ratings": {
+   "value": 7.9,
+   "votes": 50
+  },
+  "rootFolderPath": "/media/tv",
+  "runtime": 52,
+  "seasonFolder": true,
+  "seasons": [
+   {
+    "monitored": true,
+    "seasonNumber": 1
+   },
+   {
+    "monitored": true,
+    "seasonNumber": 2
+   }
+  ],
+  "seriesType": "standard",
+  "sortTitle": "winter meridian",
+  "statistics": {
+   "episodeCount": 12,
+   "episodeFileCount": 12,
+   "seasonCount": 2,
+   "sizeOnDisk": 26400000000,
+   "totalEpisodeCount": 12
+  },
+  "status": "continuing",
+  "tags": [],
+  "title": "Winter Meridian",
+  "titleSlug": "winter-meridian",
+  "tmdbId": 700035,
+  "tvMazeId": 0,
+  "tvRageId": 0,
+  "tvdbId": 400035,
+  "year": 2012
+ },
+ {
+  "added": "2024-05-01T10:00:00Z",
+  "airTime": "21:00",
+  "certification": "TV-14",
+  "cleanTitle": "theambersound",
+  "ended": false,
+  "firstAired": "2013-03-03T00:00:00Z",
+  "genres": [
+   "Drama"
+  ],
+  "id": 36,
+  "images": [
+   {
+    "coverType": "poster",
+    "remoteUrl": "https://image.tmdb.org/t/p/original/s000036.jpg",
+    "url": "/MediaCover/poster.jpg"
+   }
+  ],
+  "imdbId": "tt8000036",
+  "monitorNewItems": "all",
+  "monitored": true,
+  "network": "Harbour TV",
+  "overview": "An invented series from the StayArrwhile fixture.",
+  "path": "/media/tv/The Amber Sound (2013)",
+  "qualityProfileId": 1,
+  "ratings": {
+   "value": 7.9,
+   "votes": 50
+  },
+  "rootFolderPath": "/media/tv",
+  "runtime": 52,
+  "seasonFolder": true,
+  "seasons": [
+   {
+    "monitored": true,
+    "seasonNumber": 1
+   },
+   {
+    "monitored": true,
+    "seasonNumber": 2
+   },
+   {
+    "monitored": true,
+    "seasonNumber": 3
+   }
+  ],
+  "seriesType": "standard",
+  "sortTitle": "the amber sound",
+  "statistics": {
+   "episodeCount": 18,
+   "episodeFileCount": 18,
+   "seasonCount": 3,
+   "sizeOnDisk": 39600000000,
+   "totalEpisodeCount": 18
+  },
+  "status": "continuing",
+  "tags": [],
+  "title": "The Amber Sound",
+  "titleSlug": "the-amber-sound",
+  "tmdbId": 700036,
+  "tvMazeId": 0,
+  "tvRageId": 0,
+  "tvdbId": 400036,
+  "year": 2013
+ },
+ {
+  "added": "2024-05-01T10:00:00Z",
+  "airTime": "21:00",
+  "certification": "TV-14",
+  "cleanTitle": "ashenwharf",
+  "ended": false,
+  "firstAired": "2014-03-03T00:00:00Z",
+  "genres": [
+   "Drama"
+  ],
+  "id": 37,
+  "images": [
+   {
+    "coverType": "poster",
+    "remoteUrl": "https://image.tmdb.org/t/p/original/s000037.jpg",
+    "url": "/MediaCover/poster.jpg"
+   }
+  ],
+  "imdbId": "tt8000037",
+  "monitorNewItems": "all",
+  "monitored": true,
+  "network": "Harbour TV",
+  "overview": "An invented series from the StayArrwhile fixture.",
+  "path": "/media/tv/Ashen Wharf (2014)",
+  "qualityProfileId": 1,
+  "ratings": {
+   "value": 7.9,
+   "votes": 50
+  },
+  "rootFolderPath": "/media/tv",
+  "runtime": 52,
+  "seasonFolder": true,
+  "seasons": [
+   {
+    "monitored": true,
+    "seasonNumber": 1
+   }
+  ],
+  "seriesType": "standard",
+  "sortTitle": "ashen wharf",
+  "statistics": {
+   "episodeCount": 6,
+   "episodeFileCount": 6,
+   "seasonCount": 1,
+   "sizeOnDisk": 13200000000,
+   "totalEpisodeCount": 6
+  },
+  "status": "continuing",
+  "tags": [],
+  "title": "Ashen Wharf",
+  "titleSlug": "ashen-wharf",
+  "tmdbId": 700037,
+  "tvMazeId": 0,
+  "tvRageId": 0,
+  "tvdbId": 400037,
+  "year": 2014
+ },
+ {
+  "added": "2024-05-01T10:00:00Z",
+  "airTime": "21:00",
+  "certification": "TV-14",
+  "cleanTitle": "brassferry",
+  "ended": false,
+  "firstAired": "2015-03-03T00:00:00Z",
+  "genres": [
+   "Drama"
+  ],
+  "id": 38,
+  "images": [
+   {
+    "coverType": "poster",
+    "remoteUrl": "https://image.tmdb.org/t/p/original/s000038.jpg",
+    "url": "/MediaCover/poster.jpg"
+   }
+  ],
+  "imdbId": "tt8000038",
+  "monitorNewItems": "all",
+  "monitored": true,
+  "network": "Harbour TV",
+  "overview": "An invented series from the StayArrwhile fixture.",
+  "path": "/media/tv/Brass Ferry (2015)",
+  "qualityProfileId": 1,
+  "ratings": {
+   "value": 7.9,
+   "votes": 50
+  },
+  "rootFolderPath": "/media/tv",
+  "runtime": 52,
+  "seasonFolder": true,
+  "seasons": [
+   {
+    "monitored": true,
+    "seasonNumber": 1
+   },
+   {
+    "monitored": true,
+    "seasonNumber": 2
+   }
+  ],
+  "seriesType": "standard",
+  "sortTitle": "brass ferry",
+  "statistics": {
+   "episodeCount": 12,
+   "episodeFileCount": 12,
+   "seasonCount": 2,
+   "sizeOnDisk": 26400000000,
+   "totalEpisodeCount": 12
+  },
+  "status": "continuing",
+  "tags": [],
+  "title": "Brass Ferry",
+  "titleSlug": "brass-ferry",
+  "tmdbId": 700038,
+  "tvMazeId": 0,
+  "tvRageId": 0,
+  "tvdbId": 400038,
+  "year": 2015
+ },
+ {
+  "added": "2024-05-01T10:00:00Z",
+  "airTime": "21:00",
+  "certification": "TV-14",
+  "cleanTitle": "cinderlighthouse",
+  "ended": false,
+  "firstAired": "2016-03-03T00:00:00Z",
+  "genres": [
+   "Drama"
+  ],
+  "id": 39,
+  "images": [
+   {
+    "coverType": "poster",
+    "remoteUrl": "https://image.tmdb.org/t/p/original/s000039.jpg",
+    "url": "/MediaCover/poster.jpg"
+   }
+  ],
+  "imdbId": "tt8000039",
+  "monitorNewItems": "all",
+  "monitored": true,
+  "network": "Harbour TV",
+  "overview": "An invented series from the StayArrwhile fixture.",
+  "path": "/media/tv/Cinder Lighthouse (2016)",
+  "qualityProfileId": 1,
+  "ratings": {
+   "value": 7.9,
+   "votes": 50
+  },
+  "rootFolderPath": "/media/tv",
+  "runtime": 52,
+  "seasonFolder": true,
+  "seasons": [
+   {
+    "monitored": true,
+    "seasonNumber": 1
+   },
+   {
+    "monitored": true,
+    "seasonNumber": 2
+   },
+   {
+    "monitored": true,
+    "seasonNumber": 3
+   }
+  ],
+  "seriesType": "standard",
+  "sortTitle": "cinder lighthouse",
+  "statistics": {
+   "episodeCount": 18,
+   "episodeFileCount": 18,
+   "seasonCount": 3,
+   "sizeOnDisk": 39600000000,
+   "totalEpisodeCount": 18
+  },
+  "status": "continuing",
+  "tags": [],
+  "title": "Cinder Lighthouse",
+  "titleSlug": "cinder-lighthouse",
+  "tmdbId": 700039,
+  "tvMazeId": 0,
+  "tvRageId": 0,
+  "tvdbId": 400039,
+  "year": 2016
+ },
+ {
+  "added": "2024-05-01T10:00:00Z",
+  "airTime": "21:00",
+  "certification": "TV-14",
+  "cleanTitle": "coppersignal",
+  "ended": false,
+  "firstAired": "2017-03-03T00:00:00Z",
+  "genres": [
+   "Drama"
+  ],
+  "id": 40,
+  "images": [
+   {
+    "coverType": "poster",
+    "remoteUrl": "https://image.tmdb.org/t/p/original/s000040.jpg",
+    "url": "/MediaCover/poster.jpg"
+   }
+  ],
+  "imdbId": "tt8000040",
+  "monitorNewItems": "all",
+  "monitored": true,
+  "network": "Harbour TV",
+  "overview": "An invented series from the StayArrwhile fixture.",
+  "path": "/media/tv/Copper Signal (2017)",
+  "qualityProfileId": 1,
+  "ratings": {
+   "value": 7.9,
+   "votes": 50
+  },
+  "rootFolderPath": "/media/tv",
+  "runtime": 52,
+  "seasonFolder": true,
+  "seasons": [
+   {
+    "monitored": true,
+    "seasonNumber": 1
+   }
+  ],
+  "seriesType": "standard",
+  "sortTitle": "copper signal",
+  "statistics": {
+   "episodeCount": 6,
+   "episodeFileCount": 6,
+   "seasonCount": 1,
+   "sizeOnDisk": 13200000000,
+   "totalEpisodeCount": 6
+  },
+  "status": "continuing",
+  "tags": [],
+  "title": "Copper Signal",
+  "titleSlug": "copper-signal",
+  "tmdbId": 700040,
+  "tvMazeId": 0,
+  "tvRageId": 0,
+  "tvdbId": 400040,
+  "year": 2017
+ },
+ {
+  "added": "2024-05-01T10:00:00Z",
+  "airTime": "21:00",
+  "certification": "TV-14",
+  "cleanTitle": "thedriftweir",
+  "ended": false,
+  "firstAired": "2018-03-03T00:00:00Z",
+  "genres": [
+   "Drama"
+  ],
+  "id": 41,
+  "images": [
+   {
+    "coverType": "poster",
+    "remoteUrl": "https://image.tmdb.org/t/p/original/s000041.jpg",
+    "url": "/MediaCover/poster.jpg"
+   }
+  ],
+  "imdbId": "tt8000041",
+  "monitorNewItems": "all",
+  "monitored": true,
+  "network": "Harbour TV",
+  "overview": "An invented series from the StayArrwhile fixture.",
+  "path": "/media/tv/The Drift Weir (2018)",
+  "qualityProfileId": 2,
+  "ratings": {
+   "value": 7.9,
+   "votes": 50
+  },
+  "rootFolderPath": "/media/tv",
+  "runtime": 52,
+  "seasonFolder": true,
+  "seasons": [
+   {
+    "monitored": true,
+    "seasonNumber": 1
+   },
+   {
+    "monitored": true,
+    "seasonNumber": 2
+   }
+  ],
+  "seriesType": "standard",
+  "sortTitle": "the drift weir",
+  "statistics": {
+   "episodeCount": 12,
+   "episodeFileCount": 12,
+   "seasonCount": 2,
+   "sizeOnDisk": 26400000000,
+   "totalEpisodeCount": 12
+  },
+  "status": "continuing",
+  "tags": [],
+  "title": "The Drift Weir",
+  "titleSlug": "the-drift-weir",
+  "tmdbId": 700041,
+  "tvMazeId": 0,
+  "tvRageId": 0,
+  "tvdbId": 400041,
+  "year": 2018
+ },
+ {
+  "added": "2024-05-01T10:00:00Z",
+  "airTime": "21:00",
+  "certification": "TV-14",
+  "cleanTitle": "emberdune",
+  "ended": false,
+  "firstAired": "2019-03-03T00:00:00Z",
+  "genres": [
+   "Drama"
+  ],
+  "id": 42,
+  "images": [
+   {
+    "coverType": "poster",
+    "remoteUrl": "https://image.tmdb.org/t/p/original/s000042.jpg",
+    "url": "/MediaCover/poster.jpg"
+   }
+  ],
+  "imdbId": "tt8000042",
+  "monitorNewItems": "all",
+  "monitored": true,
+  "network": "Harbour TV",
+  "overview": "An invented series from the StayArrwhile fixture.",
+  "path": "/media/tv/Ember Dune (2019)",
+  "qualityProfileId": 1,
+  "ratings": {
+   "value": 7.9,
+   "votes": 50
+  },
+  "rootFolderPath": "/media/tv",
+  "runtime": 52,
+  "seasonFolder": true,
+  "seasons": [
+   {
+    "monitored": true,
+    "seasonNumber": 1
+   },
+   {
+    "monitored": true,
+    "seasonNumber": 2
+   },
+   {
+    "monitored": true,
+    "seasonNumber": 3
+   }
+  ],
+  "seriesType": "standard",
+  "sortTitle": "ember dune",
+  "statistics": {
+   "episodeCount": 18,
+   "episodeFileCount": 18,
+   "seasonCount": 3,
+   "sizeOnDisk": 39600000000,
+   "totalEpisodeCount": 18
+  },
+  "status": "continuing",
+  "tags": [],
+  "title": "Ember Dune",
+  "titleSlug": "ember-dune",
+  "tmdbId": 700042,
+  "tvMazeId": 0,
+  "tvRageId": 0,
+  "tvdbId": 400042,
+  "year": 2019
+ },
+ {
+  "added": "2024-05-01T10:00:00Z",
+  "airTime": "21:00",
+  "certification": "TV-14",
+  "cleanTitle": "fallowjetty",
+  "ended": false,
+  "firstAired": "2020-03-03T00:00:00Z",
+  "genres": [
+   "Drama"
+  ],
+  "id": 43,
+  "images": [
+   {
+    "coverType": "poster",
+    "remoteUrl": "https://image.tmdb.org/t/p/original/s000043.jpg",
+    "url": "/MediaCover/poster.jpg"
+   }
+  ],
+  "imdbId": "tt8000043",
+  "monitorNewItems": "all",
+  "monitored": true,
+  "network": "Harbour TV",
+  "overview": "An invented series from the StayArrwhile fixture.",
+  "path": "/media/tv/Fallow Jetty (2020)",
+  "qualityProfileId": 1,
+  "ratings": {
+   "value": 7.9,
+   "votes": 50
+  },
+  "rootFolderPath": "/media/tv",
+  "runtime": 52,
+  "seasonFolder": true,
+  "seasons": [
+   {
+    "monitored": true,
+    "seasonNumber": 1
+   }
+  ],
+  "seriesType": "standard",
+  "sortTitle": "fallow jetty",
+  "statistics": {
+   "episodeCount": 6,
+   "episodeFileCount": 6,
+   "seasonCount": 1,
+   "sizeOnDisk": 13200000000,
+   "totalEpisodeCount": 6
+  },
+  "status": "continuing",
+  "tags": [],
+  "title": "Fallow Jetty",
+  "titleSlug": "fallow-jetty",
+  "tmdbId": 700043,
+  "tvMazeId": 0,
+  "tvRageId": 0,
+  "tvdbId": 400043,
+  "year": 2020
+ },
+ {
+  "added": "2024-05-01T10:00:00Z",
+  "airTime": "21:00",
+  "certification": "TV-14",
+  "cleanTitle": "glassreef",
+  "ended": false,
+  "firstAired": "2021-03-03T00:00:00Z",
+  "genres": [
+   "Drama"
+  ],
+  "id": 44,
+  "images": [
+   {
+    "coverType": "poster",
+    "remoteUrl": "https://image.tmdb.org/t/p/original/s000044.jpg",
+    "url": "/MediaCover/poster.jpg"
+   }
+  ],
+  "imdbId": "tt8000044",
+  "monitorNewItems": "all",
+  "monitored": true,
+  "network": "Harbour TV",
+  "overview": "An invented series from the StayArrwhile fixture.",
+  "path": "/media/tv/Glass Reef (2021)",
+  "qualityProfileId": 1,
+  "ratings": {
+   "value": 7.9,
+   "votes": 50
+  },
+  "rootFolderPath": "/media/tv",
+  "runtime": 52,
+  "seasonFolder": true,
+  "seasons": [
+   {
+    "monitored": true,
+    "seasonNumber": 1
+   },
+   {
+    "monitored": true,
+    "seasonNumber": 2
+   }
+  ],
+  "seriesType": "standard",
+  "sortTitle": "glass reef",
+  "statistics": {
+   "episodeCount": 12,
+   "episodeFileCount": 12,
+   "seasonCount": 2,
+   "sizeOnDisk": 26400000000,
+   "totalEpisodeCount": 12
+  },
+  "status": "continuing",
+  "tags": [],
+  "title": "Glass Reef",
+  "titleSlug": "glass-reef",
+  "tmdbId": 700044,
+  "tvMazeId": 0,
+  "tvRageId": 0,
+  "tvdbId": 400044,
+  "year": 2021
+ },
+ {
+  "added": "2024-05-01T10:00:00Z",
+  "airTime": "21:00",
+  "certification": "TV-14",
+  "cleanTitle": "gulltern",
+  "ended": false,
+  "firstAired": "2022-03-03T00:00:00Z",
+  "genres": [
+   "Drama"
+  ],
+  "id": 45,
+  "images": [
+   {
+    "coverType": "poster",
+    "remoteUrl": "https://image.tmdb.org/t/p/original/s000045.jpg",
+    "url": "/MediaCover/poster.jpg"
+   }
+  ],
+  "imdbId": "tt8000045",
+  "monitorNewItems": "all",
+  "monitored": true,
+  "network": "Harbour TV",
+  "overview": "An invented series from the StayArrwhile fixture.",
+  "path": "/media/tv/Gull Tern (2022)",
+  "qualityProfileId": 1,
+  "ratings": {
+   "value": 7.9,
+   "votes": 50
+  },
+  "rootFolderPath": "/media/tv",
+  "runtime": 52,
+  "seasonFolder": true,
+  "seasons": [
+   {
+    "monitored": true,
+    "seasonNumber": 1
+   },
+   {
+    "monitored": true,
+    "seasonNumber": 2
+   },
+   {
+    "monitored": true,
+    "seasonNumber": 3
+   }
+  ],
+  "seriesType": "standard",
+  "sortTitle": "gull tern",
+  "statistics": {
+   "episodeCount": 18,
+   "episodeFileCount": 18,
+   "seasonCount": 3,
+   "sizeOnDisk": 39600000000,
+   "totalEpisodeCount": 18
+  },
+  "status": "continuing",
+  "tags": [],
+  "title": "Gull Tern",
+  "titleSlug": "gull-tern",
+  "tmdbId": 700045,
+  "tvMazeId": 0,
+  "tvRageId": 0,
+  "tvdbId": 400045,
+  "year": 2022
+ },
+ {
+  "added": "2024-05-01T10:00:00Z",
+  "airTime": "21:00",
+  "certification": "TV-14",
+  "cleanTitle": "theharbourcrossing",
+  "ended": false,
+  "firstAired": "2023-03-03T00:00:00Z",
+  "genres": [
+   "Drama"
+  ],
+  "id": 46,
+  "images": [
+   {
+    "coverType": "poster",
+    "remoteUrl": "https://image.tmdb.org/t/p/original/s000046.jpg",
+    "url": "/MediaCover/poster.jpg"
+   }
+  ],
+  "imdbId": "tt8000046",
+  "monitorNewItems": "all",
+  "monitored": true,
+  "network": "Harbour TV",
+  "overview": "An invented series from the StayArrwhile fixture.",
+  "path": "/media/tv/The Harbour Crossing (2023)",
+  "qualityProfileId": 1,
+  "ratings": {
+   "value": 7.9,
+   "votes": 50
+  },
+  "rootFolderPath": "/media/tv",
+  "runtime": 52,
+  "seasonFolder": true,
+  "seasons": [
+   {
+    "monitored": true,
+    "seasonNumber": 1
+   }
+  ],
+  "seriesType": "standard",
+  "sortTitle": "the harbour crossing",
+  "statistics": {
+   "episodeCount": 6,
+   "episodeFileCount": 5,
+   "seasonCount": 1,
+   "sizeOnDisk": 11000000000,
+   "totalEpisodeCount": 6
+  },
+  "status": "continuing",
+  "tags": [],
+  "title": "The Harbour Crossing",
+  "titleSlug": "the-harbour-crossing",
+  "tmdbId": 700046,
+  "tvMazeId": 0,
+  "tvRageId": 0,
+  "tvdbId": 400046,
+  "year": 2023
+ },
+ {
+  "added": "2024-05-01T10:00:00Z",
+  "airTime": "21:00",
+  "certification": "TV-14",
+  "cleanTitle": "hollowheron",
+  "ended": false,
+  "firstAired": "2024-03-03T00:00:00Z",
+  "genres": [
+   "Drama"
+  ],
+  "id": 47,
+  "images": [
+   {
+    "coverType": "poster",
+    "remoteUrl": "https://image.tmdb.org/t/p/original/s000047.jpg",
+    "url": "/MediaCover/poster.jpg"
+   }
+  ],
+  "imdbId": "tt8000047",
+  "monitorNewItems": "all",
+  "monitored": true,
+  "network": "Harbour TV",
+  "overview": "An invented series from the StayArrwhile fixture.",
+  "path": "/media/tv/Hollow Heron (2024)",
+  "qualityProfileId": 1,
+  "ratings": {
+   "value": 7.9,
+   "votes": 50
+  },
+  "rootFolderPath": "/media/tv",
+  "runtime": 52,
+  "seasonFolder": true,
+  "seasons": [
+   {
+    "monitored": true,
+    "seasonNumber": 1
+   },
+   {
+    "monitored": true,
+    "seasonNumber": 2
+   }
+  ],
+  "seriesType": "standard",
+  "sortTitle": "hollow heron",
+  "statistics": {
+   "episodeCount": 12,
+   "episodeFileCount": 12,
+   "seasonCount": 2,
+   "sizeOnDisk": 26400000000,
+   "totalEpisodeCount": 12
+  },
+  "status": "continuing",
+  "tags": [],
+  "title": "Hollow Heron",
+  "titleSlug": "hollow-heron",
+  "tmdbId": 700047,
+  "tvMazeId": 0,
+  "tvRageId": 0,
+  "tvdbId": 400047,
+  "year": 2024
+ },
+ {
+  "added": "2024-05-01T10:00:00Z",
+  "airTime": "21:00",
+  "certification": "TV-14",
+  "cleanTitle": "ironpier",
+  "ended": false,
+  "firstAired": "2025-03-03T00:00:00Z",
+  "genres": [
+   "Drama"
+  ],
+  "id": 48,
+  "images": [
+   {
+    "coverType": "poster",
+    "remoteUrl": "https://image.tmdb.org/t/p/original/s000048.jpg",
+    "url": "/MediaCover/poster.jpg"
+   }
+  ],
+  "imdbId": "tt8000048",
+  "monitorNewItems": "all",
+  "monitored": true,
+  "network": "Harbour TV",
+  "overview": "An invented series from the StayArrwhile fixture.",
+  "path": "/media/tv/Iron Pier (2025)",
+  "qualityProfileId": 1,
+  "ratings": {
+   "value": 7.9,
+   "votes": 50
+  },
+  "rootFolderPath": "/media/tv",
+  "runtime": 52,
+  "seasonFolder": true,
+  "seasons": [
+   {
+    "monitored": true,
+    "seasonNumber": 1
+   },
+   {
+    "monitored": true,
+    "seasonNumber": 2
+   },
+   {
+    "monitored": true,
+    "seasonNumber": 3
+   }
+  ],
+  "seriesType": "standard",
+  "sortTitle": "iron pier",
+  "statistics": {
+   "episodeCount": 18,
+   "episodeFileCount": 18,
+   "seasonCount": 3,
+   "sizeOnDisk": 39600000000,
+   "totalEpisodeCount": 18
+  },
+  "status": "continuing",
+  "tags": [],
+  "title": "Iron Pier",
+  "titleSlug": "iron-pier",
+  "tmdbId": 700048,
+  "tvMazeId": 0,
+  "tvRageId": 0,
+  "tvdbId": 400048,
+  "year": 2025
+ },
+ {
+  "added": "2024-05-01T10:00:00Z",
+  "airTime": "21:00",
+  "certification": "TV-14",
+  "cleanTitle": "juniperstrand",
+  "ended": false,
+  "firstAired": "2010-03-03T00:00:00Z",
+  "genres": [
+   "Drama"
+  ],
+  "id": 49,
+  "images": [
+   {
+    "coverType": "poster",
+    "remoteUrl": "https://image.tmdb.org/t/p/original/s000049.jpg",
+    "url": "/MediaCover/poster.jpg"
+   }
+  ],
+  "imdbId": "tt8000049",
+  "monitorNewItems": "all",
+  "monitored": true,
+  "network": "Harbour TV",
+  "overview": "An invented series from the StayArrwhile fixture.",
+  "path": "/media/tv/Juniper Strand (2010)",
+  "qualityProfileId": 1,
+  "ratings": {
+   "value": 7.9,
+   "votes": 50
+  },
+  "rootFolderPath": "/media/tv",
+  "runtime": 52,
+  "seasonFolder": true,
+  "seasons": [
+   {
+    "monitored": true,
+    "seasonNumber": 1
+   }
+  ],
+  "seriesType": "standard",
+  "sortTitle": "juniper strand",
+  "statistics": {
+   "episodeCount": 6,
+   "episodeFileCount": 6,
+   "seasonCount": 1,
+   "sizeOnDisk": 13200000000,
+   "totalEpisodeCount": 6
+  },
+  "status": "continuing",
+  "tags": [],
+  "title": "Juniper Strand",
+  "titleSlug": "juniper-strand",
+  "tmdbId": 700049,
+  "tvMazeId": 0,
+  "tvRageId": 0,
+  "tvdbId": 400049,
+  "year": 2010
+ },
+ {
+  "added": "2024-05-01T10:00:00Z",
+  "airTime": "21:00",
+  "certification": "TV-14",
+  "cleanTitle": "lanternbells",
+  "ended": false,
+  "firstAired": "2011-03-03T00:00:00Z",
+  "genres": [
+   "Drama"
+  ],
+  "id": 50,
+  "images": [
+   {
+    "coverType": "poster",
+    "remoteUrl": "https://image.tmdb.org/t/p/original/s000050.jpg",
+    "url": "/MediaCover/poster.jpg"
+   }
+  ],
+  "imdbId": "tt8000050",
+  "monitorNewItems": "all",
+  "monitored": true,
+  "network": "Harbour TV",
+  "overview": "An invented series from the StayArrwhile fixture.",
+  "path": "/media/tv/Lantern Bells (2011)",
+  "qualityProfileId": 2,
+  "ratings": {
+   "value": 7.9,
+   "votes": 50
+  },
+  "rootFolderPath": "/media/tv",
+  "runtime": 52,
+  "seasonFolder": true,
+  "seasons": [
+   {
+    "monitored": true,
+    "seasonNumber": 1
+   },
+   {
+    "monitored": true,
+    "seasonNumber": 2
+   }
+  ],
+  "seriesType": "standard",
+  "sortTitle": "lantern bells",
+  "statistics": {
+   "episodeCount": 12,
+   "episodeFileCount": 12,
+   "seasonCount": 2,
+   "sizeOnDisk": 26400000000,
+   "totalEpisodeCount": 12
+  },
+  "status": "continuing",
+  "tags": [],
+  "title": "Lantern Bells",
+  "titleSlug": "lantern-bells",
+  "tmdbId": 700050,
+  "tvMazeId": 0,
+  "tvRageId": 0,
+  "tvdbId": 400050,
+  "year": 2011
+ },
+ {
+  "added": "2024-05-01T10:00:00Z",
+  "airTime": "21:00",
+  "certification": "TV-14",
+  "cleanTitle": "thelowfog",
+  "ended": false,
+  "firstAired": "2012-03-03T00:00:00Z",
+  "genres": [
+   "Drama"
+  ],
+  "id": 51,
+  "images": [
+   {
+    "coverType": "poster",
+    "remoteUrl": "https://image.tmdb.org/t/p/original/s000051.jpg",
+    "url": "/MediaCover/poster.jpg"
+   }
+  ],
+  "imdbId": "tt8000051",
+  "monitorNewItems": "all",
+  "monitored": true,
+  "network": "Harbour TV",
+  "overview": "An invented series from the StayArrwhile fixture.",
+  "path": "/media/tv/The Low Fog (2012)",
+  "qualityProfileId": 1,
+  "ratings": {
+   "value": 7.9,
+   "votes": 50
+  },
+  "rootFolderPath": "/media/tv",
+  "runtime": 52,
+  "seasonFolder": true,
+  "seasons": [
+   {
+    "monitored": true,
+    "seasonNumber": 1
+   },
+   {
+    "monitored": true,
+    "seasonNumber": 2
+   },
+   {
+    "monitored": true,
+    "seasonNumber": 3
+   }
+  ],
+  "seriesType": "standard",
+  "sortTitle": "the low fog",
+  "statistics": {
+   "episodeCount": 18,
+   "episodeFileCount": 18,
+   "seasonCount": 3,
+   "sizeOnDisk": 39600000000,
+   "totalEpisodeCount": 18
+  },
+  "status": "continuing",
+  "tags": [],
+  "title": "The Low Fog",
+  "titleSlug": "the-low-fog",
+  "tmdbId": 700051,
+  "tvMazeId": 0,
+  "tvRageId": 0,
+  "tvdbId": 400051,
+  "year": 2012
+ },
+ {
+  "added": "2024-05-01T10:00:00Z",
+  "airTime": "21:00",
+  "certification": "TV-14",
+  "cleanTitle": "marshmeridian",
+  "ended": false,
+  "firstAired": "2013-03-03T00:00:00Z",
+  "genres": [
+   "Drama"
+  ],
+  "id": 52,
+  "images": [
+   {
+    "coverType": "poster",
+    "remoteUrl": "https://image.tmdb.org/t/p/original/s000052.jpg",
+    "url": "/MediaCover/poster.jpg"
+   }
+  ],
+  "imdbId": "tt8000052",
+  "monitorNewItems": "all",
+  "monitored": true,
+  "network": "Harbour TV",
+  "overview": "An invented series from the StayArrwhile fixture.",
+  "path": "/media/tv/Marsh Meridian (2013)",
+  "qualityProfileId": 1,
+  "ratings": {
+   "value": 7.9,
+   "votes": 50
+  },
+  "rootFolderPath": "/media/tv",
+  "runtime": 52,
+  "seasonFolder": true,
+  "seasons": [
+   {
+    "monitored": true,
+    "seasonNumber": 1
+   }
+  ],
+  "seriesType": "standard",
+  "sortTitle": "marsh meridian",
+  "statistics": {
+   "episodeCount": 6,
+   "episodeFileCount": 6,
+   "seasonCount": 1,
+   "sizeOnDisk": 13200000000,
+   "totalEpisodeCount": 6
+  },
+  "status": "continuing",
+  "tags": [],
+  "title": "Marsh Meridian",
+  "titleSlug": "marsh-meridian",
+  "tmdbId": 700052,
+  "tvMazeId": 0,
+  "tvRageId": 0,
+  "tvdbId": 400052,
+  "year": 2013
+ },
+ {
+  "added": "2024-05-01T10:00:00Z",
+  "airTime": "21:00",
+  "certification": "TV-14",
+  "cleanTitle": "mothsound",
+  "ended": false,
+  "firstAired": "2014-03-03T00:00:00Z",
+  "genres": [
+   "Drama"
+  ],
+  "id": 53,
+  "images": [
+   {
+    "coverType": "poster",
+    "remoteUrl": "https://image.tmdb.org/t/p/original/s000053.jpg",
+    "url": "/MediaCover/poster.jpg"
+   }
+  ],
+  "imdbId": "tt8000053",
+  "monitorNewItems": "all",
+  "monitored": true,
+  "network": "Harbour TV",
+  "overview": "An invented series from the StayArrwhile fixture.",
+  "path": "/media/tv/Moth Sound (2014)",
+  "qualityProfileId": 1,
+  "ratings": {
+   "value": 7.9,
+   "votes": 50
+  },
+  "rootFolderPath": "/media/tv",
+  "runtime": 52,
+  "seasonFolder": true,
+  "seasons": [
+   {
+    "monitored": true,
+    "seasonNumber": 1
+   },
+   {
+    "monitored": true,
+    "seasonNumber": 2
+   }
+  ],
+  "seriesType": "standard",
+  "sortTitle": "moth sound",
+  "statistics": {
+   "episodeCount": 12,
+   "episodeFileCount": 12,
+   "seasonCount": 2,
+   "sizeOnDisk": 26400000000,
+   "totalEpisodeCount": 12
+  },
+  "status": "continuing",
+  "tags": [],
+  "title": "Moth Sound",
+  "titleSlug": "moth-sound",
+  "tmdbId": 700053,
+  "tvMazeId": 0,
+  "tvRageId": 0,
+  "tvdbId": 400053,
+  "year": 2014
+ },
+ {
+  "added": "2024-05-01T10:00:00Z",
+  "airTime": "21:00",
+  "certification": "TV-14",
+  "cleanTitle": "northwharf",
+  "ended": false,
+  "firstAired": "2015-03-03T00:00:00Z",
+  "genres": [
+   "Drama"
+  ],
+  "id": 54,
+  "images": [
+   {
+    "coverType": "poster",
+    "remoteUrl": "https://image.tmdb.org/t/p/original/s000054.jpg",
+    "url": "/MediaCover/poster.jpg"
+   }
+  ],
+  "imdbId": "tt8000054",
+  "monitorNewItems": "all",
+  "monitored": true,
+  "network": "Harbour TV",
+  "overview": "An invented series from the StayArrwhile fixture.",
+  "path": "/media/tv/North Wharf (2015)",
+  "qualityProfileId": 1,
+  "ratings": {
+   "value": 7.9,
+   "votes": 50
+  },
+  "rootFolderPath": "/media/tv",
+  "runtime": 52,
+  "seasonFolder": true,
+  "seasons": [
+   {
+    "monitored": true,
+    "seasonNumber": 1
+   },
+   {
+    "monitored": true,
+    "seasonNumber": 2
+   },
+   {
+    "monitored": true,
+    "seasonNumber": 3
+   }
+  ],
+  "seriesType": "standard",
+  "sortTitle": "north wharf",
+  "statistics": {
+   "episodeCount": 18,
+   "episodeFileCount": 18,
+   "seasonCount": 3,
+   "sizeOnDisk": 39600000000,
+   "totalEpisodeCount": 18
+  },
+  "status": "continuing",
+  "tags": [],
+  "title": "North Wharf",
+  "titleSlug": "north-wharf",
+  "tmdbId": 700054,
+  "tvMazeId": 0,
+  "tvRageId": 0,
+  "tvdbId": 400054,
+  "year": 2015
+ },
+ {
+  "added": "2024-05-01T10:00:00Z",
+  "airTime": "21:00",
+  "certification": "TV-14",
+  "cleanTitle": "paleestuary",
+  "ended": false,
+  "firstAired": "2016-03-03T00:00:00Z",
+  "genres": [
+   "Drama"
+  ],
+  "id": 55,
+  "images": [
+   {
+    "coverType": "poster",
+    "remoteUrl": "https://image.tmdb.org/t/p/original/s000055.jpg",
+    "url": "/MediaCover/poster.jpg"
+   }
+  ],
+  "imdbId": "tt8000055",
+  "monitorNewItems": "all",
+  "monitored": true,
+  "network": "Harbour TV",
+  "overview": "An invented series from the StayArrwhile fixture.",
+  "path": "/media/tv/Pale Estuary (2016)",
+  "qualityProfileId": 1,
+  "ratings": {
+   "value": 7.9,
+   "votes": 50
+  },
+  "rootFolderPath": "/media/tv",
+  "runtime": 52,
+  "seasonFolder": true,
+  "seasons": [
+   {
+    "monitored": true,
+    "seasonNumber": 1
+   }
+  ],
+  "seriesType": "standard",
+  "sortTitle": "pale estuary",
+  "statistics": {
+   "episodeCount": 6,
+   "episodeFileCount": 6,
+   "seasonCount": 1,
+   "sizeOnDisk": 13200000000,
+   "totalEpisodeCount": 6
+  },
+  "status": "continuing",
+  "tags": [],
+  "title": "Pale Estuary",
+  "titleSlug": "pale-estuary",
+  "tmdbId": 700055,
+  "tvMazeId": 0,
+  "tvRageId": 0,
+  "tvdbId": 400055,
+  "year": 2016
+ },
+ {
+  "added": "2024-05-01T10:00:00Z",
+  "airTime": "21:00",
+  "certification": "TV-14",
+  "cleanTitle": "thequietkestrel",
+  "ended": false,
+  "firstAired": "2017-03-03T00:00:00Z",
+  "genres": [
+   "Drama"
+  ],
+  "id": 56,
+  "images": [
+   {
+    "coverType": "poster",
+    "remoteUrl": "https://image.tmdb.org/t/p/original/s000056.jpg",
+    "url": "/MediaCover/poster.jpg"
+   }
+  ],
+  "imdbId": "tt8000056",
+  "monitorNewItems": "all",
+  "monitored": true,
+  "network": "Harbour TV",
+  "overview": "An invented series from the StayArrwhile fixture.",
+  "path": "/media/tv/The Quiet Kestrel (2017)",
+  "qualityProfileId": 1,
+  "ratings": {
+   "value": 7.9,
+   "votes": 50
+  },
+  "rootFolderPath": "/media/tv",
+  "runtime": 52,
+  "seasonFolder": true,
+  "seasons": [
+   {
+    "monitored": true,
+    "seasonNumber": 1
+   },
+   {
+    "monitored": true,
+    "seasonNumber": 2
+   }
+  ],
+  "seriesType": "standard",
+  "sortTitle": "the quiet kestrel",
+  "statistics": {
+   "episodeCount": 12,
+   "episodeFileCount": 12,
+   "seasonCount": 2,
+   "sizeOnDisk": 26400000000,
+   "totalEpisodeCount": 12
+  },
+  "status": "continuing",
+  "tags": [],
+  "title": "The Quiet Kestrel",
+  "titleSlug": "the-quiet-kestrel",
+  "tmdbId": 700056,
+  "tvMazeId": 0,
+  "tvRageId": 0,
+  "tvdbId": 400056,
+  "year": 2017
+ },
+ {
+  "added": "2024-05-01T10:00:00Z",
+  "airTime": "21:00",
+  "certification": "TV-14",
+  "cleanTitle": "rookshoal",
+  "ended": false,
+  "firstAired": "2018-03-03T00:00:00Z",
+  "genres": [
+   "Drama"
+  ],
+  "id": 57,
+  "images": [
+   {
+    "coverType": "poster",
+    "remoteUrl": "https://image.tmdb.org/t/p/original/s000057.jpg",
+    "url": "/MediaCover/poster.jpg"
+   }
+  ],
+  "imdbId": "tt8000057",
+  "monitorNewItems": "all",
+  "monitored": true,
+  "network": "Harbour TV",
+  "overview": "An invented series from the StayArrwhile fixture.",
+  "path": "/media/tv/Rook Shoal (2018)",
+  "qualityProfileId": 1,
+  "ratings": {
+   "value": 7.9,
+   "votes": 50
+  },
+  "rootFolderPath": "/media/tv",
+  "runtime": 52,
+  "seasonFolder": true,
+  "seasons": [
+   {
+    "monitored": true,
+    "seasonNumber": 1
+   },
+   {
+    "monitored": true,
+    "seasonNumber": 2
+   },
+   {
+    "monitored": true,
+    "seasonNumber": 3
+   }
+  ],
+  "seriesType": "standard",
+  "sortTitle": "rook shoal",
+  "statistics": {
+   "episodeCount": 18,
+   "episodeFileCount": 18,
+   "seasonCount": 3,
+   "sizeOnDisk": 39600000000,
+   "totalEpisodeCount": 18
+  },
+  "status": "continuing",
+  "tags": [],
+  "title": "Rook Shoal",
+  "titleSlug": "rook-shoal",
+  "tmdbId": 700057,
+  "tvMazeId": 0,
+  "tvRageId": 0,
+  "tvdbId": 400057,
+  "year": 2018
+ },
+ {
+  "added": "2024-05-01T10:00:00Z",
+  "airTime": "21:00",
+  "certification": "TV-14",
+  "cleanTitle": "saltwake",
+  "ended": false,
+  "firstAired": "2019-03-03T00:00:00Z",
+  "genres": [
+   "Drama"
+  ],
+  "id": 58,
+  "images": [
+   {
+    "coverType": "poster",
+    "remoteUrl": "https://image.tmdb.org/t/p/original/s000058.jpg",
+    "url": "/MediaCover/poster.jpg"
+   }
+  ],
+  "imdbId": "tt8000058",
+  "monitorNewItems": "all",
+  "monitored": true,
+  "network": "Harbour TV",
+  "overview": "An invented series from the StayArrwhile fixture.",
+  "path": "/media/tv/Salt Wake (2019)",
+  "qualityProfileId": 1,
+  "ratings": {
+   "value": 7.9,
+   "votes": 50
+  },
+  "rootFolderPath": "/media/tv",
+  "runtime": 52,
+  "seasonFolder": true,
+  "seasons": [
+   {
+    "monitored": true,
+    "seasonNumber": 1
+   }
+  ],
+  "seriesType": "standard",
+  "sortTitle": "salt wake",
+  "statistics": {
+   "episodeCount": 6,
+   "episodeFileCount": 6,
+   "seasonCount": 1,
+   "sizeOnDisk": 13200000000,
+   "totalEpisodeCount": 6
+  },
+  "status": "continuing",
+  "tags": [],
+  "title": "Salt Wake",
+  "titleSlug": "salt-wake",
+  "tmdbId": 700058,
+  "tvMazeId": 0,
+  "tvRageId": 0,
+  "tvdbId": 400058,
+  "year": 2019
+ },
+ {
+  "added": "2024-05-01T10:00:00Z",
+  "airTime": "21:00",
+  "certification": "TV-14",
+  "cleanTitle": "shalecurrent",
+  "ended": false,
+  "firstAired": "2020-03-03T00:00:00Z",
+  "genres": [
+   "Drama"
+  ],
+  "id": 59,
+  "images": [
+   {
+    "coverType": "poster",
+    "remoteUrl": "https://image.tmdb.org/t/p/original/s000059.jpg",
+    "url": "/MediaCover/poster.jpg"
+   }
+  ],
+  "imdbId": "tt8000059",
+  "monitorNewItems": "all",
+  "monitored": true,
+  "network": "Harbour TV",
+  "overview": "An invented series from the StayArrwhile fixture.",
+  "path": "/media/tv/Shale Current (2020)",
+  "qualityProfileId": 2,
+  "ratings": {
+   "value": 7.9,
+   "votes": 50
+  },
+  "rootFolderPath": "/media/tv",
+  "runtime": 52,
+  "seasonFolder": true,
+  "seasons": [
+   {
+    "monitored": true,
+    "seasonNumber": 1
+   },
+   {
+    "monitored": true,
+    "seasonNumber": 2
+   }
+  ],
+  "seriesType": "standard",
+  "sortTitle": "shale current",
+  "statistics": {
+   "episodeCount": 12,
+   "episodeFileCount": 11,
+   "seasonCount": 2,
+   "sizeOnDisk": 24200000000,
+   "totalEpisodeCount": 12
+  },
+  "status": "continuing",
+  "tags": [],
+  "title": "Shale Current",
+  "titleSlug": "shale-current",
+  "tmdbId": 700059,
+  "tvMazeId": 0,
+  "tvRageId": 0,
+  "tvdbId": 400059,
+  "year": 2020
+ },
+ {
+  "added": "2024-05-01T10:00:00Z",
+  "airTime": "21:00",
+  "certification": "TV-14",
+  "cleanTitle": "silverinlet",
+  "ended": false,
+  "firstAired": "2021-03-03T00:00:00Z",
+  "genres": [
+   "Drama"
+  ],
+  "id": 60,
+  "images": [
+   {
+    "coverType": "poster",
+    "remoteUrl": "https://image.tmdb.org/t/p/original/s000060.jpg",
+    "url": "/MediaCover/poster.jpg"
+   }
+  ],
+  "imdbId": "tt8000060",
+  "monitorNewItems": "all",
+  "monitored": true,
+  "network": "Harbour TV",
+  "overview": "An invented series from the StayArrwhile fixture.",
+  "path": "/media/tv/Silver Inlet (2021)",
+  "qualityProfileId": 1,
+  "ratings": {
+   "value": 7.9,
+   "votes": 50
+  },
+  "rootFolderPath": "/media/tv",
+  "runtime": 52,
+  "seasonFolder": true,
+  "seasons": [
+   {
+    "monitored": true,
+    "seasonNumber": 1
+   },
+   {
+    "monitored": true,
+    "seasonNumber": 2
+   },
+   {
+    "monitored": true,
+    "seasonNumber": 3
+   }
+  ],
+  "seriesType": "standard",
+  "sortTitle": "silver inlet",
+  "statistics": {
+   "episodeCount": 18,
+   "episodeFileCount": 18,
+   "seasonCount": 3,
+   "sizeOnDisk": 39600000000,
+   "totalEpisodeCount": 18
+  },
+  "status": "continuing",
+  "tags": [],
+  "title": "Silver Inlet",
+  "titleSlug": "silver-inlet",
+  "tmdbId": 700060,
+  "tvMazeId": 0,
+  "tvRageId": 0,
+  "tvdbId": 400060,
+  "year": 2021
+ },
+ {
+  "added": "2024-05-01T10:00:00Z",
+  "airTime": "21:00",
+  "certification": "TV-14",
+  "cleanTitle": "theslatequay",
+  "ended": false,
+  "firstAired": "2022-03-03T00:00:00Z",
+  "genres": [
+   "Drama"
+  ],
+  "id": 61,
+  "images": [
+   {
+    "coverType": "poster",
+    "remoteUrl": "https://image.tmdb.org/t/p/original/s000061.jpg",
+    "url": "/MediaCover/poster.jpg"
+   }
+  ],
+  "imdbId": "tt8000061",
+  "monitorNewItems": "all",
+  "monitored": true,
+  "network": "Harbour TV",
+  "overview": "An invented series from the StayArrwhile fixture.",
+  "path": "/media/tv/The Slate Quay (2022)",
+  "qualityProfileId": 1,
+  "ratings": {
+   "value": 7.9,
+   "votes": 50
+  },
+  "rootFolderPath": "/media/tv",
+  "runtime": 52,
+  "seasonFolder": true,
+  "seasons": [
+   {
+    "monitored": true,
+    "seasonNumber": 1
+   }
+  ],
+  "seriesType": "standard",
+  "sortTitle": "the slate quay",
+  "statistics": {
+   "episodeCount": 6,
+   "episodeFileCount": 6,
+   "seasonCount": 1,
+   "sizeOnDisk": 13200000000,
+   "totalEpisodeCount": 6
+  },
+  "status": "continuing",
+  "tags": [],
+  "title": "The Slate Quay",
+  "titleSlug": "the-slate-quay",
+  "tmdbId": 700061,
+  "tvMazeId": 0,
+  "tvRageId": 0,
+  "tvdbId": 400061,
+  "year": 2022
+ },
+ {
+  "added": "2024-05-01T10:00:00Z",
+  "airTime": "21:00",
+  "certification": "TV-14",
+  "cleanTitle": "tideswell",
+  "ended": false,
+  "firstAired": "2023-03-03T00:00:00Z",
+  "genres": [
+   "Drama"
+  ],
+  "id": 62,
+  "images": [
+   {
+    "coverType": "poster",
+    "remoteUrl": "https://image.tmdb.org/t/p/original/s000062.jpg",
+    "url": "/MediaCover/poster.jpg"
+   }
+  ],
+  "imdbId": "tt8000062",
+  "monitorNewItems": "all",
+  "monitored": true,
+  "network": "Harbour TV",
+  "overview": "An invented series from the StayArrwhile fixture.",
+  "path": "/media/tv/Tide Swell (2023)",
+  "qualityProfileId": 1,
+  "ratings": {
+   "value": 7.9,
+   "votes": 50
+  },
+  "rootFolderPath": "/media/tv",
+  "runtime": 52,
+  "seasonFolder": true,
+  "seasons": [
+   {
+    "monitored": true,
+    "seasonNumber": 1
+   },
+   {
+    "monitored": true,
+    "seasonNumber": 2
+   }
+  ],
+  "seriesType": "standard",
+  "sortTitle": "tide swell",
+  "statistics": {
+   "episodeCount": 12,
+   "episodeFileCount": 12,
+   "seasonCount": 2,
+   "sizeOnDisk": 26400000000,
+   "totalEpisodeCount": 12
+  },
+  "status": "continuing",
+  "tags": [],
+  "title": "Tide Swell",
+  "titleSlug": "tide-swell",
+  "tmdbId": 700062,
+  "tvMazeId": 0,
+  "tvRageId": 0,
+  "tvdbId": 400062,
+  "year": 2023
+ },
+ {
+  "added": "2024-05-01T10:00:00Z",
+  "airTime": "21:00",
+  "certification": "TV-14",
+  "cleanTitle": "umbercauseway",
+  "ended": false,
+  "firstAired": "2024-03-03T00:00:00Z",
+  "genres": [
+   "Drama"
+  ],
+  "id": 63,
+  "images": [
+   {
+    "coverType": "poster",
+    "remoteUrl": "https://image.tmdb.org/t/p/original/s000063.jpg",
+    "url": "/MediaCover/poster.jpg"
+   }
+  ],
+  "imdbId": "tt8000063",
+  "monitorNewItems": "all",
+  "monitored": true,
+  "network": "Harbour TV",
+  "overview": "An invented series from the StayArrwhile fixture.",
+  "path": "/media/tv/Umber Causeway (2024)",
+  "qualityProfileId": 1,
+  "ratings": {
+   "value": 7.9,
+   "votes": 50
+  },
+  "rootFolderPath": "/media/tv",
+  "runtime": 52,
+  "seasonFolder": true,
+  "seasons": [
+   {
+    "monitored": true,
+    "seasonNumber": 1
+   },
+   {
+    "monitored": true,
+    "seasonNumber": 2
+   },
+   {
+    "monitored": true,
+    "seasonNumber": 3
+   }
+  ],
+  "seriesType": "standard",
+  "sortTitle": "umber causeway",
+  "statistics": {
+   "episodeCount": 18,
+   "episodeFileCount": 18,
+   "seasonCount": 3,
+   "sizeOnDisk": 39600000000,
+   "totalEpisodeCount": 18
+  },
+  "status": "continuing",
+  "tags": [],
+  "title": "Umber Causeway",
+  "titleSlug": "umber-causeway",
+  "tmdbId": 700063,
+  "tvMazeId": 0,
+  "tvRageId": 0,
+  "tvdbId": 400063,
+  "year": 2024
+ },
+ {
+  "added": "2024-05-01T10:00:00Z",
+  "airTime": "21:00",
+  "certification": "TV-14",
+  "cleanTitle": "velvetharbour",
+  "ended": false,
+  "firstAired": "2025-03-03T00:00:00Z",
+  "genres": [
+   "Drama"
+  ],
+  "id": 64,
+  "images": [
+   {
+    "coverType": "poster",
+    "remoteUrl": "https://image.tmdb.org/t/p/original/s000064.jpg",
+    "url": "/MediaCover/poster.jpg"
+   }
+  ],
+  "imdbId": "tt8000064",
+  "monitorNewItems": "all",
+  "monitored": true,
+  "network": "Harbour TV",
+  "overview": "An invented series from the StayArrwhile fixture.",
+  "path": "/media/tv/Velvet Harbour (2025)",
+  "qualityProfileId": 1,
+  "ratings": {
+   "value": 7.9,
+   "votes": 50
+  },
+  "rootFolderPath": "/media/tv",
+  "runtime": 52,
+  "seasonFolder": true,
+  "seasons": [
+   {
+    "monitored": true,
+    "seasonNumber": 1
+   }
+  ],
+  "seriesType": "standard",
+  "sortTitle": "velvet harbour",
+  "statistics": {
+   "episodeCount": 6,
+   "episodeFileCount": 6,
+   "seasonCount": 1,
+   "sizeOnDisk": 13200000000,
+   "totalEpisodeCount": 6
+  },
+  "status": "continuing",
+  "tags": [],
+  "title": "Velvet Harbour",
+  "titleSlug": "velvet-harbour",
+  "tmdbId": 700064,
+  "tvMazeId": 0,
+  "tvRageId": 0,
+  "tvdbId": 400064,
+  "year": 2025
+ },
+ {
+  "added": "2024-05-01T10:00:00Z",
+  "airTime": "21:00",
+  "certification": "TV-14",
+  "cleanTitle": "winterorchard",
+  "ended": false,
+  "firstAired": "2010-03-03T00:00:00Z",
+  "genres": [
+   "Drama"
+  ],
+  "id": 65,
+  "images": [
+   {
+    "coverType": "poster",
+    "remoteUrl": "https://image.tmdb.org/t/p/original/s000065.jpg",
+    "url": "/MediaCover/poster.jpg"
+   }
+  ],
+  "imdbId": "tt8000065",
+  "monitorNewItems": "all",
+  "monitored": true,
+  "network": "Harbour TV",
+  "overview": "An invented series from the StayArrwhile fixture.",
+  "path": "/media/tv/Winter Orchard (2010)",
+  "qualityProfileId": 1,
+  "ratings": {
+   "value": 7.9,
+   "votes": 50
+  },
+  "rootFolderPath": "/media/tv",
+  "runtime": 52,
+  "seasonFolder": true,
+  "seasons": [
+   {
+    "monitored": true,
+    "seasonNumber": 1
+   },
+   {
+    "monitored": true,
+    "seasonNumber": 2
+   }
+  ],
+  "seriesType": "standard",
+  "sortTitle": "winter orchard",
+  "statistics": {
+   "episodeCount": 12,
+   "episodeFileCount": 12,
+   "seasonCount": 2,
+   "sizeOnDisk": 26400000000,
+   "totalEpisodeCount": 12
+  },
+  "status": "continuing",
+  "tags": [],
+  "title": "Winter Orchard",
+  "titleSlug": "winter-orchard",
+  "tmdbId": 700065,
+  "tvMazeId": 0,
+  "tvRageId": 0,
+  "tvdbId": 400065,
+  "year": 2010
+ },
+ {
+  "added": "2024-05-01T10:00:00Z",
+  "airTime": "21:00",
+  "certification": "TV-14",
+  "cleanTitle": "theamberspire",
+  "ended": false,
+  "firstAired": "2011-03-03T00:00:00Z",
+  "genres": [
+   "Drama"
+  ],
+  "id": 66,
+  "images": [
+   {
+    "coverType": "poster",
+    "remoteUrl": "https://image.tmdb.org/t/p/original/s000066.jpg",
+    "url": "/MediaCover/poster.jpg"
+   }
+  ],
+  "imdbId": "tt8000066",
+  "monitorNewItems": "all",
+  "monitored": true,
+  "network": "Harbour TV",
+  "overview": "An invented series from the StayArrwhile fixture.",
+  "path": "/media/tv/The Amber Spire (2011)",
+  "qualityProfileId": 1,
+  "ratings": {
+   "value": 7.9,
+   "votes": 50
+  },
+  "rootFolderPath": "/media/tv",
+  "runtime": 52,
+  "seasonFolder": true,
+  "seasons": [
+   {
+    "monitored": true,
+    "seasonNumber": 1
+   },
+   {
+    "monitored": true,
+    "seasonNumber": 2
+   },
+   {
+    "monitored": true,
+    "seasonNumber": 3
+   }
+  ],
+  "seriesType": "standard",
+  "sortTitle": "the amber spire",
+  "statistics": {
+   "episodeCount": 18,
+   "episodeFileCount": 18,
+   "seasonCount": 3,
+   "sizeOnDisk": 39600000000,
+   "totalEpisodeCount": 18
+  },
+  "status": "continuing",
+  "tags": [],
+  "title": "The Amber Spire",
+  "titleSlug": "the-amber-spire",
+  "tmdbId": 700066,
+  "tvMazeId": 0,
+  "tvRageId": 0,
+  "tvdbId": 400066,
+  "year": 2011
+ },
+ {
+  "added": "2024-05-01T10:00:00Z",
+  "airTime": "21:00",
+  "certification": "TV-14",
+  "cleanTitle": "ashenanchor",
+  "ended": false,
+  "firstAired": "2012-03-03T00:00:00Z",
+  "genres": [
+   "Drama"
+  ],
+  "id": 67,
+  "images": [
+   {
+    "coverType": "poster",
+    "remoteUrl": "https://image.tmdb.org/t/p/original/s000067.jpg",
+    "url": "/MediaCover/poster.jpg"
+   }
+  ],
+  "imdbId": "tt8000067",
+  "monitorNewItems": "all",
+  "monitored": true,
+  "network": "Harbour TV",
+  "overview": "An invented series from the StayArrwhile fixture.",
+  "path": "/media/tv/Ashen Anchor (2012)",
+  "qualityProfileId": 1,
+  "ratings": {
+   "value": 7.9,
+   "votes": 50
+  },
+  "rootFolderPath": "/media/tv",
+  "runtime": 52,
+  "seasonFolder": true,
+  "seasons": [
+   {
+    "monitored": true,
+    "seasonNumber": 1
+   }
+  ],
+  "seriesType": "standard",
+  "sortTitle": "ashen anchor",
+  "statistics": {
+   "episodeCount": 6,
+   "episodeFileCount": 6,
+   "seasonCount": 1,
+   "sizeOnDisk": 13200000000,
+   "totalEpisodeCount": 6
+  },
+  "status": "continuing",
+  "tags": [],
+  "title": "Ashen Anchor",
+  "titleSlug": "ashen-anchor",
+  "tmdbId": 700067,
+  "tvMazeId": 0,
+  "tvRageId": 0,
+  "tvdbId": 400067,
+  "year": 2012
+ },
+ {
+  "added": "2024-05-01T10:00:00Z",
+  "airTime": "21:00",
+  "certification": "TV-14",
+  "cleanTitle": "brassfog",
+  "ended": false,
+  "firstAired": "2013-03-03T00:00:00Z",
+  "genres": [
+   "Drama"
+  ],
+  "id": 68,
+  "images": [
+   {
+    "coverType": "poster",
+    "remoteUrl": "https://image.tmdb.org/t/p/original/s000068.jpg",
+    "url": "/MediaCover/poster.jpg"
+   }
+  ],
+  "imdbId": "tt8000068",
+  "monitorNewItems": "all",
+  "monitored": true,
+  "network": "Harbour TV",
+  "overview": "An invented series from the StayArrwhile fixture.",
+  "path": "/media/tv/Brass Fog (2013)",
+  "qualityProfileId": 2,
+  "ratings": {
+   "value": 7.9,
+   "votes": 50
+  },
+  "rootFolderPath": "/media/tv",
+  "runtime": 52,
+  "seasonFolder": true,
+  "seasons": [
+   {
+    "monitored": true,
+    "seasonNumber": 1
+   },
+   {
+    "monitored": true,
+    "seasonNumber": 2
+   }
+  ],
+  "seriesType": "standard",
+  "sortTitle": "brass fog",
+  "statistics": {
+   "episodeCount": 12,
+   "episodeFileCount": 12,
+   "seasonCount": 2,
+   "sizeOnDisk": 26400000000,
+   "totalEpisodeCount": 12
+  },
+  "status": "continuing",
+  "tags": [],
+  "title": "Brass Fog",
+  "titleSlug": "brass-fog",
+  "tmdbId": 700068,
+  "tvMazeId": 0,
+  "tvRageId": 0,
+  "tvdbId": 400068,
+  "year": 2013
+ },
+ {
+  "added": "2024-05-01T10:00:00Z",
+  "airTime": "21:00",
+  "certification": "TV-14",
+  "cleanTitle": "cindermeridian",
+  "ended": false,
+  "firstAired": "2014-03-03T00:00:00Z",
+  "genres": [
+   "Drama"
+  ],
+  "id": 69,
+  "images": [
+   {
+    "coverType": "poster",
+    "remoteUrl": "https://image.tmdb.org/t/p/original/s000069.jpg",
+    "url": "/MediaCover/poster.jpg"
+   }
+  ],
+  "imdbId": "tt8000069",
+  "monitorNewItems": "all",
+  "monitored": true,
+  "network": "Harbour TV",
+  "overview": "An invented series from the StayArrwhile fixture.",
+  "path": "/media/tv/Cinder Meridian (2014)",
+  "qualityProfileId": 1,
+  "ratings": {
+   "value": 7.9,
+   "votes": 50
+  },
+  "rootFolderPath": "/media/tv",
+  "runtime": 52,
+  "seasonFolder": true,
+  "seasons": [
+   {
+    "monitored": true,
+    "seasonNumber": 1
+   },
+   {
+    "monitored": true,
+    "seasonNumber": 2
+   },
+   {
+    "monitored": true,
+    "seasonNumber": 3
+   }
+  ],
+  "seriesType": "standard",
+  "sortTitle": "cinder meridian",
+  "statistics": {
+   "episodeCount": 18,
+   "episodeFileCount": 18,
+   "seasonCount": 3,
+   "sizeOnDisk": 39600000000,
+   "totalEpisodeCount": 18
+  },
+  "status": "continuing",
+  "tags": [],
+  "title": "Cinder Meridian",
+  "titleSlug": "cinder-meridian",
+  "tmdbId": 700069,
+  "tvMazeId": 0,
+  "tvRageId": 0,
+  "tvdbId": 400069,
+  "year": 2014
+ },
+ {
+  "added": "2024-05-01T10:00:00Z",
+  "airTime": "21:00",
+  "certification": "TV-14",
+  "cleanTitle": "coppersound",
+  "ended": false,
+  "firstAired": "2015-03-03T00:00:00Z",
+  "genres": [
+   "Drama"
+  ],
+  "id": 70,
+  "images": [
+   {
+    "coverType": "poster",
+    "remoteUrl": "https://image.tmdb.org/t/p/original/s000070.jpg",
+    "url": "/MediaCover/poster.jpg"
+   }
+  ],
+  "imdbId": "tt8000070",
+  "monitorNewItems": "all",
+  "monitored": true,
+  "network": "Harbour TV",
+  "overview": "An invented series from the StayArrwhile fixture.",
+  "path": "/media/tv/Copper Sound (2015)",
+  "qualityProfileId": 1,
+  "ratings": {
+   "value": 7.9,
+   "votes": 50
+  },
+  "rootFolderPath": "/media/tv",
+  "runtime": 52,
+  "seasonFolder": true,
+  "seasons": [
+   {
+    "monitored": true,
+    "seasonNumber": 1
+   }
+  ],
+  "seriesType": "standard",
+  "sortTitle": "copper sound",
+  "statistics": {
+   "episodeCount": 6,
+   "episodeFileCount": 6,
+   "seasonCount": 1,
+   "sizeOnDisk": 13200000000,
+   "totalEpisodeCount": 6
+  },
+  "status": "continuing",
+  "tags": [],
+  "title": "Copper Sound",
+  "titleSlug": "copper-sound",
+  "tmdbId": 700070,
+  "tvMazeId": 0,
+  "tvRageId": 0,
+  "tvdbId": 400070,
+  "year": 2015
+ },
+ {
+  "added": "2024-05-01T10:00:00Z",
+  "airTime": "21:00",
+  "certification": "TV-14",
+  "cleanTitle": "thedriftwharf",
+  "ended": false,
+  "firstAired": "2016-03-03T00:00:00Z",
+  "genres": [
+   "Drama"
+  ],
+  "id": 71,
+  "images": [
+   {
+    "coverType": "poster",
+    "remoteUrl": "https://image.tmdb.org/t/p/original/s000071.jpg",
+    "url": "/MediaCover/poster.jpg"
+   }
+  ],
+  "imdbId": "tt8000071",
+  "monitorNewItems": "all",
+  "monitored": true,
+  "network": "Harbour TV",
+  "overview": "An invented series from the StayArrwhile fixture.",
+  "path": "/media/tv/The Drift Wharf (2016)",
+  "qualityProfileId": 1,
+  "ratings": {
+   "value": 7.9,
+   "votes": 50
+  },
+  "rootFolderPath": "/media/tv",
+  "runtime": 52,
+  "seasonFolder": true,
+  "seasons": [
+   {
+    "monitored": true,
+    "seasonNumber": 1
+   },
+   {
+    "monitored": true,
+    "seasonNumber": 2
+   }
+  ],
+  "seriesType": "standard",
+  "sortTitle": "the drift wharf",
+  "statistics": {
+   "episodeCount": 12,
+   "episodeFileCount": 12,
+   "seasonCount": 2,
+   "sizeOnDisk": 26400000000,
+   "totalEpisodeCount": 12
+  },
+  "status": "continuing",
+  "tags": [],
+  "title": "The Drift Wharf",
+  "titleSlug": "the-drift-wharf",
+  "tmdbId": 700071,
+  "tvMazeId": 0,
+  "tvRageId": 0,
+  "tvdbId": 400071,
+  "year": 2016
+ },
+ {
+  "added": "2024-05-01T10:00:00Z",
+  "airTime": "21:00",
+  "certification": "TV-14",
+  "cleanTitle": "emberestuary",
+  "ended": false,
+  "firstAired": "2017-03-03T00:00:00Z",
+  "genres": [
+   "Drama"
+  ],
+  "id": 72,
+  "images": [
+   {
+    "coverType": "poster",
+    "remoteUrl": "https://image.tmdb.org/t/p/original/s000072.jpg",
+    "url": "/MediaCover/poster.jpg"
+   }
+  ],
+  "imdbId": "tt8000072",
+  "monitorNewItems": "all",
+  "monitored": true,
+  "network": "Harbour TV",
+  "overview": "An invented series from the StayArrwhile fixture.",
+  "path": "/media/tv/Ember Estuary (2017)",
+  "qualityProfileId": 1,
+  "ratings": {
+   "value": 7.9,
+   "votes": 50
+  },
+  "rootFolderPath": "/media/tv",
+  "runtime": 52,
+  "seasonFolder": true,
+  "seasons": [
+   {
+    "monitored": true,
+    "seasonNumber": 1
+   },
+   {
+    "monitored": true,
+    "seasonNumber": 2
+   },
+   {
+    "monitored": true,
+    "seasonNumber": 3
+   }
+  ],
+  "seriesType": "standard",
+  "sortTitle": "ember estuary",
+  "statistics": {
+   "episodeCount": 18,
+   "episodeFileCount": 17,
+   "seasonCount": 3,
+   "sizeOnDisk": 37400000000,
+   "totalEpisodeCount": 18
+  },
+  "status": "continuing",
+  "tags": [],
+  "title": "Ember Estuary",
+  "titleSlug": "ember-estuary",
+  "tmdbId": 700072,
+  "tvMazeId": 0,
+  "tvRageId": 0,
+  "tvdbId": 400072,
+  "year": 2017
+ },
+ {
+  "added": "2024-05-01T10:00:00Z",
+  "airTime": "21:00",
+  "certification": "TV-14",
+  "cleanTitle": "fallowkestrel",
+  "ended": false,
+  "firstAired": "2018-03-03T00:00:00Z",
+  "genres": [
+   "Drama"
+  ],
+  "id": 73,
+  "images": [
+   {
+    "coverType": "poster",
+    "remoteUrl": "https://image.tmdb.org/t/p/original/s000073.jpg",
+    "url": "/MediaCover/poster.jpg"
+   }
+  ],
+  "imdbId": "tt8000073",
+  "monitorNewItems": "all",
+  "monitored": true,
+  "network": "Harbour TV",
+  "overview": "An invented series from the StayArrwhile fixture.",
+  "path": "/media/tv/Fallow Kestrel (2018)",
+  "qualityProfileId": 1,
+  "ratings": {
+   "value": 7.9,
+   "votes": 50
+  },
+  "rootFolderPath": "/media/tv",
+  "runtime": 52,
+  "seasonFolder": true,
+  "seasons": [
+   {
+    "monitored": true,
+    "seasonNumber": 1
+   }
+  ],
+  "seriesType": "standard",
+  "sortTitle": "fallow kestrel",
+  "statistics": {
+   "episodeCount": 6,
+   "episodeFileCount": 6,
+   "seasonCount": 1,
+   "sizeOnDisk": 13200000000,
+   "totalEpisodeCount": 6
+  },
+  "status": "continuing",
+  "tags": [],
+  "title": "Fallow Kestrel",
+  "titleSlug": "fallow-kestrel",
+  "tmdbId": 700073,
+  "tvMazeId": 0,
+  "tvRageId": 0,
+  "tvdbId": 400073,
+  "year": 2018
+ },
+ {
+  "added": "2024-05-01T10:00:00Z",
+  "airTime": "21:00",
+  "certification": "TV-14",
+  "cleanTitle": "glassshoal",
+  "ended": false,
+  "firstAired": "2019-03-03T00:00:00Z",
+  "genres": [
+   "Drama"
+  ],
+  "id": 74,
+  "images": [
+   {
+    "coverType": "poster",
+    "remoteUrl": "https://image.tmdb.org/t/p/original/s000074.jpg",
+    "url": "/MediaCover/poster.jpg"
+   }
+  ],
+  "imdbId": "tt8000074",
+  "monitorNewItems": "all",
+  "monitored": true,
+  "network": "Harbour TV",
+  "overview": "An invented series from the StayArrwhile fixture.",
+  "path": "/media/tv/Glass Shoal (2019)",
+  "qualityProfileId": 1,
+  "ratings": {
+   "value": 7.9,
+   "votes": 50
+  },
+  "rootFolderPath": "/media/tv",
+  "runtime": 52,
+  "seasonFolder": true,
+  "seasons": [
+   {
+    "monitored": true,
+    "seasonNumber": 1
+   },
+   {
+    "monitored": true,
+    "seasonNumber": 2
+   }
+  ],
+  "seriesType": "standard",
+  "sortTitle": "glass shoal",
+  "statistics": {
+   "episodeCount": 12,
+   "episodeFileCount": 12,
+   "seasonCount": 2,
+   "sizeOnDisk": 26400000000,
+   "totalEpisodeCount": 12
+  },
+  "status": "continuing",
+  "tags": [],
+  "title": "Glass Shoal",
+  "titleSlug": "glass-shoal",
+  "tmdbId": 700074,
+  "tvMazeId": 0,
+  "tvRageId": 0,
+  "tvdbId": 400074,
+  "year": 2019
+ },
+ {
+  "added": "2024-05-01T10:00:00Z",
+  "airTime": "21:00",
+  "certification": "TV-14",
+  "cleanTitle": "gullwake",
+  "ended": false,
+  "firstAired": "2020-03-03T00:00:00Z",
+  "genres": [
+   "Drama"
+  ],
+  "id": 75,
+  "images": [
+   {
+    "coverType": "poster",
+    "remoteUrl": "https://image.tmdb.org/t/p/original/s000075.jpg",
+    "url": "/MediaCover/poster.jpg"
+   }
+  ],
+  "imdbId": "tt8000075",
+  "monitorNewItems": "all",
+  "monitored": true,
+  "network": "Harbour TV",
+  "overview": "An invented series from the StayArrwhile fixture.",
+  "path": "/media/tv/Gull Wake (2020)",
+  "qualityProfileId": 1,
+  "ratings": {
+   "value": 7.9,
+   "votes": 50
+  },
+  "rootFolderPath": "/media/tv",
+  "runtime": 52,
+  "seasonFolder": true,
+  "seasons": [
+   {
+    "monitored": true,
+    "seasonNumber": 1
+   },
+   {
+    "monitored": true,
+    "seasonNumber": 2
+   },
+   {
+    "monitored": true,
+    "seasonNumber": 3
+   }
+  ],
+  "seriesType": "standard",
+  "sortTitle": "gull wake",
+  "statistics": {
+   "episodeCount": 18,
+   "episodeFileCount": 18,
+   "seasonCount": 3,
+   "sizeOnDisk": 39600000000,
+   "totalEpisodeCount": 18
+  },
+  "status": "continuing",
+  "tags": [],
+  "title": "Gull Wake",
+  "titleSlug": "gull-wake",
+  "tmdbId": 700075,
+  "tvMazeId": 0,
+  "tvRageId": 0,
+  "tvdbId": 400075,
+  "year": 2020
+ },
+ {
+  "added": "2024-05-01T10:00:00Z",
+  "airTime": "21:00",
+  "certification": "TV-14",
+  "cleanTitle": "theharbourcurrent",
+  "ended": false,
+  "firstAired": "2021-03-03T00:00:00Z",
+  "genres": [
+   "Drama"
+  ],
+  "id": 76,
+  "images": [
+   {
+    "coverType": "poster",
+    "remoteUrl": "https://image.tmdb.org/t/p/original/s000076.jpg",
+    "url": "/MediaCover/poster.jpg"
+   }
+  ],
+  "imdbId": "tt8000076",
+  "monitorNewItems": "all",
+  "monitored": true,
+  "network": "Harbour TV",
+  "overview": "An invented series from the StayArrwhile fixture.",
+  "path": "/media/tv/The Harbour Current (2021)",
+  "qualityProfileId": 1,
+  "ratings": {
+   "value": 7.9,
+   "votes": 50
+  },
+  "rootFolderPath": "/media/tv",
+  "runtime": 52,
+  "seasonFolder": true,
+  "seasons": [
+   {
+    "monitored": true,
+    "seasonNumber": 1
+   }
+  ],
+  "seriesType": "standard",
+  "sortTitle": "the harbour current",
+  "statistics": {
+   "episodeCount": 6,
+   "episodeFileCount": 6,
+   "seasonCount": 1,
+   "sizeOnDisk": 13200000000,
+   "totalEpisodeCount": 6
+  },
+  "status": "continuing",
+  "tags": [],
+  "title": "The Harbour Current",
+  "titleSlug": "the-harbour-current",
+  "tmdbId": 700076,
+  "tvMazeId": 0,
+  "tvRageId": 0,
+  "tvdbId": 400076,
+  "year": 2021
+ },
+ {
+  "added": "2024-05-01T10:00:00Z",
+  "airTime": "21:00",
+  "certification": "TV-14",
+  "cleanTitle": "hollowinlet",
+  "ended": false,
+  "firstAired": "2022-03-03T00:00:00Z",
+  "genres": [
+   "Drama"
+  ],
+  "id": 77,
+  "images": [
+   {
+    "coverType": "poster",
+    "remoteUrl": "https://image.tmdb.org/t/p/original/s000077.jpg",
+    "url": "/MediaCover/poster.jpg"
+   }
+  ],
+  "imdbId": "tt8000077",
+  "monitorNewItems": "all",
+  "monitored": true,
+  "network": "Harbour TV",
+  "overview": "An invented series from the StayArrwhile fixture.",
+  "path": "/media/tv/Hollow Inlet (2022)",
+  "qualityProfileId": 1,
+  "ratings": {
+   "value": 7.9,
+   "votes": 50
+  },
+  "rootFolderPath": "/media/tv",
+  "runtime": 52,
+  "seasonFolder": true,
+  "seasons": [
+   {
+    "monitored": true,
+    "seasonNumber": 1
+   },
+   {
+    "monitored": true,
+    "seasonNumber": 2
+   }
+  ],
+  "seriesType": "standard",
+  "sortTitle": "hollow inlet",
+  "statistics": {
+   "episodeCount": 12,
+   "episodeFileCount": 12,
+   "seasonCount": 2,
+   "sizeOnDisk": 26400000000,
+   "totalEpisodeCount": 12
+  },
+  "status": "continuing",
+  "tags": [],
+  "title": "Hollow Inlet",
+  "titleSlug": "hollow-inlet",
+  "tmdbId": 700077,
+  "tvMazeId": 0,
+  "tvRageId": 0,
+  "tvdbId": 400077,
+  "year": 2022
+ },
+ {
+  "added": "2024-05-01T10:00:00Z",
+  "airTime": "21:00",
+  "certification": "TV-14",
+  "cleanTitle": "ironquay",
+  "ended": false,
+  "firstAired": "2023-03-03T00:00:00Z",
+  "genres": [
+   "Drama"
+  ],
+  "id": 78,
+  "images": [
+   {
+    "coverType": "poster",
+    "remoteUrl": "https://image.tmdb.org/t/p/original/s000078.jpg",
+    "url": "/MediaCover/poster.jpg"
+   }
+  ],
+  "imdbId": "tt8000078",
+  "monitorNewItems": "all",
+  "monitored": true,
+  "network": "Harbour TV",
+  "overview": "An invented series from the StayArrwhile fixture.",
+  "path": "/media/tv/Iron Quay (2023)",
+  "qualityProfileId": 1,
+  "ratings": {
+   "value": 7.9,
+   "votes": 50
+  },
+  "rootFolderPath": "/media/tv",
+  "runtime": 52,
+  "seasonFolder": true,
+  "seasons": [
+   {
+    "monitored": true,
+    "seasonNumber": 1
+   },
+   {
+    "monitored": true,
+    "seasonNumber": 2
+   },
+   {
+    "monitored": true,
+    "seasonNumber": 3
+   }
+  ],
+  "seriesType": "standard",
+  "sortTitle": "iron quay",
+  "statistics": {
+   "episodeCount": 18,
+   "episodeFileCount": 18,
+   "seasonCount": 3,
+   "sizeOnDisk": 39600000000,
+   "totalEpisodeCount": 18
+  },
+  "status": "continuing",
+  "tags": [],
+  "title": "Iron Quay",
+  "titleSlug": "iron-quay",
+  "tmdbId": 700078,
+  "tvMazeId": 0,
+  "tvRageId": 0,
+  "tvdbId": 400078,
+  "year": 2023
+ },
+ {
+  "added": "2024-05-01T10:00:00Z",
+  "airTime": "21:00",
+  "certification": "TV-14",
+  "cleanTitle": "juniperswell",
+  "ended": false,
+  "firstAired": "2024-03-03T00:00:00Z",
+  "genres": [
+   "Drama"
+  ],
+  "id": 79,
+  "images": [
+   {
+    "coverType": "poster",
+    "remoteUrl": "https://image.tmdb.org/t/p/original/s000079.jpg",
+    "url": "/MediaCover/poster.jpg"
+   }
+  ],
+  "imdbId": "tt8000079",
+  "monitorNewItems": "all",
+  "monitored": true,
+  "network": "Harbour TV",
+  "overview": "An invented series from the StayArrwhile fixture.",
+  "path": "/media/tv/Juniper Swell (2024)",
+  "qualityProfileId": 1,
+  "ratings": {
+   "value": 7.9,
+   "votes": 50
+  },
+  "rootFolderPath": "/media/tv",
+  "runtime": 52,
+  "seasonFolder": true,
+  "seasons": [
+   {
+    "monitored": true,
+    "seasonNumber": 1
+   }
+  ],
+  "seriesType": "standard",
+  "sortTitle": "juniper swell",
+  "statistics": {
+   "episodeCount": 6,
+   "episodeFileCount": 6,
+   "seasonCount": 1,
+   "sizeOnDisk": 13200000000,
+   "totalEpisodeCount": 6
+  },
+  "status": "continuing",
+  "tags": [],
+  "title": "Juniper Swell",
+  "titleSlug": "juniper-swell",
+  "tmdbId": 700079,
+  "tvMazeId": 0,
+  "tvRageId": 0,
+  "tvdbId": 400079,
+  "year": 2024
+ },
+ {
+  "added": "2024-05-01T10:00:00Z",
+  "airTime": "21:00",
+  "certification": "TV-14",
+  "cleanTitle": "lanterncauseway",
+  "ended": false,
+  "firstAired": "2025-03-03T00:00:00Z",
+  "genres": [
+   "Drama"
+  ],
+  "id": 80,
+  "images": [
+   {
+    "coverType": "poster",
+    "remoteUrl": "https://image.tmdb.org/t/p/original/s000080.jpg",
+    "url": "/MediaCover/poster.jpg"
+   }
+  ],
+  "imdbId": "tt8000080",
+  "monitorNewItems": "all",
+  "monitored": true,
+  "network": "Harbour TV",
+  "overview": "An invented series from the StayArrwhile fixture.",
+  "path": "/media/tv/Lantern Causeway (2025)",
+  "qualityProfileId": 1,
+  "ratings": {
+   "value": 7.9,
+   "votes": 50
+  },
+  "rootFolderPath": "/media/tv",
+  "runtime": 52,
+  "seasonFolder": true,
+  "seasons": [
+   {
+    "monitored": true,
+    "seasonNumber": 1
+   },
+   {
+    "monitored": true,
+    "seasonNumber": 2
+   }
+  ],
+  "seriesType": "standard",
+  "sortTitle": "lantern causeway",
+  "statistics": {
+   "episodeCount": 12,
+   "episodeFileCount": 12,
+   "seasonCount": 2,
+   "sizeOnDisk": 26400000000,
+   "totalEpisodeCount": 12
+  },
+  "status": "continuing",
+  "tags": [],
+  "title": "Lantern Causeway",
+  "titleSlug": "lantern-causeway",
+  "tmdbId": 700080,
+  "tvMazeId": 0,
+  "tvRageId": 0,
+  "tvdbId": 400080,
+  "year": 2025
+ },
+ {
+  "added": "2024-05-01T10:00:00Z",
+  "airTime": "21:00",
+  "certification": "TV-14",
+  "cleanTitle": "thelowharbour",
+  "ended": false,
+  "firstAired": "2010-03-03T00:00:00Z",
+  "genres": [
+   "Drama"
+  ],
+  "id": 81,
+  "images": [
+   {
+    "coverType": "poster",
+    "remoteUrl": "https://image.tmdb.org/t/p/original/s000081.jpg",
+    "url": "/MediaCover/poster.jpg"
+   }
+  ],
+  "imdbId": "tt8000081",
+  "monitorNewItems": "all",
+  "monitored": true,
+  "network": "Harbour TV",
+  "overview": "An invented series from the StayArrwhile fixture.",
+  "path": "/media/tv/The Low Harbour (2010)",
+  "qualityProfileId": 1,
+  "ratings": {
+   "value": 7.9,
+   "votes": 50
+  },
+  "rootFolderPath": "/media/tv",
+  "runtime": 52,
+  "seasonFolder": true,
+  "seasons": [
+   {
+    "monitored": true,
+    "seasonNumber": 1
+   },
+   {
+    "monitored": true,
+    "seasonNumber": 2
+   },
+   {
+    "monitored": true,
+    "seasonNumber": 3
+   }
+  ],
+  "seriesType": "standard",
+  "sortTitle": "the low harbour",
+  "statistics": {
+   "episodeCount": 18,
+   "episodeFileCount": 18,
+   "seasonCount": 3,
+   "sizeOnDisk": 39600000000,
+   "totalEpisodeCount": 18
+  },
+  "status": "continuing",
+  "tags": [],
+  "title": "The Low Harbour",
+  "titleSlug": "the-low-harbour",
+  "tmdbId": 700081,
+  "tvMazeId": 0,
+  "tvRageId": 0,
+  "tvdbId": 400081,
+  "year": 2010
+ },
+ {
+  "added": "2024-05-01T10:00:00Z",
+  "airTime": "21:00",
+  "certification": "TV-14",
+  "cleanTitle": "marshorchard",
+  "ended": false,
+  "firstAired": "2011-03-03T00:00:00Z",
+  "genres": [
+   "Drama"
+  ],
+  "id": 82,
+  "images": [
+   {
+    "coverType": "poster",
+    "remoteUrl": "https://image.tmdb.org/t/p/original/s000082.jpg",
+    "url": "/MediaCover/poster.jpg"
+   }
+  ],
+  "imdbId": "tt8000082",
+  "monitorNewItems": "all",
+  "monitored": true,
+  "network": "Harbour TV",
+  "overview": "An invented series from the StayArrwhile fixture.",
+  "path": "/media/tv/Marsh Orchard (2011)",
+  "qualityProfileId": 1,
+  "ratings": {
+   "value": 7.9,
+   "votes": 50
+  },
+  "rootFolderPath": "/media/tv",
+  "runtime": 52,
+  "seasonFolder": true,
+  "seasons": [
+   {
+    "monitored": true,
+    "seasonNumber": 1
+   }
+  ],
+  "seriesType": "standard",
+  "sortTitle": "marsh orchard",
+  "statistics": {
+   "episodeCount": 6,
+   "episodeFileCount": 6,
+   "seasonCount": 1,
+   "sizeOnDisk": 13200000000,
+   "totalEpisodeCount": 6
+  },
+  "status": "continuing",
+  "tags": [],
+  "title": "Marsh Orchard",
+  "titleSlug": "marsh-orchard",
+  "tmdbId": 700082,
+  "tvMazeId": 0,
+  "tvRageId": 0,
+  "tvdbId": 400082,
+  "year": 2011
+ },
+ {
+  "added": "2024-05-01T10:00:00Z",
+  "airTime": "21:00",
+  "certification": "TV-14",
+  "cleanTitle": "mothspire",
+  "ended": false,
+  "firstAired": "2012-03-03T00:00:00Z",
+  "genres": [
+   "Drama"
+  ],
+  "id": 83,
+  "images": [
+   {
+    "coverType": "poster",
+    "remoteUrl": "https://image.tmdb.org/t/p/original/s000083.jpg",
+    "url": "/MediaCover/poster.jpg"
+   }
+  ],
+  "imdbId": "tt8000083",
+  "monitorNewItems": "all",
+  "monitored": true,
+  "network": "Harbour TV",
+  "overview": "An invented series from the StayArrwhile fixture.",
+  "path": "/media/tv/Moth Spire (2012)",
+  "qualityProfileId": 1,
+  "ratings": {
+   "value": 7.9,
+   "votes": 50
+  },
+  "rootFolderPath": "/media/tv",
+  "runtime": 52,
+  "seasonFolder": true,
+  "seasons": [
+   {
+    "monitored": true,
+    "seasonNumber": 1
+   },
+   {
+    "monitored": true,
+    "seasonNumber": 2
+   }
+  ],
+  "seriesType": "standard",
+  "sortTitle": "moth spire",
+  "statistics": {
+   "episodeCount": 12,
+   "episodeFileCount": 12,
+   "seasonCount": 2,
+   "sizeOnDisk": 26400000000,
+   "totalEpisodeCount": 12
+  },
+  "status": "continuing",
+  "tags": [],
+  "title": "Moth Spire",
+  "titleSlug": "moth-spire",
+  "tmdbId": 700083,
+  "tvMazeId": 0,
+  "tvRageId": 0,
+  "tvdbId": 400083,
+  "year": 2012
+ },
+ {
+  "added": "2024-05-01T10:00:00Z",
+  "airTime": "21:00",
+  "certification": "TV-14",
+  "cleanTitle": "northanchor",
+  "ended": false,
+  "firstAired": "2013-03-03T00:00:00Z",
+  "genres": [
+   "Drama"
+  ],
+  "id": 84,
+  "images": [
+   {
+    "coverType": "poster",
+    "remoteUrl": "https://image.tmdb.org/t/p/original/s000084.jpg",
+    "url": "/MediaCover/poster.jpg"
+   }
+  ],
+  "imdbId": "tt8000084",
+  "monitorNewItems": "all",
+  "monitored": true,
+  "network": "Harbour TV",
+  "overview": "An invented series from the StayArrwhile fixture.",
+  "path": "/media/tv/North Anchor (2013)",
+  "qualityProfileId": 1,
+  "ratings": {
+   "value": 7.9,
+   "votes": 50
+  },
+  "rootFolderPath": "/media/tv",
+  "runtime": 52,
+  "seasonFolder": true,
+  "seasons": [
+   {
+    "monitored": true,
+    "seasonNumber": 1
+   },
+   {
+    "monitored": true,
+    "seasonNumber": 2
+   },
+   {
+    "monitored": true,
+    "seasonNumber": 3
+   }
+  ],
+  "seriesType": "standard",
+  "sortTitle": "north anchor",
+  "statistics": {
+   "episodeCount": 18,
+   "episodeFileCount": 18,
+   "seasonCount": 3,
+   "sizeOnDisk": 39600000000,
+   "totalEpisodeCount": 18
+  },
+  "status": "continuing",
+  "tags": [],
+  "title": "North Anchor",
+  "titleSlug": "north-anchor",
+  "tmdbId": 700084,
+  "tvMazeId": 0,
+  "tvRageId": 0,
+  "tvdbId": 400084,
+  "year": 2013
+ },
+ {
+  "added": "2024-05-01T10:00:00Z",
+  "airTime": "21:00",
+  "certification": "TV-14",
+  "cleanTitle": "paleferry",
+  "ended": false,
+  "firstAired": "2014-03-03T00:00:00Z",
+  "genres": [
+   "Drama"
+  ],
+  "id": 85,
+  "images": [
+   {
+    "coverType": "poster",
+    "remoteUrl": "https://image.tmdb.org/t/p/original/s000085.jpg",
+    "url": "/MediaCover/poster.jpg"
+   }
+  ],
+  "imdbId": "tt8000085",
+  "monitorNewItems": "all",
+  "monitored": true,
+  "network": "Harbour TV",
+  "overview": "An invented series from the StayArrwhile fixture.",
+  "path": "/media/tv/Pale Ferry (2014)",
+  "qualityProfileId": 1,
+  "ratings": {
+   "value": 7.9,
+   "votes": 50
+  },
+  "rootFolderPath": "/media/tv",
+  "runtime": 52,
+  "seasonFolder": true,
+  "seasons": [
+   {
+    "monitored": true,
+    "seasonNumber": 1
+   }
+  ],
+  "seriesType": "standard",
+  "sortTitle": "pale ferry",
+  "statistics": {
+   "episodeCount": 6,
+   "episodeFileCount": 5,
+   "seasonCount": 1,
+   "sizeOnDisk": 11000000000,
+   "totalEpisodeCount": 6
+  },
+  "status": "continuing",
+  "tags": [],
+  "title": "Pale Ferry",
+  "titleSlug": "pale-ferry",
+  "tmdbId": 700085,
+  "tvMazeId": 0,
+  "tvRageId": 0,
+  "tvdbId": 400085,
+  "year": 2014
+ },
+ {
+  "added": "2024-05-01T10:00:00Z",
+  "airTime": "21:00",
+  "certification": "TV-14",
+  "cleanTitle": "thequietlighthouse",
+  "ended": false,
+  "firstAired": "2015-03-03T00:00:00Z",
+  "genres": [
+   "Drama"
+  ],
+  "id": 86,
+  "images": [
+   {
+    "coverType": "poster",
+    "remoteUrl": "https://image.tmdb.org/t/p/original/s000086.jpg",
+    "url": "/MediaCover/poster.jpg"
+   }
+  ],
+  "imdbId": "tt8000086",
+  "monitorNewItems": "all",
+  "monitored": true,
+  "network": "Harbour TV",
+  "overview": "An invented series from the StayArrwhile fixture.",
+  "path": "/media/tv/The Quiet Lighthouse (2015)",
+  "qualityProfileId": 1,
+  "ratings": {
+   "value": 7.9,
+   "votes": 50
+  },
+  "rootFolderPath": "/media/tv",
+  "runtime": 52,
+  "seasonFolder": true,
+  "seasons": [
+   {
+    "monitored": true,
+    "seasonNumber": 1
+   },
+   {
+    "monitored": true,
+    "seasonNumber": 2
+   }
+  ],
+  "seriesType": "standard",
+  "sortTitle": "the quiet lighthouse",
+  "statistics": {
+   "episodeCount": 12,
+   "episodeFileCount": 12,
+   "seasonCount": 2,
+   "sizeOnDisk": 26400000000,
+   "totalEpisodeCount": 12
+  },
+  "status": "continuing",
+  "tags": [],
+  "title": "The Quiet Lighthouse",
+  "titleSlug": "the-quiet-lighthouse",
+  "tmdbId": 700086,
+  "tvMazeId": 0,
+  "tvRageId": 0,
+  "tvdbId": 400086,
+  "year": 2015
+ }
+]

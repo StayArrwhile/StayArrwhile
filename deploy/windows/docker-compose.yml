@@ -1,0 +1,48 @@
+# StayArrwhile on a Windows PC with Docker Desktop.
+# install.ps1 writes the .env next to this file and creates the media volume,
+# then runs:  docker compose -p stayarrwhile --env-file .env up -d
+# Upgrades replace this file: put settings in .env (install.cmd -Reconfigure),
+# not here.
+services:
+  stayarrwhile:
+    image: ${STAYARR_IMAGE:?run install.ps1 first}
+    container_name: ${STAYARR_CONTAINER:-stayarrwhile}
+    restart: unless-stopped
+    ports:
+      - "${STAYARR_HOST_PORT:-6262}:6262"
+    environment:
+      TZ: ${TZ:-Europe/London}
+      STAYARR_LOG_LEVEL: info
+      # The share and the downloads folder by the names this PC uses, so paths
+      # from the old *arr apps and from qBittorrent turn into /media/... and
+      # /downloads/... by themselves.
+      STAYARR_MEDIA_SOURCE: ${STAYARR_MEDIA_NAMES:-}
+      STAYARR_DOWNLOADS_SOURCE: ${STAYARR_DOWNLOADS_DIR:-}
+    volumes:
+      # The database and secret key live in a Docker volume (Linux disk inside
+      # Docker Desktop), which SQLite needs for reliable locking.
+      - config:/config
+      # Backups are written to a Windows folder so you can see and copy them.
+      - ${STAYARR_BACKUPS_DIR:?run install.ps1 first}:/config/backups
+      # Your library: the SMB share, mounted by the volume install.ps1 created.
+      # nocopy: never copy the image's own /media folders onto the share.
+      - type: volume
+        source: media
+        target: /media
+        volume:
+          nocopy: true
+      # The folder the download client saves finished downloads to, on this
+      # PC (STAYARR_DOWNLOADS_DIR in .env). Without one, an empty folder in
+      # the install folder stands in.
+      - ${STAYARR_DOWNLOADS_DIR:-./no-download-folder-set}:/downloads
+    # The memory limit (STAYARR_MEM_LIMIT in .env; install.ps1 -Reconfigure
+    # asks for it). 512m is plenty: the app uses about 100 MB, and Linux
+    # fills the rest with file cache it gives back when asked (item 123).
+    mem_limit: ${STAYARR_MEM_LIMIT:-512m}
+
+volumes:
+  config:
+    name: ${STAYARR_CONFIG_VOLUME:-stayarrwhile-config}
+  media:
+    name: ${STAYARR_MEDIA_VOLUME:-stayarrwhile-media}
+    external: true

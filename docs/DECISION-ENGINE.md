@@ -1,0 +1,163 @@
+# Decision engine — parsing, profiles, custom formats, grabbing and upgrading
+
+This is the heart of the product and the biggest risk. Build it test-first.
+
+## 1. Pipeline
+```
+candidate releases (RSS / search / manual)
+  → parse(title)                              → ParsedRelease
+  → map to library item(s)                    → film | episode(s) | album
+  → evaluate specs (all run, all reasons kept) → accepted? + []Rejection{code, message, permanent}
+  → score: quality rank, custom-format score, preferences
+  → rank accepted                              → best per item
+  → apply delay profile                        → grab now | pending until T
+  → send to client                             → downloads row + release.grabbed event
+```
+Manual search (the Film screen's release table) runs the same pipeline and shows **all** candidates. Accepted ones are ranked; rejected ones show their reasons in plain English, e.g. "Wrong language: German, profile wants English".
+
+## 2. Parser (`internal/parser`)
+Input is a release title, plus optional indexer metadata (category, size, publish date, seeders, grabs, tvdb/tmdb/imdb ids, languages). Output is `ParsedRelease`:
+
+- **Identity**
+  - `title`, `year`, `edition` (e.g. Director's Cut, IMAX)
+  - `series` fields: `season`, `episodes[]`, `absoluteEpisodes[]`, `airDate` (daily), `isSeasonPack`, `isMultiSeason`, `special`
+  - `music` fields: `artist`, `album`, `year`, `isDiscography`
+- **Quality**
+  - `source` (CAM, TS, TV, WEB-DL, WEBRip, HDTV, Bluray, Remux, DVD)
+  - `resolution` (480/576/720/1080/2160)
+  - `modifier` (REMUX, BRDISK, RAWHD)
+  - `revision` (version, proper, repack, real)
+- **Format details:** `codec` (x264/x265/AV1), `audio` (AAC, DD, DD+, TrueHD, DTS-HD MA, Atmos, FLAC/MP3 + bitrate for music), `hdr` (HDR10, HDR10+, DV, HLG)
+- **Release info:** `languages[]` (from tokens such as MULTi, GERMAN, ITA, NORDiC, plus indexer flags), `releaseGroup`, `hash/flags` (internal, scene, sample, subbed/hardsub)
+
+Implementation:
+- Normalise, then an ordered list of regex families (port the structure of Sonarr's `Parser.cs`, `QualityParser.cs`, `LanguageParser.cs` and Radarr's movie parsers). First match wins per family. Each family is unit-tested.
+- Title matching uses cleaned titles: lowercase, strip punctuation and "the", transliterate, plus alternative titles from TMDB and scene mappings.
+- A film name with no year ("Dune.2160p…") is taken only when nothing makes it ambiguous: the indexer's TMDB or IMDb id names the film, or neither the library nor TMDB has another film of that title. Otherwise it's refused in words ("No year in the name, and there's more than one film called Dune (1984, 2021)"), and the importer asks the same of a download grabbed before (items 125 R1-10, 149).
+- Anime: absolute numbering plus a mapping table (TMDB episode groups first; an optional AniList/AniDB mapping file later).
+- **Corpus:** `testdata/parser/{tv,film,anime,music}.jsonl`, one `{title, expected}` per line. Seed it by extracting the `[TestCase(...)]` attributes from the Sonarr/Radarr test suites with a script (GPL-3.0; keep attribution in `testdata/parser/README.md`). Target at least 3,000 cases before phase 2 ends.
+
+## 3. Qualities and profiles
+- **Quality definitions** have a rank, plus min / preferred / max MB-per-minute used for size limits. Defaults follow Sonarr/Radarr.
+- **Profiles:**
+  - Ordered allowed qualities (items or groups) and a **cutoff**.
+  - `upgradeAllowed`.
+  - Score settings: `minFormatScore`, `cutoffFormatScore` and `minUpgradeFormatScore`.
+  - Language.
+- **Upgrade rule.** A candidate is an upgrade if either:
+  - its quality ranks higher than the existing file's and the existing file is below cutoff, or
+  - its quality is equal and its CF score is at least `existing + minUpgradeFormatScore`, while the existing score is below `cutoffFormatScore`.
+  
+  Propers and repacks of the same quality are upgrades unless disabled. Once cutoff (quality + score) is met, stop searching.
+
+### Quality fallback over time (F16, v0.4.3)
+A profile has a **fallback**: what it settles for once a title has had no file for a while.
+- `allow`: qualities accepted on top of the profile's own (by default the rung below: 720p for a 1080p profile, 1080p for a 2160p one; none for Any).
+- `afterDays` (default 14): how long a title is missing before the fallback starts.
+- `minSeeders`: a lower torrent floor while it's on (by default a quarter of the profile's, at least 1). The indexer's and Media management's minimums still apply.
+
+The autopilot's **Lower the bar** area turns it on per title (Off / Ask me / Automatic, default Automatic): a film, a series or an album missing for `afterDays`. It looks every hour and lowers the bar for at most 20 titles a round, the longest waiting first, each written to the log and searched (the missing search's batch), so an install with hundreds of long-wanted titles doesn't send its indexers hundreds of searches at once. Ask me raises one card per profile; its "Lower the bar for N" turns it on for all N and searches the first 20, and the missing search finds the rest. The owner can turn it on or off on the title page. A title's wait counts from the latest of when it was added, when it was available or aired, and when it lost its file (`missing_since`, which triggers set however the file goes; v0.4.4, item 157 D-7), so a title that has only just lost its file waits again. The engine's `Context.FallbackOn` then applies it to releases for a title **with no file** only; a title that has a file never takes a fallback quality as an upgrade. For a series, `Context.FallbackEpisodes` narrows it to episodes that have each waited `afterDays`, or were already missing when the owner lowered the bar: an episode that aired today isn't taken at a fallback quality and replaced an hour later. A release the fallback lets in is marked `fallback` and ranks after any release that passes on its own. The cutoff doesn't move, so the fallback's file is upgraded as soon as a release the profile itself wants turns up (the title page says "Fallback copy, upgrading"). So a profile with upgrades off has no fallback (v0.4.4, item 157 D-6): what it took would be kept for good. The engine, the autopilot and the title page all leave it out, and the profile editor says why. A title's fallback ends once it has its file (a series: every aired, monitored episode; an album: any track); an owner's "Back to the profile's own" stays while the title is in the library, and the autopilot never lowers that title again. Ask me's "Keep waiting" asks again after another `afterDays`. The profile editor shows the fallback (a suggestion worked out from the ladder until the owner changes it), and `GET`/`PUT /api/v1/fallback/{kind}/{id}` is the title page's switch. Corpus: `testdata/decision/fallback.jsonl`.
+
+### Disk-aware choices (F18, v0.4.3)
+As a root folder fills up, the autopilot's **Save disk space** area (Off / Ask me / Automatic, default Automatic) moves it through two stages, checked every 5 minutes and written to the log on each change:
+1. **Smaller releases**, below `smallerBelowGb` free (0: three times the Media management free-space floor, 300 GB with the default 100 GB floor), or when the storm forecast's disk rule sees the folder below the floor within two weeks. Ranking prefers a much smaller release of the same quality (§6); nothing is rejected for its size that wasn't before.
+2. **Upgrades paused**, below `upgradesBelowGb` free (0: twice the floor). A release that would replace a file is held with the temporary rejection *upgrades paused* (§5); titles with no file are still grabbed, so the room left goes to what the owner doesn't have yet.
+
+At the floor itself the existing free-space spec stops every grab for that folder, whatever the stage. With room again (above the first threshold, and no forecast) the folder goes back to normal and the log says so. Ask me raises one card per folder (*Save space* / *Not now*); nothing applies until the answer, and the answer is forgotten once the folder has room again. The manual path is **Pause upgrades now** in Settings · Autopilot: it pauses upgrades everywhere whatever the mode, until it's turned off. The engine sees the stage as `Context.Disk` (`PreferSmaller`, `PauseUpgrades`, `Why`), filled in by the search for the title's root folder (the longest matching path). `GET /api/v1/autopilot/disk` shows each folder's stage. Corpus: `testdata/decision/disk.jsonl`.
+
+## 4. Custom formats
+- Each format has `specifications[]`:
+  - `ReleaseTitle` (regex)
+  - `ReleaseGroup` (regex)
+  - `Source`, `Resolution`, `QualityModifier`
+  - `Language`, `Edition` (regex)
+  - `IndexerFlag`, `Size` (min/max GB)
+  
+  Each spec has `negate` and `required` flags.
+- **Match rule:** every required spec must match, and at least one non-required spec in each spec *type* group must match. This mirrors Sonarr/Radarr.
+- **Score** is the sum of the profile's scores for every matched format.
+- **Import/export** uses the TRaSH-compatible JSON shape, so Recyclarr can sync through the compat API (`/api/v3/customformat`, `/api/v3/qualityprofile`).
+- The Profiles screen's **score preview** calls `POST /api/v1/profiles/{id}/preview {title}`. It returns the tokens, each matched format with its score, the total, and the verdict.
+
+## 5. Specs (rejection reasons)
+Each spec returns `accept` or `reject(code, message, permanent bool)`.
+
+**Permanent rejections** (never fixed by waiting):
+- unknown item / couldn't match title
+- can't tell which (`ambiguous_item`): an album name whose year could be this album's or one of the artist's same-titled albums' (Peter Gabriel's four "Peter Gabriel"s). An album's own year is that album's; a reissue or remaster year goes to the album with a MusicBrainz release that year, and when several do, or none, it's never grabbed by itself, but Override still takes it (items 125 R1-6, 158 Q-4)
+- quality not allowed in profile
+- not an upgrade over the existing file / cutoff already met
+- size outside limits (per runtime)
+- CF score below minimum, or a required format missing
+- unwanted language (`wrong_language`), judged on what the release names (item 174):
+  - It names the wanted language: it passes.
+  - It names no language: it passes when the wanted language is plausible. That is the title's original language, or one TMDB says it is spoken in, or English while TMDB hasn't said what it is spoken in (scene convention: English releases rarely name their language).
+  - It carries the original audio (a German DL): it passes when the wanted language is the original one or one the title is spoken in.
+  - The reason says what is known, never a guess as a fact: "Names no language, and Tidehouse is in Korean; profile wants English".
+  - Custom formats keep Radarr's reading: a release that names no language is in the original language, for Language: Original and the rest.
+- blocklisted
+- sample / passworded / hardcoded subs (if blocked)
+- season pack when individual episodes are wanted and the rule says no
+- wrong edition for film (when set)
+
+**Temporary rejections** (may change later):
+- already in queue
+- delay profile pending
+- indexer disabled or rate-limited
+- usenet retention exceeded
+- torrent seeders below minimum: the highest of the profile's `minSeeders`, the indexer's and Media management's (v0.2.1). Usenet is exempt. It is temporary, so a manual search lists the release with the reason and Override still grabs it.
+- release before availability (cinema-only films)
+- free space below floor
+- upgrades paused while the disk fills up (F18, v0.4.3): a release that would replace the title's file, while the disk-aware stage pauses upgrades. Titles with no file are still grabbed.
+
+## 6. Ranking accepted releases
+Sort by:
+0. a release that passes on its own before one only the profile's fallback lets in (F16)
+1. quality rank
+   - while the disk fills up (F18), a much smaller release of the same quality first: sizes on a log scale, each step half again the one below, a pack by its size per episode
+2. CF score
+3. revision (proper or repack first)
+4. delay-profile preferred protocol
+5. indexer priority
+6. for torrents: seeders (log scale); for usenet: newer age
+7. size closest to "preferred" MB/min
+
+The top one is grabbed. Ties are broken by publish date.
+
+## 7. Delay profiles and pending releases
+- If the best accepted release is younger than its protocol delay (e.g. torrent 60 min), store it in `pending_releases`.
+- Re-evaluate whenever a new candidate arrives. Grab when the delay expires or a bypass applies (highest quality, or CF score above threshold).
+
+## 8. Search strategies
+- **Films:** by TMDB/IMDb id where the indexer supports it (`t=movie&imdbid=`), with title + year as fallback.
+- **Episodes:**
+  - Use a season search when ≥50% of the season is missing; otherwise episode searches.
+  - **Pack fallback (v0.2.5):** when a season search grabs or holds no pack for some of the episodes it was for (every pack rejected, for example "cutoff already met" because other episodes on disk are at the cutoff; none acceptable; or nothing found), search those episodes one by one in the same run and decide them together. The best singles that don't overlap are grabbed; delay profiles and pending releases apply as usual. No fallback for a series that waits for season packs ("prefer"), or when the season search couldn't ask any indexer.
+  - Daily shows search by date; anime by absolute number plus the scene title.
+- **Music:** `t=music&artist=&album=`, with a fallback query.
+- **An album's edition (v0.4.1, field notes item 93):** an album is wanted, searched and imported against one edition (MusicBrainz release). With no files on disk, StayArrwhile picks it by MusicBrainz's numbers: official, the household's country or worldwide, digital or CD, the standard edition, the most common track count, the original date. Once files are on disk, it's the edition they complete with the most tracks (an import switches to it too). A refresh never moves a complete album to an edition with tracks it lacks: only the owner's pick does, and a pinned edition's missing tracks stay wanted. An unpinned album whose files complete any edition counts as on disk at that quality, so a release of the same quality is "cutoff already met" or "not an upgrade", never a grab, and the missing search puts it back on that edition without searching.
+- **Films and albums** are one search for one item, so they have no fallback to make.
+- **Multiple indexers:** queries run in parallel and respect rate limits. Each request gets the search timeout (default 20 s) to answer, counted from when it is sent: waiting for the per-indexer limiter doesn't count. One indexer's whole search has 2 × the timeout + 10 s. A request that got no answer on a kept-alive connection idle for 15 s or more is tried once on a new connection.
+- **Back-off (v0.2.5):** a failed query or RSS read (timeout, 5xx, network error, browser-check trouble) marks the indexer "failing" with the error, and it is still searched. The **third failure in a row** rests it for 5 min, then 15, 45 … up to 24 h; any success resets the count. A 429 (or a 503 with Retry-After), a refused key or sign-in, and a captcha rest it at once. A failed grab rests it at once. A request the limiter would hold past the search is never sent and isn't counted against the indexer.
+- **Gaps are said, and searched again (v0.2.5):** when an automatic search couldn't ask an indexer (resting, rate-limited, at its hourly limit) or one failed, and nothing was grabbed, the result and the item's search note say "searched 1 of 3 indexers · LimeTorrents resting until 17:33 · searching again at 17:34", and the item (or the series' still-missing episodes) is searched again once those indexers can be asked. Those retries run after any other search job, and at most 25 wait at once; beyond that the note promises no time and the next missing search covers it.
+
+## 9. Completed downloads → import
+1. A client reports completion → match `downloads.download_id` → resolve the path through remote path mappings.
+2. Find candidate files. Skip samples (size threshold plus a name token) and extras unless enabled.
+3. Re-parse each file name and confirm it matches the expected item. A mismatch means **import blocked**, shown on the "Needs you" card with choices.
+4. Check the upgrade still applies against the current file.
+5. Hardlink, copy or move it; rename from the template; set permissions.
+6. Write `media_files` + `history`; move the old file to the recycle bin.
+7. Publish events → subtitle search, media-server refresh (Jellyfin + Plex), request → available, notifications.
+8. Failure → `history.failed` + blocklist (optional) + automatic re-search.
+
+## 10. Storm warnings (forecast rules, `internal/forecast`)
+Rules run after each metadata refresh and every hour. Each produces `{severity, item, title, explanation, primaryFix, secondaryFix}`.
+
+| Rule | Example | Fix |
+|---|---|---|
+| Profile needs a quality unlikely on release day (4K on digital day one) | Halcyon Road | "Allow 1080p first, upgrade later" (a temporary profile override) |
+| Season pack preferred while the season is airing weekly | Eleven Bells S4 | "Take episodes, swap to pack at season end" |
+| Disk below the floor after monitored releases are grabbed | /media 1.8 TB → forecast | "Review large files" |
+| Indexer coverage gap (all indexers for a protocol down) | — | "Open indexers" |
+| Unreleased digitally but monitored with no availability date | Fathom | "Set minimum availability" |

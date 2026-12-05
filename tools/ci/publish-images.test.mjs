@@ -1,0 +1,120 @@
+// node --test tools/githooks tools/ci   (CI's Quick tier runs these)
+// The pure parts; the whole run is proven by --dry-run against a throwaway registry.
+import assert from 'node:assert/strict'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { test } from 'node:test'
+import {
+  buildArgs,
+  cosignArgs,
+  IMAGES,
+  KEYLESS_IDENTITY,
+  labelsFor,
+  loginsDir,
+  manifestBytes,
+  platformsOf,
+  refsFor,
+  REPO_URL,
+  tagArgs,
+  tagsFor,
+} from './publish-images.mjs'
+
+test('a release is vX.Y.Z, X.Y.Z, X.Y and latest; a suffixed one only its own', () => {
+  assert.deepEqual(tagsFor({ track: 'release', version: 'v0.4.5' }), ['v0.4.5', '0.4.5', '0.4', 'latest'])
+  assert.deepEqual(tagsFor({ track: 'release', version: '1.2.3' }), ['v1.2.3', '1.2.3', '1.2', 'latest'])
+  assert.deepEqual(tagsFor({ track: 'release', version: 'v0.7.0-rc.1' }), ['v0.7.0-rc.1', '0.7.0-rc.1'])
+  assert.deepEqual(tagsFor({ track: 'nightly' }), ['nightly'])
+  assert.throws(() => tagsFor({ track: 'release', version: 'v0.4' }), /vX\.Y\.Z/)
+  assert.throws(() => tagsFor({ track: 'release', version: 'v0.4.5; rm -rf /' }), /vX\.Y\.Z/)
+  assert.throws(() => tagsFor({ track: 'beta', version: 'v1.0.0' }), /unknown track/)
+})
+
+test('every registry gets every tag', () => {
+  assert.equal(IMAGES.ghcr, 'ghcr.io/stayarrwhile/stayarrwhile')
+  assert.equal(IMAGES.dockerhub, 'docker.io/stayarrwhile/stayarrwhile')
+  assert.deepEqual(refsFor([IMAGES.ghcr, IMAGES.dockerhub], ['v0.4.5', 'latest']), [
+    'ghcr.io/stayarrwhile/stayarrwhile:v0.4.5',
+    'ghcr.io/stayarrwhile/stayarrwhile:latest',
+    'docker.io/stayarrwhile/stayarrwhile:v0.4.5',
+    'docker.io/stayarrwhile/stayarrwhile:latest',
+  ])
+})
+
+test('the labels say where it comes from, under which licence', () => {
+  const l = labelsFor({ version: 'v0.4.5', commit: 'a'.repeat(40), created: '2026-12-04T00:00:00Z' })
+  assert.equal(l['org.opencontainers.image.source'], REPO_URL)
+  assert.equal(l['org.opencontainers.image.documentation'], `${REPO_URL}#readme`)
+  assert.equal(l['org.opencontainers.image.licenses'], 'GPL-3.0-or-later')
+  assert.equal(l['org.opencontainers.image.version'], 'v0.4.5')
+  assert.equal(l['org.opencontainers.image.revision'], 'a'.repeat(40))
+  assert.ok(l['org.opencontainers.image.description'].length > 20)
+})
+
+test('one build: both platforms, labels on the images and the list, pushed by digest with no tag', () => {
+  const args = buildArgs({
+    platforms: ['linux/amd64', 'linux/arm64'],
+    repo: 'ghcr.io/stayarrwhile/stayarrwhile',
+    labels: { 'org.opencontainers.image.source': REPO_URL },
+    version: 'v0.4.5',
+    commit: 'c',
+    packagesAsOf: 't',
+    metadataFile: 'm.json',
+  })
+  const at = (flag) => args[args.indexOf(flag) + 1]
+  assert.equal(at('--platform'), 'linux/amd64,linux/arm64')
+  assert.equal(at('-f'), 'deploy/Dockerfile')
+  assert.ok(args.includes(`org.opencontainers.image.source=${REPO_URL}`))
+  assert.ok(args.includes(`index:org.opencontainers.image.source=${REPO_URL}`))
+  assert.ok(args.includes('VERSION=v0.4.5') && args.includes('COMMIT=c') && args.includes('PACKAGES_AS_OF=t'))
+  assert.ok(args.includes('--provenance=false') && args.includes('--sbom=false'))
+  assert.equal(at('--output'), 'type=image,name=ghcr.io/stayarrwhile/stayarrwhile,push-by-digest=true,name-canonical=true,push=true')
+  assert.ok(!args.includes('-t') && !args.includes('--push'), 'no tag until it has run and been signed')
+  assert.equal(args.at(-1), '.')
+  assert.deepEqual(tagArgs({ repo: 'docker.io/s/s', tags: ['v0.4.5', 'latest'], source: 'ghcr.io/s/s@sha256:x' }), [
+    'buildx', 'imagetools', 'create', '-t', 'docker.io/s/s:v0.4.5', '-t', 'docker.io/s/s:latest', 'ghcr.io/s/s@sha256:x',
+  ])
+})
+
+test("the manifest list's platforms, without BuildKit's attestation entries, and their sizes", () => {
+  const index = {
+    manifests: [
+      { digest: 'sha256:a', platform: { os: 'linux', architecture: 'amd64' } },
+      { digest: 'sha256:b', platform: { os: 'linux', architecture: 'arm64', variant: 'v8' } },
+      { digest: 'sha256:c', platform: { os: 'unknown', architecture: 'unknown' } },
+    ],
+  }
+  assert.deepEqual(platformsOf(index), [
+    { platform: 'linux/amd64', digest: 'sha256:a' },
+    { platform: 'linux/arm64/v8', digest: 'sha256:b' },
+  ])
+  assert.equal(manifestBytes({ config: { size: 10 }, layers: [{ size: 100 }, { size: 5 }] }), 115)
+})
+
+test("the tools read docker's logins only where docker keeps them in the file", () => {
+  const dir = mkdtempSync(join(tmpdir(), 'stayarr-logins-'))
+  try {
+    assert.equal(loginsDir(dir), '', 'no config.json')
+    writeFileSync(join(dir, 'config.json'), JSON.stringify({ auths: { 'ghcr.io': { auth: 'eA==' } } }))
+    assert.equal(loginsDir(dir), dir)
+    writeFileSync(join(dir, 'config.json'), JSON.stringify({ auths: {}, credsStore: 'desktop' }))
+    assert.equal(loginsDir(dir), '', 'a credential helper the containers can’t run')
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('cosign: keyless in CI, a key offline; attestations are CycloneDX; verification matches the signer', () => {
+  const ref = 'ghcr.io/stayarrwhile/stayarrwhile@sha256:x'
+  assert.deepEqual(cosignArgs('sign', { sign: 'keyless', ref }), ['sign', '--yes', '--recursive', ref])
+  const keyed = cosignArgs('sign', { sign: 'key=/w/cosign.key', ref })
+  assert.ok(keyed.includes('--key') && keyed.includes('/w/offline.json'))
+  const attest = cosignArgs('attest', { sign: 'keyless', ref, predicate: '/w/sbom.json' })
+  assert.deepEqual(attest.slice(0, 6), ['attest', '--yes', '--type', 'cyclonedx', '--predicate', '/w/sbom.json'])
+  const verify = cosignArgs('verify', { sign: 'keyless', ref })
+  assert.ok(verify.includes(KEYLESS_IDENTITY) && verify.includes('https://token.actions.githubusercontent.com'))
+  assert.ok(cosignArgs('verify', { sign: 'key=x', ref }).includes('--insecure-ignore-tlog=true'))
+  assert.ok(cosignArgs('verify-attestation', { sign: 'key=x', ref, insecure: true }).includes('--allow-http-registry'))
+  assert.match('https://github.com/StayArrwhile/StayArrwhile/.github/workflows/images.yml@refs/tags/v0.4.5', new RegExp(KEYLESS_IDENTITY))
+  assert.doesNotMatch('https://github.com/someone/fork/.github/workflows/images.yml@refs/tags/v0.4.5', new RegExp(KEYLESS_IDENTITY))
+})

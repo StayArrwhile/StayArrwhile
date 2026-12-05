@@ -1,0 +1,26 @@
+[
+ {
+  "albumType": "Album",
+  "anyReleaseOk": true,
+  "artistId": 10,
+  "foreignAlbumId": "00000000-0000-4000-8000-000000001001",
+  "id": 1001,
+  "monitored": true,
+  "profileId": 1,
+  "releaseDate": "2014-04-01T00:00:00Z",
+  "secondaryTypes": [],
+  "title": "Gull Signal I"
+ },
+ {
+  "albumType": "Album",
+  "anyReleaseOk": true,
+  "artistId": 10,
+  "foreignAlbumId": "00000000-0000-4000-8000-000000001002",
+  "id": 1002,
+  "monitored": true,
+  "profileId": 1,
+  "releaseDate": "2016-04-01T00:00:00Z",
+  "secondaryTypes": [],
+  "title": "Gull Signal II"
+ }
+]

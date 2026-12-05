@@ -1,0 +1,302 @@
+[
+ {
+  "id": 1,
+  "includeCustomFormatWhenRenaming": false,
+  "name": "BR-DISK",
+  "specifications": [
+   {
+    "fields": [
+     {
+      "advanced": false,
+      "label": "Regular Expression",
+      "name": "value",
+      "order": 0,
+      "privacy": "normal",
+      "type": "textbox",
+      "value": "^(?!.*\\b((?\u003c!HD[._ -]|HD)DVD|BDRip|720p|MKV|XviD|WMV|d3g|(BD)?REMUX|^(?=.*1080p)(?=.*HEVC)|[xh][-_. ]?26[45]|German.*[DM]L|((?\u003c=\\d{4}).*German.*([DM]L)?)(?=.*\\b(AVC|HEVC|VC[-_. ]?1|MVC|MPEG[-_. ]?2)\\b))\\b)(((?=.*\\b(Blu[-_. ]?ray|BD|HD[-_. ]?DVD)\\b)(?=.*\\b(AVC|HEVC|VC[-_. ]?1|MVC|MPEG[-_. ]?2|BDMV|ISO)\\b))|^((?=.*\\b(((?=.*\\b((.*_)?COMPLETE.*|Dis[ck])\\b)(?=.*(Blu[-_. ]?ray|HD[-_. ]?DVD)))|3D[-_. ]?BD|BR[-_. ]?DISK|Full[-_. ]?Blu[-_. ]?ray|^((?=.*((BD|UHD)[-_. ]?(25|50|66|100|ISO)))))))).*"
+     }
+    ],
+    "implementation": "ReleaseTitleSpecification",
+    "implementationName": "ReleaseTitle",
+    "name": "BR-DISK",
+    "negate": false,
+    "required": false
+   }
+  ]
+ },
+ {
+  "id": 3,
+  "includeCustomFormatWhenRenaming": false,
+  "name": "x265 (HD)",
+  "specifications": [
+   {
+    "fields": [
+     {
+      "advanced": false,
+      "label": "Regular Expression",
+      "name": "value",
+      "order": 0,
+      "privacy": "normal",
+      "type": "textbox",
+      "value": "[xh][ ._-]?265|\\bHEVC(\\b|\\d)"
+     }
+    ],
+    "implementation": "ReleaseTitleSpecification",
+    "implementationName": "ReleaseTitle",
+    "name": "x265 (HD)",
+    "negate": false,
+    "required": false
+   }
+  ]
+ },
+ {
+  "id": 5,
+  "includeCustomFormatWhenRenaming": false,
+  "name": "Upscaled",
+  "specifications": [
+   {
+    "fields": [
+     {
+      "advanced": false,
+      "label": "Regular Expression",
+      "name": "value",
+      "order": 0,
+      "privacy": "normal",
+      "type": "textbox",
+      "value": "\\b(Upscaled?|UPS|AI[-_. ]?enhanced)\\b"
+     }
+    ],
+    "implementation": "ReleaseTitleSpecification",
+    "implementationName": "ReleaseTitle",
+    "name": "Upscaled",
+    "negate": false,
+    "required": false
+   }
+  ]
+ },
+ {
+  "id": 7,
+  "includeCustomFormatWhenRenaming": false,
+  "name": "Repack2",
+  "specifications": [
+   {
+    "fields": [
+     {
+      "advanced": false,
+      "label": "Regular Expression",
+      "name": "value",
+      "order": 0,
+      "privacy": "normal",
+      "type": "textbox",
+      "value": "\\b(repack2)\\b"
+     }
+    ],
+    "implementation": "ReleaseTitleSpecification",
+    "implementationName": "ReleaseTitle",
+    "name": "Repack2",
+    "negate": false,
+    "required": false
+   }
+  ]
+ },
+ {
+  "id": 9,
+  "includeCustomFormatWhenRenaming": false,
+  "name": "HD Bluray Tier 02",
+  "specifications": [
+   {
+    "fields": [
+     {
+      "advanced": false,
+      "label": "Regular Expression",
+      "name": "value",
+      "order": 0,
+      "privacy": "normal",
+      "type": "textbox",
+      "value": "^(BBQ|BMF|c0kE|Chotab|CRiSC|CtrlHD)$"
+     }
+    ],
+    "implementation": "ReleaseGroupSpecification",
+    "implementationName": "ReleaseGroup",
+    "name": "HD Bluray Tier 02",
+    "negate": false,
+    "required": false
+   }
+  ]
+ },
+ {
+  "id": 11,
+  "includeCustomFormatWhenRenaming": false,
+  "name": "WEB Tier 02",
+  "specifications": [
+   {
+    "fields": [
+     {
+      "advanced": false,
+      "label": "Regular Expression",
+      "name": "value",
+      "order": 0,
+      "privacy": "normal",
+      "type": "textbox",
+      "value": "^(BYNDR|GNOME|KHN|NTb|NOSiViD|TEPES|TOMMY)$"
+     }
+    ],
+    "implementation": "ReleaseGroupSpecification",
+    "implementationName": "ReleaseGroup",
+    "name": "WEB Tier 02",
+    "negate": false,
+    "required": false
+   }
+  ]
+ },
+ {
+  "id": 13,
+  "includeCustomFormatWhenRenaming": false,
+  "name": "AMZN",
+  "specifications": [
+   {
+    "fields": [
+     {
+      "advanced": false,
+      "label": "Regular Expression",
+      "name": "value",
+      "order": 0,
+      "privacy": "normal",
+      "type": "textbox",
+      "value": "\\b(amzn|amazon)\\b"
+     }
+    ],
+    "implementation": "ReleaseTitleSpecification",
+    "implementationName": "ReleaseTitle",
+    "name": "AMZN",
+    "negate": false,
+    "required": false
+   }
+  ]
+ },
+ {
+  "id": 15,
+  "includeCustomFormatWhenRenaming": false,
+  "name": "DSNP",
+  "specifications": [
+   {
+    "fields": [
+     {
+      "advanced": false,
+      "label": "Regular Expression",
+      "name": "value",
+      "order": 0,
+      "privacy": "normal",
+      "type": "textbox",
+      "value": "\\b(dsnp|dsny|disney|Disney\\+)\\b"
+     }
+    ],
+    "implementation": "ReleaseTitleSpecification",
+    "implementationName": "ReleaseTitle",
+    "name": "DSNP",
+    "negate": false,
+    "required": false
+   }
+  ]
+ },
+ {
+  "id": 17,
+  "includeCustomFormatWhenRenaming": false,
+  "name": "NF",
+  "specifications": [
+   {
+    "fields": [
+     {
+      "advanced": false,
+      "label": "Regular Expression",
+      "name": "value",
+      "order": 0,
+      "privacy": "normal",
+      "type": "textbox",
+      "value": "\\b(nf|netflix(u?hd)?)\\b"
+     }
+    ],
+    "implementation": "ReleaseTitleSpecification",
+    "implementationName": "ReleaseTitle",
+    "name": "NF",
+    "negate": false,
+    "required": false
+   }
+  ]
+ },
+ {
+  "id": 19,
+  "includeCustomFormatWhenRenaming": false,
+  "name": "Remaster",
+  "specifications": [
+   {
+    "fields": [
+     {
+      "advanced": false,
+      "label": "Regular Expression",
+      "name": "value",
+      "order": 0,
+      "privacy": "normal",
+      "type": "textbox",
+      "value": "Remaster"
+     }
+    ],
+    "implementation": "ReleaseTitleSpecification",
+    "implementationName": "ReleaseTitle",
+    "name": "Remaster",
+    "negate": false,
+    "required": false
+   }
+  ]
+ },
+ {
+  "id": 21,
+  "includeCustomFormatWhenRenaming": false,
+  "name": "Bad Dual Groups",
+  "specifications": [
+   {
+    "fields": [
+     {
+      "advanced": false,
+      "label": "Regular Expression",
+      "name": "value",
+      "order": 0,
+      "privacy": "normal",
+      "type": "textbox",
+      "value": "^(alfaHD|BAT|BlackBit|BNd|C\\.A\\.A|Cory)$"
+     }
+    ],
+    "implementation": "ReleaseGroupSpecification",
+    "implementationName": "ReleaseGroup",
+    "name": "Bad Dual Groups",
+    "negate": false,
+    "required": false
+   }
+  ]
+ },
+ {
+  "id": 23,
+  "includeCustomFormatWhenRenaming": false,
+  "name": "Obfuscated",
+  "specifications": [
+   {
+    "fields": [
+     {
+      "advanced": false,
+      "label": "Regular Expression",
+      "name": "value",
+      "order": 0,
+      "privacy": "normal",
+      "type": "textbox",
+      "value": "(-Obfuscated|-ROBOT)\\b"
+     }
+    ],
+    "implementation": "ReleaseTitleSpecification",
+    "implementationName": "ReleaseTitle",
+    "name": "Obfuscated",
+    "negate": false,
+    "required": false
+   }
+  ]
+ }
+]

@@ -1,0 +1,29 @@
+{
+  "_comment": "The size ratchet (tools/ci/size-ratchet.mjs, F35): each hand-written file over 800 lines and the most it may have. Lowered with --update when a file shrinks; never raised.",
+  "files": {
+    "internal/api/handlers_household.go": 992,
+    "internal/app/health.go": 900,
+    "internal/bulk/bulk.go": 897,
+    "internal/bulk/move.go": 917,
+    "internal/downloads/service.go": 2413,
+    "internal/importer/importer.go": 1216,
+    "internal/indexers/cardigann/engine.go": 1341,
+    "internal/indexers/service.go": 932,
+    "internal/library/music.go": 1540,
+    "internal/library/series.go": 952,
+    "internal/mediaserver/service.go": 1776,
+    "internal/migrate/fixturegen/main.go": 936,
+    "internal/migrate/plan.go": 2131,
+    "internal/migrate/run.go": 847,
+    "internal/migrate/service.go": 860,
+    "internal/requests/requests.go": 982,
+    "internal/subtitles/pipeline.go": 917,
+    "internal/testfakes/testfakes.go": 1681,
+    "web/src/features/films/FilmsPage.tsx": 869,
+    "web/src/features/profiles/ProfilesPage.tsx": 913,
+    "web/src/features/settings/MediaServers.tsx": 880,
+    "web/src/features/settings/MediaSettingsPage.tsx": 861,
+    "web/src/features/shell/CommandPalette.tsx": 825,
+    "web/src/features/users/UserPage.tsx": 902
+  }
+}

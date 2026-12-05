@@ -1,0 +1,78 @@
+[
+ {
+  "albumId": 1901,
+  "artistId": 19,
+  "dateAdded": "2025-02-02T12:00:00Z",
+  "id": 190101,
+  "path": "/media/music/North Strand/North Strand I (2014)/01 - Track 1.flac",
+  "quality": {
+   "quality": {
+    "id": 6,
+    "name": "FLAC"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "size": 31000000
+ },
+ {
+  "albumId": 1901,
+  "artistId": 19,
+  "dateAdded": "2025-02-02T12:00:00Z",
+  "id": 190102,
+  "path": "/media/music/North Strand/North Strand I (2014)/02 - Track 2.flac",
+  "quality": {
+   "quality": {
+    "id": 6,
+    "name": "FLAC"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "size": 31000000
+ },
+ {
+  "albumId": 1902,
+  "artistId": 19,
+  "dateAdded": "2025-02-02T12:00:00Z",
+  "id": 190201,
+  "path": "/media/music/North Strand/North Strand II (2016)/01 - Track 1.flac",
+  "quality": {
+   "quality": {
+    "id": 6,
+    "name": "FLAC"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "size": 31000000
+ },
+ {
+  "albumId": 1902,
+  "artistId": 19,
+  "dateAdded": "2025-02-02T12:00:00Z",
+  "id": 190202,
+  "path": "/media/music/North Strand/North Strand II (2016)/02 - Track 2.flac",
+  "quality": {
+   "quality": {
+    "id": 6,
+    "name": "FLAC"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "size": 31000000
+ }
+]

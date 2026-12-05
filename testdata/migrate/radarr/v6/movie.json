@@ -1,0 +1,607 @@
+[
+ {
+  "added": "2024-01-01T10:00:00Z",
+  "alternateTitles": [],
+  "certification": "12A",
+  "cleanTitle": "glassharbour",
+  "collection": {
+   "title": "",
+   "tmdbId": 0
+  },
+  "digitalRelease": "2025-06-10T00:00:00Z",
+  "folderName": "/media/films/Glass Harbour (2025)",
+  "genres": [
+   "Drama",
+   "Mystery"
+  ],
+  "hasFile": true,
+  "id": 1,
+  "images": [
+   {
+    "coverType": "poster",
+    "remoteUrl": "https://image.tmdb.org/t/p/original/p0800013.jpg",
+    "url": "/MediaCover/poster.jpg"
+   },
+   {
+    "coverType": "fanart",
+    "remoteUrl": "https://image.tmdb.org/t/p/original/b0800013.jpg",
+    "url": "/MediaCover/fanart.jpg"
+   }
+  ],
+  "imdbId": "tt9000001",
+  "inCinemas": "2025-03-14T00:00:00Z",
+  "isAvailable": true,
+  "keywords": [],
+  "minimumAvailability": "released",
+  "monitored": true,
+  "movieFile": {
+   "dateAdded": "2025-01-01T20:00:00Z",
+   "edition": "",
+   "id": 1,
+   "indexerFlags": 0,
+   "languages": [
+    {
+     "id": 1,
+     "name": "English"
+    }
+   ],
+   "mediaInfo": {
+    "audioChannels": 5.1,
+    "audioCodec": "EAC3",
+    "resolution": "1920x1080",
+    "runTime": "1:52:10",
+    "videoCodec": "x264"
+   },
+   "movieId": 1,
+   "originalFilePath": "Release.2025.mkv",
+   "path": "/media/films/Glass Harbour (2025)/Glass Harbour (2025) [Bluray-1080p].mkv",
+   "quality": {
+    "quality": {
+     "id": 7,
+     "modifier": "none",
+     "name": "Bluray-1080p",
+     "resolution": 1080,
+     "source": "bluray"
+    },
+    "revision": {
+     "isRepack": false,
+     "real": 0,
+     "version": 1
+    }
+   },
+   "qualityCutoffNotMet": false,
+   "relativePath": "Glass Harbour (2025) [Bluray-1080p].mkv",
+   "releaseGroup": "CtrlHD",
+   "sceneName": "",
+   "size": 8000000000
+  },
+  "movieFileId": 1,
+  "originalLanguage": {
+   "id": 1,
+   "name": "English"
+  },
+  "originalTitle": "Glass Harbour",
+  "overview": "An invented film from the StayArrwhile fixture.",
+  "path": "/media/films/Glass Harbour (2025)",
+  "physicalRelease": "2025-07-01T00:00:00Z",
+  "popularity": 12.5,
+  "qualityProfileId": 4,
+  "ratings": {
+   "imdb": {
+    "type": "user",
+    "value": 7.1,
+    "votes": 900
+   },
+   "tmdb": {
+    "type": "user",
+    "value": 6.5,
+    "votes": 120
+   }
+  },
+  "releaseDate": "2025-06-10T00:00:00Z",
+  "rootFolderPath": "/media/films",
+  "runtime": 112,
+  "secondaryYearSourceId": 0,
+  "sizeOnDisk": 8000000000,
+  "sortTitle": "glass harbour",
+  "statistics": {
+   "movieFileCount": 1,
+   "releaseGroups": [
+    "CtrlHD"
+   ],
+   "sizeOnDisk": 8000000000
+  },
+  "status": "released",
+  "studio": "Pier Hall Pictures",
+  "tags": [],
+  "title": "Glass Harbour",
+  "titleSlug": "800013",
+  "tmdbId": 800013,
+  "website": "",
+  "year": 2025
+ },
+ {
+  "added": "2024-02-02T10:00:00Z",
+  "alternateTitles": [],
+  "certification": "12A",
+  "cleanTitle": "kestrel",
+  "collection": {
+   "title": "",
+   "tmdbId": 0
+  },
+  "digitalRelease": "2024-06-10T00:00:00Z",
+  "folderName": "/media/films/Kestrel (2024)",
+  "genres": [
+   "Drama",
+   "Mystery"
+  ],
+  "hasFile": true,
+  "id": 2,
+  "images": [
+   {
+    "coverType": "poster",
+    "remoteUrl": "https://image.tmdb.org/t/p/original/p0800026.jpg",
+    "url": "/MediaCover/poster.jpg"
+   },
+   {
+    "coverType": "fanart",
+    "remoteUrl": "https://image.tmdb.org/t/p/original/b0800026.jpg",
+    "url": "/MediaCover/fanart.jpg"
+   }
+  ],
+  "imdbId": "tt9000002",
+  "inCinemas": "2024-03-14T00:00:00Z",
+  "isAvailable": true,
+  "keywords": [],
+  "minimumAvailability": "released",
+  "monitored": true,
+  "movieFile": {
+   "dateAdded": "2025-02-02T20:01:00Z",
+   "edition": "",
+   "id": 2,
+   "indexerFlags": 0,
+   "languages": [
+    {
+     "id": 1,
+     "name": "English"
+    }
+   ],
+   "mediaInfo": {
+    "audioChannels": 5.1,
+    "audioCodec": "EAC3",
+    "resolution": "1920x1080",
+    "runTime": "1:52:10",
+    "videoCodec": "x264"
+   },
+   "movieId": 2,
+   "originalFilePath": "Release.2024.mkv",
+   "path": "/media/films/Kestrel (2024)/Kestrel (2024) [Bluray-1080p].mkv",
+   "quality": {
+    "quality": {
+     "id": 7,
+     "modifier": "none",
+     "name": "Bluray-1080p",
+     "resolution": 1080,
+     "source": "bluray"
+    },
+    "revision": {
+     "isRepack": false,
+     "real": 0,
+     "version": 1
+    }
+   },
+   "qualityCutoffNotMet": false,
+   "relativePath": "Kestrel (2024) [Bluray-1080p].mkv",
+   "releaseGroup": "NTb",
+   "sceneName": "",
+   "size": 8700000000
+  },
+  "movieFileId": 2,
+  "originalLanguage": {
+   "id": 1,
+   "name": "English"
+  },
+  "originalTitle": "Kestrel",
+  "overview": "An invented film from the StayArrwhile fixture.",
+  "path": "/media/films/Kestrel (2024)",
+  "physicalRelease": "2024-07-01T00:00:00Z",
+  "popularity": 13.5,
+  "qualityProfileId": 4,
+  "ratings": {
+   "imdb": {
+    "type": "user",
+    "value": 7.1,
+    "votes": 901
+   },
+   "tmdb": {
+    "type": "user",
+    "value": 6.6,
+    "votes": 121
+   }
+  },
+  "releaseDate": "2024-06-10T00:00:00Z",
+  "rootFolderPath": "/media/films",
+  "runtime": 112,
+  "secondaryYearSourceId": 0,
+  "sizeOnDisk": 8700000000,
+  "sortTitle": "kestrel",
+  "statistics": {
+   "movieFileCount": 1,
+   "releaseGroups": [
+    "NTb"
+   ],
+   "sizeOnDisk": 8700000000
+  },
+  "status": "released",
+  "studio": "Pier Hall Pictures",
+  "tags": [],
+  "title": "Kestrel",
+  "titleSlug": "800026",
+  "tmdbId": 800026,
+  "website": "",
+  "year": 2024
+ },
+ {
+  "added": "2024-03-03T10:00:00Z",
+  "alternateTitles": [],
+  "certification": "12A",
+  "cleanTitle": "northlight",
+  "collection": {
+   "title": "",
+   "tmdbId": 0
+  },
+  "digitalRelease": "2024-06-10T00:00:00Z",
+  "folderName": "/media/films/Northlight (2024)",
+  "genres": [
+   "Drama",
+   "Mystery"
+  ],
+  "hasFile": true,
+  "id": 3,
+  "images": [
+   {
+    "coverType": "poster",
+    "remoteUrl": "https://image.tmdb.org/t/p/original/p0800039.jpg",
+    "url": "/MediaCover/poster.jpg"
+   },
+   {
+    "coverType": "fanart",
+    "remoteUrl": "https://image.tmdb.org/t/p/original/b0800039.jpg",
+    "url": "/MediaCover/fanart.jpg"
+   }
+  ],
+  "imdbId": "tt9000003",
+  "inCinemas": "2024-03-14T00:00:00Z",
+  "isAvailable": true,
+  "keywords": [],
+  "minimumAvailability": "released",
+  "monitored": true,
+  "movieFile": {
+   "dateAdded": "2025-03-03T20:02:00Z",
+   "edition": "",
+   "id": 3,
+   "indexerFlags": 0,
+   "languages": [
+    {
+     "id": 1,
+     "name": "English"
+    }
+   ],
+   "mediaInfo": {
+    "audioChannels": 5.1,
+    "audioCodec": "EAC3",
+    "resolution": "1920x1080",
+    "runTime": "1:52:10",
+    "videoCodec": "x264"
+   },
+   "movieId": 3,
+   "originalFilePath": "Release.2024.mkv",
+   "path": "/media/films/Northlight (2024)/Northlight (2024) [WEBDL-2160p].mkv",
+   "quality": {
+    "quality": {
+     "id": 18,
+     "modifier": "none",
+     "name": "WEBDL-2160p",
+     "resolution": 2160,
+     "source": "webdl"
+    },
+    "revision": {
+     "isRepack": false,
+     "real": 0,
+     "version": 1
+    }
+   },
+   "qualityCutoffNotMet": false,
+   "relativePath": "Northlight (2024) [WEBDL-2160p].mkv",
+   "releaseGroup": "PAXA",
+   "sceneName": "",
+   "size": 9400000000
+  },
+  "movieFileId": 3,
+  "originalLanguage": {
+   "id": 1,
+   "name": "English"
+  },
+  "originalTitle": "Northlight",
+  "overview": "An invented film from the StayArrwhile fixture.",
+  "path": "/media/films/Northlight (2024)",
+  "physicalRelease": "2024-07-01T00:00:00Z",
+  "popularity": 14.5,
+  "qualityProfileId": 5,
+  "ratings": {
+   "imdb": {
+    "type": "user",
+    "value": 7.1,
+    "votes": 902
+   },
+   "tmdb": {
+    "type": "user",
+    "value": 6.7,
+    "votes": 122
+   }
+  },
+  "releaseDate": "2024-06-10T00:00:00Z",
+  "rootFolderPath": "/media/films",
+  "runtime": 112,
+  "secondaryYearSourceId": 0,
+  "sizeOnDisk": 9400000000,
+  "sortTitle": "northlight",
+  "statistics": {
+   "movieFileCount": 1,
+   "releaseGroups": [
+    "PAXA"
+   ],
+   "sizeOnDisk": 9400000000
+  },
+  "status": "released",
+  "studio": "Pier Hall Pictures",
+  "tags": [],
+  "title": "Northlight",
+  "titleSlug": "800039",
+  "tmdbId": 800039,
+  "website": "",
+  "year": 2024
+ },
+ {
+  "added": "2024-04-04T10:00:00Z",
+  "alternateTitles": [],
+  "certification": "12A",
+  "cleanTitle": "ashencrossing",
+  "collection": {
+   "title": "",
+   "tmdbId": 0
+  },
+  "digitalRelease": "2011-06-10T00:00:00Z",
+  "folderName": "/media/films/Ashen Crossing (2011)",
+  "genres": [
+   "Drama",
+   "Mystery"
+  ],
+  "hasFile": true,
+  "id": 4,
+  "images": [
+   {
+    "coverType": "poster",
+    "remoteUrl": "https://image.tmdb.org/t/p/original/p0800052.jpg",
+    "url": "/MediaCover/poster.jpg"
+   },
+   {
+    "coverType": "fanart",
+    "remoteUrl": "https://image.tmdb.org/t/p/original/b0800052.jpg",
+    "url": "/MediaCover/fanart.jpg"
+   }
+  ],
+  "imdbId": "tt9000004",
+  "inCinemas": "2011-03-14T00:00:00Z",
+  "isAvailable": true,
+  "keywords": [],
+  "minimumAvailability": "released",
+  "monitored": true,
+  "movieFile": {
+   "dateAdded": "2025-04-04T20:03:00Z",
+   "edition": "",
+   "id": 4,
+   "indexerFlags": 0,
+   "languages": [
+    {
+     "id": 1,
+     "name": "English"
+    }
+   ],
+   "mediaInfo": {
+    "audioChannels": 5.1,
+    "audioCodec": "EAC3",
+    "resolution": "1920x1080",
+    "runTime": "1:52:10",
+    "videoCodec": "x264"
+   },
+   "movieId": 4,
+   "originalFilePath": "Release.2011.mkv",
+   "path": "/media/films/Ashen Crossing (2011)/Ashen Crossing (2011) [Bluray-1080p].mkv",
+   "quality": {
+    "quality": {
+     "id": 7,
+     "modifier": "none",
+     "name": "Bluray-1080p",
+     "resolution": 1080,
+     "source": "bluray"
+    },
+    "revision": {
+     "isRepack": false,
+     "real": 0,
+     "version": 1
+    }
+   },
+   "qualityCutoffNotMet": false,
+   "relativePath": "Ashen Crossing (2011) [Bluray-1080p].mkv",
+   "releaseGroup": "ZQ",
+   "sceneName": "",
+   "size": 10100000000
+  },
+  "movieFileId": 4,
+  "originalLanguage": {
+   "id": 1,
+   "name": "English"
+  },
+  "originalTitle": "Ashen Crossing",
+  "overview": "An invented film from the StayArrwhile fixture.",
+  "path": "/media/films/Ashen Crossing (2011)",
+  "physicalRelease": "2011-07-01T00:00:00Z",
+  "popularity": 15.5,
+  "qualityProfileId": 4,
+  "ratings": {
+   "imdb": {
+    "type": "user",
+    "value": 7.1,
+    "votes": 903
+   },
+   "tmdb": {
+    "type": "user",
+    "value": 6.8,
+    "votes": 123
+   }
+  },
+  "releaseDate": "2011-06-10T00:00:00Z",
+  "rootFolderPath": "/media/films",
+  "runtime": 112,
+  "secondaryYearSourceId": 0,
+  "sizeOnDisk": 10100000000,
+  "sortTitle": "ashen crossing",
+  "statistics": {
+   "movieFileCount": 1,
+   "releaseGroups": [
+    "ZQ"
+   ],
+   "sizeOnDisk": 10100000000
+  },
+  "status": "released",
+  "studio": "Pier Hall Pictures",
+  "tags": [],
+  "title": "Ashen Crossing",
+  "titleSlug": "800052",
+  "tmdbId": 800052,
+  "website": "",
+  "year": 2011
+ },
+ {
+  "added": "2024-05-05T10:00:00Z",
+  "alternateTitles": [],
+  "certification": "12A",
+  "cleanTitle": "brassheron",
+  "collection": {
+   "title": "",
+   "tmdbId": 0
+  },
+  "digitalRelease": "2018-06-10T00:00:00Z",
+  "folderName": "/media/films/Brass Heron (2018)",
+  "genres": [
+   "Drama",
+   "Mystery"
+  ],
+  "hasFile": true,
+  "id": 5,
+  "images": [
+   {
+    "coverType": "poster",
+    "remoteUrl": "https://image.tmdb.org/t/p/original/p0800065.jpg",
+    "url": "/MediaCover/poster.jpg"
+   },
+   {
+    "coverType": "fanart",
+    "remoteUrl": "https://image.tmdb.org/t/p/original/b0800065.jpg",
+    "url": "/MediaCover/fanart.jpg"
+   }
+  ],
+  "imdbId": "tt9000005",
+  "inCinemas": "2018-03-14T00:00:00Z",
+  "isAvailable": true,
+  "keywords": [],
+  "minimumAvailability": "released",
+  "monitored": true,
+  "movieFile": {
+   "dateAdded": "2025-05-05T20:04:00Z",
+   "edition": "",
+   "id": 5,
+   "indexerFlags": 0,
+   "languages": [
+    {
+     "id": 1,
+     "name": "English"
+    }
+   ],
+   "mediaInfo": {
+    "audioChannels": 5.1,
+    "audioCodec": "EAC3",
+    "resolution": "1920x1080",
+    "runTime": "1:52:10",
+    "videoCodec": "x264"
+   },
+   "movieId": 5,
+   "originalFilePath": "Release.2018.mkv",
+   "path": "/media/films/Brass Heron (2018)/Brass Heron (2018) [Bluray-1080p].mkv",
+   "quality": {
+    "quality": {
+     "id": 7,
+     "modifier": "none",
+     "name": "Bluray-1080p",
+     "resolution": 1080,
+     "source": "bluray"
+    },
+    "revision": {
+     "isRepack": false,
+     "real": 0,
+     "version": 1
+    }
+   },
+   "qualityCutoffNotMet": false,
+   "relativePath": "Brass Heron (2018) [Bluray-1080p].mkv",
+   "releaseGroup": "CtrlHD",
+   "sceneName": "",
+   "size": 10800000000
+  },
+  "movieFileId": 5,
+  "originalLanguage": {
+   "id": 1,
+   "name": "English"
+  },
+  "originalTitle": "Brass Heron",
+  "overview": "An invented film from the StayArrwhile fixture.",
+  "path": "/media/films/Brass Heron (2018)",
+  "physicalRelease": "2018-07-01T00:00:00Z",
+  "popularity": 16.5,
+  "qualityProfileId": 4,
+  "ratings": {
+   "imdb": {
+    "type": "user",
+    "value": 7.1,
+    "votes": 904
+   },
+   "tmdb": {
+    "type": "user",
+    "value": 6.9,
+    "votes": 124
+   }
+  },
+  "releaseDate": "2018-06-10T00:00:00Z",
+  "rootFolderPath": "/media/films",
+  "runtime": 112,
+  "secondaryYearSourceId": 0,
+  "sizeOnDisk": 10800000000,
+  "sortTitle": "brass heron",
+  "statistics": {
+   "movieFileCount": 1,
+   "releaseGroups": [
+    "CtrlHD"
+   ],
+   "sizeOnDisk": 10800000000
+  },
+  "status": "released",
+  "studio": "Pier Hall Pictures",
+  "tags": [],
+  "title": "Brass Heron",
+  "titleSlug": "800065",
+  "tmdbId": 800065,
+  "website": "",
+  "year": 2018
+ }
+]

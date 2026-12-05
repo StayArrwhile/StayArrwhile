@@ -1,0 +1,37 @@
+[
+ {
+  "cutoff": 6,
+  "cutoffFormatScore": 0,
+  "formatItems": [],
+  "id": 1,
+  "items": [
+   {
+    "allowed": false,
+    "items": [],
+    "quality": {
+     "id": 4,
+     "name": "MP3-320"
+    }
+   },
+   {
+    "allowed": true,
+    "items": [],
+    "quality": {
+     "id": 6,
+     "name": "FLAC"
+    }
+   },
+   {
+    "allowed": true,
+    "items": [],
+    "quality": {
+     "id": 7,
+     "name": "ALAC"
+    }
+   }
+  ],
+  "minFormatScore": 0,
+  "name": "Lossless",
+  "upgradeAllowed": true
+ }
+]

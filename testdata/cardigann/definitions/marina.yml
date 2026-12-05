@@ -1,0 +1,91 @@
+# Fixture definition (synthetic site). Pattern: a private site with a POST
+# sign-in, an error message on a wrong password, a signed-in check, and a
+# session that can expire (the engine signs in again once).
+id: marina
+name: Marina
+description: Private tracker with a username and password (fixture)
+language: en-US
+type: private
+links:
+  - https://marina.example/
+caps:
+  categorymappings:
+    - {id: 10, cat: Movies/HD, desc: "Films HD"}
+    - {id: 11, cat: Movies/UHD, desc: "Films UHD"}
+    - {id: 20, cat: TV/HD, desc: "TV HD"}
+  modes:
+    search: [q]
+    tv-search: [q, season, ep]
+    movie-search: [q, imdbid]
+settings:
+  - name: username
+    type: text
+    label: Username
+  - name: password
+    type: password
+    label: Password
+  - name: freeleech
+    type: checkbox
+    label: Only freeleech
+    default: false
+login:
+  path: takelogin.php
+  method: post
+  inputs:
+    username: "{{ .Config.username }}"
+    password: "{{ .Config.password }}"
+    keeplogged: 1
+  error:
+    - selector: div.login-error
+  test:
+    path: index.php
+    selector: a[href="logout.php"]
+search:
+  paths:
+    - path: torrents.php
+  inputs:
+    searchstr: "{{ .Keywords }}"
+    imdb: "{{ .Query.IMDBIDShort }}"
+    freeleech: "{{ if .Config.freeleech }}1{{ else }}{{ end }}"
+    $raw: "{{ range .Categories }}&filter_cat[{{ . }}]=1{{ end }}"
+  rows:
+    selector: table#torrent_table > tbody > tr.torrent
+  fields:
+    category:
+      selector: td.cat img
+      attribute: data-cat
+    title:
+      selector: td.big_info a.title
+    details:
+      selector: td.big_info a.title
+      attribute: href
+    download:
+      selector: a[title="Download"]
+      attribute: href
+    imdbid:
+      selector: a[href*="imdb.com/title/tt"]
+      attribute: href
+      optional: true
+    size:
+      selector: td:nth-child(5)
+    grabs:
+      selector: td:nth-child(6)
+    seeders:
+      selector: td:nth-child(7)
+    leechers:
+      selector: td:nth-child(8)
+    date:
+      selector: td:nth-child(4) span
+      attribute: title
+      filters:
+        - name: dateparse
+          args: "MMM d yyyy, HH:mm"
+    downloadvolumefactor:
+      case:
+        "span.fl": 0
+        "span.half": 0.5
+        "*": 1
+    uploadvolumefactor:
+      text: 1
+    minimumratio:
+      text: 1.0

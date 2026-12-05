@@ -1,0 +1,55 @@
+# Fixture definition (synthetic site). Pattern: a public JSON API that
+# returns a flat array, a "no results" placeholder row, info hashes that
+# become magnet links, and numeric categories.
+id: apiary
+name: Apiary
+description: Public torrent API (fixture)
+language: en-US
+type: public
+links:
+  - https://apiary.example/
+caps:
+  categorymappings:
+    - {id: 201, cat: Movies, desc: "Video Movies"}
+    - {id: 207, cat: Movies/HD, desc: "Video HD Movies"}
+    - {id: 205, cat: TV, desc: "Video TV shows"}
+    - {id: 208, cat: TV/HD, desc: "Video HD TV shows"}
+    - {id: 101, cat: Audio, desc: "Audio Music"}
+  modes:
+    search: [q]
+    tv-search: [q, season, ep]
+    movie-search: [q]
+search:
+  paths:
+    - path: "{{ if .Keywords }}q.php{{ else }}precompiled/top100.json{{ end }}"
+      response:
+        type: json
+        noResultsMessage: "No results returned"
+  inputs:
+    q: "{{ .Keywords }}"
+    cat: "{{ join .Categories \",\" }}"
+  rows:
+    selector: $
+  fields:
+    title:
+      selector: name
+    category:
+      selector: category
+    infohash:
+      selector: info_hash
+    details:
+      selector: id
+      filters:
+        - name: prepend
+          args: "https://apiary.example/description.php?id="
+    size:
+      selector: size
+    seeders:
+      selector: seeders
+    leechers:
+      selector: leechers
+    date:
+      selector: added
+    imdbid:
+      selector: imdb
+      optional: true

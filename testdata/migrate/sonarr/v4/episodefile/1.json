@@ -1,0 +1,290 @@
+[
+ {
+  "customFormatScore": 1650,
+  "dateAdded": "2025-03-03T23:00:00Z",
+  "id": 1001,
+  "languages": [
+   {
+    "id": 1,
+    "name": "English"
+   }
+  ],
+  "mediaInfo": {
+   "audioBitrate": 640000,
+   "audioChannels": 5.1,
+   "audioCodec": "EAC3",
+   "audioLanguages": "eng",
+   "audioStreamCount": 1,
+   "resolution": "1920x1080",
+   "runTime": "52:00",
+   "scanType": "Progressive",
+   "subtitles": "eng",
+   "videoBitDepth": 8,
+   "videoBitrate": 6200000,
+   "videoCodec": "h264",
+   "videoDynamicRange": "",
+   "videoDynamicRangeType": "",
+   "videoFps": 23.976
+  },
+  "path": "/media/tv/Undertow (2025)/Season 01/Undertow - S01E01 - Episode 1 [WEBDL-1080p].mkv",
+  "quality": {
+   "quality": {
+    "id": 3,
+    "name": "WEBDL-1080p",
+    "resolution": 1080,
+    "source": "web"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "relativePath": "Season 01/Undertow - S01E01 - Episode 1 [WEBDL-1080p].mkv",
+  "releaseGroup": "NTb",
+  "releaseType": "singleEpisode",
+  "seasonNumber": 1,
+  "seriesId": 1,
+  "size": 2200000000
+ },
+ {
+  "customFormatScore": 1650,
+  "dateAdded": "2025-03-06T23:00:00Z",
+  "id": 1002,
+  "languages": [
+   {
+    "id": 1,
+    "name": "English"
+   }
+  ],
+  "mediaInfo": {
+   "audioBitrate": 640000,
+   "audioChannels": 5.1,
+   "audioCodec": "EAC3",
+   "audioLanguages": "eng",
+   "audioStreamCount": 1,
+   "resolution": "1920x1080",
+   "runTime": "52:00",
+   "scanType": "Progressive",
+   "subtitles": "eng",
+   "videoBitDepth": 8,
+   "videoBitrate": 6200000,
+   "videoCodec": "h264",
+   "videoDynamicRange": "",
+   "videoDynamicRangeType": "",
+   "videoFps": 23.976
+  },
+  "path": "/media/tv/Undertow (2025)/Season 01/Undertow - S01E02 - Episode 2 [WEBDL-1080p].mkv",
+  "quality": {
+   "quality": {
+    "id": 3,
+    "name": "WEBDL-1080p",
+    "resolution": 1080,
+    "source": "web"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "relativePath": "Season 01/Undertow - S01E02 - Episode 2 [WEBDL-1080p].mkv",
+  "releaseGroup": "NTb",
+  "releaseType": "singleEpisode",
+  "seasonNumber": 1,
+  "seriesId": 1,
+  "size": 2200000000
+ },
+ {
+  "customFormatScore": 1650,
+  "dateAdded": "2025-03-09T23:00:00Z",
+  "id": 1003,
+  "languages": [
+   {
+    "id": 1,
+    "name": "English"
+   }
+  ],
+  "mediaInfo": {
+   "audioBitrate": 640000,
+   "audioChannels": 5.1,
+   "audioCodec": "EAC3",
+   "audioLanguages": "eng",
+   "audioStreamCount": 1,
+   "resolution": "1920x1080",
+   "runTime": "52:00",
+   "scanType": "Progressive",
+   "subtitles": "eng",
+   "videoBitDepth": 8,
+   "videoBitrate": 6200000,
+   "videoCodec": "h264",
+   "videoDynamicRange": "",
+   "videoDynamicRangeType": "",
+   "videoFps": 23.976
+  },
+  "path": "/media/tv/Undertow (2025)/Season 01/Undertow - S01E03 - Episode 3 [WEBDL-1080p].mkv",
+  "quality": {
+   "quality": {
+    "id": 3,
+    "name": "WEBDL-1080p",
+    "resolution": 1080,
+    "source": "web"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "relativePath": "Season 01/Undertow - S01E03 - Episode 3 [WEBDL-1080p].mkv",
+  "releaseGroup": "NTb",
+  "releaseType": "singleEpisode",
+  "seasonNumber": 1,
+  "seriesId": 1,
+  "size": 2200000000
+ },
+ {
+  "customFormatScore": 1650,
+  "dateAdded": "2025-03-12T23:00:00Z",
+  "id": 1004,
+  "languages": [
+   {
+    "id": 1,
+    "name": "English"
+   }
+  ],
+  "mediaInfo": {
+   "audioBitrate": 640000,
+   "audioChannels": 5.1,
+   "audioCodec": "EAC3",
+   "audioLanguages": "eng",
+   "audioStreamCount": 1,
+   "resolution": "1920x1080",
+   "runTime": "52:00",
+   "scanType": "Progressive",
+   "subtitles": "eng",
+   "videoBitDepth": 8,
+   "videoBitrate": 6200000,
+   "videoCodec": "h264",
+   "videoDynamicRange": "",
+   "videoDynamicRangeType": "",
+   "videoFps": 23.976
+  },
+  "path": "/media/tv/Undertow (2025)/Season 01/Undertow - S01E04 - Episode 4 [WEBDL-1080p].mkv",
+  "quality": {
+   "quality": {
+    "id": 3,
+    "name": "WEBDL-1080p",
+    "resolution": 1080,
+    "source": "web"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "relativePath": "Season 01/Undertow - S01E04 - Episode 4 [WEBDL-1080p].mkv",
+  "releaseGroup": "NTb",
+  "releaseType": "singleEpisode",
+  "seasonNumber": 1,
+  "seriesId": 1,
+  "size": 2200000000
+ },
+ {
+  "customFormatScore": 1650,
+  "dateAdded": "2025-03-15T23:00:00Z",
+  "id": 1005,
+  "languages": [
+   {
+    "id": 1,
+    "name": "English"
+   }
+  ],
+  "mediaInfo": {
+   "audioBitrate": 640000,
+   "audioChannels": 5.1,
+   "audioCodec": "EAC3",
+   "audioLanguages": "eng",
+   "audioStreamCount": 1,
+   "resolution": "1920x1080",
+   "runTime": "52:00",
+   "scanType": "Progressive",
+   "subtitles": "eng",
+   "videoBitDepth": 8,
+   "videoBitrate": 6200000,
+   "videoCodec": "h264",
+   "videoDynamicRange": "",
+   "videoDynamicRangeType": "",
+   "videoFps": 23.976
+  },
+  "path": "/media/tv/Undertow (2025)/Season 01/Undertow - S01E05 - Episode 5 [WEBDL-1080p].mkv",
+  "quality": {
+   "quality": {
+    "id": 3,
+    "name": "WEBDL-1080p",
+    "resolution": 1080,
+    "source": "web"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "relativePath": "Season 01/Undertow - S01E05 - Episode 5 [WEBDL-1080p].mkv",
+  "releaseGroup": "NTb",
+  "releaseType": "singleEpisode",
+  "seasonNumber": 1,
+  "seriesId": 1,
+  "size": 2200000000
+ },
+ {
+  "customFormatScore": 1650,
+  "dateAdded": "2025-03-18T23:00:00Z",
+  "id": 1006,
+  "languages": [
+   {
+    "id": 1,
+    "name": "English"
+   }
+  ],
+  "mediaInfo": {
+   "audioBitrate": 640000,
+   "audioChannels": 5.1,
+   "audioCodec": "EAC3",
+   "audioLanguages": "eng",
+   "audioStreamCount": 1,
+   "resolution": "1920x1080",
+   "runTime": "52:00",
+   "scanType": "Progressive",
+   "subtitles": "eng",
+   "videoBitDepth": 8,
+   "videoBitrate": 6200000,
+   "videoCodec": "h264",
+   "videoDynamicRange": "",
+   "videoDynamicRangeType": "",
+   "videoFps": 23.976
+  },
+  "path": "/media/tv/Undertow (2025)/Season 01/Undertow - S01E06 - Episode 6 [WEBDL-1080p].mkv",
+  "quality": {
+   "quality": {
+    "id": 3,
+    "name": "WEBDL-1080p",
+    "resolution": 1080,
+    "source": "web"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "relativePath": "Season 01/Undertow - S01E06 - Episode 6 [WEBDL-1080p].mkv",
+  "releaseGroup": "NTb",
+  "releaseType": "singleEpisode",
+  "seasonNumber": 1,
+  "seriesId": 1,
+  "size": 2200000000
+ }
+]

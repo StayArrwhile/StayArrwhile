@@ -1,0 +1,192 @@
+[
+ {
+  "albumId": 101,
+  "artistId": 1,
+  "dateAdded": "2025-02-02T12:00:00Z",
+  "id": 10101,
+  "path": "/media/music/The Northern Arc/Lowland Static (2014)/01 - Track 1.flac",
+  "quality": {
+   "quality": {
+    "id": 6,
+    "name": "FLAC"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "size": 31000000
+ },
+ {
+  "albumId": 101,
+  "artistId": 1,
+  "dateAdded": "2025-02-02T12:00:00Z",
+  "id": 10102,
+  "path": "/media/music/The Northern Arc/Lowland Static (2014)/02 - Track 2.flac",
+  "quality": {
+   "quality": {
+    "id": 6,
+    "name": "FLAC"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "size": 31000000
+ },
+ {
+  "albumId": 102,
+  "artistId": 1,
+  "dateAdded": "2025-02-02T12:00:00Z",
+  "id": 10201,
+  "path": "/media/music/The Northern Arc/Copper Wire Hymns (2016)/01 - Track 1.flac",
+  "quality": {
+   "quality": {
+    "id": 6,
+    "name": "FLAC"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "size": 31000000
+ },
+ {
+  "albumId": 102,
+  "artistId": 1,
+  "dateAdded": "2025-02-02T12:00:00Z",
+  "id": 10202,
+  "path": "/media/music/The Northern Arc/Copper Wire Hymns (2016)/02 - Track 2.flac",
+  "quality": {
+   "quality": {
+    "id": 6,
+    "name": "FLAC"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "size": 31000000
+ },
+ {
+  "albumId": 103,
+  "artistId": 1,
+  "dateAdded": "2025-02-02T12:00:00Z",
+  "id": 10301,
+  "path": "/media/music/The Northern Arc/Tidewater (2018)/01 - Track 1.flac",
+  "quality": {
+   "quality": {
+    "id": 6,
+    "name": "FLAC"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "size": 31000000
+ },
+ {
+  "albumId": 103,
+  "artistId": 1,
+  "dateAdded": "2025-02-02T12:00:00Z",
+  "id": 10302,
+  "path": "/media/music/The Northern Arc/Tidewater (2018)/02 - Track 2.flac",
+  "quality": {
+   "quality": {
+    "id": 6,
+    "name": "FLAC"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "size": 31000000
+ },
+ {
+  "albumId": 104,
+  "artistId": 1,
+  "dateAdded": "2025-02-02T12:00:00Z",
+  "id": 10401,
+  "path": "/media/music/The Northern Arc/Glass Weather (2020)/01 - Track 1.flac",
+  "quality": {
+   "quality": {
+    "id": 6,
+    "name": "FLAC"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "size": 31000000
+ },
+ {
+  "albumId": 104,
+  "artistId": 1,
+  "dateAdded": "2025-02-02T12:00:00Z",
+  "id": 10402,
+  "path": "/media/music/The Northern Arc/Glass Weather (2020)/02 - Track 2.flac",
+  "quality": {
+   "quality": {
+    "id": 6,
+    "name": "FLAC"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "size": 31000000
+ },
+ {
+  "albumId": 105,
+  "artistId": 1,
+  "dateAdded": "2025-02-02T12:00:00Z",
+  "id": 10501,
+  "path": "/media/music/The Northern Arc/Northern Arc Live at Pier Hall (2022)/01 - Track 1.flac",
+  "quality": {
+   "quality": {
+    "id": 6,
+    "name": "FLAC"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "size": 31000000
+ },
+ {
+  "albumId": 105,
+  "artistId": 1,
+  "dateAdded": "2025-02-02T12:00:00Z",
+  "id": 10502,
+  "path": "/media/music/The Northern Arc/Northern Arc Live at Pier Hall (2022)/02 - Track 2.flac",
+  "quality": {
+   "quality": {
+    "id": 6,
+    "name": "FLAC"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "size": 31000000
+ }
+]

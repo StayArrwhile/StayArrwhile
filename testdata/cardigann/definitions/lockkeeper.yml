@@ -1,0 +1,48 @@
+# Fixture definition (synthetic site). Pattern: a sign-in page with an
+# image captcha. StayArrwhile can't answer it, so the indexer "needs you":
+# sign in in a browser and use the cookie instead.
+id: lockkeeper
+name: Lockkeeper
+description: Private tracker with a captcha at sign-in (fixture)
+language: en-US
+type: private
+links:
+  - https://lockkeeper.example/
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies, desc: Movies}
+  modes:
+    search: [q]
+settings:
+  - name: username
+    type: text
+    label: Username
+  - name: password
+    type: password
+    label: Password
+login:
+  path: login.php
+  method: post
+  inputs:
+    username: "{{ .Config.username }}"
+    password: "{{ .Config.password }}"
+  captcha:
+    type: image
+    selector: img#captcha
+    input: captcha
+  test:
+    path: index.php
+    selector: a.logout
+search:
+  paths:
+    - path: browse.php
+  inputs:
+    q: "{{ .Keywords }}"
+  rows:
+    selector: tr.row
+  fields:
+    title:
+      selector: a.n
+    download:
+      selector: a.dl
+      attribute: href

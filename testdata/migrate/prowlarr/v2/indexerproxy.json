@@ -1,0 +1,32 @@
+[
+ {
+  "configContract": "FlareSolverrSettings",
+  "fields": [
+   {
+    "advanced": false,
+    "label": "host",
+    "name": "host",
+    "order": 0,
+    "privacy": "normal",
+    "type": "textbox",
+    "value": "http://192.0.2.20:8191/"
+   },
+   {
+    "advanced": false,
+    "label": "requestTimeout",
+    "name": "requestTimeout",
+    "order": 0,
+    "privacy": "normal",
+    "type": "textbox",
+    "value": 60
+   }
+  ],
+  "id": 1,
+  "implementation": "FlareSolverr",
+  "implementationName": "FlareSolverr",
+  "name": "FlareSolverr",
+  "tags": [
+   1
+  ]
+ }
+]

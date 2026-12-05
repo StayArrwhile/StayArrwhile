@@ -1,0 +1,431 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>StayArrwhile D2 — User · Sam</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=Instrument+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0A0F0E}
+a{color:#E8B04B}a:hover{color:#F6D089}
+</style>
+</helmet>
+<div style="width: 100%; min-height: 3020px; background: #0A0F0E; color: #ECE7DA; font-family: 'Instrument Sans', system-ui, sans-serif; display: flex; flex-wrap: wrap">
+  <aside style="flex: 1 0 232px; max-width: 100%; display: flex; flex-direction: column; gap: 20px; padding: 22px 16px; box-sizing: border-box; background: #070B0A; border-right: 1px solid #26332D">
+    <a href="D2Overview.dc.html" aria-label="StayArrwhile overview" style="display: flex; align-items: center; gap: 10px; min-height: 40px; text-decoration: none; color: #ECE7DA">
+      <svg aria-hidden="true" width="34" height="34" viewBox="0 0 34 34" fill="none" stroke="#E8B04B" stroke-width="1.5" stroke-linecap="round"><circle cx="17" cy="17" r="15"></circle><path d="M17 4v3M4 17h3M27 17h3M7.8 7.8l2.1 2.1M26.2 7.8l-2.1 2.1"></path><path d="M17 17l6-7" stroke="#6FD6C8" stroke-width="2"></path><circle cx="17" cy="17" r="1.8" fill="#E8B04B"></circle></svg>
+      <span style="font-family: 'Archivo', sans-serif; font-stretch: 125%; font-weight: 800; font-size: 16px; letter-spacing: 0.04em; text-transform: uppercase">Stay<span style="color: #E8B04B">Arr</span>while</span>
+    </a>
+    <sc-for list="{{nav}}" as="g" hint-placeholder-count="3">
+      <nav aria-label="{{g.name}}" style="display: flex; flex-direction: column; gap: 2px">
+        <span style="padding: 0 10px 6px; font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: #8C9A90">{{g.name}}</span>
+        <sc-for list="{{g.links}}" as="l" hint-placeholder-count="4">
+          <a href="{{l.href}}" aria-current="{{l.cur}}" style="{{l.style}}"><span aria-hidden="true" style="{{l.dot}}"></span><span style="flex: 1">{{l.label}}</span><span style="{{l.countStyle}}">{{l.count}}</span></a>
+        </sc-for>
+      </nav>
+    </sc-for>
+    <div style="flex: 1"></div>
+    <div style="display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid #26332D; border-radius: 4px">
+      <span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: #8C9A90">Disk /media</span>
+      <span aria-hidden="true" style="display: grid; grid-template-columns: repeat(16, minmax(0, 1fr)); gap: 2px"><sc-for list="{{diskSegs}}" as="s" hint-placeholder-count="16"><span style="{{s}}"></span></sc-for></span>
+      <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #B9C2B8">6.2 / 8.0 TB · 1.8 free</span>
+    </div>
+  </aside>
+
+  <main style="flex: 999 1 640px; min-width: 0; display: flex; flex-direction: column">
+    <section aria-label="Sam" style="position: relative; overflow: hidden; background: #0E2B33; display: flex; flex-direction: column; min-height: 400px">
+      <div aria-hidden="true" style="position: absolute; width: 340px; height: 340px; border-radius: 50%; background: #E8B04B; right: -2%; top: -150px"></div>
+      <div aria-hidden="true" style="position: absolute; width: 580px; height: 580px; border-radius: 50%; border: 1px solid rgba(236,231,218,0.28); right: calc(-2% - 120px); top: -270px; box-sizing: border-box"></div>
+      <div aria-hidden="true" style="position: absolute; width: 820px; height: 820px; border-radius: 50%; border: 1px solid rgba(236,231,218,0.14); right: calc(-2% - 240px); top: -390px; box-sizing: border-box"></div>
+      <div aria-hidden="true" style="position: absolute; left: -15%; right: -5%; bottom: -440px; height: 600px; border-radius: 50%; background: #0A1F25"></div>
+      <div aria-hidden="true" style="position: absolute; left: -5%; right: -25%; bottom: -500px; height: 600px; border-radius: 50%; background: #08171B"></div>
+
+      <div style="position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 14px 32px; border-bottom: 1px solid rgba(236,231,218,0.16)">
+        <a href="D2Search.dc.html" style="flex: 1 1 300px; max-width: 480px; display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 12px; box-sizing: border-box; border: 1px solid rgba(236,231,218,0.24); border-radius: 4px; background: rgba(10,15,14,0.86); color: #B9C2B8; text-decoration: none; font-size: 14px">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+          <span style="flex: 1">Search, add or run a command</span>
+          <kbd style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; padding: 2px 6px; border: 1px solid #3A4A42; border-radius: 2px; color: #ECE7DA">⌘K</kbd>
+        </a>
+        <div style="flex: 1"></div>
+        <span style="display: flex; align-items: center; height: 44px; padding: 0 12px; border-radius: 4px; background: rgba(10,15,14,0.86); border: 1px solid rgba(236,231,218,0.18); font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #ECE7DA">FRI 20 NOV 10:58 · RSS 04:12 · <span style="color: #6FD6C8; margin-left: 6px">↓ 52.0 MB/s</span></span>
+        <span aria-label="Signed in as H, owner" style="display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 50%; border: 1px solid #E8B04B; background: rgba(10,15,14,0.86); font-family: 'IBM Plex Mono', monospace; font-size: 14px; font-weight: 600; color: #E8B04B">H</span>
+      </div>
+
+      <div style="position: relative; flex: 1; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 24px 32px; padding: 28px 32px 32px">
+        <div style="flex: 1 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+          <nav aria-label="Breadcrumb" style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: #B9C2B8">
+            <a href="D2Settings.dc.html" style="display: flex; align-items: center; min-height: 40px">Settings</a><span aria-hidden="true">/</span><a href="D2Requests.dc.html" style="display: flex; align-items: center; min-height: 40px">Users</a><span aria-hidden="true">/</span><span aria-current="page" style="color: #ECE7DA">Sam</span>
+          </nav>
+          <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 20px">
+            <span aria-hidden="true" style="flex: 0 0 auto; display: flex; align-items: center; justify-content: center; width: 104px; height: 104px; border-radius: 50%; border: 1px solid #ECE7DA; background: rgba(10,15,14,0.86); font-family: 'Archivo', sans-serif; font-stretch: 125%; font-weight: 800; font-size: 48px; box-sizing: border-box">S</span>
+            <div style="display: flex; flex-direction: column; gap: 10px; min-width: 0">
+              <span style="{{statusStyle}}">{{statusText}}</span>
+              <h1 style="margin: 0; font-family: 'Archivo', sans-serif; font-stretch: 125%; font-weight: 800; font-size: clamp(54px, 6.4vw, 92px); line-height: 0.92; letter-spacing: -0.01em; text-transform: uppercase">Sam</h1>
+            </div>
+          </div>
+          <div style="display: flex; flex-wrap: wrap; gap: 10px">
+            <button type="button" style="height: 48px; padding: 0 22px; border-radius: 4px; border: 0; background: #E8B04B; color: #1A1204; font-family: 'Instrument Sans', sans-serif; font-weight: 700; font-size: 15px; cursor: pointer">{{saveLabel}}</button>
+            <a href="D2Requests.dc.html" style="display: flex; align-items: center; height: 48px; padding: 0 22px; border-radius: 4px; background: rgba(10,15,14,0.86); border: 1px solid rgba(236,231,218,0.3); color: #ECE7DA; text-decoration: none; font-weight: 600; font-size: 15px">Review Saltmarsh</a>
+            <a href="D2Phone.dc.html" style="display: flex; align-items: center; height: 48px; padding: 0 22px; border-radius: 4px; background: rgba(10,15,14,0.86); border: 1px solid rgba(236,231,218,0.3); color: #ECE7DA; text-decoration: none; font-weight: 600; font-size: 15px">See what Sam sees</a>
+          </div>
+        </div>
+        <dl style="flex: 0 1 460px; min-width: 280px; margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; background: rgba(236,231,218,0.18); border: 1px solid rgba(236,231,218,0.18); border-radius: 4px; overflow: hidden; font-family: 'IBM Plex Mono', monospace">
+          <sc-for list="{{heroStats}}" as="s" hint-placeholder-count="4">
+            <div style="display: flex; flex-direction: column; gap: 2px; padding: 14px 16px; background: rgba(10,15,14,0.92)"><dt style="font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #8C9A90">{{s.k}}</dt><dd style="{{s.vStyle}}">{{s.v}}</dd><dd style="margin: 0; font-size: 12px; color: #B9C2B8">{{s.sub}}</dd></div>
+          </sc-for>
+        </dl>
+      </div>
+    </section>
+
+    <div style="display: flex; flex-direction: column; gap: 40px; padding: 28px 32px 72px">
+      <nav aria-label="Settings sections" style="display: flex; flex-wrap: wrap; gap: 1px; background: #26332D; border: 1px solid #26332D; border-radius: 4px; overflow: hidden">
+        <sc-for list="{{subnav}}" as="s" hint-placeholder-count="7"><a href="{{s.href}}" aria-current="{{s.cur}}" style="{{s.style}}"><span aria-hidden="true" style="{{s.dot}}"></span>{{s.label}}</a></sc-for>
+      </nav>
+
+      <div style="display: flex; flex-wrap: wrap; gap: 32px">
+        <section aria-labelledby="quota-h" style="flex: 1.2 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+          <h2 id="quota-h" style="margin: 0; font-family: 'Archivo', sans-serif; font-stretch: 112%; font-weight: 700; font-size: 20px; letter-spacing: 0.04em; text-transform: uppercase">Quotas <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; font-weight: 400; letter-spacing: 0; color: #8C9A90">this week · resets Mon 23</span></h2>
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1px; background: #26332D; border: 1px solid #26332D; border-radius: 4px; overflow: hidden">
+            <sc-for list="{{quotas}}" as="q" hint-placeholder-count="2">
+              <div style="display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 20px; background: #111815">
+                <span style="align-self: stretch; display: flex; justify-content: space-between; gap: 8px; font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: #8C9A90"><span>{{q.label}}</span><span style="{{q.stateStyle}}">{{q.state}}</span></span>
+                <div aria-hidden="true" style="{{q.g.wrap}}">
+                  <div style="{{q.g.face}}"></div>
+                  <sc-for list="{{q.g.ticks}}" as="t" hint-placeholder-count="11"><span style="{{t}}"></span></sc-for>
+                  <span style="{{q.g.needle}}"></span><span style="{{q.g.hub}}"></span>
+                  <span style="position: absolute; left: 0; right: 0; bottom: 14px; text-align: center; font-family: 'IBM Plex Mono', monospace; font-size: 10px; letter-spacing: 0.14em; color: #8C9A90">USED</span>
+                </div>
+                <span style="{{q.readStyle}}">{{q.read}}</span>
+                <span aria-hidden="true" style="{{q.segWrap}}"><sc-for list="{{q.segs}}" as="s" hint-placeholder-count="3"><span style="{{s}}"></span></sc-for></span>
+                <span role="group" aria-label="{{q.stepAria}}" style="display: flex; align-items: center; gap: 4px">
+                  <button type="button" aria-label="{{q.decAria}}" onClick="{{q.dec}}" style="width: 44px; height: 44px; border-radius: 4px; border: 1px solid #3A4A42; background: transparent; color: #ECE7DA; cursor: pointer"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M5 12h14"></path></svg></button>
+                  <span style="display: inline-block; width: 110px; text-align: center; font-family: 'IBM Plex Mono', monospace; font-size: 15px; font-weight: 600">{{q.limitText}}</span>
+                  <button type="button" aria-label="{{q.incAria}}" onClick="{{q.inc}}" style="width: 44px; height: 44px; border-radius: 4px; border: 1px solid #3A4A42; background: transparent; color: #ECE7DA; cursor: pointer"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg></button>
+                </span>
+                <span role="status" style="{{q.noteStyle}}">{{q.note}}</span>
+              </div>
+            </sc-for>
+          </div>
+          <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; padding: 14px 16px; border-radius: 4px; border: 1px solid #26332D; background: #111815">
+            <span style="flex: 1 1 260px; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; font-weight: 700">Auto-approve</span><span role="status" style="font-size: 13px; line-height: 1.45; color: #B9C2B8">{{autoNote}}</span></span>
+            <button type="button" aria-pressed="{{auto.pressed}}" aria-label="Auto-approve requests from Sam" onClick="{{toggleAuto}}" style="display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 4px; border: 0; background: transparent; color: #ECE7DA; font-family: 'IBM Plex Mono', monospace; font-size: 13px; cursor: pointer"><span aria-hidden="true" style="{{auto.track}}"><span style="{{auto.knob}}"></span></span><span style="display: inline-block; width: 24px; text-align: left">{{auto.text}}</span></button>
+          </div>
+        </section>
+
+        <section aria-labelledby="perm-h" style="flex: 1 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+          <h2 id="perm-h" style="margin: 0; font-family: 'Archivo', sans-serif; font-stretch: 112%; font-weight: 700; font-size: 20px; letter-spacing: 0.04em; text-transform: uppercase">Permissions <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; font-weight: 400; letter-spacing: 0; color: #8C9A90">{{permMeta}}</span></h2>
+          <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 1px; background: #26332D; border: 1px solid #26332D; border-radius: 4px; overflow: hidden">
+            <sc-for list="{{perms}}" as="p" hint-placeholder-count="6">
+              <li style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 12px 4px 16px; min-height: 52px; box-sizing: border-box; background: #111815">
+                <span style="font-size: 15px; font-weight: 600">{{p.label}}</span>
+                <button type="button" aria-pressed="{{p.sw.pressed}}" aria-label="{{p.label}}" onClick="{{p.toggle}}" style="flex: 0 0 auto; display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 4px; border: 0; background: transparent; color: #ECE7DA; font-family: 'IBM Plex Mono', monospace; font-size: 13px; cursor: pointer"><span aria-hidden="true" style="{{p.sw.track}}"><span style="{{p.sw.knob}}"></span></span><span style="display: inline-block; width: 24px; text-align: left">{{p.sw.text}}</span></button>
+              </li>
+            </sc-for>
+          </ul>
+          <h3 id="prof-h" style="margin: 6px 0 0; font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: #8C9A90">Allowed profiles · <a href="D2Profiles.dc.html" style="letter-spacing: 0.08em">edit profiles</a></h3>
+          <ul aria-labelledby="prof-h" style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 1px; background: #26332D; border: 1px solid #26332D; border-radius: 4px; overflow: hidden">
+            <sc-for list="{{profiles}}" as="p" hint-placeholder-count="3">
+              <li style="{{p.style}}">
+                <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px"><span style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 15px; font-weight: 600">{{p.name}}</span><sc-if value="{{p.isDefault}}" hint-placeholder-val="{{false}}"><span style="padding: 3px 7px; border-radius: 2px; background: #E8B04B; color: #1A1204; font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 600; letter-spacing: 0.08em; white-space: nowrap">◆ DEFAULT</span></sc-if></span><span style="font-size: 13px; color: #B9C2B8">{{p.note}}</span></span>
+                <button type="button" aria-pressed="{{p.sw.pressed}}" aria-label="{{p.aria}}" onClick="{{p.toggle}}" style="flex: 0 0 auto; display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 4px; border: 0; background: transparent; color: #ECE7DA; font-family: 'IBM Plex Mono', monospace; font-size: 13px; cursor: pointer"><span aria-hidden="true" style="{{p.sw.track}}"><span style="{{p.sw.knob}}"></span></span><span style="display: inline-block; width: 24px; text-align: left">{{p.sw.text}}</span></button>
+              </li>
+            </sc-for>
+          </ul>
+          <sc-if value="{{noProfile}}" hint-placeholder-val="{{false}}">
+            <p role="alert" style="margin: 0; padding: 12px; border-radius: 4px; border: 1px solid #FF9B54; font-size: 14px; line-height: 1.5; color: #ECE7DA"><span style="font-family: 'IBM Plex Mono', monospace; font-weight: 600; color: #FF9B54">▲ No profile allowed.</span> Sam can browse but every request will be refused. Allow at least one.</p>
+          </sc-if>
+        </section>
+      </div>
+
+      <section aria-labelledby="hist-h" style="display: flex; flex-direction: column; gap: 14px">
+        <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px">
+          <h2 id="hist-h" style="margin: 0; font-family: 'Archivo', sans-serif; font-stretch: 112%; font-weight: 700; font-size: 20px; letter-spacing: 0.04em; text-transform: uppercase">Request history <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; font-weight: 400; letter-spacing: 0; color: #8C9A90">{{histMeta}}</span></h2>
+          <div role="group" aria-label="Filter requests" style="display: flex; gap: 1px; background: #3A4A42; border: 1px solid #3A4A42; border-radius: 4px; overflow: hidden">
+            <sc-for list="{{filters}}" as="f" hint-placeholder-count="3">
+              <button type="button" aria-pressed="{{f.pressed}}" onClick="{{f.pick}}" style="{{f.style}}">{{f.label}}</button>
+            </sc-for>
+          </div>
+        </div>
+        <div style="display: flex; gap: 14px; overflow-x: auto; padding-bottom: 8px">
+          <sc-for list="{{history}}" as="c" hint-placeholder-count="8">
+            <a href="{{c.href}}" style="flex: 0 0 auto; width: 148px; display: flex; flex-direction: column; gap: 8px; text-decoration: none; color: #ECE7DA">
+              <span style="position: relative; display: block; width: 148px; height: 222px; border-radius: 4px; overflow: hidden; border: 1px solid #26332D; box-sizing: border-box">
+                <span style="{{c.bg}}"><span aria-hidden="true" style="{{c.shape}}"></span></span>
+                <span style="{{c.pillAbs}}">{{c.tag}}</span>
+                <span style="position: absolute; left: 0; right: 0; bottom: 0; padding: 9px 10px 10px; background: rgba(10,15,14,0.9); border-top: 1px solid rgba(236,231,218,0.2); font-family: 'Archivo', sans-serif; font-stretch: 118%; font-weight: 800; font-size: 14px; line-height: 1.05; text-transform: uppercase; overflow-wrap: anywhere">{{c.title}}</span>
+              </span>
+              <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; line-height: 1.4; color: #B9C2B8">{{c.when}}</span>
+            </a>
+          </sc-for>
+        </div>
+        <div style="overflow-x: auto; border: 1px solid #26332D; border-radius: 4px; background: #111815">
+          <table style="width: 100%; min-width: 900px; border-collapse: collapse; font-size: 14px">
+            <thead>
+              <tr style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #8C9A90; text-align: left">
+                <th scope="col" style="padding: 12px 14px; font-weight: 500; border-bottom: 1px solid #26332D">Title</th>
+                <th scope="col" style="padding: 12px 14px; font-weight: 500; border-bottom: 1px solid #26332D">Asked</th>
+                <th scope="col" style="padding: 12px 14px; font-weight: 500; border-bottom: 1px solid #26332D">Profile</th>
+                <th scope="col" style="padding: 12px 14px; font-weight: 500; border-bottom: 1px solid #26332D">Status</th>
+                <th scope="col" style="padding: 12px 14px; font-weight: 500; border-bottom: 1px solid #26332D">Outcome</th>
+              </tr>
+            </thead>
+            <tbody>
+              <sc-for list="{{history}}" as="h" hint-placeholder-count="14">
+                <tr>
+                  <td style="padding: 4px 14px; height: 52px; box-sizing: border-box; border-bottom: 1px solid #26332D">
+                    <span style="display: flex; align-items: center; gap: 12px"><span aria-hidden="true" style="{{h.thumb}}"></span><span style="display: flex; flex-direction: column; gap: 1px"><a href="{{h.href}}" style="font-weight: 700; color: #ECE7DA; text-decoration: none">{{h.title}}</a><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #B9C2B8">{{h.kind}}</span></span></span>
+                  </td>
+                  <td style="padding: 0 14px; border-bottom: 1px solid #26332D; font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: #B9C2B8; white-space: nowrap">{{h.when}}</td>
+                  <td style="padding: 0 14px; border-bottom: 1px solid #26332D; font-family: 'IBM Plex Mono', monospace; font-size: 13px; white-space: nowrap">HD-1080p</td>
+                  <td style="padding: 0 14px; border-bottom: 1px solid #26332D"><span style="{{h.pill}}">{{h.status}}</span></td>
+                  <td style="padding: 0 14px; border-bottom: 1px solid #26332D; font-size: 13px; line-height: 1.4; color: #B9C2B8">{{h.next}}</td>
+                </tr>
+              </sc-for>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <div style="display: flex; flex-wrap: wrap; gap: 32px">
+        <section aria-labelledby="link-h" style="flex: 1 1 440px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+          <h2 id="link-h" style="margin: 0; font-family: 'Archivo', sans-serif; font-stretch: 112%; font-weight: 700; font-size: 20px; letter-spacing: 0.04em; text-transform: uppercase">Linked accounts <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; font-weight: 400; letter-spacing: 0; color: #8C9A90">2 · <a href="D2Connections.dc.html">connections</a></span></h2>
+          <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 1px; background: #26332D; border: 1px solid #26332D; border-radius: 4px; overflow: hidden">
+            <li style="display: flex; flex-direction: column; gap: 12px; padding: 18px 20px; background: #111815">
+              <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 14px">
+                <span aria-hidden="true" style="flex: 0 0 auto; display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 50%; border: 1px solid #6FD6C8; box-sizing: border-box"><span style="width: 14px; height: 14px; border-radius: 50%; background: #6FD6C8"></span></span>
+                <span style="flex: 1 1 180px; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-family: 'Archivo', sans-serif; font-stretch: 118%; font-weight: 800; font-size: 18px; text-transform: uppercase">Jellyfin</span><span style="font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: #B9C2B8">sam · Harbour House</span></span>
+                <span style="padding: 4px 8px; border-radius: 2px; border: 1px solid #8FD99B; color: #8FD99B; font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 600; letter-spacing: 0.08em; white-space: nowrap">● SIGN-IN</span>
+              </div>
+              <p style="margin: 0; font-size: 14px; line-height: 1.5; color: #B9C2B8">Sam signs in here with this Jellyfin account, so there is no separate password. Last signed in today 09:41.</p>
+            </li>
+            <li style="display: flex; flex-direction: column; gap: 12px; padding: 18px 20px; background: #111815">
+              <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 14px">
+                <span aria-hidden="true" style="flex: 0 0 auto; display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 50%; border: 1px solid #E8B04B; box-sizing: border-box"><span style="width: 14px; height: 14px; border-radius: 50%; background: #E8B04B"></span></span>
+                <span style="flex: 1 1 180px; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-family: 'Archivo', sans-serif; font-stretch: 118%; font-weight: 800; font-size: 18px; text-transform: uppercase">Plex</span><span style="font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: #B9C2B8">sam · Harbour House (Plex) · via plex.tv</span></span>
+                <span style="padding: 4px 8px; border-radius: 2px; border: 1px solid #8FD99B; color: #8FD99B; font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 600; letter-spacing: 0.08em; white-space: nowrap">● LINKED</span>
+              </div>
+              <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 10px; border-top: 1px solid #26332D">
+                <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px"><span style="font-size: 15px; font-weight: 700">Plex watchlist sync</span><span role="status" style="font-size: 13px; line-height: 1.4; color: #B9C2B8">{{watchNote}}</span></span>
+                <button type="button" aria-pressed="{{watch.pressed}}" aria-label="Plex watchlist sync for Sam" onClick="{{toggleWatch}}" style="flex: 0 0 auto; display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 4px; border: 0; background: transparent; color: #ECE7DA; font-family: 'IBM Plex Mono', monospace; font-size: 13px; cursor: pointer"><span aria-hidden="true" style="{{watch.track}}"><span style="{{watch.knob}}"></span></span><span style="display: inline-block; width: 24px; text-align: left">{{watch.text}}</span></button>
+              </div>
+              <div><button type="button" style="height: 40px; padding: 0 14px; border-radius: 4px; border: 1px solid #3A4A42; background: transparent; color: #ECE7DA; font-family: 'Instrument Sans', sans-serif; font-size: 14px; font-weight: 600; cursor: pointer">Unlink Plex</button></div>
+            </li>
+          </ul>
+        </section>
+
+        <section aria-labelledby="ntf-h" style="flex: 1 1 440px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+          <h2 id="ntf-h" style="margin: 0; font-family: 'Archivo', sans-serif; font-stretch: 112%; font-weight: 700; font-size: 20px; letter-spacing: 0.04em; text-transform: uppercase">Notifications to Sam <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; font-weight: 400; letter-spacing: 0; color: #8C9A90">{{ntfMeta}}</span></h2>
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 1px; background: #26332D; border: 1px solid #26332D; border-radius: 4px; overflow: hidden">
+            <div style="display: flex; flex-direction: column; padding: 14px 12px 8px 16px; background: #111815">
+              <span style="padding-bottom: 6px; font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: #8C9A90">Tell Sam when</span>
+              <sc-for list="{{ntfEvents}}" as="n" hint-placeholder-count="4">
+                <span style="display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 48px; border-top: 1px solid #26332D">
+                  <span style="font-size: 14px; font-weight: 600">{{n.label}}</span>
+                  <button type="button" aria-pressed="{{n.sw.pressed}}" aria-label="{{n.aria}}" onClick="{{n.toggle}}" style="flex: 0 0 auto; display: flex; align-items: center; height: 44px; padding: 0 4px; border: 0; background: transparent; cursor: pointer"><span aria-hidden="true" style="{{n.sw.track}}"><span style="{{n.sw.knob}}"></span></span></button>
+                </span>
+              </sc-for>
+            </div>
+            <div style="display: flex; flex-direction: column; padding: 14px 12px 8px 16px; background: #111815">
+              <span style="padding-bottom: 6px; font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: #8C9A90">Send it via</span>
+              <sc-for list="{{ntfVia}}" as="n" hint-placeholder-count="3">
+                <span style="display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 48px; border-top: 1px solid #26332D">
+                  <span style="display: flex; flex-direction: column; gap: 1px"><span style="font-size: 14px; font-weight: 600">{{n.label}}</span><span style="{{n.noteStyle}}">{{n.note}}</span></span>
+                  <button type="button" aria-pressed="{{n.sw.pressed}}" aria-label="{{n.aria}}" onClick="{{n.toggle}}" style="flex: 0 0 auto; display: flex; align-items: center; height: 44px; padding: 0 4px; border: 0; background: transparent; cursor: pointer"><span aria-hidden="true" style="{{n.sw.track}}"><span style="{{n.sw.knob}}"></span></span></button>
+                </span>
+              </sc-for>
+            </div>
+          </div>
+          <p style="margin: 0; font-size: 13px; line-height: 1.5; color: #B9C2B8">Email to Sam is held until a mail server is set. <a href="D2Notifications.dc.html" style="font-weight: 600">Add SMTP in Notifications</a></p>
+        </section>
+      </div>
+
+      <section aria-labelledby="dz-h" style="display: flex; flex-direction: column; gap: 14px">
+        <h2 id="dz-h" style="margin: 0; font-family: 'Archivo', sans-serif; font-stretch: 112%; font-weight: 700; font-size: 20px; letter-spacing: 0.04em; text-transform: uppercase; color: #FF7A6B">Danger zone</h2>
+        <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 1px; background: #FF7A6B; border: 1px solid #FF7A6B; border-radius: 4px; overflow: hidden">
+          <li style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; padding: 16px 20px; background: #111815">
+            <span style="flex: 1 1 320px; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; font-weight: 700">{{suspendTitle}}</span><span role="status" style="font-size: 14px; line-height: 1.5; color: #B9C2B8">{{suspendNote}}</span></span>
+            <button type="button" aria-pressed="{{suspendPressed}}" onClick="{{toggleSuspend}}" style="height: 44px; padding: 0 18px; border-radius: 4px; border: 1px solid #FF9B54; background: transparent; color: #FF9B54; font-family: 'Instrument Sans', sans-serif; font-weight: 700; font-size: 14px; cursor: pointer">{{suspendBtn}}</button>
+          </li>
+          <li style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; padding: 16px 20px; background: #111815">
+            <span style="flex: 1 1 320px; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; font-weight: 700">Remove Sam</span><span style="font-size: 14px; line-height: 1.5; color: #B9C2B8">{{removeNote}}</span></span>
+            <sc-if value="{{removeIdle}}" hint-placeholder-val="{{true}}">
+              <button type="button" onClick="{{askRemove}}" style="height: 44px; padding: 0 18px; border-radius: 4px; border: 1px solid #FF7A6B; background: transparent; color: #FF7A6B; font-family: 'Instrument Sans', sans-serif; font-weight: 700; font-size: 14px; cursor: pointer">Remove user</button>
+            </sc-if>
+            <sc-if value="{{removeAsk}}" hint-placeholder-val="{{false}}">
+              <span role="alert" style="display: flex; flex-wrap: wrap; gap: 8px">
+                <button type="button" onClick="{{cancelRemove}}" style="height: 44px; padding: 0 18px; border-radius: 4px; border: 1px solid #3A4A42; background: transparent; color: #ECE7DA; font-family: 'Instrument Sans', sans-serif; font-weight: 600; font-size: 14px; cursor: pointer">Keep Sam</button>
+                <button type="button" style="height: 44px; padding: 0 18px; border-radius: 4px; border: 0; background: #FF7A6B; color: #1A0806; font-family: 'Instrument Sans', sans-serif; font-weight: 700; font-size: 14px; cursor: pointer">Yes, remove Sam</button>
+              </span>
+            </sc-if>
+          </li>
+        </ul>
+      </section>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":3020}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const st = this.state || {};
+    const lim = Object.assign({ film: 3, series: 2 }, st.lim || {});
+    const autoOn = !!st.auto;
+    const pm = st.pm || {};
+    const pf = st.pf || {};
+    const nt = st.nt || {};
+    const filter = st.filter || 'all';
+    const suspended = !!st.suspended;
+    const watchOn = st.watch === undefined ? true : st.watch;
+    const C = { line: '#26332D', line2: '#3A4A42', text: '#ECE7DA', text2: '#B9C2B8', mute: '#8C9A90', brass: '#E8B04B', teal: '#6FD6C8', ok: '#8FD99B', warn: '#FF9B54', err: '#FF7A6B' };
+    const MONO = "font-family:'IBM Plex Mono', monospace;";
+    const navOf = (cur) => {
+      const L = (label, href, count, hot) => ({ label, href, count: count || '', cur: label === cur ? 'page' : 'false',
+        style: `display:flex; align-items:center; gap:10px; min-height:40px; padding:0 10px; border-radius:4px; text-decoration:none; font-size:14px; font-weight:${label === cur ? 600 : 500}; color:${label === cur ? C.text : C.text2}; background:${label === cur ? '#18211D' : 'transparent'}`,
+        dot: `flex:0 0 auto; width:6px; height:6px; border-radius:50%; background:${label === cur ? C.brass : 'transparent'}; border:1px solid ${label === cur ? C.brass : C.line2}`,
+        countStyle: `${MONO} font-size:12px; color:${hot ? C.brass : C.mute}` });
+      return [
+        { name: 'Library', links: [L('Films', 'D2Films.dc.html', '412'), L('Series', 'D2Series.dc.html', '86'), L('Music', 'D2Artist.dc.html', '57')] },
+        { name: 'Automation', links: [L('Overview', 'D2Overview.dc.html'), L('Forecast', 'D2Forecast.dc.html', '11'), L('Activity', 'D2Activity.dc.html', '4'), L('Requests', 'D2Requests.dc.html', '1', true)] },
+        { name: 'System', links: [L('Indexers', 'D2Indexers.dc.html', '4/5', true), L('Profiles', 'D2Profiles.dc.html'), L('Settings', 'D2Settings.dc.html'), L('Phone view', 'D2Phone.dc.html')] }
+      ];
+    };
+    const subnavOf = (cur) => [['Media management', 'D2Settings.dc.html'], ['Connections', 'D2Connections.dc.html'], ['Notifications', 'D2Notifications.dc.html'], ['Profiles', 'D2Profiles.dc.html'], ['Indexers', 'D2Indexers.dc.html'], ['Users', 'D2User.dc.html'], ['General', '#']].map((x) => {
+      const on = x[0] === cur;
+      return { label: x[0], href: x[1], cur: on ? 'page' : 'false',
+        style: `flex:1 1 auto; display:flex; align-items:center; justify-content:center; gap:8px; min-height:44px; padding:0 16px; background:${on ? '#18211D' : '#111815'}; color:${on ? C.text : C.text2}; text-decoration:none; font-size:14px; font-weight:${on ? 700 : 500}; white-space:nowrap`,
+        dot: `width:6px; height:6px; border-radius:50%; background:${on ? C.brass : 'transparent'}; border:1px solid ${on ? C.brass : C.line2}` };
+    });
+    const segs = (n, on, col, h) => Array.from({ length: n }, (_, i) => `height:${h || 8}px; border-radius:1px; background:${i < on ? col : '#26332D'}`);
+    const gauge = (pct, col, d, n) => {
+      const r = d / 2, step = 270 / (n - 1);
+      return {
+        wrap: `position:relative; flex:0 0 auto; width:${d}px; height:${d}px; border-radius:50%; background:conic-gradient(from 225deg, ${col} 0deg ${2.7 * pct}deg, #26332D ${2.7 * pct}deg 270deg, transparent 270deg)`,
+        face: `position:absolute; inset:7px; border-radius:50%; background:#0C1211; border:1px solid #26332D`,
+        ticks: Array.from({ length: n }, (_, i) => { const big = i === 0 || i === n - 1; return `position:absolute; left:50%; top:50%; width:2px; height:${big ? 10 : 7}px; margin:${big ? '-5px' : '-3.5px'} 0 0 -1px; background:${big ? C.text : C.mute}; transform:rotate(${-135 + i * step}deg) translateY(-${r - 20}px)`; }),
+        needle: `position:absolute; left:50%; bottom:50%; width:2px; height:${r - 30}px; margin-left:-1px; border-radius:1px; background:${C.brass}; transform-origin:50% 100%; transform:rotate(${-135 + 2.7 * pct}deg); transition:transform 0.3s`,
+        hub: `position:absolute; left:50%; top:50%; width:10px; height:10px; margin:-5px 0 0 -5px; border-radius:50%; background:${C.brass}; border:2px solid #0C1211; box-sizing:border-box`
+      };
+    };
+    const sw = (on, col) => ({ pressed: on ? 'true' : 'false', text: on ? 'on' : 'off',
+      track: `position:relative; display:inline-block; width:36px; height:20px; border-radius:2px; border:1px solid ${on ? (col || C.brass) : C.line2}; background:${on ? (col || C.brass) : '#0C1211'}; box-sizing:border-box`,
+      knob: `position:absolute; top:2px; left:${on ? 18 : 2}px; width:14px; height:14px; border-radius:1px; background:${on ? '#1A1204' : C.text}; transition:left 0.2s` });
+    const pillInline = (col) => `display:inline-block; padding:3px 7px; border-radius:2px; border:1px solid ${col}; color:${col}; ${MONO} font-size:11px; font-weight:600; letter-spacing:0.06em; white-space:nowrap`;
+
+    // Permissions
+    const PDEF = { film: true, series: true, music: false, others: true, report: true, manage: false };
+    const can = (k) => (k in pm) ? pm[k] : PDEF[k];
+    const PL = [['film', 'Request films'], ['series', 'Request series'], ['music', 'Request music'], ['others', 'See what others have asked for'], ['report', 'Report a problem with a title'], ['manage', 'Approve other people’s requests']];
+    const perms = PL.map((p) => ({ label: p[1], sw: sw(can(p[0])), toggle: () => this.setState({ pm: Object.assign({}, pm, { [p[0]]: !can(p[0]) }) }) }));
+    const permN = PL.filter((p) => can(p[0])).length;
+
+    // Allowed profiles
+    const FDEF = { hd: true, uhd: false, kids: false };
+    const allowed = (k) => (k in pf) ? pf[k] : FDEF[k];
+    const PRO = [['hd', 'HD-1080p', 'Upgrades to Bluray-1080p. A typical film is 8–12 GB.'], ['uhd', 'Ultra-HD 2160p', 'A single film can be 31–58 GB of the 1.8 TB left.'], ['kids', 'Kids', 'Theo’s profile. Tops out at WEBDL-1080p.']];
+    const firstAllowed = (PRO.filter((p) => allowed(p[0]))[0] || [''])[0];
+    const profiles = PRO.map((p) => { const on = allowed(p[0]); return { name: p[1], note: p[2], isDefault: p[0] === firstAllowed, aria: 'Allow ' + p[1] + ' for Sam', sw: sw(on),
+      style: `display:flex; align-items:center; justify-content:space-between; gap:12px; padding:8px 12px 8px 16px; min-height:64px; box-sizing:border-box; background:${on ? '#18211D' : '#111815'}`,
+      toggle: () => this.setState({ pf: Object.assign({}, pf, { [p[0]]: !on }) }) }; });
+
+    // Quotas
+    const QT = (id, label, used, askedNote) => {
+      const max = lim[id], allowedKind = can(id);
+      const full = max === 0 || used >= max;
+      const pct = max === 0 ? 0 : Math.min(100, used / max * 100);
+      const col = !allowedKind ? '#56635B' : full ? C.warn : C.teal;
+      return { label, g: gauge(pct, col, 148, Math.max(2, max + 1)),
+        read: `${used} / ${max}`, readStyle: `${MONO} font-size:40px; font-weight:600; line-height:1; color:${!allowedKind ? C.text2 : full ? C.warn : C.teal}`,
+        state: !allowedKind ? '○ switched off' : max === 0 ? '▲ none allowed' : full ? '▲ used up' : `✓ ${max - used} left`,
+        stateStyle: `color:${!allowedKind ? C.text2 : full ? C.warn : C.ok}`,
+        segWrap: `align-self:stretch; display:grid; grid-template-columns:repeat(${Math.max(1, max)}, minmax(0, 1fr)); gap:3px`,
+        segs: max ? segs(max, used, col, 8) : [`height:8px; border-radius:1px; border:1px dashed ${C.line2}; box-sizing:border-box`],
+        limitText: `${max} per week`, stepAria: label + ' per week',
+        decAria: 'Allow one fewer ' + id + ' per week', incAria: 'Allow one more ' + id + ' per week',
+        dec: () => this.setState({ lim: Object.assign({}, st.lim || {}, { [id]: Math.max(0, max - 1) }) }),
+        inc: () => this.setState({ lim: Object.assign({}, st.lim || {}, { [id]: Math.min(10, max + 1) }) }),
+        note: !allowedKind ? `“Request ${label.toLowerCase()}” is off under permissions, so this quota is not used.` : max === 0 ? 'A limit of 0 blocks new requests until Monday.' : askedNote,
+        noteStyle: `min-height:36px; text-align:center; ${MONO} font-size:12px; line-height:1.5; color:${!allowedKind || max === 0 ? C.warn : C.text2}` };
+    };
+    const quotas = [QT('film', 'Films', 1, 'Saltmarsh, asked today 09:41'), QT('series', 'Series', 0, 'Nothing asked this week')];
+
+    // Request history: 14 in total, newest first.
+    const PAL = [['#123A44', '#E8B04B'], ['#5A1F2B', '#F0C9A0'], ['#1F3A2C', '#C9D27A'], ['#1D2550', '#E37B5B'], ['#3D2F52', '#F0B5C2'], ['#2E2A25', '#D9A35F'], ['#0F3B3A', '#6FD6C8']];
+    const art = (i, w) => {
+      const p = PAL[i % PAL.length], h = w * 1.5;
+      const sh = [
+        `width:${w * 0.62}px; height:${w * 0.62}px; border-radius:50%; background:${p[1]}; top:${h * 0.1}px; left:${w * 0.19}px`,
+        `width:${w * 1.3}px; height:${w * 0.65}px; border-radius:${w}px ${w}px 0 0; background:${p[1]}; top:${h * 0.3}px; left:${-w * 0.15}px`,
+        `width:${w * 0.7}px; height:${w * 0.7}px; border-radius:50%; border:${w * 0.09}px solid ${p[1]}; box-sizing:border-box; top:${h * 0.08}px; left:${w * 0.15}px`,
+        `width:${w * 1.7}px; height:${w * 1.7}px; border-radius:50%; background:${p[1]}; top:${h * 0.42}px; left:${-w * 0.35}px`
+      ][i % 4];
+      return { bg: `position:absolute; inset:0; display:block; background:${p[0]}`, shape: 'position:absolute; display:block; ' + sh, thumb: `flex:0 0 auto; width:26px; height:40px; border-radius:2px; background:${p[0]}; border-bottom:10px solid ${p[1]}; box-sizing:border-box` };
+    };
+    const S = { pend: ['? PENDING', C.warn], srch: ['↻ SEARCHING', C.teal], avail: ['✓ AVAILABLE', C.ok] };
+    const RAW = [
+      ['Saltmarsh', 'film', 'Today 09:41', 'pend', autoOn ? 'Asked before auto-approve was switched on. Still needs your decision.' : 'Needs your decision. Nothing is searched until then.', 'D2Requests.dc.html', 2],
+      ['Ferryman', 'film', 'Sat 14 Nov', 'srch', 'Approved. Found on Gull, waiting for a SABnzbd slot.', 'D2Activity.dc.html', 0],
+      ['Glass Harbour', 'film', 'Thu 12 Nov', 'avail', 'Bluray-1080p · 11.2 GB', 'D2Films.dc.html', 3],
+      ['Petrel Sound', 'film', 'Sun 8 Nov', 'avail', 'WEBDL-1080p', 'D2Films.dc.html', 4],
+      ['Signal Fires', 'series', 'Tue 3 Nov', 'avail', 'S2E9 “Ember” arrives Sun 22', 'D2Forecast.dc.html', 1],
+      ['Nine Tides', 'series', 'Mon 26 Oct', 'avail', 'WEBDL-1080p · complete', 'D2Series.dc.html', 6],
+      ['The Quiet Year', 'film', 'Thu 22 Oct', 'avail', 'film 2023 · 9.8 GB', 'D2Films.dc.html', 5],
+      ['Saltwater Kings', 'series', 'Sun 18 Oct', 'avail', 'S1 · 22 GB · S2 premieres Sat 21', 'D2Forecast.dc.html', 0],
+      ['Tin Lantern', 'film', 'Fri 16 Oct', 'avail', 'Bluray-1080p', 'D2Films.dc.html', 3],
+      ['Marrow Lane', 'film', 'Mon 12 Oct', 'avail', 'WEBDL-1080p', 'D2Films.dc.html', 1],
+      ['Oyster Year', 'series', 'Wed 7 Oct', 'avail', 'WEBDL-1080p · complete', 'D2Series.dc.html', 2],
+      ['Slow Ferry North', 'film', 'Tue 6 Oct', 'avail', 'Bluray-1080p', 'D2Films.dc.html', 4],
+      ['Paper Lighthouse', 'film', 'Sat 3 Oct', 'avail', 'WEBDL-1080p', 'D2Films.dc.html', 5],
+      ['Undertow', 'series', 'Fri 2 Oct', 'avail', 'S1 6 of 6 · S2 3 of 8 · E4 downloading 62%', 'D2Series.dc.html', 6]
+    ];
+    const all = RAW.map((r, i) => { const a = art(r[6] + (i % 4) * 7, 148), s = S[r[3]]; return { title: r[0], kind: r[1], when: r[2], status: s[0], next: r[4], href: r[5], grp: r[3] === 'avail' ? 'avail' : 'open',
+      bg: a.bg, shape: a.shape, thumb: a.thumb, tag: s[0], pill: pillInline(s[1]),
+      pillAbs: `position:absolute; top:8px; left:8px; padding:3px 7px; border-radius:2px; background:rgba(10,15,14,0.9); border:1px solid ${s[1]}; color:${s[1]}; ${MONO} font-size:11px; font-weight:600; letter-spacing:0.06em` }; });
+    const history = all.filter((h) => filter === 'all' || h.grp === filter);
+    const F = (id, label) => ({ label, pressed: filter === id ? 'true' : 'false', pick: () => this.setState({ filter: id }),
+      style: `height:40px; padding:0 14px; border:0; background:${filter === id ? C.brass : '#111815'}; color:${filter === id ? '#1A1204' : C.text}; font-family:'Instrument Sans', sans-serif; font-size:14px; font-weight:${filter === id ? 700 : 600}; cursor:pointer` });
+
+    // Notifications to Sam
+    const NDEF = { appr: true, avail: true, decl: true, upg: false, jf: true, px: false, mail: true };
+    const nOn = (k) => (k in nt) ? nt[k] : NDEF[k];
+    const N = (k, label, note, warn) => ({ label, note: note || '', aria: label, sw: sw(nOn(k), warn && nOn(k) ? C.warn : undefined), noteStyle: `${MONO} font-size:12px; color:${warn && nOn(k) ? C.warn : C.text2}`,
+      toggle: () => this.setState({ nt: Object.assign({}, nt, { [k]: !nOn(k) }) }) });
+    const ntfEvents = [N('appr', 'A request is approved'), N('avail', 'It is available to watch'), N('decl', 'A request is declined'), N('upg', 'A title is upgraded')];
+    const ntfVia = [N('jf', 'Jellyfin', 'message in the app'), N('px', 'Plex', 'message in the app'), N('mail', 'Email', nOn('mail') ? '▲ held · no SMTP yet' : 'sam@home.lan', true)];
+    const evN = ['appr', 'avail', 'decl', 'upg'].filter(nOn).length;
+    const viaNames = [['jf', 'Jellyfin'], ['px', 'Plex'], ['mail', 'email']].filter((v) => nOn(v[0])).map((v) => v[1]);
+
+    const stat = (k, v, sub, col) => ({ k, v, sub, vStyle: `margin:0; font-size:26px; font-weight:600; line-height:1.15; color:${col || C.text}` });
+    const dirty = !!(st.lim || st.auto !== undefined || st.pm || st.pf || st.nt || st.watch !== undefined);
+    const removeAsk = !!st.removeAsk;
+
+    return {
+      nav: navOf('Settings'), subnav: subnavOf('Users'), diskSegs: segs(16, 12, C.brass, 8),
+      statusText: suspended ? '▲ Suspended · member · joined 2 Oct 2026' : '● Member · signs in with Jellyfin · joined 2 Oct 2026',
+      statusStyle: `align-self:flex-start; padding:5px 9px; border-radius:2px; background:rgba(10,15,14,0.86); border:1px solid ${suspended ? C.warn : 'rgba(236,231,218,0.18)'}; ${MONO} font-size:12px; font-weight:500; letter-spacing:0.12em; text-transform:uppercase; color:${suspended ? C.warn : C.teal}`,
+      saveLabel: dirty ? 'Save changes' : 'Saved',
+      heroStats: [stat('requests', '14', 'since 2 Oct'), stat('available', '12', 'on disk now', C.ok), stat('searching', '1', 'Ferryman', C.teal), stat('pending', '1', 'Saltmarsh', C.warn)],
+      quotas, perms, permMeta: `${permN} of 6 on · role Member`, profiles, noProfile: !firstAllowed,
+      auto: sw(autoOn), toggleAuto: () => this.setState({ auto: !autoOn }),
+      autoNote: autoOn ? 'On. New requests inside the quota and an allowed profile are approved and searched at once. Saltmarsh was asked earlier and still waits for you.' : 'Off. Every request from Sam waits for your decision. Saltmarsh is waiting now.',
+      history, histMeta: `${history.length} of 14 · 12 available · 1 searching · 1 pending`,
+      filters: [F('all', 'All 14'), F('open', 'In progress 2'), F('avail', 'Available 12')],
+      watch: sw(watchOn), toggleWatch: () => this.setState({ watch: !watchOn }),
+      watchNote: watchOn ? 'On. Titles Sam adds to the Plex watchlist arrive here as requests and count against the quota.' : 'Off. Sam’s Plex watchlist is ignored; requests come only from StayArrwhile.',
+      ntfEvents, ntfVia, ntfMeta: viaNames.length ? `${evN} events · via ${viaNames.join(' and ')}` : '▲ no channel switched on',
+      suspendTitle: suspended ? 'Sam is suspended' : 'Suspend Sam',
+      suspendNote: suspended ? 'Sam cannot sign in or ask for anything. Ferryman keeps searching and Saltmarsh stays pending.' : 'Blocks sign-in and new requests. Existing requests and everything on disk stay as they are.',
+      suspendBtn: suspended ? 'Reinstate Sam' : 'Suspend', suspendPressed: suspended ? 'true' : 'false',
+      toggleSuspend: () => this.setState({ suspended: !suspended }),
+      removeNote: removeAsk ? 'This cannot be undone. The 12 available titles stay in the library; Ferryman and Saltmarsh are cancelled. The Jellyfin and Plex accounts are not touched.' : 'Deletes the StayArrwhile user and the links to Jellyfin and Plex. The 12 titles Sam asked for stay in the library.',
+      removeIdle: !removeAsk, removeAsk,
+      askRemove: () => this.setState({ removeAsk: true }), cancelRemove: () => this.setState({ removeAsk: false })
+    };
+  }
+}
+</script>
+</body>
+</html>

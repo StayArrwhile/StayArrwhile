@@ -1,0 +1,92 @@
+# Reviewed security findings that don't fail a release (field notes F27).
+#
+# Every release runs the scanners (deploy/ci-security.sh in CI, then
+# tools/release.ps1 on the image: tools/security/image-checks.mjs), and
+# tools/secreport fails it on any finding at the failing level that isn't
+# listed here. An entry needs:
+#   tool      govulncheck, osv, npm-audit, npm-audit-dev, gitleaks, trivy-fs,
+#             trivy-image, hadolint, zap or egress
+#   id        the finding's id as the report shows it (* and ? match like a file name)
+#   where     optional: limits it to one place (a package, file:line, image package)
+#   reason    why it is safe to ship anyway, so the next reviewer can check it
+#   reviewed  the date someone decided that (YYYY-MM-DD)
+#   expires   at most 180 days after reviewed; after it, the finding fails again
+#
+# An entry that matches nothing is listed in the report: the finding is
+# gone, so remove the entry. Keep this file short: fix rather than list.
+entries:
+  # Alpine packages aren't pinned to a version, on purpose. Each image pins
+  # its Alpine branch (alpine:3.22, rust:1.86-alpine), and a branch's
+  # repository carries only the current, security-fixed build of each
+  # package: a pinned version stops building the day Alpine publishes a fix.
+  # Trivy scans every release's image for vulnerable packages instead.
+  - tool: hadolint
+    id: DL3018
+    where: "deploy/*Dockerfile:*"
+    reason: Alpine branch pinned by the base image tag; packages float within it so security fixes land, and Trivy checks the result on every release image.
+    reviewed: 2026-11-27
+    expires: 2027-02-27
+  # The same for apt in the build-only images (CI and the stress harness):
+  # Ubuntu noble's updates, never shipped.
+  - tool: hadolint
+    id: DL3008
+    where: "deploy/ci.Dockerfile:*"
+    reason: apt packages in the build-only CI and stress images float within Ubuntu noble so fixes land; these images run only on the build PC and never ship.
+    reviewed: 2026-11-27
+    expires: 2027-02-27
+  - tool: hadolint
+    id: DL3008
+    where: "deploy/stress.Dockerfile:*"
+    reason: apt packages in the build-only CI and stress images float within Ubuntu noble so fixes land; these images run only on the build PC and never ship.
+    reviewed: 2026-11-27
+    expires: 2027-02-27
+  # ZAP's "CSP: style-src unsafe-inline". The policy is otherwise strict
+  # (script-src 'self', no inline or eval scripts, object-src 'none',
+  # frame-ancestors 'none'); inline styles come from React's style props,
+  # Radix and Motion. A nonce-based style policy is the follow-up.
+  - tool: zap
+    id: "10055"
+    where: "http://app:6262"
+    reason: style-src keeps 'unsafe-inline' for React, Radix and Motion styles; scripts stay 'self' only, so injected markup can't run code. Follow-up - try nonce-based styles.
+    reviewed: 2026-11-27
+    expires: 2027-02-27
+  # Trivy's "the image runs as root": the CI and stress images are build
+  # containers on the build PC. The image that ships (deploy/Dockerfile)
+  # runs as uid 1000, and every release checks that.
+  - tool: trivy-fs
+    id: DS-0002
+    where: "deploy/ci.Dockerfile"
+    reason: Build-only containers (CI and the stress harness) that install toolchains and write caches; never shipped. The release image runs as uid 1000, checked at every release.
+    reviewed: 2026-11-27
+    expires: 2027-02-27
+  - tool: trivy-fs
+    id: DS-0002
+    where: "deploy/stress.Dockerfile"
+    reason: Build-only containers (CI and the stress harness) that install toolchains and write caches; never shipped. The release image runs as uid 1000, checked at every release.
+    reviewed: 2026-11-27
+    expires: 2027-02-27
+  # gitleaks' generic-api-key on four v0.4.3 tests: each line holds
+  # "sab-api-key-1234", the made-up key the tests start the fake SABnzbd
+  # with (testfakes.NewSAB, used since v0.2). It opens nothing. The entries
+  # name the exact lines, so a real key anywhere else still fails; the next
+  # release no longer scans these commits, so remove them then.
+  - tool: gitleaks
+    id: "*:internal/app/sharelimit_test.go:generic-api-key:57"
+    reason: sab-api-key-1234, the fake SABnzbd's made-up key in a test (testfakes.NewSAB); not a key to anything.
+    reviewed: 2026-12-03
+    expires: 2027-03-03
+  - tool: gitleaks
+    id: "*:internal/app/packpartial_test.go:generic-api-key:55"
+    reason: sab-api-key-1234, the fake SABnzbd's made-up key in a test (testfakes.NewSAB); not a key to anything.
+    reviewed: 2026-12-03
+    expires: 2027-03-03
+  - tool: gitleaks
+    id: "*:internal/app/usenetcleanup_test.go:generic-api-key:36"
+    reason: sab-api-key-1234, the fake SABnzbd's made-up key in a test (testfakes.NewSAB); not a key to anything.
+    reviewed: 2026-12-03
+    expires: 2027-03-03
+  - tool: gitleaks
+    id: "*:internal/app/albumpartial_test.go:generic-api-key:57"
+    reason: sab-api-key-1234, the fake SABnzbd's made-up key in a test (testfakes.NewSAB); not a key to anything.
+    reviewed: 2026-12-03
+    expires: 2027-03-03

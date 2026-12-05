@@ -1,0 +1,78 @@
+[
+ {
+  "albumId": 5301,
+  "artistId": 53,
+  "dateAdded": "2025-02-02T12:00:00Z",
+  "id": 530101,
+  "path": "/media/music/Salt Spire/Salt Spire I (2014)/01 - Track 1.flac",
+  "quality": {
+   "quality": {
+    "id": 6,
+    "name": "FLAC"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "size": 31000000
+ },
+ {
+  "albumId": 5301,
+  "artistId": 53,
+  "dateAdded": "2025-02-02T12:00:00Z",
+  "id": 530102,
+  "path": "/media/music/Salt Spire/Salt Spire I (2014)/02 - Track 2.flac",
+  "quality": {
+   "quality": {
+    "id": 6,
+    "name": "FLAC"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "size": 31000000
+ },
+ {
+  "albumId": 5302,
+  "artistId": 53,
+  "dateAdded": "2025-02-02T12:00:00Z",
+  "id": 530201,
+  "path": "/media/music/Salt Spire/Salt Spire II (2016)/01 - Track 1.flac",
+  "quality": {
+   "quality": {
+    "id": 6,
+    "name": "FLAC"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "size": 31000000
+ },
+ {
+  "albumId": 5302,
+  "artistId": 53,
+  "dateAdded": "2025-02-02T12:00:00Z",
+  "id": 530202,
+  "path": "/media/music/Salt Spire/Salt Spire II (2016)/02 - Track 2.flac",
+  "quality": {
+   "quality": {
+    "id": 6,
+    "name": "FLAC"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "size": 31000000
+ }
+]

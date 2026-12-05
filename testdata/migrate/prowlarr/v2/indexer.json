@@ -1,0 +1,253 @@
+[
+ {
+  "added": "2024-03-01T10:00:00Z",
+  "appProfileId": 1,
+  "capabilities": {
+   "bookSearchParams": [],
+   "categories": [
+    {
+     "id": 2000,
+     "name": "Movies",
+     "subCategories": []
+    }
+   ],
+   "limitsDefault": 100,
+   "limitsMax": 100,
+   "movieSearchParams": [
+    "q"
+   ],
+   "musicSearchParams": [],
+   "searchParams": [
+    "q"
+   ],
+   "supportsRawSearch": true,
+   "tvSearchParams": [
+    "q",
+    "season",
+    "ep"
+   ]
+  },
+  "configContract": "CardigannSettings",
+  "definitionName": "lighthouse",
+  "description": "An invented Lighthouse site.",
+  "downloadClientId": 0,
+  "enable": true,
+  "encoding": "UTF-8",
+  "fields": [
+   {
+    "advanced": false,
+    "label": "definitionFile",
+    "name": "definitionFile",
+    "order": 0,
+    "privacy": "normal",
+    "type": "textbox",
+    "value": "lighthouse"
+   },
+   {
+    "advanced": false,
+    "label": "username",
+    "name": "username",
+    "order": 0,
+    "privacy": "userName",
+    "type": "textbox",
+    "value": "harbourhouse"
+   },
+   {
+    "advanced": false,
+    "label": "password",
+    "name": "password",
+    "order": 0,
+    "privacy": "password",
+    "type": "textbox",
+    "value": "********"
+   }
+  ],
+  "id": 1,
+  "implementation": "Cardigann",
+  "implementationName": "Cardigann",
+  "indexerUrls": [
+   "https://lighthouse.example/"
+  ],
+  "language": "en-US",
+  "legacyUrls": [],
+  "name": "Lighthouse",
+  "priority": 25,
+  "privacy": "private",
+  "protocol": "torrent",
+  "redirect": false,
+  "sortName": "lighthouse",
+  "supportsPagination": false,
+  "supportsRedirect": false,
+  "supportsRss": true,
+  "supportsSearch": true,
+  "tags": [
+   1
+  ]
+ },
+ {
+  "added": "2024-03-01T10:00:00Z",
+  "appProfileId": 1,
+  "capabilities": {
+   "bookSearchParams": [],
+   "categories": [
+    {
+     "id": 2000,
+     "name": "Movies",
+     "subCategories": []
+    }
+   ],
+   "limitsDefault": 100,
+   "limitsMax": 100,
+   "movieSearchParams": [
+    "q"
+   ],
+   "musicSearchParams": [],
+   "searchParams": [
+    "q"
+   ],
+   "supportsRawSearch": true,
+   "tvSearchParams": [
+    "q",
+    "season",
+    "ep"
+   ]
+  },
+  "configContract": "TorznabSettings",
+  "definitionName": "torznab",
+  "description": "An invented Breakwater site.",
+  "downloadClientId": 0,
+  "enable": true,
+  "encoding": "UTF-8",
+  "fields": [
+   {
+    "advanced": false,
+    "label": "baseUrl",
+    "name": "baseUrl",
+    "order": 0,
+    "privacy": "normal",
+    "type": "textbox",
+    "value": "https://breakwater.example"
+   },
+   {
+    "advanced": false,
+    "label": "apiPath",
+    "name": "apiPath",
+    "order": 0,
+    "privacy": "normal",
+    "type": "textbox",
+    "value": "/api"
+   },
+   {
+    "advanced": false,
+    "label": "apiKey",
+    "name": "apiKey",
+    "order": 0,
+    "privacy": "apiKey",
+    "type": "textbox",
+    "value": "********"
+   }
+  ],
+  "id": 2,
+  "implementation": "Torznab",
+  "implementationName": "Torznab",
+  "indexerUrls": [
+   "https://breakwater.example/"
+  ],
+  "language": "en-US",
+  "legacyUrls": [],
+  "name": "Breakwater",
+  "priority": 25,
+  "privacy": "private",
+  "protocol": "torrent",
+  "redirect": false,
+  "sortName": "breakwater",
+  "supportsPagination": false,
+  "supportsRedirect": false,
+  "supportsRss": true,
+  "supportsSearch": true,
+  "tags": []
+ },
+ {
+  "added": "2024-03-01T10:00:00Z",
+  "appProfileId": 1,
+  "capabilities": {
+   "bookSearchParams": [],
+   "categories": [
+    {
+     "id": 2000,
+     "name": "Movies",
+     "subCategories": []
+    }
+   ],
+   "limitsDefault": 100,
+   "limitsMax": 100,
+   "movieSearchParams": [
+    "q"
+   ],
+   "musicSearchParams": [],
+   "searchParams": [
+    "q"
+   ],
+   "supportsRawSearch": true,
+   "tvSearchParams": [
+    "q",
+    "season",
+    "ep"
+   ]
+  },
+  "configContract": "CardigannSettings",
+  "definitionName": "pier",
+  "description": "An invented Pier site.",
+  "downloadClientId": 0,
+  "enable": false,
+  "encoding": "UTF-8",
+  "fields": [
+   {
+    "advanced": false,
+    "label": "definitionFile",
+    "name": "definitionFile",
+    "order": 0,
+    "privacy": "normal",
+    "type": "textbox",
+    "value": "pier"
+   },
+   {
+    "advanced": false,
+    "label": "username",
+    "name": "username",
+    "order": 0,
+    "privacy": "userName",
+    "type": "textbox",
+    "value": "harbourhouse"
+   },
+   {
+    "advanced": false,
+    "label": "password",
+    "name": "password",
+    "order": 0,
+    "privacy": "password",
+    "type": "textbox",
+    "value": "********"
+   }
+  ],
+  "id": 3,
+  "implementation": "Cardigann",
+  "implementationName": "Cardigann",
+  "indexerUrls": [
+   "https://pier.example/"
+  ],
+  "language": "en-US",
+  "legacyUrls": [],
+  "name": "Pier",
+  "priority": 25,
+  "privacy": "private",
+  "protocol": "torrent",
+  "redirect": false,
+  "sortName": "pier",
+  "supportsPagination": false,
+  "supportsRedirect": false,
+  "supportsRss": true,
+  "supportsSearch": true,
+  "tags": []
+ }
+]

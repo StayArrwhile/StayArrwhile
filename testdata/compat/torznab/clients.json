@@ -1,0 +1,70 @@
+{
+  "about": "The Newznab/Torznab requests other apps send to an indexer they have added, read from their request builders (Sonarr src/NzbDrone.Core/Indexers/Newznab/NewznabRequestGenerator.cs and Torznab, Radarr's equivalent, Lidarr's, Prowlarr's Generic Torznab/Newznab definitions). {base} is the feed address, {key} the API key. Not captured from a live install: no real app is contacted from tests.",
+  "clients": [
+    {
+      "app": "Sonarr 4",
+      "kind": "torznab",
+      "feed": "torrents",
+      "steps": [
+        {"what": "test: capabilities", "path": "?t=caps&apikey={key}", "expect": "caps"},
+        {"what": "test: recent TV", "path": "?t=tvsearch&cat=5030,5040&extended=1&apikey={key}&offset=0&limit=100", "expect": "items", "minItems": 1},
+        {"what": "episode by TVDB id", "path": "?t=tvsearch&cat=5030,5040&extended=1&apikey={key}&offset=0&limit=100&tvdbid=401001&season=2&ep=4", "expect": "items", "minItems": 1, "titleHas": "Undertow.S02E04"},
+        {"what": "episode by title", "path": "?t=tvsearch&cat=5030,5040&extended=1&apikey={key}&offset=0&limit=100&q=Undertow&season=2&ep=4", "expect": "items", "minItems": 1, "titleHas": "Undertow"},
+        {"what": "next page", "path": "?t=tvsearch&cat=5030,5040&extended=1&apikey={key}&offset=100&limit=100&q=Undertow&season=2&ep=4", "expect": "items", "minItems": 0, "maxItems": 0}
+      ]
+    },
+    {
+      "app": "Radarr 5",
+      "kind": "torznab",
+      "feed": "torrents",
+      "steps": [
+        {"what": "test: capabilities", "path": "?t=caps&apikey={key}", "expect": "caps"},
+        {"what": "test: recent films", "path": "?t=movie&cat=2000&extended=1&apikey={key}&offset=0&limit=100", "expect": "items", "minItems": 1},
+        {"what": "film by IMDb id", "path": "?t=movie&cat=2000,2040,2045&extended=1&apikey={key}&offset=0&limit=100&imdbid=tt9100001", "expect": "items", "minItems": 1, "titleHas": "Northlight"},
+        {"what": "film by TMDB id", "path": "?t=movie&cat=2000,2040,2045&extended=1&apikey={key}&offset=0&limit=100&tmdbid=812001", "expect": "items", "minItems": 1, "titleHas": "Northlight"}
+      ]
+    },
+    {
+      "app": "Radarr 5 (usenet)",
+      "kind": "newznab",
+      "feed": "usenet",
+      "steps": [
+        {"what": "test: capabilities", "path": "?t=caps&apikey={key}", "expect": "caps"},
+        {"what": "film by title", "path": "?t=movie&cat=2000&extended=1&apikey={key}&offset=0&limit=100&q=Northlight", "expect": "items", "minItems": 1, "titleHas": "Northlight"}
+      ]
+    },
+    {
+      "app": "Prowlarr (Generic Torznab)",
+      "kind": "torznab",
+      "feed": "1",
+      "steps": [
+        {"what": "test: capabilities", "path": "?t=caps&apikey={key}", "expect": "caps"},
+        {"what": "test: search", "path": "?t=search&cat=2000,5000&extended=1&apikey={key}&offset=0&limit=100", "expect": "items", "minItems": 1}
+      ]
+    },
+    {
+      "app": "Lidarr 2",
+      "kind": "torznab",
+      "feed": "all",
+      "steps": [
+        {"what": "test: capabilities", "path": "?t=caps&apikey={key}", "expect": "caps"},
+        {"what": "album", "path": "?t=music&cat=3000,3010,3040&extended=1&apikey={key}&offset=0&limit=100&artist=Moth&album=Paper%20Tide", "expect": "items", "minItems": 0}
+      ]
+    },
+    {
+      "app": "any",
+      "kind": "torznab",
+      "feed": "all",
+      "steps": [
+        {"what": "wrong key", "path": "?t=caps&apikey=not-the-key", "expect": "error", "code": 100},
+        {"what": "unknown function", "path": "?t=details&apikey={key}", "expect": "error", "code": 202}
+      ]
+    }
+  ],
+  "prowlarr": [
+    {"what": "system status", "path": "/prowlarr/api/v1/system/status", "fields": ["appName", "instanceName", "version", "isDocker", "urlBase", "startTime"]},
+    {"what": "indexers", "path": "/prowlarr/api/v1/indexer", "list": true, "fields": ["id", "name", "implementation", "implementationName", "configContract", "protocol", "privacy", "enable", "priority", "fields", "capabilities", "tags", "indexerUrls", "supportsRss", "supportsSearch", "appProfileId", "added"]},
+    {"what": "search", "path": "/prowlarr/api/v1/search?query=Northlight&type=movie&indexerIds=-2&categories=2000&limit=100&offset=0", "list": true, "fields": ["guid", "age", "ageHours", "size", "indexerId", "indexer", "title", "publishDate", "downloadUrl", "infoUrl", "protocol", "seeders", "leechers", "categories", "imdbId", "tmdbId", "fileName"]},
+    {"what": "search with id tokens", "path": "/prowlarr/api/v1/search?query=%7BTvdbId:401001%7D%7BSeason:02%7D%7BEpisode:04%7D&type=tvsearch&indexerIds=1&limit=100", "list": true, "fields": ["title", "downloadUrl"]}
+  ]
+}

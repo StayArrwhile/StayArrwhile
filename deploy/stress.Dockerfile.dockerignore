@@ -1,0 +1,21 @@
+# Context for deploy/ci.Dockerfile. Unlike .dockerignore it keeps .git
+# (gen-check diffs generated code against it), but drops host-built
+# artefacts so Linux builds them fresh.
+.dev
+.docker
+bin
+tmp
+web/node_modules
+web/storybook-static
+web/test-results
+web/playwright-report
+internal/webui/dist
+**/*.db
+**/*.db-wal
+**/*.db-shm
+**/secret.key
+
+# Owner-provided API keys (never in an image)
+secrets.txt
+.git
+.stress

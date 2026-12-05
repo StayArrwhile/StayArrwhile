@@ -1,0 +1,42 @@
+[
+ {
+  "customFormatScore": 1700,
+  "dateAdded": "2025-02-02T20:01:00Z",
+  "edition": "",
+  "id": 2,
+  "indexerFlags": 0,
+  "languages": [
+   {
+    "id": 1,
+    "name": "English"
+   }
+  ],
+  "mediaInfo": {
+   "audioChannels": 5.1,
+   "audioCodec": "EAC3",
+   "resolution": "1920x1080",
+   "runTime": "1:52:10",
+   "videoCodec": "x264"
+  },
+  "movieId": 2,
+  "path": "/media/films/Kestrel (2024)/Kestrel (2024) [Bluray-1080p].mkv",
+  "quality": {
+   "quality": {
+    "id": 7,
+    "modifier": "none",
+    "name": "Bluray-1080p",
+    "resolution": 1080,
+    "source": "bluray"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "relativePath": "Kestrel (2024) [Bluray-1080p].mkv",
+  "releaseGroup": "NTb",
+  "sceneName": "",
+  "size": 8700000000
+ }
+]

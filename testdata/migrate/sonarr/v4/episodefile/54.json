@@ -1,0 +1,866 @@
+[
+ {
+  "customFormatScore": 1650,
+  "dateAdded": "2015-03-03T23:00:00Z",
+  "id": 54001,
+  "languages": [
+   {
+    "id": 1,
+    "name": "English"
+   }
+  ],
+  "mediaInfo": {
+   "audioBitrate": 640000,
+   "audioChannels": 5.1,
+   "audioCodec": "EAC3",
+   "audioLanguages": "eng",
+   "audioStreamCount": 1,
+   "resolution": "1920x1080",
+   "runTime": "52:00",
+   "scanType": "Progressive",
+   "subtitles": "eng",
+   "videoBitDepth": 8,
+   "videoBitrate": 6200000,
+   "videoCodec": "h264",
+   "videoDynamicRange": "",
+   "videoDynamicRangeType": "",
+   "videoFps": 23.976
+  },
+  "path": "/media/tv/North Wharf (2015)/Season 01/North Wharf - S01E01 - Episode 1 [WEBDL-1080p].mkv",
+  "quality": {
+   "quality": {
+    "id": 3,
+    "name": "WEBDL-1080p",
+    "resolution": 1080,
+    "source": "web"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "relativePath": "Season 01/North Wharf - S01E01 - Episode 1 [WEBDL-1080p].mkv",
+  "releaseGroup": "NTb",
+  "releaseType": "singleEpisode",
+  "seasonNumber": 1,
+  "seriesId": 54,
+  "size": 2200000000
+ },
+ {
+  "customFormatScore": 1650,
+  "dateAdded": "2015-03-06T23:00:00Z",
+  "id": 54002,
+  "languages": [
+   {
+    "id": 1,
+    "name": "English"
+   }
+  ],
+  "mediaInfo": {
+   "audioBitrate": 640000,
+   "audioChannels": 5.1,
+   "audioCodec": "EAC3",
+   "audioLanguages": "eng",
+   "audioStreamCount": 1,
+   "resolution": "1920x1080",
+   "runTime": "52:00",
+   "scanType": "Progressive",
+   "subtitles": "eng",
+   "videoBitDepth": 8,
+   "videoBitrate": 6200000,
+   "videoCodec": "h264",
+   "videoDynamicRange": "",
+   "videoDynamicRangeType": "",
+   "videoFps": 23.976
+  },
+  "path": "/media/tv/North Wharf (2015)/Season 01/North Wharf - S01E02 - Episode 2 [WEBDL-1080p].mkv",
+  "quality": {
+   "quality": {
+    "id": 3,
+    "name": "WEBDL-1080p",
+    "resolution": 1080,
+    "source": "web"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "relativePath": "Season 01/North Wharf - S01E02 - Episode 2 [WEBDL-1080p].mkv",
+  "releaseGroup": "NTb",
+  "releaseType": "singleEpisode",
+  "seasonNumber": 1,
+  "seriesId": 54,
+  "size": 2200000000
+ },
+ {
+  "customFormatScore": 1650,
+  "dateAdded": "2015-03-09T23:00:00Z",
+  "id": 54003,
+  "languages": [
+   {
+    "id": 1,
+    "name": "English"
+   }
+  ],
+  "mediaInfo": {
+   "audioBitrate": 640000,
+   "audioChannels": 5.1,
+   "audioCodec": "EAC3",
+   "audioLanguages": "eng",
+   "audioStreamCount": 1,
+   "resolution": "1920x1080",
+   "runTime": "52:00",
+   "scanType": "Progressive",
+   "subtitles": "eng",
+   "videoBitDepth": 8,
+   "videoBitrate": 6200000,
+   "videoCodec": "h264",
+   "videoDynamicRange": "",
+   "videoDynamicRangeType": "",
+   "videoFps": 23.976
+  },
+  "path": "/media/tv/North Wharf (2015)/Season 01/North Wharf - S01E03 - Episode 3 [WEBDL-1080p].mkv",
+  "quality": {
+   "quality": {
+    "id": 3,
+    "name": "WEBDL-1080p",
+    "resolution": 1080,
+    "source": "web"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "relativePath": "Season 01/North Wharf - S01E03 - Episode 3 [WEBDL-1080p].mkv",
+  "releaseGroup": "NTb",
+  "releaseType": "singleEpisode",
+  "seasonNumber": 1,
+  "seriesId": 54,
+  "size": 2200000000
+ },
+ {
+  "customFormatScore": 1650,
+  "dateAdded": "2015-03-12T23:00:00Z",
+  "id": 54004,
+  "languages": [
+   {
+    "id": 1,
+    "name": "English"
+   }
+  ],
+  "mediaInfo": {
+   "audioBitrate": 640000,
+   "audioChannels": 5.1,
+   "audioCodec": "EAC3",
+   "audioLanguages": "eng",
+   "audioStreamCount": 1,
+   "resolution": "1920x1080",
+   "runTime": "52:00",
+   "scanType": "Progressive",
+   "subtitles": "eng",
+   "videoBitDepth": 8,
+   "videoBitrate": 6200000,
+   "videoCodec": "h264",
+   "videoDynamicRange": "",
+   "videoDynamicRangeType": "",
+   "videoFps": 23.976
+  },
+  "path": "/media/tv/North Wharf (2015)/Season 01/North Wharf - S01E04 - Episode 4 [WEBDL-1080p].mkv",
+  "quality": {
+   "quality": {
+    "id": 3,
+    "name": "WEBDL-1080p",
+    "resolution": 1080,
+    "source": "web"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "relativePath": "Season 01/North Wharf - S01E04 - Episode 4 [WEBDL-1080p].mkv",
+  "releaseGroup": "NTb",
+  "releaseType": "singleEpisode",
+  "seasonNumber": 1,
+  "seriesId": 54,
+  "size": 2200000000
+ },
+ {
+  "customFormatScore": 1650,
+  "dateAdded": "2015-03-15T23:00:00Z",
+  "id": 54005,
+  "languages": [
+   {
+    "id": 1,
+    "name": "English"
+   }
+  ],
+  "mediaInfo": {
+   "audioBitrate": 640000,
+   "audioChannels": 5.1,
+   "audioCodec": "EAC3",
+   "audioLanguages": "eng",
+   "audioStreamCount": 1,
+   "resolution": "1920x1080",
+   "runTime": "52:00",
+   "scanType": "Progressive",
+   "subtitles": "eng",
+   "videoBitDepth": 8,
+   "videoBitrate": 6200000,
+   "videoCodec": "h264",
+   "videoDynamicRange": "",
+   "videoDynamicRangeType": "",
+   "videoFps": 23.976
+  },
+  "path": "/media/tv/North Wharf (2015)/Season 01/North Wharf - S01E05 - Episode 5 [WEBDL-1080p].mkv",
+  "quality": {
+   "quality": {
+    "id": 3,
+    "name": "WEBDL-1080p",
+    "resolution": 1080,
+    "source": "web"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "relativePath": "Season 01/North Wharf - S01E05 - Episode 5 [WEBDL-1080p].mkv",
+  "releaseGroup": "NTb",
+  "releaseType": "singleEpisode",
+  "seasonNumber": 1,
+  "seriesId": 54,
+  "size": 2200000000
+ },
+ {
+  "customFormatScore": 1650,
+  "dateAdded": "2015-03-18T23:00:00Z",
+  "id": 54006,
+  "languages": [
+   {
+    "id": 1,
+    "name": "English"
+   }
+  ],
+  "mediaInfo": {
+   "audioBitrate": 640000,
+   "audioChannels": 5.1,
+   "audioCodec": "EAC3",
+   "audioLanguages": "eng",
+   "audioStreamCount": 1,
+   "resolution": "1920x1080",
+   "runTime": "52:00",
+   "scanType": "Progressive",
+   "subtitles": "eng",
+   "videoBitDepth": 8,
+   "videoBitrate": 6200000,
+   "videoCodec": "h264",
+   "videoDynamicRange": "",
+   "videoDynamicRangeType": "",
+   "videoFps": 23.976
+  },
+  "path": "/media/tv/North Wharf (2015)/Season 01/North Wharf - S01E06 - Episode 6 [WEBDL-1080p].mkv",
+  "quality": {
+   "quality": {
+    "id": 3,
+    "name": "WEBDL-1080p",
+    "resolution": 1080,
+    "source": "web"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "relativePath": "Season 01/North Wharf - S01E06 - Episode 6 [WEBDL-1080p].mkv",
+  "releaseGroup": "NTb",
+  "releaseType": "singleEpisode",
+  "seasonNumber": 1,
+  "seriesId": 54,
+  "size": 2200000000
+ },
+ {
+  "customFormatScore": 1650,
+  "dateAdded": "2015-04-03T23:00:00Z",
+  "id": 54007,
+  "languages": [
+   {
+    "id": 1,
+    "name": "English"
+   }
+  ],
+  "mediaInfo": {
+   "audioBitrate": 640000,
+   "audioChannels": 5.1,
+   "audioCodec": "EAC3",
+   "audioLanguages": "eng",
+   "audioStreamCount": 1,
+   "resolution": "1920x1080",
+   "runTime": "52:00",
+   "scanType": "Progressive",
+   "subtitles": "eng",
+   "videoBitDepth": 8,
+   "videoBitrate": 6200000,
+   "videoCodec": "h264",
+   "videoDynamicRange": "",
+   "videoDynamicRangeType": "",
+   "videoFps": 23.976
+  },
+  "path": "/media/tv/North Wharf (2015)/Season 02/North Wharf - S02E01 - Episode 1 [WEBDL-1080p].mkv",
+  "quality": {
+   "quality": {
+    "id": 3,
+    "name": "WEBDL-1080p",
+    "resolution": 1080,
+    "source": "web"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "relativePath": "Season 02/North Wharf - S02E01 - Episode 1 [WEBDL-1080p].mkv",
+  "releaseGroup": "NTb",
+  "releaseType": "singleEpisode",
+  "seasonNumber": 2,
+  "seriesId": 54,
+  "size": 2200000000
+ },
+ {
+  "customFormatScore": 1650,
+  "dateAdded": "2015-04-06T23:00:00Z",
+  "id": 54008,
+  "languages": [
+   {
+    "id": 1,
+    "name": "English"
+   }
+  ],
+  "mediaInfo": {
+   "audioBitrate": 640000,
+   "audioChannels": 5.1,
+   "audioCodec": "EAC3",
+   "audioLanguages": "eng",
+   "audioStreamCount": 1,
+   "resolution": "1920x1080",
+   "runTime": "52:00",
+   "scanType": "Progressive",
+   "subtitles": "eng",
+   "videoBitDepth": 8,
+   "videoBitrate": 6200000,
+   "videoCodec": "h264",
+   "videoDynamicRange": "",
+   "videoDynamicRangeType": "",
+   "videoFps": 23.976
+  },
+  "path": "/media/tv/North Wharf (2015)/Season 02/North Wharf - S02E02 - Episode 2 [WEBDL-1080p].mkv",
+  "quality": {
+   "quality": {
+    "id": 3,
+    "name": "WEBDL-1080p",
+    "resolution": 1080,
+    "source": "web"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "relativePath": "Season 02/North Wharf - S02E02 - Episode 2 [WEBDL-1080p].mkv",
+  "releaseGroup": "NTb",
+  "releaseType": "singleEpisode",
+  "seasonNumber": 2,
+  "seriesId": 54,
+  "size": 2200000000
+ },
+ {
+  "customFormatScore": 1650,
+  "dateAdded": "2015-04-09T23:00:00Z",
+  "id": 54009,
+  "languages": [
+   {
+    "id": 1,
+    "name": "English"
+   }
+  ],
+  "mediaInfo": {
+   "audioBitrate": 640000,
+   "audioChannels": 5.1,
+   "audioCodec": "EAC3",
+   "audioLanguages": "eng",
+   "audioStreamCount": 1,
+   "resolution": "1920x1080",
+   "runTime": "52:00",
+   "scanType": "Progressive",
+   "subtitles": "eng",
+   "videoBitDepth": 8,
+   "videoBitrate": 6200000,
+   "videoCodec": "h264",
+   "videoDynamicRange": "",
+   "videoDynamicRangeType": "",
+   "videoFps": 23.976
+  },
+  "path": "/media/tv/North Wharf (2015)/Season 02/North Wharf - S02E03 - Episode 3 [WEBDL-1080p].mkv",
+  "quality": {
+   "quality": {
+    "id": 3,
+    "name": "WEBDL-1080p",
+    "resolution": 1080,
+    "source": "web"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "relativePath": "Season 02/North Wharf - S02E03 - Episode 3 [WEBDL-1080p].mkv",
+  "releaseGroup": "NTb",
+  "releaseType": "singleEpisode",
+  "seasonNumber": 2,
+  "seriesId": 54,
+  "size": 2200000000
+ },
+ {
+  "customFormatScore": 1650,
+  "dateAdded": "2015-04-12T23:00:00Z",
+  "id": 54010,
+  "languages": [
+   {
+    "id": 1,
+    "name": "English"
+   }
+  ],
+  "mediaInfo": {
+   "audioBitrate": 640000,
+   "audioChannels": 5.1,
+   "audioCodec": "EAC3",
+   "audioLanguages": "eng",
+   "audioStreamCount": 1,
+   "resolution": "1920x1080",
+   "runTime": "52:00",
+   "scanType": "Progressive",
+   "subtitles": "eng",
+   "videoBitDepth": 8,
+   "videoBitrate": 6200000,
+   "videoCodec": "h264",
+   "videoDynamicRange": "",
+   "videoDynamicRangeType": "",
+   "videoFps": 23.976
+  },
+  "path": "/media/tv/North Wharf (2015)/Season 02/North Wharf - S02E04 - Episode 4 [WEBDL-1080p].mkv",
+  "quality": {
+   "quality": {
+    "id": 3,
+    "name": "WEBDL-1080p",
+    "resolution": 1080,
+    "source": "web"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "relativePath": "Season 02/North Wharf - S02E04 - Episode 4 [WEBDL-1080p].mkv",
+  "releaseGroup": "NTb",
+  "releaseType": "singleEpisode",
+  "seasonNumber": 2,
+  "seriesId": 54,
+  "size": 2200000000
+ },
+ {
+  "customFormatScore": 1650,
+  "dateAdded": "2015-04-15T23:00:00Z",
+  "id": 54011,
+  "languages": [
+   {
+    "id": 1,
+    "name": "English"
+   }
+  ],
+  "mediaInfo": {
+   "audioBitrate": 640000,
+   "audioChannels": 5.1,
+   "audioCodec": "EAC3",
+   "audioLanguages": "eng",
+   "audioStreamCount": 1,
+   "resolution": "1920x1080",
+   "runTime": "52:00",
+   "scanType": "Progressive",
+   "subtitles": "eng",
+   "videoBitDepth": 8,
+   "videoBitrate": 6200000,
+   "videoCodec": "h264",
+   "videoDynamicRange": "",
+   "videoDynamicRangeType": "",
+   "videoFps": 23.976
+  },
+  "path": "/media/tv/North Wharf (2015)/Season 02/North Wharf - S02E05 - Episode 5 [WEBDL-1080p].mkv",
+  "quality": {
+   "quality": {
+    "id": 3,
+    "name": "WEBDL-1080p",
+    "resolution": 1080,
+    "source": "web"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "relativePath": "Season 02/North Wharf - S02E05 - Episode 5 [WEBDL-1080p].mkv",
+  "releaseGroup": "NTb",
+  "releaseType": "singleEpisode",
+  "seasonNumber": 2,
+  "seriesId": 54,
+  "size": 2200000000
+ },
+ {
+  "customFormatScore": 1650,
+  "dateAdded": "2015-04-18T23:00:00Z",
+  "id": 54012,
+  "languages": [
+   {
+    "id": 1,
+    "name": "English"
+   }
+  ],
+  "mediaInfo": {
+   "audioBitrate": 640000,
+   "audioChannels": 5.1,
+   "audioCodec": "EAC3",
+   "audioLanguages": "eng",
+   "audioStreamCount": 1,
+   "resolution": "1920x1080",
+   "runTime": "52:00",
+   "scanType": "Progressive",
+   "subtitles": "eng",
+   "videoBitDepth": 8,
+   "videoBitrate": 6200000,
+   "videoCodec": "h264",
+   "videoDynamicRange": "",
+   "videoDynamicRangeType": "",
+   "videoFps": 23.976
+  },
+  "path": "/media/tv/North Wharf (2015)/Season 02/North Wharf - S02E06 - Episode 6 [WEBDL-1080p].mkv",
+  "quality": {
+   "quality": {
+    "id": 3,
+    "name": "WEBDL-1080p",
+    "resolution": 1080,
+    "source": "web"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "relativePath": "Season 02/North Wharf - S02E06 - Episode 6 [WEBDL-1080p].mkv",
+  "releaseGroup": "NTb",
+  "releaseType": "singleEpisode",
+  "seasonNumber": 2,
+  "seriesId": 54,
+  "size": 2200000000
+ },
+ {
+  "customFormatScore": 1650,
+  "dateAdded": "2015-05-03T23:00:00Z",
+  "id": 54013,
+  "languages": [
+   {
+    "id": 1,
+    "name": "English"
+   }
+  ],
+  "mediaInfo": {
+   "audioBitrate": 640000,
+   "audioChannels": 5.1,
+   "audioCodec": "EAC3",
+   "audioLanguages": "eng",
+   "audioStreamCount": 1,
+   "resolution": "1920x1080",
+   "runTime": "52:00",
+   "scanType": "Progressive",
+   "subtitles": "eng",
+   "videoBitDepth": 8,
+   "videoBitrate": 6200000,
+   "videoCodec": "h264",
+   "videoDynamicRange": "",
+   "videoDynamicRangeType": "",
+   "videoFps": 23.976
+  },
+  "path": "/media/tv/North Wharf (2015)/Season 03/North Wharf - S03E01 - Episode 1 [WEBDL-1080p].mkv",
+  "quality": {
+   "quality": {
+    "id": 3,
+    "name": "WEBDL-1080p",
+    "resolution": 1080,
+    "source": "web"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "relativePath": "Season 03/North Wharf - S03E01 - Episode 1 [WEBDL-1080p].mkv",
+  "releaseGroup": "NTb",
+  "releaseType": "singleEpisode",
+  "seasonNumber": 3,
+  "seriesId": 54,
+  "size": 2200000000
+ },
+ {
+  "customFormatScore": 1650,
+  "dateAdded": "2015-05-06T23:00:00Z",
+  "id": 54014,
+  "languages": [
+   {
+    "id": 1,
+    "name": "English"
+   }
+  ],
+  "mediaInfo": {
+   "audioBitrate": 640000,
+   "audioChannels": 5.1,
+   "audioCodec": "EAC3",
+   "audioLanguages": "eng",
+   "audioStreamCount": 1,
+   "resolution": "1920x1080",
+   "runTime": "52:00",
+   "scanType": "Progressive",
+   "subtitles": "eng",
+   "videoBitDepth": 8,
+   "videoBitrate": 6200000,
+   "videoCodec": "h264",
+   "videoDynamicRange": "",
+   "videoDynamicRangeType": "",
+   "videoFps": 23.976
+  },
+  "path": "/media/tv/North Wharf (2015)/Season 03/North Wharf - S03E02 - Episode 2 [WEBDL-1080p].mkv",
+  "quality": {
+   "quality": {
+    "id": 3,
+    "name": "WEBDL-1080p",
+    "resolution": 1080,
+    "source": "web"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "relativePath": "Season 03/North Wharf - S03E02 - Episode 2 [WEBDL-1080p].mkv",
+  "releaseGroup": "NTb",
+  "releaseType": "singleEpisode",
+  "seasonNumber": 3,
+  "seriesId": 54,
+  "size": 2200000000
+ },
+ {
+  "customFormatScore": 1650,
+  "dateAdded": "2015-05-09T23:00:00Z",
+  "id": 54015,
+  "languages": [
+   {
+    "id": 1,
+    "name": "English"
+   }
+  ],
+  "mediaInfo": {
+   "audioBitrate": 640000,
+   "audioChannels": 5.1,
+   "audioCodec": "EAC3",
+   "audioLanguages": "eng",
+   "audioStreamCount": 1,
+   "resolution": "1920x1080",
+   "runTime": "52:00",
+   "scanType": "Progressive",
+   "subtitles": "eng",
+   "videoBitDepth": 8,
+   "videoBitrate": 6200000,
+   "videoCodec": "h264",
+   "videoDynamicRange": "",
+   "videoDynamicRangeType": "",
+   "videoFps": 23.976
+  },
+  "path": "/media/tv/North Wharf (2015)/Season 03/North Wharf - S03E03 - Episode 3 [WEBDL-1080p].mkv",
+  "quality": {
+   "quality": {
+    "id": 3,
+    "name": "WEBDL-1080p",
+    "resolution": 1080,
+    "source": "web"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "relativePath": "Season 03/North Wharf - S03E03 - Episode 3 [WEBDL-1080p].mkv",
+  "releaseGroup": "NTb",
+  "releaseType": "singleEpisode",
+  "seasonNumber": 3,
+  "seriesId": 54,
+  "size": 2200000000
+ },
+ {
+  "customFormatScore": 1650,
+  "dateAdded": "2015-05-12T23:00:00Z",
+  "id": 54016,
+  "languages": [
+   {
+    "id": 1,
+    "name": "English"
+   }
+  ],
+  "mediaInfo": {
+   "audioBitrate": 640000,
+   "audioChannels": 5.1,
+   "audioCodec": "EAC3",
+   "audioLanguages": "eng",
+   "audioStreamCount": 1,
+   "resolution": "1920x1080",
+   "runTime": "52:00",
+   "scanType": "Progressive",
+   "subtitles": "eng",
+   "videoBitDepth": 8,
+   "videoBitrate": 6200000,
+   "videoCodec": "h264",
+   "videoDynamicRange": "",
+   "videoDynamicRangeType": "",
+   "videoFps": 23.976
+  },
+  "path": "/media/tv/North Wharf (2015)/Season 03/North Wharf - S03E04 - Episode 4 [WEBDL-1080p].mkv",
+  "quality": {
+   "quality": {
+    "id": 3,
+    "name": "WEBDL-1080p",
+    "resolution": 1080,
+    "source": "web"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "relativePath": "Season 03/North Wharf - S03E04 - Episode 4 [WEBDL-1080p].mkv",
+  "releaseGroup": "NTb",
+  "releaseType": "singleEpisode",
+  "seasonNumber": 3,
+  "seriesId": 54,
+  "size": 2200000000
+ },
+ {
+  "customFormatScore": 1650,
+  "dateAdded": "2015-05-15T23:00:00Z",
+  "id": 54017,
+  "languages": [
+   {
+    "id": 1,
+    "name": "English"
+   }
+  ],
+  "mediaInfo": {
+   "audioBitrate": 640000,
+   "audioChannels": 5.1,
+   "audioCodec": "EAC3",
+   "audioLanguages": "eng",
+   "audioStreamCount": 1,
+   "resolution": "1920x1080",
+   "runTime": "52:00",
+   "scanType": "Progressive",
+   "subtitles": "eng",
+   "videoBitDepth": 8,
+   "videoBitrate": 6200000,
+   "videoCodec": "h264",
+   "videoDynamicRange": "",
+   "videoDynamicRangeType": "",
+   "videoFps": 23.976
+  },
+  "path": "/media/tv/North Wharf (2015)/Season 03/North Wharf - S03E05 - Episode 5 [WEBDL-1080p].mkv",
+  "quality": {
+   "quality": {
+    "id": 3,
+    "name": "WEBDL-1080p",
+    "resolution": 1080,
+    "source": "web"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "relativePath": "Season 03/North Wharf - S03E05 - Episode 5 [WEBDL-1080p].mkv",
+  "releaseGroup": "NTb",
+  "releaseType": "singleEpisode",
+  "seasonNumber": 3,
+  "seriesId": 54,
+  "size": 2200000000
+ },
+ {
+  "customFormatScore": 1650,
+  "dateAdded": "2015-05-18T23:00:00Z",
+  "id": 54018,
+  "languages": [
+   {
+    "id": 1,
+    "name": "English"
+   }
+  ],
+  "mediaInfo": {
+   "audioBitrate": 640000,
+   "audioChannels": 5.1,
+   "audioCodec": "EAC3",
+   "audioLanguages": "eng",
+   "audioStreamCount": 1,
+   "resolution": "1920x1080",
+   "runTime": "52:00",
+   "scanType": "Progressive",
+   "subtitles": "eng",
+   "videoBitDepth": 8,
+   "videoBitrate": 6200000,
+   "videoCodec": "h264",
+   "videoDynamicRange": "",
+   "videoDynamicRangeType": "",
+   "videoFps": 23.976
+  },
+  "path": "/media/tv/North Wharf (2015)/Season 03/North Wharf - S03E06 - Episode 6 [WEBDL-1080p].mkv",
+  "quality": {
+   "quality": {
+    "id": 3,
+    "name": "WEBDL-1080p",
+    "resolution": 1080,
+    "source": "web"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "relativePath": "Season 03/North Wharf - S03E06 - Episode 6 [WEBDL-1080p].mkv",
+  "releaseGroup": "NTb",
+  "releaseType": "singleEpisode",
+  "seasonNumber": 3,
+  "seriesId": 54,
+  "size": 2200000000
+ }
+]

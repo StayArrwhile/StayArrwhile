@@ -1,0 +1,287 @@
+/* StayArrwhile — design tokens (D2 · Barometer Cinematic).
+   Source of truth: docs/DESIGN-SYSTEM.md §1–3. Copied from design/tokens.css with two fixes:
+   - fonts are self-hosted (see index.css), no Google Fonts request;
+   - the Tailwind @theme font entries define the stacks directly instead of
+     pointing at themselves (var(--font-display) → var(--font-display) is a cycle). */
+
+:root {
+  /* surfaces */
+  --bg: #0a0f0e;
+  --sidebar: #070b0a;
+  --panel: #111815;
+  --panel-active: #18211d;
+  --dial-face: #0c1211;
+  --glass: rgba(10, 15, 14, 0.86);
+  --hero: #0e2b33; /* default hero backdrop base */
+  --hero-deep: #0a1f25;
+  --hero-deeper: #08171b;
+  --row-rule: #1c2622; /* table rows inside a panel */
+
+  /* lines */
+  --line: #26332d;
+  --line-strong: #3a4a42;
+  /* hairlines laid over hero artwork */
+  --line-on-hero: rgba(236, 231, 218, 0.18);
+  --line-on-hero-strong: rgba(236, 231, 218, 0.28);
+  --line-on-hero-faint: rgba(236, 231, 218, 0.14);
+
+  /* text */
+  --text: #ece7da;
+  --text-2: #b9c2b8;
+  --muted: #8c9a90;
+
+  /* accents and status */
+  --brass: #e8b04b;
+  --brass-ink: #1a1204;
+  --brass-light: #f6d089;
+  --brass-house: #e8b04b; /* fixed house brass, for the accent picker swatch */
+  --teal: #6fd6c8;
+  --ok: #8fd99b;
+  --warn: #ff9b54;
+  --error: #ff7a6b;
+  --error-text: #ff9c90; /* error-coloured text on dark panels, 4.5:1+ */
+  --warn-wash: rgba(255, 155, 84, 0.08);
+  --warn-edge: rgba(255, 155, 84, 0.45);
+  --error-edge: rgba(255, 122, 107, 0.6);
+
+  /* Play (v0.2.6, field notes 53): "watch it" is cream, "get it" is the
+     accent. Cream is never an accent, so Play stays distinct from Add
+     under every accent choice. */
+  --play: #ece7da; /* the same cream as --text */
+  --play-light: #fffaf0; /* hover */
+  --play-press: #d6d0c2; /* active */
+  --play-ink: #0a0f0e; /* the same as --bg */
+
+  /* shape and space */
+  --radius: 4px;
+  --radius-pill: 2px;
+  --space: 8px;
+  --gutter: 32px;
+  --sidebar-w: 232px;
+  --poster-w: 176px;
+  --poster-h: 264px;
+  --focus-ring: 0 0 0 2px var(--bg), 0 0 0 4px var(--brass);
+
+  /* ================================================================
+     Version 2 (F25, v0.3.0 on): added beside D2, nothing above is
+     renamed or removed. A screen uses these once it has moved over
+     (docs/DESIGN-SYSTEM.md, version 2). Source: design/f25/proposal.
+     ================================================================ */
+
+  /* surfaces */
+  --raised: #1d2823; /* preview cards, sheets, menus: one step above --panel-active */
+  --brass-wash: color-mix(in srgb, var(--brass) 12%, transparent); /* a selected tab, never text */
+  --teal-wash: rgba(111, 214, 200, 0.12);
+  --overlay: rgba(4, 7, 6, 0.74); /* behind a sheet or dialog */
+
+  /* scrims: the only things text on artwork may sit on. Worked out
+     against the worst case, pure white artwork (contrast.test.ts):
+     --scrim-strong under --text gives 9.3:1, under --text-2 6.3:1;
+     --scrim-soft under --text gives 4.4:1, so display titles and
+     controls with their own border only, never body text.
+     --muted never sits on artwork. */
+  --scrim-strong: rgba(10, 15, 14, 0.82);
+  --scrim-soft: rgba(10, 15, 14, 0.62);
+  /* The side scrim (from 900 px, where a hero's words are on the left).
+     The words keep to the left 52% (Hero), where this is never weaker
+     than 0.68: --text 4.5:1 and better on white. The proposal drew its
+     strong part to 34% for a 1280 px frame; it runs to 44% here so a
+     sentence, not only the title, holds at 900 to 1280 px too. */
+  --scrim-left: linear-gradient(
+    90deg,
+    var(--scrim-strong) 0%,
+    var(--scrim-strong) 44%,
+    rgba(10, 15, 14, 0.55) 60%,
+    rgba(10, 15, 14, 0) 84%
+  );
+  --scrim-bottom: linear-gradient(180deg, rgba(10, 15, 14, 0) 0%, rgba(10, 15, 14, 0.7) 62%, var(--bg) 100%);
+  --scrim-top: linear-gradient(180deg, rgba(10, 15, 14, 0.7) 0%, rgba(10, 15, 14, 0) 100%);
+  /* under the top bar while it is clear over a hero: its words sit on the strong part */
+  --scrim-bar: linear-gradient(
+    180deg,
+    var(--scrim-strong) 0%,
+    var(--scrim-strong) 62%,
+    rgba(10, 15, 14, 0) 100%
+  );
+  /* Below 900 px a hero's words sit at the bottom, so the scrim rises
+     from there. Only the title (large type) stands on it bare; chips,
+     badges and buttons carry their own strong scrim. */
+  --scrim-up: linear-gradient(180deg, rgba(10, 15, 14, 0) 12%, var(--scrim-strong) 58%, var(--bg) 100%);
+
+  /* shape: softer than D2's 4 px. Status pills keep square shoulders. */
+  --r-chip: 4px; /* status pills, chips, badges */
+  --r-control: 6px; /* buttons, fields, nav items */
+  --r-card: 8px; /* posters, cards, panels */
+  --r-sheet: 14px; /* dialogs, sheets, preview cards */
+  --shadow-lift: 0 14px 32px rgba(0, 0, 0, 0.55);
+  --shadow-sheet: 0 -18px 40px rgba(0, 0, 0, 0.55);
+
+  /* space */
+  --gut: 16px; /* the page gutter: 16 on a phone, 24 from 640 px, 40 from 900 px */
+  --row-gap: 26px; /* between rows on a browse page: 36 from 640 px */
+  --topbar-h: 56px; /* 64 from 640 px */
+  --tabbar-h: 64px;
+  /* The device's safe area (v0.3.3, field notes item 70). A home-screen app
+     on an iPhone draws under the status bar (viewport-fit=cover with a
+     black-translucent status bar) and, held sideways, beside the notch.
+     Everything anchored to an edge adds these; a test sets them by hand. */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+
+  /* motion: one set for the whole app. All of it is switched off by
+     prefers-reduced-motion and by Settings · General · Animate. */
+  --dur-quick: 120ms; /* a press, a colour, a switch */
+  --dur-move: 220ms; /* the focus lift, menus, tabs, sheets, a row fading in */
+  --dur-page: 380ms; /* poster to page, one page cross-fading to the next */
+  --dur-pan: 28s; /* a hero's slow pan, one way */
+  --dur-shimmer: 1600ms;
+  --rest-preview: 350ms; /* how long the pointer rests before a preview card opens */
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-in-out: cubic-bezier(0.6, 0, 0.2, 1);
+  --lift: 1.04; /* how much a pointed-at poster grows */
+}
+
+/* Version 2 space, by width. */
+@media (min-width: 640px) {
+  :root {
+    --gut: 24px;
+    --row-gap: 36px;
+    --topbar-h: 64px;
+  }
+}
+@media (min-width: 900px) {
+  :root {
+    --gut: 40px;
+  }
+}
+
+/* Accent choices on Settings · General. Brass is the house colour; the
+   others swap the primary accent only (status colours never change). */
+:root[data-accent='teal'] {
+  --brass: #6fd6c8;
+  --brass-light: #a6e8df;
+}
+:root[data-accent='signal'] {
+  --brass: #ff9b54;
+  --brass-light: #ffbd8c;
+}
+:root[data-accent='mint'] {
+  --brass: #8fd99b;
+  --brass-light: #b8e9c0;
+}
+
+:focus-visible {
+  outline: 2px solid var(--brass);
+  outline-offset: 2px;
+}
+
+/* Item 89: a heading that takes focus from script (a new setup step, so a
+   screen reader says where it is) draws no ring. Nobody pressed a key to
+   get there and Tab can't reach it; the next control's ring shows as usual. */
+[data-programmatic-focus]:focus,
+[data-programmatic-focus]:focus-visible {
+  outline: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+/* Version 2 motion tokens under reduced motion: instant, and no lift. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-quick: 0.01ms;
+    --dur-move: 0.01ms;
+    --dur-page: 0.01ms;
+    --lift: 1;
+  }
+}
+:root[data-motion='off'] {
+  --dur-quick: 0.01ms;
+  --dur-move: 0.01ms;
+  --dur-page: 0.01ms;
+  --lift: 1;
+}
+/* "Animate dials and rails" off behaves like reduced motion. */
+:root[data-motion='off'] *,
+:root[data-motion='off'] *::before,
+:root[data-motion='off'] *::after {
+  animation-duration: 0.01ms !important;
+  transition-duration: 0.01ms !important;
+}
+
+@theme {
+  /* Only tokens exist: the default Tailwind palette is switched off so a
+     raw colour can't sneak in. */
+  --color-*: initial;
+  --color-bg: var(--bg);
+  --color-sidebar: var(--sidebar);
+  --color-panel: var(--panel);
+  --color-panel-active: var(--panel-active);
+  --color-dial-face: var(--dial-face);
+  --color-glass: var(--glass);
+  --color-hero: var(--hero);
+  --color-hero-deep: var(--hero-deep);
+  --color-hero-deeper: var(--hero-deeper);
+  --color-row-rule: var(--row-rule);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-line-on-hero: var(--line-on-hero);
+  --color-line-on-hero-strong: var(--line-on-hero-strong);
+  --color-line-on-hero-faint: var(--line-on-hero-faint);
+  --color-text: var(--text);
+  --color-text-2: var(--text-2);
+  --color-muted: var(--muted);
+  --color-brass: var(--brass);
+  --color-brass-ink: var(--brass-ink);
+  --color-brass-light: var(--brass-light);
+  --color-brass-house: var(--brass-house);
+  --color-teal: var(--teal);
+  --color-ok: var(--ok);
+  --color-warn: var(--warn);
+  --color-error: var(--error);
+  --color-error-text: var(--error-text);
+  --color-warn-wash: var(--warn-wash);
+  --color-warn-edge: var(--warn-edge);
+  --color-error-edge: var(--error-edge);
+  --color-play: var(--play);
+  --color-play-light: var(--play-light);
+  --color-play-press: var(--play-press);
+  --color-play-ink: var(--play-ink);
+  /* version 2 */
+  --color-raised: var(--raised);
+  --color-brass-wash: var(--brass-wash);
+  --color-teal-wash: var(--teal-wash);
+  --color-overlay: var(--overlay);
+  --color-scrim-strong: var(--scrim-strong);
+  --color-scrim-soft: var(--scrim-soft);
+
+  --font-display: 'Archivo Variable', 'Archivo', system-ui, sans-serif;
+  --font-sans: 'Instrument Sans Variable', 'Instrument Sans', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  /* F28: the brand's tagline only (the wordmark itself is outlines) */
+  --font-brand: 'Fraunces Variable', 'Fraunces', Georgia, serif;
+
+  --radius-sm: var(--radius-pill);
+  --radius-md: var(--radius);
+  /* version 2: rounded-chip, rounded-control, rounded-card, rounded-sheet */
+  --radius-chip: var(--r-chip);
+  --radius-control: var(--r-control);
+  --radius-card: var(--r-card);
+  --radius-sheet: var(--r-sheet);
+  --shadow-lift: var(--shadow-lift);
+  --shadow-sheet: var(--shadow-sheet);
+  --ease-out: var(--ease-out);
+  --ease-in-out: var(--ease-in-out);
+
+  --breakpoint-phone: 40rem; /* 640 px: bottom tabs below this */
+  --breakpoint-tablet: 48rem; /* 768 px: hero posters and two-column dialogs from here (phase 9: was used but never defined) */
+  --breakpoint-wide: 56.25rem; /* 900 px: The bridge's side list from here (the sidebar, before v0.3.0) */
+  --breakpoint-bar: 70rem; /* 1120 px: the top bar shows the search box's words and the wordmark */
+}

@@ -1,0 +1,121 @@
+/* StayArrwhile · design tokens, version 2 (F25 proposal).
+   Layout idea: a cinema screen first, the instruments in a strip beside it.
+
+   Everything in "D2, unchanged" is copied from web/src/styles/tokens.css.
+   Everything in "New in v2" is proposed. Nothing is renamed or removed, so
+   the build can add v2 beside D2 and move screens over one at a time. */
+
+:root {
+  color-scheme: dark;
+
+  /* ---- D2, unchanged ---------------------------------------------- */
+  --bg: #0a0f0e;
+  --sidebar: #070b0a;
+  --panel: #111815;
+  --panel-active: #18211d;
+  --dial-face: #0c1211;
+  --glass: rgba(10, 15, 14, 0.86);
+  --row-rule: #1c2622;
+  --line: #26332d;
+  --line-strong: #3a4a42;
+  --line-on-hero: rgba(236, 231, 218, 0.18);
+  --text: #ece7da;
+  --text-2: #b9c2b8;
+  --muted: #8c9a90;
+  --brass: #e8b04b;
+  --brass-ink: #1a1204;
+  --brass-light: #f6d089;
+  --teal: #6fd6c8;
+  --ok: #8fd99b;
+  --warn: #ff9b54;
+  --error: #ff7a6b;
+  --error-text: #ff9c90;
+  --warn-wash: rgba(255, 155, 84, 0.08);
+  --warn-edge: rgba(255, 155, 84, 0.45);
+
+  /* ---- New in v2 · surfaces --------------------------------------- */
+  --raised: #1d2823; /* preview cards, sheets, menus: one step above --panel-active */
+  --cream: #f3ead3; /* Play. v0.2.6 adds a cream token for item 53: use its name, not this one */
+  --cream-ink: #17130a;
+  --brass-wash: rgba(232, 176, 75, 0.12); /* selected tab or season, never text */
+  --teal-wash: rgba(111, 214, 200, 0.12);
+
+  /* ---- New in v2 · scrims (text over artwork) ---------------------
+     Worked out against the worst case, pure white artwork:
+     --scrim-strong under --text gives 9.3:1, under --text-2 6.3:1.
+     --scrim-soft under --text gives 4.4:1: display titles only (large
+     text needs 3:1), never body text.
+     --muted never sits on artwork (3.9:1 even on the strong scrim). */
+  --scrim-strong: rgba(10, 15, 14, 0.82);
+  --scrim-soft: rgba(10, 15, 14, 0.62);
+  --scrim-left: linear-gradient(
+    90deg,
+    var(--scrim-strong) 0%,
+    var(--scrim-strong) 34%,
+    rgba(10, 15, 14, 0.55) 52%,
+    rgba(10, 15, 14, 0) 78%
+  );
+  --scrim-bottom: linear-gradient(180deg, rgba(10, 15, 14, 0) 0%, rgba(10, 15, 14, 0.7) 62%, var(--bg) 100%);
+  --scrim-top: linear-gradient(180deg, rgba(10, 15, 14, 0.7) 0%, rgba(10, 15, 14, 0) 100%);
+
+  /* ---- New in v2 · type -------------------------------------------
+     Three families stay. Their jobs change:
+     Archivo (wide, capitals) only for hero and page titles.
+     Instrument Sans for everything you read, labels included.
+     IBM Plex Mono only for numbers that tick and strings a machine wrote. */
+  --font-display: 'Archivo', system-ui, sans-serif;
+  --font-sans: 'Instrument Sans', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+
+  --type-hero: 800 64px/0.95 var(--font-display); /* scales by title length: 64 / 52 / 40 */
+  --type-page: 800 34px/1 var(--font-display);
+  --type-section: 650 20px/1.2 var(--font-display); /* sentence case, normal width */
+  --type-lead: 400 17px/1.5 var(--font-sans);
+  --type-body: 400 15px/1.5 var(--font-sans);
+  --type-small: 400 13px/1.45 var(--font-sans);
+  --type-label: 600 12px/1.3 var(--font-sans); /* replaces 11 px mono capitals */
+  --type-readout: 500 13px/1.3 var(--font-mono);
+  --type-readout-lg: 500 24px/1.1 var(--font-mono);
+
+  /* ---- New in v2 · shape ------------------------------------------ */
+  --radius-pill: 4px; /* status pills and chips stay square-shouldered */
+  --radius: 6px; /* controls */
+  --radius-card: 8px; /* posters, cards, panels */
+  --radius-sheet: 14px; /* dialogs, sheets, preview cards */
+  --shadow-lift: 0 14px 32px rgba(0, 0, 0, 0.55);
+
+  /* ---- New in v2 · space ------------------------------------------ */
+  --gutter: 40px; /* desktop page gutter */
+  --gutter-phone: 16px;
+  --row-gap: 36px; /* between rows on a browse page */
+  --topbar-h: 64px;
+  --tabbar-h: 64px;
+
+  /* ---- New in v2 · motion -----------------------------------------
+     One set for the whole app. All of it is switched off by
+     prefers-reduced-motion and by Settings · General · Animate. */
+  --dur-quick: 120ms; /* press, colour, a switch */
+  --dur-move: 220ms; /* focus lift, menus, tabs, sheets */
+  --dur-page: 380ms; /* poster to detail, page cross-fade */
+  --dur-pan: 28s; /* a hero's slow pan, one way */
+  --dur-shimmer: 1600ms;
+  --rest-preview: 350ms; /* how long the pointer rests before a preview card opens */
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-in-out: cubic-bezier(0.6, 0, 0.2, 1);
+  --lift: 1.04; /* focus and hover scale for a poster */
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-quick: 0.01ms;
+    --dur-move: 0.01ms;
+    --dur-page: 0.01ms;
+    --lift: 1;
+  }
+}
+:root[data-motion='off'] {
+  --dur-quick: 0.01ms;
+  --dur-move: 0.01ms;
+  --dur-page: 0.01ms;
+  --lift: 1;
+}

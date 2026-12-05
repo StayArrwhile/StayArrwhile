@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Northlight.2024.2160p.WEB-DL.DDP5.1.Atmos.DV.HDR.H.265-FLUX",
+    "link": "{site}/torrents.php?action=download\u0026id=9001\u0026authkey=ak\u0026torrent_pass=tp",
+    "infoUrl": "{site}/torrents.php?id=301\u0026torrentid=9001",
+    "size": 19327352832,
+    "published": "2026-11-17T10:58:00Z",
+    "categories": [
+      2040
+    ],
+    "seeders": 212,
+    "peers": 221,
+    "grabs": 1204,
+    "imdb": "tt9100001",
+    "downloadVolumeFactor": 0,
+    "uploadVolumeFactor": 1,
+    "minimumRatio": 1
+  },
+  {
+    "title": "Northlight.2024.2160p.UHD.BluRay.REMUX.HDR.HEVC.TrueHD.Atmos.7.1-FraMeSToR",
+    "link": "{site}/torrents.php?action=download\u0026id=9002\u0026authkey=ak\u0026torrent_pass=tp",
+    "infoUrl": "{site}/torrents.php?id=301\u0026torrentid=9002",
+    "size": 62277025792,
+    "published": "2026-11-19T04:58:00Z",
+    "categories": [
+      2045
+    ],
+    "seeders": 40,
+    "peers": 43,
+    "grabs": 88,
+    "downloadVolumeFactor": 0.5,
+    "uploadVolumeFactor": 1,
+    "minimumRatio": 1
+  }
+]

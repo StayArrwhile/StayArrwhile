@@ -1,0 +1,14 @@
+[
+ {
+  "accessible": true,
+  "defaultMetadataProfileId": 1,
+  "defaultMonitorOption": "all",
+  "defaultNewItemMonitorOption": "all",
+  "defaultQualityProfileId": 1,
+  "defaultTags": [],
+  "freeSpace": 1979120929996,
+  "id": 1,
+  "name": "Music",
+  "path": "/media/music"
+ }
+]

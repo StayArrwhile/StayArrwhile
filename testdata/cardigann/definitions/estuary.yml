@@ -1,0 +1,77 @@
+# Fixture definition (synthetic site). Pattern: separate search pages for
+# films and TV chosen by category, keyword filters that rewrite "S02E04"
+# into the site's "2x04", date header rows above groups of results, and a
+# freeleech badge read with a case block.
+id: estuary
+name: Estuary
+description: Public tracker with per-category search pages (fixture)
+language: en-GB
+type: public
+links:
+  - https://estuary.example/
+caps:
+  categorymappings:
+    - {id: f1, cat: Movies/SD, desc: "Films SD"}
+    - {id: f2, cat: Movies/HD, desc: "Films HD"}
+    - {id: t1, cat: TV/SD, desc: "TV SD"}
+    - {id: t2, cat: TV/HD, desc: "TV HD"}
+    - {id: t3, cat: TV/Anime, desc: "Anime"}
+  modes:
+    search: [q]
+    tv-search: [q, season, ep]
+    movie-search: [q]
+search:
+  keywordsfilters:
+    - name: re_replace
+      args: ['S0?(\d{1,2})E(\d{1,3})', '$1x$2']
+    - name: re_replace
+      args: ["[^a-zA-Z0-9]+", " "]
+  paths:
+    - path: films/
+      categories: [f1, f2]
+    - path: tv/
+      categories: [t1, t2, t3]
+  inputs:
+    s: "{{ .Keywords }}"
+    $raw: "{{ range .Categories }}&cat[]={{ . }}{{ end }}"
+  rows:
+    selector: table.listing tr.entry
+    dateheaders:
+      selector: tr.day
+      filters:
+        - name: dateparse
+          args: "dddd d MMMM yyyy"
+  fields:
+    title:
+      selector: td.title a
+    details:
+      selector: td.title a
+      attribute: href
+    download:
+      selector: td.links a[href$=".torrent"]
+      attribute: href
+    magnet:
+      selector: td.links a[href^="magnet:"]
+      attribute: href
+      optional: true
+    category:
+      selector: td.title a
+      attribute: data-c
+    size:
+      selector: td.size
+    seeders:
+      selector: td.peers
+      filters:
+        - name: regexp
+          args: '(\d+) seeding'
+    leechers:
+      selector: td.peers
+      filters:
+        - name: regexp
+          args: '(\d+) leeching'
+    downloadvolumefactor:
+      case:
+        "img[alt=\"free\"]": 0
+        "*": 1
+    uploadvolumefactor:
+      text: 1

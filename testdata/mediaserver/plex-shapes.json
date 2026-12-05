@@ -1,0 +1,16 @@
+{
+  "_about": "Field names (no values) of the plex.tv, discover.provider.plex.tv and Plex Media Server answers StayArrwhile reads. The fakes in internal/testfakes must answer with at least these fields (TestFakesMatchRecordedShapes). Source: Plex's published API (plex.tv v2 pins, user and resources; the watchlist provider; PMS identity and library sections), field names only. Re-checked against a real server only with the owner's OK.",
+  "POST /api/v2/pins": ["id", "code", "product", "trusted", "clientIdentifier", "location", "expiresIn", "createdAt", "expiresAt", "authToken", "newRegistration"],
+  "GET /api/v2/pins/{id}": ["id", "code", "authToken", "expiresIn"],
+  "GET /api/v2/user": ["id", "uuid", "username", "title", "email", "thumb", "authToken", "subscription", "home", "restricted", "twoFactorEnabled"],
+  "GET /api/v2/resources[]": ["name", "product", "productVersion", "platform", "clientIdentifier", "provides", "owned", "accessToken", "publicAddress", "httpsRequired", "relay", "presence", "connections"],
+  "GET /api/v2/resources[].connections[]": ["protocol", "address", "port", "uri", "local", "relay", "IPv6"],
+  "GET discover /library/sections/watchlist/all MediaContainer": ["size", "totalSize", "offset", "identifier", "Metadata"],
+  "GET discover /library/sections/watchlist/all Metadata[]": ["ratingKey", "key", "guid", "type", "title", "year"],
+  "GET discover /library/metadata/{ratingKey} Metadata[]": ["ratingKey", "guid", "type", "title", "year", "Guid"],
+  "GET pms /identity MediaContainer": ["size", "claimed", "machineIdentifier", "version"],
+  "GET pms /library/sections MediaContainer": ["size", "Directory"],
+  "GET pms /library/sections Directory[]": ["key", "type", "title", "agent", "scanner", "language", "uuid", "Location"],
+  "GET pms /library/sections Directory[].Location[]": ["id", "path"],
+  "GET pms /library/sections/{key}/all MediaContainer": ["size", "totalSize", "offset"]
+}

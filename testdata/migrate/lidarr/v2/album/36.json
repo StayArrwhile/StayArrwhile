@@ -1,0 +1,26 @@
+[
+ {
+  "albumType": "Album",
+  "anyReleaseOk": true,
+  "artistId": 36,
+  "foreignAlbumId": "00000000-0000-4000-8000-000000003601",
+  "id": 3601,
+  "monitored": true,
+  "profileId": 1,
+  "releaseDate": "2014-04-01T00:00:00Z",
+  "secondaryTypes": [],
+  "title": "Drift Strand I"
+ },
+ {
+  "albumType": "Album",
+  "anyReleaseOk": true,
+  "artistId": 36,
+  "foreignAlbumId": "00000000-0000-4000-8000-000000003602",
+  "id": 3602,
+  "monitored": true,
+  "profileId": 1,
+  "releaseDate": "2016-04-01T00:00:00Z",
+  "secondaryTypes": [],
+  "title": "Drift Strand II"
+ }
+]

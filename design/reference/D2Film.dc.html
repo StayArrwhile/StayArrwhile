@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>StayArrwhile D2 — Northlight · release search</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=Instrument+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0A0F0E}
+a{color:#E8B04B}a:hover{color:#F6D089}
+</style>
+</helmet>
+<div style="width: 100%; min-height: 1640px; background: #0A0F0E; color: #ECE7DA; font-family: 'Instrument Sans', system-ui, sans-serif; display: flex; flex-wrap: wrap">
+  <aside style="flex: 1 0 232px; max-width: 100%; display: flex; flex-direction: column; gap: 20px; padding: 22px 16px; box-sizing: border-box; background: #070B0A; border-right: 1px solid #26332D">
+    <a href="D2Overview.dc.html" aria-label="StayArrwhile overview" style="display: flex; align-items: center; gap: 10px; min-height: 40px; text-decoration: none; color: #ECE7DA">
+      <svg aria-hidden="true" width="34" height="34" viewBox="0 0 34 34" fill="none" stroke="#E8B04B" stroke-width="1.5" stroke-linecap="round"><circle cx="17" cy="17" r="15"></circle><path d="M17 4v3M4 17h3M27 17h3M7.8 7.8l2.1 2.1M26.2 7.8l-2.1 2.1"></path><path d="M17 17l6-7" stroke="#6FD6C8" stroke-width="2"></path><circle cx="17" cy="17" r="1.8" fill="#E8B04B"></circle></svg>
+      <span style="font-family: 'Archivo', sans-serif; font-stretch: 125%; font-weight: 800; font-size: 16px; letter-spacing: 0.04em; text-transform: uppercase">Stay<span style="color: #E8B04B">Arr</span>while</span>
+    </a>
+    <sc-for list="{{nav}}" as="g" hint-placeholder-count="3">
+      <nav aria-label="{{g.name}}" style="display: flex; flex-direction: column; gap: 2px">
+        <span style="padding: 0 10px 6px; font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: #8C9A90">{{g.name}}</span>
+        <sc-for list="{{g.links}}" as="l" hint-placeholder-count="4">
+          <a href="{{l.href}}" aria-current="{{l.cur}}" style="{{l.style}}"><span aria-hidden="true" style="{{l.dot}}"></span><span style="flex: 1">{{l.label}}</span><span style="{{l.countStyle}}">{{l.count}}</span></a>
+        </sc-for>
+      </nav>
+    </sc-for>
+    <div style="flex: 1"></div>
+    <div style="display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid #26332D; border-radius: 4px">
+      <span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: #8C9A90">Disk /media</span>
+      <span aria-hidden="true" style="display: grid; grid-template-columns: repeat(16, minmax(0, 1fr)); gap: 2px"><sc-for list="{{diskSegs}}" as="s" hint-placeholder-count="16"><span style="{{s}}"></span></sc-for></span>
+      <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #B9C2B8">6.2 / 8.0 TB · 1.8 free</span>
+    </div>
+  </aside>
+
+  <main style="flex: 999 1 640px; min-width: 0; display: flex; flex-direction: column">
+    <section aria-label="Northlight" style="position: relative; overflow: hidden; background: #0F1533; display: flex; flex-direction: column; min-height: 540px">
+      <div aria-hidden="true" style="position: absolute; width: 800px; height: 800px; border-radius: 50%; border: 40px solid #174F4C; right: -300px; top: -420px; box-sizing: border-box"></div>
+      <div aria-hidden="true" style="position: absolute; width: 600px; height: 600px; border-radius: 50%; border: 26px solid #6FD6C8; right: -200px; top: -320px; box-sizing: border-box"></div>
+      <div aria-hidden="true" style="position: absolute; width: 440px; height: 440px; border-radius: 50%; border: 12px solid #C9D27A; right: -120px; top: -240px; box-sizing: border-box"></div>
+      <div aria-hidden="true" style="position: absolute; width: 56px; height: 56px; border-radius: 50%; background: #ECE7DA; left: 30%; top: 96px"></div>
+      <div aria-hidden="true" style="position: absolute; left: -10%; right: -10%; bottom: -470px; height: 600px; border-radius: 50%; background: #0A0F0E"></div>
+
+      <div style="position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 14px 32px; border-bottom: 1px solid rgba(236,231,218,0.16)">
+        <a href="D2Search.dc.html" style="flex: 1 1 300px; max-width: 480px; display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 12px; box-sizing: border-box; border: 1px solid rgba(236,231,218,0.24); border-radius: 4px; background: rgba(10,15,14,0.86); color: #B9C2B8; text-decoration: none; font-size: 14px">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+          <span style="flex: 1">Search, add or run a command</span>
+          <kbd style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; padding: 2px 6px; border: 1px solid #3A4A42; border-radius: 2px; color: #ECE7DA">⌘K</kbd>
+        </a>
+        <div style="flex: 1"></div>
+        <span style="display: flex; align-items: center; height: 44px; padding: 0 12px; border-radius: 4px; background: rgba(10,15,14,0.86); border: 1px solid rgba(236,231,218,0.18); font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #ECE7DA">FRI 20 NOV 10:58 · RSS 04:12 · <span style="color: #6FD6C8; margin-left: 6px">↓ 52.0 MB/s</span></span>
+        <span aria-label="Signed in as H, owner" style="display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 50%; border: 1px solid #E8B04B; background: rgba(10,15,14,0.86); font-family: 'IBM Plex Mono', monospace; font-size: 14px; font-weight: 600; color: #E8B04B">H</span>
+      </div>
+
+      <div style="position: relative; flex: 1; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 32px; padding: 48px 32px 36px">
+        <div aria-hidden="true" style="position: relative; flex: 0 0 auto; width: 192px; height: 288px; border-radius: 4px; overflow: hidden; background: #1D2550; border: 1px solid rgba(236,231,218,0.3); box-sizing: border-box; filter: saturate(0.35) brightness(0.8)">
+          <div style="position: absolute; width: 250px; height: 250px; border-radius: 50%; border: 16px solid #6FD6C8; top: 70px; left: 20px; box-sizing: border-box"></div>
+          <div style="position: absolute; width: 180px; height: 180px; border-radius: 50%; border: 8px solid #C9D27A; top: 120px; left: 62px; box-sizing: border-box"></div>
+          <div style="position: absolute; left: 0; right: 0; bottom: 0; height: 60px; background: #0A0F0E"></div>
+          <span style="position: absolute; left: 14px; right: 14px; bottom: 14px; font-family: 'Archivo', sans-serif; font-stretch: 125%; font-weight: 800; font-size: 19px; text-transform: uppercase; color: #ECE7DA">Northlight</span>
+        </div>
+        <div style="flex: 1 1 420px; min-width: 0; max-width: 600px; display: flex; flex-direction: column; gap: 14px">
+          <p style="margin: 0; font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #B9C2B8"><a href="D2Films.dc.html" style="color: #B9C2B8">films</a> / <span style="color: #ECE7DA">northlight</span></p>
+          <span style="align-self: flex-start; padding: 4px 9px; border-radius: 2px; background: rgba(10,15,14,0.86); border: 1px solid #E8B04B; font-family: 'IBM Plex Mono', monospace; font-size: 12px; font-weight: 600; letter-spacing: 0.12em; color: #E8B04B">! WANTED · NOT ON DISK</span>
+          <h1 style="margin: 0; font-family: 'Archivo', sans-serif; font-stretch: 125%; font-weight: 800; font-size: clamp(44px, 5.4vw, 80px); line-height: 0.92; letter-spacing: -0.01em; text-transform: uppercase">Northlight</h1>
+          <p style="margin: 0; font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: #ECE7DA">2024 · Thriller / Sci-fi · 1h 52m · released</p>
+          <p style="margin: 0; font-size: 17px; line-height: 1.5; color: #ECE7DA">A relief keeper at an arctic signal station starts receiving weather reports from a ship that sank forty years ago.</p>
+          <div style="display: flex; flex-wrap: wrap; gap: 10px; padding-top: 6px">
+            <a href="#search-h" style="display: flex; align-items: center; height: 48px; padding: 0 22px; border-radius: 4px; background: #E8B04B; color: #1A1204; text-decoration: none; font-weight: 700; font-size: 15px">Review 7 releases</a>
+            <button type="button" style="height: 48px; padding: 0 18px; border-radius: 4px; background: rgba(10,15,14,0.86); border: 1px solid rgba(236,231,218,0.3); color: #ECE7DA; font-family: 'Instrument Sans', sans-serif; font-weight: 600; font-size: 15px; cursor: pointer">Automatic search</button>
+            <button type="button" style="height: 48px; padding: 0 18px; border-radius: 4px; background: rgba(10,15,14,0.86); border: 1px solid rgba(236,231,218,0.3); color: #ECE7DA; font-family: 'Instrument Sans', sans-serif; font-weight: 600; font-size: 15px; cursor: pointer">Edit</button>
+          </div>
+        </div>
+        <div style="flex: 1"></div>
+        <div style="flex: 0 1 300px; min-width: 260px; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 20px; border-radius: 4px; background: rgba(10,15,14,0.86); border: 1px solid rgba(236,231,218,0.18)">
+          <span style="align-self: stretch; display: flex; justify-content: space-between; font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: #8C9A90"><span>Best candidate score</span><span style="color: #E8B04B">min 0</span></span>
+          <div aria-hidden="true" style="{{score.wrap}}"><div style="{{score.face}}"></div><sc-for list="{{score.ticks}}" as="t" hint-placeholder-count="11"><span style="{{t}}"></span></sc-for><span style="{{score.needle}}"></span><span style="{{score.hub}}"></span>
+            <span style="position: absolute; left: 0; right: 0; bottom: 14px; text-align: center; font-family: 'IBM Plex Mono', monospace; font-size: 24px; font-weight: 600; color: #6FD6C8">+135</span>
+          </div>
+          <dl style="margin: 0; align-self: stretch; display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; font-family: 'IBM Plex Mono', monospace; font-size: 12px">
+            <dt style="color: #B9C2B8">found</dt><dd style="margin: 0">7 releases</dd>
+            <dt style="color: #B9C2B8">accepted automatically</dt><dd style="margin: 0; color: #E8B04B">0</dd>
+            <dt style="color: #B9C2B8">next automatic retry</dt><dd style="margin: 0">2h 00m</dd>
+          </dl>
+        </div>
+      </div>
+    </section>
+
+    <div style="display: flex; flex-direction: column; gap: 28px; padding: 28px 32px 72px">
+      <dl style="margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1px; background: #26332D; border: 1px solid #26332D; border-radius: 4px; overflow: hidden; font-family: 'IBM Plex Mono', monospace">
+        <sc-for list="{{facts}}" as="f" hint-placeholder-count="5">
+          <div style="display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; background: #111815; min-width: 0"><dt style="font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: #8C9A90">{{f.k}}</dt><dd style="margin: 0; font-size: 13px; line-height: 1.4; overflow-wrap: anywhere">{{f.v}}</dd></div>
+        </sc-for>
+      </dl>
+
+      <section aria-labelledby="search-h" style="display: flex; flex-direction: column; border: 1px solid #3A4A42; border-radius: 4px; background: #111815">
+        <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 18px; border-bottom: 1px solid #26332D">
+          <div style="display: flex; flex-direction: column; gap: 4px">
+            <h2 id="search-h" style="margin: 0; font-family: 'Archivo', sans-serif; font-stretch: 112%; font-weight: 700; font-size: 20px; letter-spacing: 0.04em; text-transform: uppercase">Interactive search</h2>
+            <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #B9C2B8">query “Northlight 2024” · tmdb match · 3 of 5 indexers answered in 2.1 s</span>
+          </div>
+          <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px">
+            <button type="button" aria-pressed="{{rejPressed}}" onClick="{{toggleRej}}" style="display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 12px; border-radius: 4px; border: 1px solid #3A4A42; background: transparent; color: #ECE7DA; font-family: 'Instrument Sans', sans-serif; font-size: 14px; font-weight: 600; cursor: pointer">Show rejected <span aria-hidden="true" style="{{track}}"><span style="{{knob}}"></span></span></button>
+            <button type="button" style="height: 40px; padding: 0 14px; border-radius: 4px; border: 1px solid #3A4A42; background: transparent; color: #ECE7DA; font-family: 'Instrument Sans', sans-serif; font-size: 14px; font-weight: 600; cursor: pointer">Search again</button>
+          </div>
+        </div>
+
+        <div style="display: flex; flex-wrap: wrap; gap: 1px; background: #26332D; border-bottom: 1px solid #26332D">
+          <sc-for list="{{indexers}}" as="ix" hint-placeholder-count="5">
+            <span style="flex: 1 1 170px; display: flex; flex-direction: column; gap: 2px; padding: 10px 18px; background: #111815; font-family: 'IBM Plex Mono', monospace; font-size: 12px"><span style="font-weight: 600">{{ix.name}}</span><span style="{{ix.style}}">{{ix.note}}</span></span>
+          </sc-for>
+        </div>
+
+        <sc-if value="{{grabbed}}" hint-placeholder-val="{{false}}">
+          <div role="status" style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 16px 18px 0; padding: 12px 14px; border: 1px solid #8FD99B; border-radius: 4px; background: #0C1211">
+            <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; font-weight: 600; color: #8FD99B">✓ GRABBED</span>
+            <span style="flex: 1; min-width: 200px; font-size: 14px">Sent to qBittorrent, skipping the 2h delay. It will import to /media/films/Northlight (2024) when complete.</span>
+            <a href="D2Activity.dc.html" style="display: flex; align-items: center; min-height: 40px; font-size: 14px; font-weight: 600">Watch in Activity</a>
+            <button type="button" onClick="{{undo}}" style="height: 40px; padding: 0 12px; border-radius: 4px; border: 1px solid #3A4A42; background: transparent; color: #ECE7DA; font-family: 'Instrument Sans', sans-serif; font-size: 14px; font-weight: 600; cursor: pointer">Undo</button>
+          </div>
+        </sc-if>
+
+        <div style="overflow-x: auto; padding: 8px 0 0">
+          <table style="width: 100%; min-width: 1060px; border-collapse: collapse; font-size: 14px">
+            <thead>
+              <tr style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #8C9A90; text-align: left">
+                <th scope="col" style="padding: 12px 18px; font-weight: 500; border-bottom: 1px solid #26332D">Release</th>
+                <th scope="col" style="padding: 12px 12px; font-weight: 500; border-bottom: 1px solid #26332D">Indexer</th>
+                <th scope="col" style="padding: 12px 12px; font-weight: 500; border-bottom: 1px solid #26332D; text-align: right">Size</th>
+                <th scope="col" style="padding: 12px 12px; font-weight: 500; border-bottom: 1px solid #26332D; text-align: right">Age</th>
+                <th scope="col" style="padding: 12px 12px; font-weight: 500; border-bottom: 1px solid #26332D; text-align: right">Seeders / grabs</th>
+                <th scope="col" style="padding: 12px 12px; font-weight: 500; border-bottom: 1px solid #26332D">Quality</th>
+                <th scope="col" style="padding: 12px 12px; font-weight: 500; border-bottom: 1px solid #26332D; text-align: right">Score</th>
+                <th scope="col" style="padding: 12px 18px; font-weight: 500; border-bottom: 1px solid #26332D"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Action</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              <sc-for list="{{releases}}" as="r" hint-placeholder-count="7">
+                <tr style="{{r.rowStyle}}">
+                  <td style="{{r.firstCell}}">
+                    <span style="display: flex; flex-direction: column; gap: 5px">
+                      <sc-if value="{{r.best}}" hint-placeholder-val="{{false}}"><span style="align-self: flex-start; padding: 2px 7px; border-radius: 2px; background: #E8B04B; color: #1A1204; font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 600; letter-spacing: 0.08em">★ RECOMMENDED</span></sc-if>
+                      <span style="{{r.nameStyle}}">{{r.name}}</span>
+                      <span style="display: flex; flex-wrap: wrap; gap: 4px"><sc-for list="{{r.formats}}" as="cf" hint-placeholder-count="3"><span style="{{cf.style}}">{{cf.label}}</span></sc-for></span>
+                      <span style="{{r.reasonStyle}}">{{r.reason}}</span>
+                    </span>
+                  </td>
+                  <td style="padding: 12px; border-bottom: 1px solid #26332D; font-family: 'IBM Plex Mono', monospace; font-size: 13px; vertical-align: top">{{r.indexer}}<br><span style="color: #8C9A90">{{r.proto}}</span></td>
+                  <td style="padding: 12px; border-bottom: 1px solid #26332D; font-family: 'IBM Plex Mono', monospace; font-size: 13px; text-align: right; white-space: nowrap; vertical-align: top">{{r.size}}</td>
+                  <td style="padding: 12px; border-bottom: 1px solid #26332D; font-family: 'IBM Plex Mono', monospace; font-size: 13px; text-align: right; white-space: nowrap; vertical-align: top">{{r.age}}</td>
+                  <td style="padding: 12px; border-bottom: 1px solid #26332D; font-family: 'IBM Plex Mono', monospace; font-size: 13px; text-align: right; white-space: nowrap; vertical-align: top">{{r.peers}}</td>
+                  <td style="padding: 12px; border-bottom: 1px solid #26332D; font-family: 'IBM Plex Mono', monospace; font-size: 13px; white-space: nowrap; vertical-align: top">{{r.quality}}</td>
+                  <td style="{{r.scoreStyle}}">{{r.score}}</td>
+                  <td style="padding: 12px 18px 12px 12px; border-bottom: 1px solid #26332D; text-align: right; vertical-align: top"><button type="button" aria-label="{{r.btnLabel}}" onClick="{{r.grab}}" style="{{r.btnStyle}}">{{r.btn}}</button></td>
+                </tr>
+              </sc-for>
+            </tbody>
+          </table>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px">
+          <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #B9C2B8">{{footLine}}</span>
+          <a href="D2Profiles.dc.html" style="display: flex; align-items: center; min-height: 40px; font-size: 14px; font-weight: 600">Why these scores? Open profile UHD-2160p</a>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1640}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const showRej = !(this.state && this.state.hideRej);
+    const grabbed = !!(this.state && this.state.grabbed);
+    const C = { line: '#26332D', line2: '#3A4A42', text: '#ECE7DA', text2: '#B9C2B8', mute: '#8C9A90', brass: '#E8B04B', teal: '#6FD6C8', ok: '#8FD99B', warn: '#FF9B54', err: '#FF7A6B' };
+    const MONO = "font-family:'IBM Plex Mono', monospace;";
+    const navOf = (cur) => {
+      const L = (label, href, count, hot) => ({ label, href, count: count || '', cur: label === cur ? 'page' : 'false',
+        style: `display:flex; align-items:center; gap:10px; min-height:40px; padding:0 10px; border-radius:4px; text-decoration:none; font-size:14px; font-weight:${label === cur ? 600 : 500}; color:${label === cur ? C.text : C.text2}; background:${label === cur ? '#18211D' : 'transparent'}`,
+        dot: `flex:0 0 auto; width:6px; height:6px; border-radius:50%; background:${label === cur ? C.brass : 'transparent'}; border:1px solid ${label === cur ? C.brass : C.line2}`,
+        countStyle: `${MONO} font-size:12px; color:${hot ? C.brass : C.mute}` });
+      return [
+        { name: 'Library', links: [L('Films', 'D2Films.dc.html', '412'), L('Series', 'D2Series.dc.html', '86'), L('Music', 'D2Artist.dc.html', '57')] },
+        { name: 'Automation', links: [L('Overview', 'D2Overview.dc.html'), L('Forecast', 'D2Forecast.dc.html', '11'), L('Activity', 'D2Activity.dc.html', '4'), L('Requests', 'D2Requests.dc.html', '1', true)] },
+        { name: 'System', links: [L('Indexers', 'D2Indexers.dc.html', '4/5', true), L('Profiles', 'D2Profiles.dc.html'), L('Phone view', 'D2Phone.dc.html')] }
+      ];
+    };
+    const segs = (n, on, col, h) => Array.from({ length: n }, (_, i) => `height:${h || 8}px; border-radius:1px; background:${i < on ? col : '#26332D'}`);
+    const gauge = (pct, col, d, n) => {
+      const r = d / 2, step = 270 / (n - 1);
+      return {
+        wrap: `position:relative; flex:0 0 auto; width:${d}px; height:${d}px; border-radius:50%; background:conic-gradient(from 225deg, ${col} 0deg ${2.7 * pct}deg, #26332D ${2.7 * pct}deg 270deg, transparent 270deg)`,
+        face: `position:absolute; inset:6px; border-radius:50%; background:#0C1211; border:1px solid #26332D`,
+        ticks: Array.from({ length: n }, (_, i) => { const big = i % 5 === 0; return `position:absolute; left:50%; top:50%; width:${big ? 2 : 1}px; height:${big ? 9 : 5}px; margin:${big ? '-4.5px 0 0 -1px' : '-2.5px 0 0 -0.5px'}; background:${big ? C.text : C.mute}; transform:rotate(${-135 + i * step}deg) translateY(-${r - 18}px)`; }),
+        needle: `position:absolute; left:50%; bottom:50%; width:2px; height:${r - 24}px; margin-left:-1px; border-radius:1px; background:${C.brass}; transform-origin:50% 100%; transform:rotate(${-135 + 2.7 * pct}deg)`,
+        hub: `position:absolute; left:50%; top:50%; width:10px; height:10px; margin:-5px 0 0 -5px; border-radius:50%; background:${C.brass}; border:2px solid #0C1211; box-sizing:border-box`
+      };
+    };
+    const cf = (label) => { const neg = label.charAt(0) === '−'; return { label, style: `padding:1px 6px; border-radius:2px; border:1px solid ${neg ? C.err : C.line2}; color:${neg ? C.err : C.text2}; ${MONO} font-size:11px` }; };
+    const raw = [
+      { best: true, name: 'Northlight.2024.2160p.WEB-DL.DV.HDR.DDP5.1.Atmos-TIDE', indexer: 'Lighthouse', proto: 'torrent', size: '18.4 GB', age: '3 d', peers: '212 seeders', quality: 'WEBDL-2160p', score: '+135', cfs: ['DV HDR +50', 'Atmos +25', 'WEB tier 1 +60'], reason: '◷ Held by delay profile — torrents wait 2h for a usenet release. Safe to grab now.', kind: 'hold' },
+      { name: 'Northlight.2024.2160p.UHD.BluRay.REMUX.HDR.TrueHD.7.1-GALE', indexer: 'Harbour', proto: 'usenet', size: '61.2 GB', age: '12 d', peers: '48 grabs', quality: 'Remux-2160p', score: '+180', cfs: ['Remux +100', 'HDR +30', 'TrueHD +50'], reason: '✕ Rejected — 61.2 GB is over the 60 GB limit for Remux-2160p.' },
+      { name: 'Northlight.2024.2160p.WEB.H265-SQUALL', indexer: 'Gull', proto: 'usenet', size: '14.1 GB', age: '3 d', peers: '120 grabs', quality: 'WEBDL-2160p', score: '+60', cfs: ['WEB tier 1 +60'], reason: '✕ Rejected — blocklisted after a failed import on 17 Nov (corrupt archive).' },
+      { name: 'Northlight.2024.1080p.BluRay.x264-HALYARD', indexer: 'Harbour', proto: 'usenet', size: '12.3 GB', age: '30 d', peers: '310 grabs', quality: 'Bluray-1080p', score: '+45', cfs: ['Bluray tier 2 +45'], reason: '✕ Rejected — Bluray-1080p is not wanted in profile UHD-2160p.' },
+      { name: 'Northlight.2024.2160p.WEB-DL.HC.KORSUB.H265-xRIP', indexer: 'Lighthouse', proto: 'torrent', size: '9.6 GB', age: '5 d', peers: '41 seeders', quality: 'WEBDL-2160p', score: '−50', cfs: ['−Hardcoded subs −100', 'WEB tier 3 +50'], reason: '✕ Rejected — custom format score −50 is below the minimum of 0.' },
+      { name: 'Northlight.2024.GERMAN.DL.2160p.WEB.H265-NEBEL', indexer: 'Gull', proto: 'usenet', size: '16.0 GB', age: '4 d', peers: '22 grabs', quality: 'WEBDL-2160p', score: '−10000', cfs: ['−Wrong language −10000'], reason: '✕ Rejected — language is German; profile wants English.' },
+      { name: 'Northlight.2024.720p.WEBRip.x264-SKIFF', indexer: 'Lighthouse', proto: 'torrent', size: '1.9 GB', age: '41 d', peers: '3 seeders', quality: 'WEBRip-720p', score: '0', cfs: [], reason: '✕ Rejected — WEBRip-720p is not wanted in profile UHD-2160p.' }
+    ];
+    const releases = raw.filter((r) => showRej || r.best).map((r) => {
+      const hot = !!r.best, neg = r.score.charAt(0) === '−';
+      return {
+        best: hot, name: r.name, indexer: r.indexer, proto: r.proto, size: r.size, age: r.age, peers: r.peers, quality: r.quality, score: r.score,
+        formats: r.cfs.map(cf), reason: hot && grabbed ? '✓ Grabbed manually at 10:58 — delay skipped.' : r.reason,
+        rowStyle: `background:${hot ? '#1C2219' : 'transparent'}`,
+        firstCell: `padding:12px 12px 12px 18px; border-bottom:1px solid #26332D; vertical-align:top; box-shadow:${hot ? 'inset 0 0 0 1px ' + C.brass : 'none'}`,
+        nameStyle: `${MONO} font-size:13px; font-weight:${hot ? 600 : 400}; color:${hot ? C.text : C.text2}; overflow-wrap:anywhere`,
+        reasonStyle: `font-size:13px; line-height:1.4; color:${hot ? (grabbed ? C.ok : C.brass) : C.err}`,
+        scoreStyle: `padding:12px; border-bottom:1px solid #26332D; ${MONO} font-size:14px; font-weight:600; text-align:right; white-space:nowrap; vertical-align:top; color:${neg ? C.err : hot ? C.teal : C.text}`,
+        btn: hot ? (grabbed ? '✓ Grabbed' : 'Grab now') : 'Override',
+        btnLabel: (hot ? 'Grab ' : 'Override rejection and grab ') + r.name,
+        grab: hot ? () => this.setState({ grabbed: true }) : () => {},
+        btnStyle: `height:40px; padding:0 14px; border-radius:4px; border:1px solid ${hot ? C.brass : C.line2}; background:${hot && !grabbed ? C.brass : 'transparent'}; color:${hot && !grabbed ? '#1A1204' : hot ? C.ok : C.text}; font-family:'Instrument Sans', sans-serif; font-size:14px; font-weight:700; cursor:pointer; white-space:nowrap`
+      };
+    });
+    const ix = (name, note, col) => ({ name, note, style: `color:${col || C.text2}` });
+    return {
+      nav: navOf('Films'), diskSegs: segs(16, 12, C.brass, 8),
+      score: gauge(67.5, C.teal, 150, 11),
+      facts: [
+        { k: 'Profile', v: 'UHD-2160p · cutoff Remux-2160p' },
+        { k: 'Minimum score', v: '0 · upgrade until +150' },
+        { k: 'Delay profile', v: 'usenet first · torrents +2h' },
+        { k: 'Path', v: '/media/films/Northlight (2024)' },
+        { k: 'Last search', v: 'today 10:58 · 7 found' }
+      ],
+      indexers: [ix('Harbour', '✓ 210 ms · 2 results', C.ok), ix('Gull', '✓ 340 ms · 2 results', C.ok), ix('Lighthouse', '▲ 2.1 s · 3 results', C.warn), ix('Breakwater', '▲ skipped · rate-limited to 14:20', C.warn), ix('Pier', '— disabled')],
+      releases, grabbed,
+      footLine: showRej ? '7 releases · 1 recommended · 6 rejected · sorted by decision, then score' : '1 release shown · 6 rejected hidden',
+      rejPressed: showRej ? 'true' : 'false',
+      toggleRej: () => this.setState({ hideRej: showRej }),
+      undo: () => this.setState({ grabbed: false }),
+      track: `position:relative; display:inline-block; width:36px; height:20px; border-radius:2px; border:1px solid ${showRej ? C.brass : C.line2}; background:${showRej ? C.brass : '#0C1211'}; box-sizing:border-box`,
+      knob: `position:absolute; top:2px; left:${showRej ? 18 : 2}px; width:14px; height:14px; border-radius:1px; background:${showRej ? '#1A1204' : C.text}; transition:left 0.2s`
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,26 @@
+[
+ {
+  "albumType": "Album",
+  "anyReleaseOk": true,
+  "artistId": 41,
+  "foreignAlbumId": "00000000-0000-4000-8000-000000004101",
+  "id": 4101,
+  "monitored": true,
+  "profileId": 1,
+  "releaseDate": "2014-04-01T00:00:00Z",
+  "secondaryTypes": [],
+  "title": "Harbour Wharf I"
+ },
+ {
+  "albumType": "Album",
+  "anyReleaseOk": true,
+  "artistId": 41,
+  "foreignAlbumId": "00000000-0000-4000-8000-000000004102",
+  "id": 4102,
+  "monitored": true,
+  "profileId": 1,
+  "releaseDate": "2016-04-01T00:00:00Z",
+  "secondaryTypes": [],
+  "title": "Harbour Wharf II"
+ }
+]

@@ -1,0 +1,26 @@
+[
+ {
+  "albumType": "Album",
+  "anyReleaseOk": true,
+  "artistId": 3,
+  "foreignAlbumId": "00000000-0000-4000-8000-000000000301",
+  "id": 301,
+  "monitored": true,
+  "profileId": 1,
+  "releaseDate": "2014-04-01T00:00:00Z",
+  "secondaryTypes": [],
+  "title": "Moth \u0026 Lantern I"
+ },
+ {
+  "albumType": "Album",
+  "anyReleaseOk": true,
+  "artistId": 3,
+  "foreignAlbumId": "00000000-0000-4000-8000-000000000302",
+  "id": 302,
+  "monitored": true,
+  "profileId": 1,
+  "releaseDate": "2016-04-01T00:00:00Z",
+  "secondaryTypes": [],
+  "title": "Moth \u0026 Lantern II"
+ }
+]

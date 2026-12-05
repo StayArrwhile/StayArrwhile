@@ -1,0 +1,578 @@
+[
+ {
+  "customFormatScore": 1650,
+  "dateAdded": "2011-03-03T23:00:00Z",
+  "id": 50001,
+  "languages": [
+   {
+    "id": 1,
+    "name": "English"
+   }
+  ],
+  "mediaInfo": {
+   "audioBitrate": 640000,
+   "audioChannels": 5.1,
+   "audioCodec": "EAC3 Atmos",
+   "audioLanguages": "eng",
+   "audioStreamCount": 1,
+   "resolution": "3840x2160",
+   "runTime": "52:00",
+   "scanType": "Progressive",
+   "subtitles": "eng",
+   "videoBitDepth": 10,
+   "videoBitrate": 15600000,
+   "videoCodec": "h265",
+   "videoDynamicRange": "HDR",
+   "videoDynamicRangeType": "DV HDR10",
+   "videoFps": 23.976
+  },
+  "path": "/media/tv/Lantern Bells (2011)/Season 01/Lantern Bells - S01E01 - Episode 1 [WEBDL-2160p].mkv",
+  "quality": {
+   "quality": {
+    "id": 18,
+    "name": "WEBDL-2160p",
+    "resolution": 2160,
+    "source": "web"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "relativePath": "Season 01/Lantern Bells - S01E01 - Episode 1 [WEBDL-2160p].mkv",
+  "releaseGroup": "NTb",
+  "releaseType": "singleEpisode",
+  "seasonNumber": 1,
+  "seriesId": 50,
+  "size": 2200000000
+ },
+ {
+  "customFormatScore": 1650,
+  "dateAdded": "2011-03-06T23:00:00Z",
+  "id": 50002,
+  "languages": [
+   {
+    "id": 1,
+    "name": "English"
+   }
+  ],
+  "mediaInfo": {
+   "audioBitrate": 640000,
+   "audioChannels": 5.1,
+   "audioCodec": "EAC3 Atmos",
+   "audioLanguages": "eng",
+   "audioStreamCount": 1,
+   "resolution": "3840x2160",
+   "runTime": "52:00",
+   "scanType": "Progressive",
+   "subtitles": "eng",
+   "videoBitDepth": 10,
+   "videoBitrate": 15600000,
+   "videoCodec": "h265",
+   "videoDynamicRange": "HDR",
+   "videoDynamicRangeType": "DV HDR10",
+   "videoFps": 23.976
+  },
+  "path": "/media/tv/Lantern Bells (2011)/Season 01/Lantern Bells - S01E02 - Episode 2 [WEBDL-2160p].mkv",
+  "quality": {
+   "quality": {
+    "id": 18,
+    "name": "WEBDL-2160p",
+    "resolution": 2160,
+    "source": "web"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "relativePath": "Season 01/Lantern Bells - S01E02 - Episode 2 [WEBDL-2160p].mkv",
+  "releaseGroup": "NTb",
+  "releaseType": "singleEpisode",
+  "seasonNumber": 1,
+  "seriesId": 50,
+  "size": 2200000000
+ },
+ {
+  "customFormatScore": 1650,
+  "dateAdded": "2011-03-09T23:00:00Z",
+  "id": 50003,
+  "languages": [
+   {
+    "id": 1,
+    "name": "English"
+   }
+  ],
+  "mediaInfo": {
+   "audioBitrate": 640000,
+   "audioChannels": 5.1,
+   "audioCodec": "EAC3 Atmos",
+   "audioLanguages": "eng",
+   "audioStreamCount": 1,
+   "resolution": "3840x2160",
+   "runTime": "52:00",
+   "scanType": "Progressive",
+   "subtitles": "eng",
+   "videoBitDepth": 10,
+   "videoBitrate": 15600000,
+   "videoCodec": "h265",
+   "videoDynamicRange": "HDR",
+   "videoDynamicRangeType": "DV HDR10",
+   "videoFps": 23.976
+  },
+  "path": "/media/tv/Lantern Bells (2011)/Season 01/Lantern Bells - S01E03 - Episode 3 [WEBDL-2160p].mkv",
+  "quality": {
+   "quality": {
+    "id": 18,
+    "name": "WEBDL-2160p",
+    "resolution": 2160,
+    "source": "web"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "relativePath": "Season 01/Lantern Bells - S01E03 - Episode 3 [WEBDL-2160p].mkv",
+  "releaseGroup": "NTb",
+  "releaseType": "singleEpisode",
+  "seasonNumber": 1,
+  "seriesId": 50,
+  "size": 2200000000
+ },
+ {
+  "customFormatScore": 1650,
+  "dateAdded": "2011-03-12T23:00:00Z",
+  "id": 50004,
+  "languages": [
+   {
+    "id": 1,
+    "name": "English"
+   }
+  ],
+  "mediaInfo": {
+   "audioBitrate": 640000,
+   "audioChannels": 5.1,
+   "audioCodec": "EAC3 Atmos",
+   "audioLanguages": "eng",
+   "audioStreamCount": 1,
+   "resolution": "3840x2160",
+   "runTime": "52:00",
+   "scanType": "Progressive",
+   "subtitles": "eng",
+   "videoBitDepth": 10,
+   "videoBitrate": 15600000,
+   "videoCodec": "h265",
+   "videoDynamicRange": "HDR",
+   "videoDynamicRangeType": "DV HDR10",
+   "videoFps": 23.976
+  },
+  "path": "/media/tv/Lantern Bells (2011)/Season 01/Lantern Bells - S01E04 - Episode 4 [WEBDL-2160p].mkv",
+  "quality": {
+   "quality": {
+    "id": 18,
+    "name": "WEBDL-2160p",
+    "resolution": 2160,
+    "source": "web"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "relativePath": "Season 01/Lantern Bells - S01E04 - Episode 4 [WEBDL-2160p].mkv",
+  "releaseGroup": "NTb",
+  "releaseType": "singleEpisode",
+  "seasonNumber": 1,
+  "seriesId": 50,
+  "size": 2200000000
+ },
+ {
+  "customFormatScore": 1650,
+  "dateAdded": "2011-03-15T23:00:00Z",
+  "id": 50005,
+  "languages": [
+   {
+    "id": 1,
+    "name": "English"
+   }
+  ],
+  "mediaInfo": {
+   "audioBitrate": 640000,
+   "audioChannels": 5.1,
+   "audioCodec": "EAC3 Atmos",
+   "audioLanguages": "eng",
+   "audioStreamCount": 1,
+   "resolution": "3840x2160",
+   "runTime": "52:00",
+   "scanType": "Progressive",
+   "subtitles": "eng",
+   "videoBitDepth": 10,
+   "videoBitrate": 15600000,
+   "videoCodec": "h265",
+   "videoDynamicRange": "HDR",
+   "videoDynamicRangeType": "DV HDR10",
+   "videoFps": 23.976
+  },
+  "path": "/media/tv/Lantern Bells (2011)/Season 01/Lantern Bells - S01E05 - Episode 5 [WEBDL-2160p].mkv",
+  "quality": {
+   "quality": {
+    "id": 18,
+    "name": "WEBDL-2160p",
+    "resolution": 2160,
+    "source": "web"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "relativePath": "Season 01/Lantern Bells - S01E05 - Episode 5 [WEBDL-2160p].mkv",
+  "releaseGroup": "NTb",
+  "releaseType": "singleEpisode",
+  "seasonNumber": 1,
+  "seriesId": 50,
+  "size": 2200000000
+ },
+ {
+  "customFormatScore": 1650,
+  "dateAdded": "2011-03-18T23:00:00Z",
+  "id": 50006,
+  "languages": [
+   {
+    "id": 1,
+    "name": "English"
+   }
+  ],
+  "mediaInfo": {
+   "audioBitrate": 640000,
+   "audioChannels": 5.1,
+   "audioCodec": "EAC3 Atmos",
+   "audioLanguages": "eng",
+   "audioStreamCount": 1,
+   "resolution": "3840x2160",
+   "runTime": "52:00",
+   "scanType": "Progressive",
+   "subtitles": "eng",
+   "videoBitDepth": 10,
+   "videoBitrate": 15600000,
+   "videoCodec": "h265",
+   "videoDynamicRange": "HDR",
+   "videoDynamicRangeType": "DV HDR10",
+   "videoFps": 23.976
+  },
+  "path": "/media/tv/Lantern Bells (2011)/Season 01/Lantern Bells - S01E06 - Episode 6 [WEBDL-2160p].mkv",
+  "quality": {
+   "quality": {
+    "id": 18,
+    "name": "WEBDL-2160p",
+    "resolution": 2160,
+    "source": "web"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "relativePath": "Season 01/Lantern Bells - S01E06 - Episode 6 [WEBDL-2160p].mkv",
+  "releaseGroup": "NTb",
+  "releaseType": "singleEpisode",
+  "seasonNumber": 1,
+  "seriesId": 50,
+  "size": 2200000000
+ },
+ {
+  "customFormatScore": 1650,
+  "dateAdded": "2011-04-03T23:00:00Z",
+  "id": 50007,
+  "languages": [
+   {
+    "id": 1,
+    "name": "English"
+   }
+  ],
+  "mediaInfo": {
+   "audioBitrate": 640000,
+   "audioChannels": 5.1,
+   "audioCodec": "EAC3 Atmos",
+   "audioLanguages": "eng",
+   "audioStreamCount": 1,
+   "resolution": "3840x2160",
+   "runTime": "52:00",
+   "scanType": "Progressive",
+   "subtitles": "eng",
+   "videoBitDepth": 10,
+   "videoBitrate": 15600000,
+   "videoCodec": "h265",
+   "videoDynamicRange": "HDR",
+   "videoDynamicRangeType": "DV HDR10",
+   "videoFps": 23.976
+  },
+  "path": "/media/tv/Lantern Bells (2011)/Season 02/Lantern Bells - S02E01 - Episode 1 [WEBDL-2160p].mkv",
+  "quality": {
+   "quality": {
+    "id": 18,
+    "name": "WEBDL-2160p",
+    "resolution": 2160,
+    "source": "web"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "relativePath": "Season 02/Lantern Bells - S02E01 - Episode 1 [WEBDL-2160p].mkv",
+  "releaseGroup": "NTb",
+  "releaseType": "singleEpisode",
+  "seasonNumber": 2,
+  "seriesId": 50,
+  "size": 2200000000
+ },
+ {
+  "customFormatScore": 1650,
+  "dateAdded": "2011-04-06T23:00:00Z",
+  "id": 50008,
+  "languages": [
+   {
+    "id": 1,
+    "name": "English"
+   }
+  ],
+  "mediaInfo": {
+   "audioBitrate": 640000,
+   "audioChannels": 5.1,
+   "audioCodec": "EAC3 Atmos",
+   "audioLanguages": "eng",
+   "audioStreamCount": 1,
+   "resolution": "3840x2160",
+   "runTime": "52:00",
+   "scanType": "Progressive",
+   "subtitles": "eng",
+   "videoBitDepth": 10,
+   "videoBitrate": 15600000,
+   "videoCodec": "h265",
+   "videoDynamicRange": "HDR",
+   "videoDynamicRangeType": "DV HDR10",
+   "videoFps": 23.976
+  },
+  "path": "/media/tv/Lantern Bells (2011)/Season 02/Lantern Bells - S02E02 - Episode 2 [WEBDL-2160p].mkv",
+  "quality": {
+   "quality": {
+    "id": 18,
+    "name": "WEBDL-2160p",
+    "resolution": 2160,
+    "source": "web"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "relativePath": "Season 02/Lantern Bells - S02E02 - Episode 2 [WEBDL-2160p].mkv",
+  "releaseGroup": "NTb",
+  "releaseType": "singleEpisode",
+  "seasonNumber": 2,
+  "seriesId": 50,
+  "size": 2200000000
+ },
+ {
+  "customFormatScore": 1650,
+  "dateAdded": "2011-04-09T23:00:00Z",
+  "id": 50009,
+  "languages": [
+   {
+    "id": 1,
+    "name": "English"
+   }
+  ],
+  "mediaInfo": {
+   "audioBitrate": 640000,
+   "audioChannels": 5.1,
+   "audioCodec": "EAC3 Atmos",
+   "audioLanguages": "eng",
+   "audioStreamCount": 1,
+   "resolution": "3840x2160",
+   "runTime": "52:00",
+   "scanType": "Progressive",
+   "subtitles": "eng",
+   "videoBitDepth": 10,
+   "videoBitrate": 15600000,
+   "videoCodec": "h265",
+   "videoDynamicRange": "HDR",
+   "videoDynamicRangeType": "DV HDR10",
+   "videoFps": 23.976
+  },
+  "path": "/media/tv/Lantern Bells (2011)/Season 02/Lantern Bells - S02E03 - Episode 3 [WEBDL-2160p].mkv",
+  "quality": {
+   "quality": {
+    "id": 18,
+    "name": "WEBDL-2160p",
+    "resolution": 2160,
+    "source": "web"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "relativePath": "Season 02/Lantern Bells - S02E03 - Episode 3 [WEBDL-2160p].mkv",
+  "releaseGroup": "NTb",
+  "releaseType": "singleEpisode",
+  "seasonNumber": 2,
+  "seriesId": 50,
+  "size": 2200000000
+ },
+ {
+  "customFormatScore": 1650,
+  "dateAdded": "2011-04-12T23:00:00Z",
+  "id": 50010,
+  "languages": [
+   {
+    "id": 1,
+    "name": "English"
+   }
+  ],
+  "mediaInfo": {
+   "audioBitrate": 640000,
+   "audioChannels": 5.1,
+   "audioCodec": "EAC3 Atmos",
+   "audioLanguages": "eng",
+   "audioStreamCount": 1,
+   "resolution": "3840x2160",
+   "runTime": "52:00",
+   "scanType": "Progressive",
+   "subtitles": "eng",
+   "videoBitDepth": 10,
+   "videoBitrate": 15600000,
+   "videoCodec": "h265",
+   "videoDynamicRange": "HDR",
+   "videoDynamicRangeType": "DV HDR10",
+   "videoFps": 23.976
+  },
+  "path": "/media/tv/Lantern Bells (2011)/Season 02/Lantern Bells - S02E04 - Episode 4 [WEBDL-2160p].mkv",
+  "quality": {
+   "quality": {
+    "id": 18,
+    "name": "WEBDL-2160p",
+    "resolution": 2160,
+    "source": "web"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "relativePath": "Season 02/Lantern Bells - S02E04 - Episode 4 [WEBDL-2160p].mkv",
+  "releaseGroup": "NTb",
+  "releaseType": "singleEpisode",
+  "seasonNumber": 2,
+  "seriesId": 50,
+  "size": 2200000000
+ },
+ {
+  "customFormatScore": 1650,
+  "dateAdded": "2011-04-15T23:00:00Z",
+  "id": 50011,
+  "languages": [
+   {
+    "id": 1,
+    "name": "English"
+   }
+  ],
+  "mediaInfo": {
+   "audioBitrate": 640000,
+   "audioChannels": 5.1,
+   "audioCodec": "EAC3 Atmos",
+   "audioLanguages": "eng",
+   "audioStreamCount": 1,
+   "resolution": "3840x2160",
+   "runTime": "52:00",
+   "scanType": "Progressive",
+   "subtitles": "eng",
+   "videoBitDepth": 10,
+   "videoBitrate": 15600000,
+   "videoCodec": "h265",
+   "videoDynamicRange": "HDR",
+   "videoDynamicRangeType": "DV HDR10",
+   "videoFps": 23.976
+  },
+  "path": "/media/tv/Lantern Bells (2011)/Season 02/Lantern Bells - S02E05 - Episode 5 [WEBDL-2160p].mkv",
+  "quality": {
+   "quality": {
+    "id": 18,
+    "name": "WEBDL-2160p",
+    "resolution": 2160,
+    "source": "web"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "relativePath": "Season 02/Lantern Bells - S02E05 - Episode 5 [WEBDL-2160p].mkv",
+  "releaseGroup": "NTb",
+  "releaseType": "singleEpisode",
+  "seasonNumber": 2,
+  "seriesId": 50,
+  "size": 2200000000
+ },
+ {
+  "customFormatScore": 1650,
+  "dateAdded": "2011-04-18T23:00:00Z",
+  "id": 50012,
+  "languages": [
+   {
+    "id": 1,
+    "name": "English"
+   }
+  ],
+  "mediaInfo": {
+   "audioBitrate": 640000,
+   "audioChannels": 5.1,
+   "audioCodec": "EAC3 Atmos",
+   "audioLanguages": "eng",
+   "audioStreamCount": 1,
+   "resolution": "3840x2160",
+   "runTime": "52:00",
+   "scanType": "Progressive",
+   "subtitles": "eng",
+   "videoBitDepth": 10,
+   "videoBitrate": 15600000,
+   "videoCodec": "h265",
+   "videoDynamicRange": "HDR",
+   "videoDynamicRangeType": "DV HDR10",
+   "videoFps": 23.976
+  },
+  "path": "/media/tv/Lantern Bells (2011)/Season 02/Lantern Bells - S02E06 - Episode 6 [WEBDL-2160p].mkv",
+  "quality": {
+   "quality": {
+    "id": 18,
+    "name": "WEBDL-2160p",
+    "resolution": 2160,
+    "source": "web"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "relativePath": "Season 02/Lantern Bells - S02E06 - Episode 6 [WEBDL-2160p].mkv",
+  "releaseGroup": "NTb",
+  "releaseType": "singleEpisode",
+  "seasonNumber": 2,
+  "seriesId": 50,
+  "size": 2200000000
+ }
+]

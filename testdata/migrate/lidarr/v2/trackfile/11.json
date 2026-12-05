@@ -1,0 +1,78 @@
+[
+ {
+  "albumId": 1101,
+  "artistId": 11,
+  "dateAdded": "2025-02-02T12:00:00Z",
+  "id": 110101,
+  "path": "/media/music/Harbour Weir/Harbour Weir I (2014)/01 - Track 1.flac",
+  "quality": {
+   "quality": {
+    "id": 6,
+    "name": "FLAC"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "size": 31000000
+ },
+ {
+  "albumId": 1101,
+  "artistId": 11,
+  "dateAdded": "2025-02-02T12:00:00Z",
+  "id": 110102,
+  "path": "/media/music/Harbour Weir/Harbour Weir I (2014)/02 - Track 2.flac",
+  "quality": {
+   "quality": {
+    "id": 6,
+    "name": "FLAC"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "size": 31000000
+ },
+ {
+  "albumId": 1102,
+  "artistId": 11,
+  "dateAdded": "2025-02-02T12:00:00Z",
+  "id": 110201,
+  "path": "/media/music/Harbour Weir/Harbour Weir II (2016)/01 - Track 1.flac",
+  "quality": {
+   "quality": {
+    "id": 6,
+    "name": "FLAC"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "size": 31000000
+ },
+ {
+  "albumId": 1102,
+  "artistId": 11,
+  "dateAdded": "2025-02-02T12:00:00Z",
+  "id": 110202,
+  "path": "/media/music/Harbour Weir/Harbour Weir II (2016)/02 - Track 2.flac",
+  "quality": {
+   "quality": {
+    "id": 6,
+    "name": "FLAC"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "size": 31000000
+ }
+]

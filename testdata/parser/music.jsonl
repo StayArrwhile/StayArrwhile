@@ -1,0 +1,80 @@
+// Phase 8 music cases, hand-written from the design fixtures and the shapes Lidarr's parser reads (invented artists and albums).
+{"title":"The Northern Arc - Glass Weather (2022) [FLAC]","kind":"music","expected":{"artist":"The Northern Arc","album":"Glass Weather","year":2022,"quality":"FLAC"},"src":"stayarr"}
+{"title":"The Northern Arc - Glass Weather (2022) [FLAC 24-96]","kind":"music","expected":{"artist":"The Northern Arc","album":"Glass Weather","year":2022,"quality":"FLAC 24bit","bitDepth":24,"sampleRate":96000},"src":"stayarr"}
+{"title":"The Northern Arc - Glass Weather (2022) [24bit-96kHz] [WEB FLAC]","kind":"music","expected":{"artist":"The Northern Arc","album":"Glass Weather","year":2022,"quality":"FLAC 24bit","bitDepth":24,"sampleRate":96000,"audioSource":"web"},"src":"stayarr"}
+{"title":"The_Northern_Arc-Glass_Weather-WEB-FLAC-2022-GRP","kind":"music","expected":{"artist":"The Northern Arc","album":"Glass Weather","year":2022,"quality":"FLAC","releaseGroup":"GRP","audioSource":"web"},"src":"stayarr"}
+{"title":"The_Northern_Arc-Glass_Weather-24BIT-WEB-FLAC-2022-GRP","kind":"music","expected":{"artist":"The Northern Arc","album":"Glass Weather","year":2022,"quality":"FLAC 24bit","bitDepth":24,"releaseGroup":"GRP"},"src":"stayarr"}
+{"title":"The_Northern_Arc-Glass_Weather-(CAT2201)-CD-FLAC-2022-GRP","kind":"music","expected":{"artist":"The Northern Arc","album":"Glass Weather","year":2022,"quality":"FLAC","audioSource":"cd","releaseGroup":"GRP"},"src":"stayarr"}
+{"title":"The_Northern_Arc-Glass_Weather-VINYL-FLAC-2022-GRP","kind":"music","expected":{"artist":"The Northern Arc","album":"Glass Weather","quality":"FLAC","audioSource":"vinyl"},"src":"stayarr"}
+{"title":"The_Northern_Arc-Glass_Weather-WEB-2022-GRP","kind":"music","expected":{"artist":"The Northern Arc","album":"Glass Weather","year":2022,"quality":"Unknown","audioSource":"web"},"src":"stayarr"}
+{"title":"The Northern Arc - Tidewater (2020) [MP3 320]","kind":"music","expected":{"artist":"The Northern Arc","album":"Tidewater","year":2020,"quality":"MP3-320"},"src":"stayarr"}
+{"title":"The Northern Arc - Tidewater (2020) [MP3 320kbps]","kind":"music","expected":{"album":"Tidewater","quality":"MP3-320"},"src":"stayarr"}
+{"title":"The Northern Arc - Tidewater (2020) MP3 V0","kind":"music","expected":{"album":"Tidewater","year":2020,"quality":"MP3-VBR-V0"},"src":"stayarr"}
+{"title":"The Northern Arc - Tidewater (2020) [V0]","kind":"music","expected":{"album":"Tidewater","quality":"MP3-VBR-V0"},"src":"stayarr"}
+{"title":"The Northern Arc - Tidewater (2020) [MP3 V2]","kind":"music","expected":{"album":"Tidewater","quality":"MP3-VBR-V2"},"src":"stayarr"}
+{"title":"The Northern Arc - Tidewater (2020) [MP3 VBR]","kind":"music","expected":{"album":"Tidewater","quality":"MP3-VBR-V0"},"src":"stayarr"}
+{"title":"The Northern Arc - Tidewater (2020) [MP3 256]","kind":"music","expected":{"album":"Tidewater","quality":"MP3-256"},"src":"stayarr"}
+{"title":"The Northern Arc - Tidewater (2020) [MP3 192kbps]","kind":"music","expected":{"album":"Tidewater","quality":"MP3-192"},"src":"stayarr"}
+{"title":"The Northern Arc - Tidewater (2020) [MP3 128]","kind":"music","expected":{"album":"Tidewater","quality":"MP3-128"},"src":"stayarr"}
+{"title":"The_Northern_Arc-Tidewater-WEB-2020-GRP-320","kind":"music","expected":{"artist":"The Northern Arc","album":"Tidewater","quality":"MP3-320"},"src":"stayarr"}
+{"title":"The_Northern_Arc-Tidewater-(V0)-WEB-2020-GRP","kind":"music","expected":{"artist":"The Northern Arc","album":"Tidewater","quality":"MP3-VBR-V0"},"src":"stayarr"}
+{"title":"The Northern Arc - Lowland Static (2016) [ALAC]","kind":"music","expected":{"album":"Lowland Static","year":2016,"quality":"ALAC"},"src":"stayarr"}
+{"title":"The Northern Arc - Lowland Static (2016) [ALAC 24bit]","kind":"music","expected":{"album":"Lowland Static","quality":"ALAC 24bit","bitDepth":24},"src":"stayarr"}
+{"title":"The Northern Arc - Lowland Static (2016) [AAC 256]","kind":"music","expected":{"album":"Lowland Static","quality":"AAC-256"},"src":"stayarr"}
+{"title":"The Northern Arc - Lowland Static (2016) [M4A 320]","kind":"music","expected":{"album":"Lowland Static","quality":"AAC-320"},"src":"stayarr"}
+{"title":"The Northern Arc - Lowland Static (2016) [OGG Q8]","kind":"music","expected":{"album":"Lowland Static","quality":"OGG Vorbis Q8"},"src":"stayarr"}
+{"title":"The Northern Arc - Lowland Static (2016) [Vorbis Q10]","kind":"music","expected":{"album":"Lowland Static","quality":"OGG Vorbis Q10"},"src":"stayarr"}
+{"title":"The Northern Arc - Lowland Static (2016) [WMA]","kind":"music","expected":{"album":"Lowland Static","quality":"WMA"},"src":"stayarr"}
+{"title":"The Northern Arc - Lowland Static (2016) [APE]","kind":"music","expected":{"album":"Lowland Static","quality":"APE"},"src":"stayarr"}
+{"title":"The Northern Arc - Lowland Static (2016) [WavPack]","kind":"music","expected":{"album":"Lowland Static","quality":"WavPack"},"src":"stayarr"}
+{"title":"The Northern Arc - Lowland Static (2016) [WAV]","kind":"music","expected":{"album":"Lowland Static","quality":"WAV"},"src":"stayarr"}
+{"title":"The Northern Arc - Lowland Static (2016) [Lossless]","kind":"music","expected":{"album":"Lowland Static","quality":"FLAC"},"src":"stayarr"}
+{"title":"The Northern Arc - Lowland Static (2016) [Hi-Res]","kind":"music","expected":{"album":"Lowland Static","quality":"FLAC 24bit"},"src":"stayarr"}
+{"title":"The Northern Arc - Copper Wire Hymns - 2018 - FLAC","kind":"music","expected":{"artist":"The Northern Arc","album":"Copper Wire Hymns","year":2018,"quality":"FLAC"},"src":"stayarr"}
+{"title":"The Northern Arc - 2018 - Copper Wire Hymns","kind":"music","expected":{"artist":"The Northern Arc","album":"Copper Wire Hymns","year":2018},"src":"stayarr"}
+{"title":"The Northern Arc - Copper Wire Hymns [2018] [FLAC 16-44]","kind":"music","expected":{"album":"Copper Wire Hymns","year":2018,"quality":"FLAC","bitDepth":16,"sampleRate":44100},"src":"stayarr"}
+{"title":"The Northern Arc - Copper Wire Hymns (2018) [16bit/44.1kHz] [CD FLAC]","kind":"music","expected":{"album":"Copper Wire Hymns","quality":"FLAC","bitDepth":16,"sampleRate":44100,"audioSource":"cd"},"src":"stayarr"}
+{"title":"The Northern Arc - Copper Wire Hymns (2018) [24-192] [FLAC]","kind":"music","expected":{"album":"Copper Wire Hymns","quality":"FLAC 24bit","bitDepth":24,"sampleRate":192000},"src":"stayarr"}
+{"title":"The Northern Arc - Copper Wire Hymns (2018) [FLAC 24bit 48kHz]","kind":"music","expected":{"album":"Copper Wire Hymns","quality":"FLAC 24bit","bitDepth":24,"sampleRate":48000},"src":"stayarr"}
+{"title":"The Northern Arc - Copper Wire Hymns (2018) [FLAC] [Vinyl Rip 24-96]","kind":"music","expected":{"album":"Copper Wire Hymns","quality":"FLAC 24bit","audioSource":"vinyl","sampleRate":96000},"src":"stayarr"}
+{"title":"The Northern Arc - Copper Wire Hymns (2018) [SACD] [FLAC 24-88.2]","kind":"music","expected":{"album":"Copper Wire Hymns","quality":"FLAC 24bit","audioSource":"sacd","sampleRate":88200},"src":"stayarr"}
+{"title":"The Northern Arc - Live at Pier Hall (2024) [FLAC]","kind":"music","expected":{"artist":"The Northern Arc","album":"Live at Pier Hall","year":2024,"quality":"FLAC"},"src":"stayarr"}
+{"title":"The_Northern_Arc-Live_at_Pier_Hall-WEB-FLAC-2024-GRP","kind":"music","expected":{"artist":"The Northern Arc","album":"Live at Pier Hall","year":2024},"src":"stayarr"}
+{"title":"The Northern Arc - Nightswimmer (2026) [FLAC 24-96] [WEB]","kind":"music","expected":{"artist":"The Northern Arc","album":"Nightswimmer","year":2026,"quality":"FLAC 24bit","audioSource":"web"},"src":"stayarr"}
+{"title":"The_Northern_Arc-Nightswimmer-WEB-FLAC-2026-GRP","kind":"music","expected":{"artist":"The Northern Arc","album":"Nightswimmer","year":2026,"quality":"FLAC","releaseGroup":"GRP"},"src":"stayarr"}
+{"title":"The_Northern_Arc-Nightswimmer-(Deluxe_Edition)-WEB-FLAC-2026-GRP","kind":"music","expected":{"artist":"The Northern Arc","album":"Nightswimmer (Deluxe Edition)","year":2026},"src":"stayarr"}
+{"title":"The Northern Arc - Nightswimmer (Deluxe Edition) (2026) [FLAC]","kind":"music","expected":{"artist":"The Northern Arc","album":"Nightswimmer (Deluxe Edition)","year":2026},"src":"stayarr"}
+{"title":"The.Northern.Arc-Nightswimmer-WEB-2026-GRP","kind":"music","expected":{"artist":"The Northern Arc","album":"Nightswimmer","year":2026},"src":"stayarr"}
+{"title":"The Northern Arc - Nightswimmer (2026) PROPER [FLAC]","kind":"music","expected":{"album":"Nightswimmer","quality":"FLAC","version":2},"src":"stayarr"}
+{"title":"Brightwater - Brightwater (2026) [FLAC 24-96]","kind":"music","expected":{"artist":"Brightwater","album":"Brightwater","year":2026,"quality":"FLAC 24bit","bitDepth":24,"sampleRate":96000},"src":"stayarr"}
+{"title":"Brightwater-Brightwater-24BIT-96KHZ-WEB-FLAC-2026-GRP","kind":"music","expected":{"artist":"Brightwater","album":"Brightwater","year":2026,"quality":"FLAC 24bit","bitDepth":24,"sampleRate":96000,"audioSource":"web","releaseGroup":"GRP"},"src":"stayarr"}
+{"title":"Brightwater - Brightwater II (2016) [FLAC]","kind":"music","expected":{"artist":"Brightwater","album":"Brightwater II","year":2016},"src":"stayarr"}
+{"title":"Moth & Lantern - Moth & Lantern (2026) [FLAC 16-44]","kind":"music","expected":{"artist":"Moth & Lantern","album":"Moth & Lantern","year":2026,"quality":"FLAC","bitDepth":16,"sampleRate":44100},"src":"stayarr"}
+{"title":"Moth_and_Lantern-Moth_and_Lantern-CD-FLAC-2026-GRP","kind":"music","expected":{"artist":"Moth and Lantern","album":"Moth and Lantern","year":2026,"audioSource":"cd"},"src":"stayarr"}
+{"title":"Amber Quay - Amber Quay I (2014) [MP3 320]","kind":"music","expected":{"artist":"Amber Quay","album":"Amber Quay I","year":2014,"quality":"MP3-320"},"src":"stayarr"}
+{"title":"Cinder Heron - Salt Roads (2019) {Bandcamp} [FLAC]","kind":"music","expected":{"artist":"Cinder Heron","album":"Salt Roads","audioSource":"web","quality":"FLAC"},"src":"stayarr"}
+{"title":"Cinder Heron - Salt Roads (2019) [Qobuz 24-44.1]","kind":"music","expected":{"artist":"Cinder Heron","album":"Salt Roads","audioSource":"web","sampleRate":44100,"bitDepth":24,"quality":"FLAC 24bit"},"src":"stayarr"}
+{"title":"Cinder Heron - Salt Roads (2019) (Cassette) [FLAC]","kind":"music","expected":{"album":"Salt Roads","audioSource":"cassette"},"src":"stayarr"}
+{"title":"Cinder_Heron-Salt_Roads-2CD-FLAC-2019-GRP","kind":"music","expected":{"artist":"Cinder Heron","album":"Salt Roads","audioSource":"cd"},"src":"stayarr"}
+{"title":"Brass Causeway - Brass Causeway II (2016) [FLAC] [Remastered]","kind":"music","expected":{"artist":"Brass Causeway","album":"Brass Causeway II"},"src":"stayarr"}
+{"title":"The Northern Arc - Discography (2014-2024) [FLAC]","kind":"music","expected":{"artist":"The Northern Arc","discography":true,"quality":"FLAC"},"src":"stayarr"}
+{"title":"The Northern Arc Discography 2014-2024 FLAC","kind":"music","expected":{"artist":"The Northern Arc","discography":true},"src":"stayarr"}
+{"title":"The_Northern_Arc-Discography-WEB-FLAC-2024-GRP","kind":"music","expected":{"artist":"The Northern Arc","discography":true},"src":"stayarr"}
+{"title":"The Northern Arc - Complete Discography [MP3 320]","kind":"music","expected":{"artist":"The Northern Arc","discography":true,"quality":"MP3-320"},"src":"stayarr"}
+{"title":"The Northern Arc - Studio Albums 2014-2022 (FLAC)","kind":"music","expected":{"discography":true},"src":"stayarr"}
+{"title":"The Northern Arc - Complete Albums [FLAC]","kind":"music","expected":{"discography":true},"src":"stayarr"}
+{"title":"The Northern Arc - Glass Weather (2022) [FLAC]","kind":"music","expected":{"discography":false},"src":"stayarr"}
+{"title":"(Folk) [WEB] The Northern Arc - Glass Weather - 2022, FLAC (tracks), lossless","kind":"music","expected":{"quality":"FLAC","audioSource":"web"},"src":"stayarr"}
+{"title":"VA - Harbour Sessions Vol 2 (2023) [FLAC]","kind":"music","expected":{"artist":"VA","album":"Harbour Sessions Vol 2","year":2023},"src":"stayarr"}
+{"title":"VA-Harbour_Sessions_Vol_2-WEB-2023-GRP","kind":"music","expected":{"artist":"VA","album":"Harbour Sessions Vol 2","year":2023},"src":"stayarr"}
+{"title":"01 - Barometer Falling.flac","kind":"music","expected":{"quality":"FLAC"},"src":"stayarr"}
+{"title":"01 - Tideline.mp3","kind":"music","expected":{"quality":"Unknown"},"src":"stayarr"}
+{"title":"03 - Isobar.wv","kind":"music","expected":{"quality":"WavPack"},"src":"stayarr"}
+{"title":"Glass Weather","kind":"music","expected":{"parsed":false},"src":"stayarr"}
+{"title":"123","kind":"music","expected":{"parsed":false},"src":"stayarr"}
+// v0.1.4, field-notes item 15: the owner's real name from The Pirate Bay (apibay JSON), as it arrived with HTML entities, decoded, and with other typographic dashes and quotes.
+{"title":"Sabrina Carpenter &ndash; Man&rsquo;s Best Friend Pop (2025) 320_kbps Beats⭐","kind":"music","expected":{"artist":"Sabrina Carpenter","album":"Man's Best Friend Pop","year":2025,"quality":"MP3-320"},"src":"stayarr"}
+{"title":"Sabrina Carpenter – Man’s Best Friend Pop (2025) 320_kbps Beats⭐","kind":"music","expected":{"artist":"Sabrina Carpenter","album":"Man's Best Friend Pop","year":2025,"quality":"MP3-320"},"src":"stayarr"}
+{"title":"Sabrina Carpenter — Man’s Best Friend (2025) [FLAC]","kind":"music","expected":{"artist":"Sabrina Carpenter","album":"Man's Best Friend","year":2025,"quality":"FLAC"},"src":"stayarr"}
+{"title":"The Northern Arc &#8211; Glass Weather (2022) [FLAC 24-96]","kind":"music","expected":{"artist":"The Northern Arc","album":"Glass Weather","year":2022,"quality":"FLAC 24bit"},"src":"stayarr"}
+{"title":"Mara &amp; The Lanterns &ndash; &ldquo;Paper Moons&rdquo; (2021) Mp3 320kbps","kind":"music","expected":{"artist":"Mara & The Lanterns","album":"Paper Moons","year":2021,"quality":"MP3-320"},"src":"stayarr"}

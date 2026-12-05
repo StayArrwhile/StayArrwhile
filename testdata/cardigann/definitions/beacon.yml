@@ -1,0 +1,49 @@
+# Fixture definition (synthetic site). Pattern: a public site behind a
+# browser challenge (Cloudflare-style), searched through FlareSolverr. Its
+# results use music categories and a details page with an info hash that
+# becomes the magnet link.
+id: beacon
+name: Beacon
+description: Public tracker behind a browser challenge (fixture)
+language: en-US
+type: public
+links:
+  - https://beacon.example/
+caps:
+  categorymappings:
+    - {id: "100", cat: Audio, desc: Music}
+    - {id: "101", cat: Audio/Lossless, desc: "Music FLAC"}
+    - {id: "200", cat: Movies, desc: Films}
+  modes:
+    search: [q]
+    music-search: [q, artist, album]
+    movie-search: [q]
+search:
+  paths:
+    - path: search
+  inputs:
+    q: "{{ .Keywords }}"
+  rows:
+    selector: div.hit
+  fields:
+    title:
+      selector: a.hit-title
+    details:
+      selector: a.hit-title
+      attribute: href
+    category:
+      attribute: data-cat
+    size:
+      attribute: data-size
+    seeders:
+      selector: em.s
+    leechers:
+      selector: em.l
+    date:
+      attribute: data-added
+download:
+  infohash:
+    hash:
+      selector: code.hash
+    title:
+      selector: h1

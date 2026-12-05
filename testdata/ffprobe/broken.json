@@ -1,0 +1,5 @@
+{
+    "exitCode": 1,
+    "stdout": "{\n\n}\n",
+    "stderr": "[matroska,webm @ 0x55d0c7a1e2c0] EBML header parsing failed\n{path}: Invalid data found when processing input\n"
+}

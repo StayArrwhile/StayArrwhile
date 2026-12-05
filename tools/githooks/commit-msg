@@ -1,0 +1,9 @@
+#!/bin/sh
+# git's commit-msg hook (installed by `make hooks`): the commit standard,
+# checked by tools/githooks/commit-msg.mjs (Node, so it runs the same on
+# Windows, where Git for Windows runs this file with its own sh).
+if ! command -v node >/dev/null 2>&1; then
+  echo "commit-msg hook: node isn't on PATH, so the commit standard wasn't checked (CI checks it again)." >&2
+  exit 0
+fi
+exec node "$(dirname "$0")/commit-msg.mjs" "$@"

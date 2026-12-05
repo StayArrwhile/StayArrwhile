@@ -1,0 +1,11 @@
+{
+  "_about": "Field names (no values) of the Jellyfin 10.10 answers StayArrwhile reads (from Jellyfin's OpenAPI document). The fake in internal/testfakes must answer with at least these fields (TestFakesMatchRecordedShapes).",
+  "GET /System/Info": ["ServerName", "Version", "Id", "ProductName", "OperatingSystemDisplayName", "StartupWizardCompleted"],
+  "GET /Library/VirtualFolders[]": ["Name", "Locations", "CollectionType", "ItemId", "LibraryOptions"],
+  "GET /Items": ["Items", "TotalRecordCount", "StartIndex"],
+  "GET /Items Items[]": ["Name", "ServerId", "Id", "ProductionYear", "Type", "ProviderIds"],
+  "POST /Users/AuthenticateByName": ["User", "SessionInfo", "AccessToken", "ServerId"],
+  "POST /Users/AuthenticateByName User": ["Name", "ServerId", "Id", "HasPassword", "Policy"],
+  "POST /Users/AuthenticateByName User.Policy": ["IsAdministrator", "IsHidden", "IsDisabled"],
+  "GET /Sessions[]": ["Id", "UserId", "Client", "DeviceName", "SupportsRemoteControl"]
+}

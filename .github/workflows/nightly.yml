@@ -1,0 +1,143 @@
+# CI's Nightly tier (field notes F35, item 4), on the build PC: everything
+# in deploy/ci.Dockerfile's default (green) target, which adds to Full the
+# 10k-library tests, the parser's million-title fuzz, two simulated days of
+# every schedule (the accelerated soak), the timed budgets asserted
+# (STAYARR_BUDGETS=1, item 146), and lint and the web again; then the stress
+# harness (deploy/stress.Dockerfile: the Go suite again and again under the
+# race detector, shuffled, on a starved CPU).
+#
+# A green run keeps the image stayarrwhile-ci:<commit>, exactly what
+# tools/release.ps1 reuses: run this on main (Actions, Nightly, Run workflow)
+# before a release, and the release needn't run CI itself.
+#
+# After a green run on main, the images job publishes the Nightly track's
+# image (the nightly tag) for that commit, on GitHub's runners
+# (.github/workflows/images.yml), once the public repo sets PUBLISH_IMAGES.
+#
+# Main's newest commit, each night at 01:30 UTC; skipped when that commit is
+# already green. Push events and pull requests never start it: the build PC
+# takes only the schedule and manual runs (write access), and only in this
+# project's own repos, never in a fork's copy of this file.
+name: Nightly
+
+on:
+  schedule:
+    - cron: '30 1 * * *'
+  workflow_dispatch:
+    inputs:
+      stress:
+        description: 'The stress run''s arguments (tools/stress); "skip" for none'
+        type: string
+        default: '-n 3 -load 4'
+
+permissions:
+  contents: read
+
+# One at a time per branch; a second waits rather than cancels the first.
+concurrency:
+  group: nightly-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  nightly:
+    name: Everything + stress (build PC)
+    if: >-
+      ${{ contains(fromJSON('["GREMLINX/StayArrwhile", "StayArrwhile/StayArrwhile"]'), github.repository)
+      && contains(fromJSON('["schedule", "workflow_dispatch"]'), github.event_name) }}
+    runs-on: [self-hosted, stayarrwhile]
+    timeout-minutes: 300 # up to 60 waiting for the build-PC lock
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          clean: true
+          persist-credentials: false # the checkout goes into a Docker build
+      - uses: ./.github/actions/docker-up
+
+      - name: Is this exact commit already green?
+        id: green
+        shell: powershell -NoProfile -ExecutionPolicy Bypass -Command ". '{0}'"
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $image = "stayarrwhile-ci:$env:GITHUB_SHA"
+          $green = ''
+          docker image inspect $image *> $null
+          if ($LASTEXITCODE -eq 0) { $green = (docker run --rm --entrypoint cat $image /ci-green | Out-String).Trim() }
+          $skip = 'false'
+          if ($green -eq $env:GITHUB_SHA) { Write-Host "already green on $env:GITHUB_SHA ($image): not run again"; $skip = 'true' }
+          [IO.File]::AppendAllText($env:GITHUB_OUTPUT, "skip=$skip`n")  # no BOM: Out-File would write one
+          exit 0
+
+      - name: Build-PC lock, take (one heavy run at a time, item 166)
+        if: steps.green.outputs.skip != 'true'
+        shell: cmd
+        run: node tools/ci/pc-lock.mjs take --owner "CI nightly run %GITHUB_RUN_ID%-%GITHUB_RUN_ATTEMPT% (job timeout 300 min)" --wait-min 60
+
+      - name: Everything (deploy/ci.Dockerfile, the green target)
+        if: steps.green.outputs.skip != 'true'
+        shell: cmd
+        run: |
+          docker build -f deploy/ci.Dockerfile --progress=plain -t stayarrwhile-ci . || exit /b 1
+          docker run --rm --entrypoint cat stayarrwhile-ci /ci-green
+
+      - name: Keep the green image for this commit (tools/release.ps1 reuses it)
+        # Another run retags stayarrwhile-ci (latest), so each green run also
+        # keeps stayarrwhile-ci:<commit>. The newest 6 are kept.
+        if: steps.green.outputs.skip != 'true'
+        shell: powershell -NoProfile -ExecutionPolicy Bypass -Command ". '{0}'"
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $green = (docker run --rm --entrypoint cat stayarrwhile-ci /ci-green | Out-String).Trim()
+          if ($green -ne $env:GITHUB_SHA) { throw "The CI image says '$green', not $env:GITHUB_SHA." }
+          docker tag stayarrwhile-ci "stayarrwhile-ci:$env:GITHUB_SHA"
+          if ($LASTEXITCODE -ne 0) { throw 'docker tag failed' }
+          $old = docker images stayarrwhile-ci --format '{{.CreatedAt}}|{{.Tag}}' |
+            Where-Object { $_ -match '\|[0-9a-f]{40}$' } | Sort-Object -Descending | Select-Object -Skip 6
+          foreach ($line in $old) { docker image rm "stayarrwhile-ci:$(($line -split '\|')[1])" | Out-Null }
+          Write-Host "Kept stayarrwhile-ci:$env:GITHUB_SHA ($(@($old).Count) older removed)"
+          exit 0
+
+      - name: Stress (deploy/stress.Dockerfile)
+        id: stress
+        if: steps.green.outputs.skip != 'true' && inputs.stress != 'skip'
+        shell: cmd
+        env:
+          STRESS_ARGS: ${{ inputs.stress || '-n 3 -load 4' }}
+        run: |
+          if exist .stress rmdir /s /q .stress
+          mkdir .stress
+          docker build -f deploy/stress.Dockerfile -t stayarrwhile-stress . || exit /b 1
+          docker run --rm --name stayarr-stress-nightly --cpus 4 -v "%CD%\.stress:/out" stayarrwhile-stress %STRESS_ARGS%
+
+      - name: The stress run's findings
+        if: failure() && steps.stress.conclusion == 'failure'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: stress-${{ github.sha }}
+          path: .stress/
+          retention-days: 14
+
+      - name: Build-PC lock, give back
+        if: always()
+        shell: cmd
+        run: node tools/ci/pc-lock.mjs give --if-owner "run %GITHUB_RUN_ID%-%GITHUB_RUN_ATTEMPT% " & exit /b 0
+
+  # The Nightly track's image, for the commit this run proved green (the
+  # public repo only, once PUBLISH_IMAGES is true; on GitHub's runners).
+  images:
+    name: Images (nightly)
+    needs: nightly
+    if: >-
+      ${{ vars.PUBLISH_IMAGES == 'true'
+      && contains(fromJSON('["StayArrwhile/StayArrwhile"]'), github.repository)
+      && contains(fromJSON('["schedule", "workflow_dispatch"]'), github.event_name)
+      && github.ref == 'refs/heads/main' }}
+    permissions:
+      contents: read
+      packages: write # ghcr.io
+      id-token: write # keyless signing
+    uses: ./.github/workflows/images.yml
+    with:
+      track: nightly
+    secrets:
+      DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+      DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}

@@ -1,0 +1,64 @@
+# Fixture definition (synthetic site). Pattern: a public JSON API with
+# films that each carry several torrents (nested rows read through
+# rows.attribute and ".." parent fields), IMDb ids and unix dates.
+id: tidepool
+name: Tidepool
+description: Public film API (fixture)
+language: en-US
+type: public
+links:
+  - https://tidepool.example/
+caps:
+  categorymappings:
+    - {id: "720p", cat: Movies/HD, desc: "720p"}
+    - {id: "1080p", cat: Movies/HD, desc: "1080p"}
+    - {id: "2160p", cat: Movies/UHD, desc: "2160p"}
+  modes:
+    search: [q]
+    movie-search: [q, imdbid]
+search:
+  paths:
+    - path: api/v2/list.json
+      response:
+        type: json
+  inputs:
+    query_term: "{{ if .Query.IMDBID }}{{ .Query.IMDBID }}{{ else }}{{ .Keywords }}{{ end }}"
+    limit: 50
+  rows:
+    selector: data.movies
+    attribute: torrents
+    multiple: true
+    count:
+      selector: data.movie_count
+  fields:
+    category:
+      selector: quality
+    _type:
+      selector: type
+    _title:
+      selector: ..title_long
+      filters:
+        - name: append
+          args: " {{ .Result.category }} {{ .Result._type }}"
+    title:
+      text: "{{ .Result._title }}"
+    details:
+      selector: ..url
+    download:
+      selector: url
+    infohash:
+      selector: hash
+    imdbid:
+      selector: ..imdb_code
+    date:
+      selector: date_uploaded_unix
+    size:
+      selector: size_bytes
+    seeders:
+      selector: seeds
+    leechers:
+      selector: peers
+    downloadvolumefactor:
+      text: 0
+    uploadvolumefactor:
+      text: 1

@@ -1,0 +1,578 @@
+[
+ {
+  "customFormatScore": 1650,
+  "dateAdded": "2010-03-03T23:00:00Z",
+  "id": 65001,
+  "languages": [
+   {
+    "id": 1,
+    "name": "English"
+   }
+  ],
+  "mediaInfo": {
+   "audioBitrate": 640000,
+   "audioChannels": 5.1,
+   "audioCodec": "EAC3",
+   "audioLanguages": "eng",
+   "audioStreamCount": 1,
+   "resolution": "1920x1080",
+   "runTime": "52:00",
+   "scanType": "Progressive",
+   "subtitles": "eng",
+   "videoBitDepth": 8,
+   "videoBitrate": 6200000,
+   "videoCodec": "h264",
+   "videoDynamicRange": "",
+   "videoDynamicRangeType": "",
+   "videoFps": 23.976
+  },
+  "path": "/media/tv/Winter Orchard (2010)/Season 01/Winter Orchard - S01E01 - Episode 1 [WEBDL-1080p].mkv",
+  "quality": {
+   "quality": {
+    "id": 3,
+    "name": "WEBDL-1080p",
+    "resolution": 1080,
+    "source": "web"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "relativePath": "Season 01/Winter Orchard - S01E01 - Episode 1 [WEBDL-1080p].mkv",
+  "releaseGroup": "NTb",
+  "releaseType": "singleEpisode",
+  "seasonNumber": 1,
+  "seriesId": 65,
+  "size": 2200000000
+ },
+ {
+  "customFormatScore": 1650,
+  "dateAdded": "2010-03-06T23:00:00Z",
+  "id": 65002,
+  "languages": [
+   {
+    "id": 1,
+    "name": "English"
+   }
+  ],
+  "mediaInfo": {
+   "audioBitrate": 640000,
+   "audioChannels": 5.1,
+   "audioCodec": "EAC3",
+   "audioLanguages": "eng",
+   "audioStreamCount": 1,
+   "resolution": "1920x1080",
+   "runTime": "52:00",
+   "scanType": "Progressive",
+   "subtitles": "eng",
+   "videoBitDepth": 8,
+   "videoBitrate": 6200000,
+   "videoCodec": "h264",
+   "videoDynamicRange": "",
+   "videoDynamicRangeType": "",
+   "videoFps": 23.976
+  },
+  "path": "/media/tv/Winter Orchard (2010)/Season 01/Winter Orchard - S01E02 - Episode 2 [WEBDL-1080p].mkv",
+  "quality": {
+   "quality": {
+    "id": 3,
+    "name": "WEBDL-1080p",
+    "resolution": 1080,
+    "source": "web"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "relativePath": "Season 01/Winter Orchard - S01E02 - Episode 2 [WEBDL-1080p].mkv",
+  "releaseGroup": "NTb",
+  "releaseType": "singleEpisode",
+  "seasonNumber": 1,
+  "seriesId": 65,
+  "size": 2200000000
+ },
+ {
+  "customFormatScore": 1650,
+  "dateAdded": "2010-03-09T23:00:00Z",
+  "id": 65003,
+  "languages": [
+   {
+    "id": 1,
+    "name": "English"
+   }
+  ],
+  "mediaInfo": {
+   "audioBitrate": 640000,
+   "audioChannels": 5.1,
+   "audioCodec": "EAC3",
+   "audioLanguages": "eng",
+   "audioStreamCount": 1,
+   "resolution": "1920x1080",
+   "runTime": "52:00",
+   "scanType": "Progressive",
+   "subtitles": "eng",
+   "videoBitDepth": 8,
+   "videoBitrate": 6200000,
+   "videoCodec": "h264",
+   "videoDynamicRange": "",
+   "videoDynamicRangeType": "",
+   "videoFps": 23.976
+  },
+  "path": "/media/tv/Winter Orchard (2010)/Season 01/Winter Orchard - S01E03 - Episode 3 [WEBDL-1080p].mkv",
+  "quality": {
+   "quality": {
+    "id": 3,
+    "name": "WEBDL-1080p",
+    "resolution": 1080,
+    "source": "web"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "relativePath": "Season 01/Winter Orchard - S01E03 - Episode 3 [WEBDL-1080p].mkv",
+  "releaseGroup": "NTb",
+  "releaseType": "singleEpisode",
+  "seasonNumber": 1,
+  "seriesId": 65,
+  "size": 2200000000
+ },
+ {
+  "customFormatScore": 1650,
+  "dateAdded": "2010-03-12T23:00:00Z",
+  "id": 65004,
+  "languages": [
+   {
+    "id": 1,
+    "name": "English"
+   }
+  ],
+  "mediaInfo": {
+   "audioBitrate": 640000,
+   "audioChannels": 5.1,
+   "audioCodec": "EAC3",
+   "audioLanguages": "eng",
+   "audioStreamCount": 1,
+   "resolution": "1920x1080",
+   "runTime": "52:00",
+   "scanType": "Progressive",
+   "subtitles": "eng",
+   "videoBitDepth": 8,
+   "videoBitrate": 6200000,
+   "videoCodec": "h264",
+   "videoDynamicRange": "",
+   "videoDynamicRangeType": "",
+   "videoFps": 23.976
+  },
+  "path": "/media/tv/Winter Orchard (2010)/Season 01/Winter Orchard - S01E04 - Episode 4 [WEBDL-1080p].mkv",
+  "quality": {
+   "quality": {
+    "id": 3,
+    "name": "WEBDL-1080p",
+    "resolution": 1080,
+    "source": "web"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "relativePath": "Season 01/Winter Orchard - S01E04 - Episode 4 [WEBDL-1080p].mkv",
+  "releaseGroup": "NTb",
+  "releaseType": "singleEpisode",
+  "seasonNumber": 1,
+  "seriesId": 65,
+  "size": 2200000000
+ },
+ {
+  "customFormatScore": 1650,
+  "dateAdded": "2010-03-15T23:00:00Z",
+  "id": 65005,
+  "languages": [
+   {
+    "id": 1,
+    "name": "English"
+   }
+  ],
+  "mediaInfo": {
+   "audioBitrate": 640000,
+   "audioChannels": 5.1,
+   "audioCodec": "EAC3",
+   "audioLanguages": "eng",
+   "audioStreamCount": 1,
+   "resolution": "1920x1080",
+   "runTime": "52:00",
+   "scanType": "Progressive",
+   "subtitles": "eng",
+   "videoBitDepth": 8,
+   "videoBitrate": 6200000,
+   "videoCodec": "h264",
+   "videoDynamicRange": "",
+   "videoDynamicRangeType": "",
+   "videoFps": 23.976
+  },
+  "path": "/media/tv/Winter Orchard (2010)/Season 01/Winter Orchard - S01E05 - Episode 5 [WEBDL-1080p].mkv",
+  "quality": {
+   "quality": {
+    "id": 3,
+    "name": "WEBDL-1080p",
+    "resolution": 1080,
+    "source": "web"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "relativePath": "Season 01/Winter Orchard - S01E05 - Episode 5 [WEBDL-1080p].mkv",
+  "releaseGroup": "NTb",
+  "releaseType": "singleEpisode",
+  "seasonNumber": 1,
+  "seriesId": 65,
+  "size": 2200000000
+ },
+ {
+  "customFormatScore": 1650,
+  "dateAdded": "2010-03-18T23:00:00Z",
+  "id": 65006,
+  "languages": [
+   {
+    "id": 1,
+    "name": "English"
+   }
+  ],
+  "mediaInfo": {
+   "audioBitrate": 640000,
+   "audioChannels": 5.1,
+   "audioCodec": "EAC3",
+   "audioLanguages": "eng",
+   "audioStreamCount": 1,
+   "resolution": "1920x1080",
+   "runTime": "52:00",
+   "scanType": "Progressive",
+   "subtitles": "eng",
+   "videoBitDepth": 8,
+   "videoBitrate": 6200000,
+   "videoCodec": "h264",
+   "videoDynamicRange": "",
+   "videoDynamicRangeType": "",
+   "videoFps": 23.976
+  },
+  "path": "/media/tv/Winter Orchard (2010)/Season 01/Winter Orchard - S01E06 - Episode 6 [WEBDL-1080p].mkv",
+  "quality": {
+   "quality": {
+    "id": 3,
+    "name": "WEBDL-1080p",
+    "resolution": 1080,
+    "source": "web"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "relativePath": "Season 01/Winter Orchard - S01E06 - Episode 6 [WEBDL-1080p].mkv",
+  "releaseGroup": "NTb",
+  "releaseType": "singleEpisode",
+  "seasonNumber": 1,
+  "seriesId": 65,
+  "size": 2200000000
+ },
+ {
+  "customFormatScore": 1650,
+  "dateAdded": "2010-04-03T23:00:00Z",
+  "id": 65007,
+  "languages": [
+   {
+    "id": 1,
+    "name": "English"
+   }
+  ],
+  "mediaInfo": {
+   "audioBitrate": 640000,
+   "audioChannels": 5.1,
+   "audioCodec": "EAC3",
+   "audioLanguages": "eng",
+   "audioStreamCount": 1,
+   "resolution": "1920x1080",
+   "runTime": "52:00",
+   "scanType": "Progressive",
+   "subtitles": "eng",
+   "videoBitDepth": 8,
+   "videoBitrate": 6200000,
+   "videoCodec": "h264",
+   "videoDynamicRange": "",
+   "videoDynamicRangeType": "",
+   "videoFps": 23.976
+  },
+  "path": "/media/tv/Winter Orchard (2010)/Season 02/Winter Orchard - S02E01 - Episode 1 [WEBDL-1080p].mkv",
+  "quality": {
+   "quality": {
+    "id": 3,
+    "name": "WEBDL-1080p",
+    "resolution": 1080,
+    "source": "web"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "relativePath": "Season 02/Winter Orchard - S02E01 - Episode 1 [WEBDL-1080p].mkv",
+  "releaseGroup": "NTb",
+  "releaseType": "singleEpisode",
+  "seasonNumber": 2,
+  "seriesId": 65,
+  "size": 2200000000
+ },
+ {
+  "customFormatScore": 1650,
+  "dateAdded": "2010-04-06T23:00:00Z",
+  "id": 65008,
+  "languages": [
+   {
+    "id": 1,
+    "name": "English"
+   }
+  ],
+  "mediaInfo": {
+   "audioBitrate": 640000,
+   "audioChannels": 5.1,
+   "audioCodec": "EAC3",
+   "audioLanguages": "eng",
+   "audioStreamCount": 1,
+   "resolution": "1920x1080",
+   "runTime": "52:00",
+   "scanType": "Progressive",
+   "subtitles": "eng",
+   "videoBitDepth": 8,
+   "videoBitrate": 6200000,
+   "videoCodec": "h264",
+   "videoDynamicRange": "",
+   "videoDynamicRangeType": "",
+   "videoFps": 23.976
+  },
+  "path": "/media/tv/Winter Orchard (2010)/Season 02/Winter Orchard - S02E02 - Episode 2 [WEBDL-1080p].mkv",
+  "quality": {
+   "quality": {
+    "id": 3,
+    "name": "WEBDL-1080p",
+    "resolution": 1080,
+    "source": "web"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "relativePath": "Season 02/Winter Orchard - S02E02 - Episode 2 [WEBDL-1080p].mkv",
+  "releaseGroup": "NTb",
+  "releaseType": "singleEpisode",
+  "seasonNumber": 2,
+  "seriesId": 65,
+  "size": 2200000000
+ },
+ {
+  "customFormatScore": 1650,
+  "dateAdded": "2010-04-09T23:00:00Z",
+  "id": 65009,
+  "languages": [
+   {
+    "id": 1,
+    "name": "English"
+   }
+  ],
+  "mediaInfo": {
+   "audioBitrate": 640000,
+   "audioChannels": 5.1,
+   "audioCodec": "EAC3",
+   "audioLanguages": "eng",
+   "audioStreamCount": 1,
+   "resolution": "1920x1080",
+   "runTime": "52:00",
+   "scanType": "Progressive",
+   "subtitles": "eng",
+   "videoBitDepth": 8,
+   "videoBitrate": 6200000,
+   "videoCodec": "h264",
+   "videoDynamicRange": "",
+   "videoDynamicRangeType": "",
+   "videoFps": 23.976
+  },
+  "path": "/media/tv/Winter Orchard (2010)/Season 02/Winter Orchard - S02E03 - Episode 3 [WEBDL-1080p].mkv",
+  "quality": {
+   "quality": {
+    "id": 3,
+    "name": "WEBDL-1080p",
+    "resolution": 1080,
+    "source": "web"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "relativePath": "Season 02/Winter Orchard - S02E03 - Episode 3 [WEBDL-1080p].mkv",
+  "releaseGroup": "NTb",
+  "releaseType": "singleEpisode",
+  "seasonNumber": 2,
+  "seriesId": 65,
+  "size": 2200000000
+ },
+ {
+  "customFormatScore": 1650,
+  "dateAdded": "2010-04-12T23:00:00Z",
+  "id": 65010,
+  "languages": [
+   {
+    "id": 1,
+    "name": "English"
+   }
+  ],
+  "mediaInfo": {
+   "audioBitrate": 640000,
+   "audioChannels": 5.1,
+   "audioCodec": "EAC3",
+   "audioLanguages": "eng",
+   "audioStreamCount": 1,
+   "resolution": "1920x1080",
+   "runTime": "52:00",
+   "scanType": "Progressive",
+   "subtitles": "eng",
+   "videoBitDepth": 8,
+   "videoBitrate": 6200000,
+   "videoCodec": "h264",
+   "videoDynamicRange": "",
+   "videoDynamicRangeType": "",
+   "videoFps": 23.976
+  },
+  "path": "/media/tv/Winter Orchard (2010)/Season 02/Winter Orchard - S02E04 - Episode 4 [WEBDL-1080p].mkv",
+  "quality": {
+   "quality": {
+    "id": 3,
+    "name": "WEBDL-1080p",
+    "resolution": 1080,
+    "source": "web"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "relativePath": "Season 02/Winter Orchard - S02E04 - Episode 4 [WEBDL-1080p].mkv",
+  "releaseGroup": "NTb",
+  "releaseType": "singleEpisode",
+  "seasonNumber": 2,
+  "seriesId": 65,
+  "size": 2200000000
+ },
+ {
+  "customFormatScore": 1650,
+  "dateAdded": "2010-04-15T23:00:00Z",
+  "id": 65011,
+  "languages": [
+   {
+    "id": 1,
+    "name": "English"
+   }
+  ],
+  "mediaInfo": {
+   "audioBitrate": 640000,
+   "audioChannels": 5.1,
+   "audioCodec": "EAC3",
+   "audioLanguages": "eng",
+   "audioStreamCount": 1,
+   "resolution": "1920x1080",
+   "runTime": "52:00",
+   "scanType": "Progressive",
+   "subtitles": "eng",
+   "videoBitDepth": 8,
+   "videoBitrate": 6200000,
+   "videoCodec": "h264",
+   "videoDynamicRange": "",
+   "videoDynamicRangeType": "",
+   "videoFps": 23.976
+  },
+  "path": "/media/tv/Winter Orchard (2010)/Season 02/Winter Orchard - S02E05 - Episode 5 [WEBDL-1080p].mkv",
+  "quality": {
+   "quality": {
+    "id": 3,
+    "name": "WEBDL-1080p",
+    "resolution": 1080,
+    "source": "web"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "relativePath": "Season 02/Winter Orchard - S02E05 - Episode 5 [WEBDL-1080p].mkv",
+  "releaseGroup": "NTb",
+  "releaseType": "singleEpisode",
+  "seasonNumber": 2,
+  "seriesId": 65,
+  "size": 2200000000
+ },
+ {
+  "customFormatScore": 1650,
+  "dateAdded": "2010-04-18T23:00:00Z",
+  "id": 65012,
+  "languages": [
+   {
+    "id": 1,
+    "name": "English"
+   }
+  ],
+  "mediaInfo": {
+   "audioBitrate": 640000,
+   "audioChannels": 5.1,
+   "audioCodec": "EAC3",
+   "audioLanguages": "eng",
+   "audioStreamCount": 1,
+   "resolution": "1920x1080",
+   "runTime": "52:00",
+   "scanType": "Progressive",
+   "subtitles": "eng",
+   "videoBitDepth": 8,
+   "videoBitrate": 6200000,
+   "videoCodec": "h264",
+   "videoDynamicRange": "",
+   "videoDynamicRangeType": "",
+   "videoFps": 23.976
+  },
+  "path": "/media/tv/Winter Orchard (2010)/Season 02/Winter Orchard - S02E06 - Episode 6 [WEBDL-1080p].mkv",
+  "quality": {
+   "quality": {
+    "id": 3,
+    "name": "WEBDL-1080p",
+    "resolution": 1080,
+    "source": "web"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "relativePath": "Season 02/Winter Orchard - S02E06 - Episode 6 [WEBDL-1080p].mkv",
+  "releaseGroup": "NTb",
+  "releaseType": "singleEpisode",
+  "seasonNumber": 2,
+  "seriesId": 65,
+  "size": 2200000000
+ }
+]

@@ -1,0 +1,36 @@
+# Build output
+/bin/
+/tmp/
+/dist/
+internal/webui/dist/
+web/storybook-static/
+web/node_modules/
+web/test-results/
+web/playwright-report/
+coverage.out
+*.test
+
+# Local runtime data (dev config dir, databases, secret key)
+/.dev/
+/.docker/
+*.db
+*.db-shm
+*.db-wal
+secret.key
+
+# Editors / OS
+.idea/
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+Thumbs.db
+
+# Owner-provided API keys for the real *arr dry run (never commit)
+secrets.txt
+deploy/soak/results/
+
+# Stress harness results (make stress)
+/.stress/
+
+# the hosted-minutes counter's local cache (tools/ci/hosted-minutes.mjs)
+.ci-minutes/

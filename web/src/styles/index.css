@@ -1,0 +1,351 @@
+@import 'tailwindcss';
+@import './tokens.css';
+
+/* Self-hosted fonts (no request leaves the box). */
+@import '@fontsource-variable/archivo/wdth.css';
+@import '@fontsource-variable/instrument-sans/index.css';
+@import '@fontsource/ibm-plex-mono/400.css';
+@import '@fontsource/ibm-plex-mono/500.css';
+@import '@fontsource/ibm-plex-mono/600.css';
+/* F28: Fraunces italic, for the brand's tagline (OFL; docs/brand/README.md) */
+@import '@fontsource-variable/fraunces/wght-italic.css';
+
+@layer base {
+  /* v0.2.4 (the phone pass): 44 px targets on a phone (DESIGN-SYSTEM §8).
+     In the base layer, so a utility on the element still wins. */
+  @media (max-width: 639.98px) {
+    input:not([type='checkbox'], [type='radio'], [type='range'], [type='hidden'], [type='color']),
+    select,
+    textarea {
+      min-height: 44px;
+    }
+    td a[href],
+    td button {
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+    }
+  }
+  html {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    color-scheme: dark;
+  }
+  body {
+    margin: 0;
+    min-height: 100vh;
+  }
+  a {
+    color: var(--brass);
+  }
+  a:hover {
+    color: var(--brass-light);
+  }
+  button {
+    cursor: pointer;
+  }
+  button:disabled,
+  button[aria-disabled='true'] {
+    cursor: default;
+  }
+  kbd {
+    font-family: var(--font-mono);
+  }
+  /* Numbers line up in readouts and tables. */
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@layer components {
+  /* Display type: Archivo, wide, heavy, uppercase. */
+  .type-display {
+    font-family: var(--font-display);
+    font-stretch: 125%;
+    font-weight: 800;
+    text-transform: uppercase;
+    line-height: 0.92;
+  }
+  .type-section {
+    font-family: var(--font-display);
+    font-stretch: 112%;
+    font-weight: 700;
+    font-size: 20px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .type-label {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .sr-only-focusable:not(:focus):not(:focus-within) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+}
+
+/* v0.2.4: a text link that stands on its own (not inside a sentence) is a
+   44 px target on a phone (DESIGN-SYSTEM §8). Nothing changes from 640 px. */
+@utility tap {
+  @media (max-width: 639.98px) {
+    min-height: 44px;
+    min-width: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
+}
+
+/* ================================================================
+   Version 2 (F25, v0.3.0 on). Added beside D2's classes above: a screen
+   uses these once it has moved over. D2's type-display, type-section and
+   type-label stay for the screens that haven't (docs/DESIGN-SYSTEM.md).
+   ================================================================ */
+@layer components {
+  /* Type. Archivo (wide, capitals) only for hero and page titles;
+     Instrument Sans for everything you read, labels included; IBM Plex
+     Mono only for numbers that tick and strings a machine wrote. */
+  .t-hero {
+    font-family: var(--font-display);
+    font-stretch: 112%;
+    font-weight: 800;
+    /* A hero title scales by its length (64 / 52 / 40 px), and never past
+       what fits its longest word on one line of its column. A capital in
+       this face is about 0.8 em wide, but a word of wide ones (UNDERTOW)
+       averages 0.87 em, so 0.92 em a letter is allowed for: v0.3.2's
+       title pages have a poster beside the words, and in a sheet that
+       column is under 300 px. --hero-word is the longest word's letters
+       (HeroTitle sets it); the column is the nearest container. */
+    --hero-max: 64px;
+    font-size: max(22px, min(var(--hero-max), calc(100cqi / (var(--hero-word, 8) * 0.92))));
+    line-height: 0.95;
+    letter-spacing: 0.005em;
+    text-transform: uppercase;
+    overflow-wrap: anywhere;
+  }
+  .t-hero[data-len='m'] {
+    --hero-max: 52px;
+  }
+  .t-hero[data-len='l'] {
+    --hero-max: 40px;
+  }
+  @media (max-width: 639.98px) {
+    .t-hero {
+      --hero-max: 36px;
+    }
+    .t-hero[data-len='m'] {
+      --hero-max: 32px;
+    }
+    .t-hero[data-len='l'] {
+      --hero-max: 26px;
+    }
+  }
+  .t-page {
+    font-family: var(--font-display);
+    font-stretch: 112%;
+    font-weight: 800;
+    /* 34 px, a little smaller on a narrow phone: "NOTIFICATIONS" and its
+       icon fit 360 px (v0.3.3). */
+    font-size: clamp(28px, 8.4vw, 34px);
+    line-height: 1;
+    letter-spacing: 0.005em;
+    text-transform: uppercase;
+  }
+  /* Sentence case, normal width: no more walls of capitals. */
+  .t-section {
+    font-family: var(--font-display);
+    font-weight: 650;
+    font-size: 20px;
+    line-height: 1.2;
+  }
+  .t-lead {
+    font-family: var(--font-sans);
+    font-size: 17px;
+    line-height: 1.5;
+  }
+  .t-body {
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  .t-small {
+    font-family: var(--font-sans);
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--text-2);
+  }
+  /* Above a value: 12 px, semibold, never capitals. */
+  .t-label {
+    font-family: var(--font-sans);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: 0.03em;
+    color: var(--text-2);
+  }
+  .t-readout {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.3;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Motion 2 of 4 · a hero's slow pan: 28 s each way, and it holds still
+     while it is pointed at or holds focus. */
+  .pan {
+    animation: pan var(--dur-pan) var(--ease-in-out) infinite alternate;
+  }
+  .pan-hold:hover .pan,
+  .pan-hold:focus-within .pan {
+    animation-play-state: paused;
+  }
+  @keyframes pan {
+    from {
+      transform: scale(1.02) translate3d(-1.2%, 0, 0);
+    }
+    to {
+      transform: scale(1.07) translate3d(1.2%, -0.6%, 0);
+    }
+  }
+
+  /* Motion 3 of 4 · the focus lift: a pointed-at or focused poster grows
+     a little and gets the brass ring. With motion off, the ring only. */
+  .lift {
+    transition:
+      transform var(--dur-move) var(--ease-out),
+      box-shadow var(--dur-move) var(--ease-out);
+  }
+  .lift-on:hover .lift,
+  .lift-on:focus-visible .lift,
+  .lift-on[data-lifted='true'] .lift {
+    transform: scale(var(--lift));
+    box-shadow:
+      0 0 0 2px var(--bg),
+      0 0 0 4px var(--brass),
+      var(--shadow-lift);
+  }
+  .lift-on:focus-visible {
+    outline: none; /* the ring above is its focus mark */
+  }
+
+  /* Motion 4 of 4 · loading: the shape of what is coming, shimmering. */
+  .skel {
+    border-radius: var(--r-card);
+    background: linear-gradient(100deg, var(--panel) 30%, var(--panel-active) 50%, var(--panel) 70%) 0 0 /
+      220% 100%;
+    animation: shimmer var(--dur-shimmer) linear infinite;
+  }
+  @keyframes shimmer {
+    from {
+      background-position: 120% 0;
+    }
+    to {
+      background-position: -120% 0;
+    }
+  }
+  /* What replaces a skeleton fades in. */
+  .arrive {
+    animation: arrive var(--dur-move) var(--ease-out) both;
+  }
+  @keyframes arrive {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  /* Sheets rise, previews and menus settle in. */
+  .rise {
+    animation: rise var(--dur-move) var(--ease-out) both;
+  }
+  @keyframes rise {
+    from {
+      transform: translateY(24px);
+      opacity: 0;
+    }
+    to {
+      transform: none;
+      opacity: 1;
+    }
+  }
+  .settle {
+    animation: settle var(--dur-move) var(--ease-out) both;
+  }
+  @keyframes settle {
+    from {
+      transform: scale(0.96);
+      opacity: 0;
+    }
+    to {
+      transform: none;
+      opacity: 1;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .pan,
+    .skel,
+    .arrive,
+    .rise,
+    .settle {
+      animation: none;
+    }
+  }
+  :root[data-motion='off'] .pan,
+  :root[data-motion='off'] .skel,
+  :root[data-motion='off'] .arrive,
+  :root[data-motion='off'] .rise,
+  :root[data-motion='off'] .settle {
+    animation: none;
+  }
+
+  /* A rail hides its scrollbar: the arrows, the keys and a swipe move it. */
+  .rail-scroll {
+    scrollbar-width: none;
+  }
+  .rail-scroll::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* The page gutter, as padding (version 2). */
+@utility gut {
+  padding-inline: var(--gut);
+}
+
+/* Motion 1 of 4 · poster to page (View Transitions): the root cross-fades
+   and the one named element, the poster, moves. No transition types, so
+   Firefox behaves like Chrome. useViewTransition never starts one when
+   motion is off; these rules are the second guard. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: var(--dur-page);
+  animation-timing-function: var(--ease-out);
+}
+::view-transition-group(poster) {
+  animation-duration: var(--dur-page);
+  animation-timing-function: var(--ease-out);
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+:root[data-motion='off']::view-transition-group(*),
+:root[data-motion='off']::view-transition-old(*),
+:root[data-motion='off']::view-transition-new(*) {
+  animation: none !important;
+}

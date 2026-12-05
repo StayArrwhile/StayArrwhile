@@ -1,0 +1,40 @@
+{
+  "_about": "What qBittorrent 5.0 answers, read from its source at tag release-5.0.0 (3 Dec 2026): field names and JSON types, no values. internal/testfakes' QBit may leave fields out, but every field it sends must be here with this type, every state it reports must be in states, and every field StayArrwhile reads (reads) must be in its answer: a fake kinder than the real thing hides bugs (F35 stage 2, audit C1). Types: string, number, bool, array, object; |null where the real one can send null.",
+  "_source": [
+    "src/webui/api/serialize/serialize_torrent.cpp: serialize() (torrents/info) and torrentStateToString (states)",
+    "src/webui/api/authcontroller.cpp: loginAction",
+    "src/webui/webapplication.cpp: a request without a session",
+    "src/webui/api/appcontroller.cpp: preferencesAction, networkInterfaceListAction",
+    "src/webui/api/torrentscontroller.cpp: addAction, createCategoryAction",
+    "wiki WebUI-API-(qBittorrent-5.0): torrents/info property types, torrents/categories"
+  ],
+  "GET /api/v2/torrents/info[]": {
+    "hash": "string", "infohash_v1": "string", "infohash_v2": "string", "name": "string", "magnet_uri": "string",
+    "size": "number", "progress": "number", "dlspeed": "number", "upspeed": "number", "priority": "number",
+    "num_seeds": "number", "num_complete": "number", "num_leechs": "number", "num_incomplete": "number",
+    "state": "string", "eta": "number", "seq_dl": "bool", "f_l_piece_prio": "bool", "category": "string", "tags": "string",
+    "super_seeding": "bool", "force_start": "bool", "save_path": "string", "download_path": "string", "content_path": "string",
+    "root_path": "string", "added_on": "number", "completion_on": "number", "tracker": "string", "trackers_count": "number",
+    "dl_limit": "number", "up_limit": "number", "downloaded": "number", "uploaded": "number", "downloaded_session": "number",
+    "uploaded_session": "number", "amount_left": "number", "completed": "number", "max_ratio": "number",
+    "max_seeding_time": "number", "max_inactive_seeding_time": "number", "ratio": "number", "ratio_limit": "number",
+    "popularity": "number", "seeding_time_limit": "number", "inactive_seeding_time_limit": "number", "seen_complete": "number",
+    "auto_tmm": "bool", "time_active": "number", "seeding_time": "number", "last_activity": "number", "availability": "number",
+    "reannounce": "number", "comment": "string", "private": "bool|null", "total_size": "number", "has_metadata": "bool"
+  },
+  "GET /api/v2/torrents/info[] reads": ["hash", "name", "size", "total_size", "progress", "dlspeed", "eta", "state", "category",
+    "save_path", "download_path", "content_path", "amount_left", "num_seeds", "num_complete", "private"],
+  "states": ["error", "missingFiles", "uploading", "stoppedUP", "queuedUP", "stalledUP", "checkingUP", "forcedUP", "downloading",
+    "metaDL", "forcedMetaDL", "stoppedDL", "queuedDL", "stalledDL", "checkingDL", "forcedDL", "checkingResumeData", "moving", "unknown"],
+  "GET /api/v2/app/preferences": {
+    "save_path": "string", "temp_path_enabled": "bool", "temp_path": "string", "max_ratio_enabled": "bool", "max_ratio": "number",
+    "max_seeding_time_enabled": "bool", "max_seeding_time": "number", "max_inactive_seeding_time_enabled": "bool",
+    "max_inactive_seeding_time": "number", "max_ratio_act": "number", "current_network_interface": "string"
+  },
+  "GET /api/v2/torrents/categories{}": {"name": "string", "savePath": "string"},
+  "GET /api/v2/app/networkInterfaceList[]": {"name": "string", "value": "string"},
+  "POST /api/v2/auth/login": {"status": 200, "ok": "Ok.", "fail": "Fails.", "cookie": "SID"},
+  "without a session": {"status": 403},
+  "POST /api/v2/torrents/add": {"status": 200, "ok": "Ok.", "fail": "Fails.", "_note": "nothing added (already there) is 200 Fails. up to 5.1; 409 from 5.2.0"},
+  "POST /api/v2/torrents/createCategory": {"status": 200, "exists": 409}
+}

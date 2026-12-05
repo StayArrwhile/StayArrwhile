@@ -1,0 +1,4 @@
+{
+  "_comment": "What commit bodies cite (tools/githooks/commit-rules.mjs): \"items\", the private tracker's item numbers, or \"issues\", the public tracker's issues (#123), with the private tracker's references refused. The commit-msg hook and CI's check read it; STAYARR_COMMIT_REFS overrides it. The cut sets issues.",
+  "refs": "issues"
+}

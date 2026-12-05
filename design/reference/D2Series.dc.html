@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>StayArrwhile D2 — Undertow</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=Instrument+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0A0F0E}
+a{color:#E8B04B}a:hover{color:#F6D089}
+</style>
+</helmet>
+<div style="width: 100%; min-height: 1760px; background: #0A0F0E; color: #ECE7DA; font-family: 'Instrument Sans', system-ui, sans-serif; display: flex; flex-wrap: wrap">
+  <aside style="flex: 1 0 232px; max-width: 100%; display: flex; flex-direction: column; gap: 20px; padding: 22px 16px; box-sizing: border-box; background: #070B0A; border-right: 1px solid #26332D">
+    <a href="D2Overview.dc.html" aria-label="StayArrwhile overview" style="display: flex; align-items: center; gap: 10px; min-height: 40px; text-decoration: none; color: #ECE7DA">
+      <svg aria-hidden="true" width="34" height="34" viewBox="0 0 34 34" fill="none" stroke="#E8B04B" stroke-width="1.5" stroke-linecap="round"><circle cx="17" cy="17" r="15"></circle><path d="M17 4v3M4 17h3M27 17h3M7.8 7.8l2.1 2.1M26.2 7.8l-2.1 2.1"></path><path d="M17 17l6-7" stroke="#6FD6C8" stroke-width="2"></path><circle cx="17" cy="17" r="1.8" fill="#E8B04B"></circle></svg>
+      <span style="font-family: 'Archivo', sans-serif; font-stretch: 125%; font-weight: 800; font-size: 16px; letter-spacing: 0.04em; text-transform: uppercase">Stay<span style="color: #E8B04B">Arr</span>while</span>
+    </a>
+    <sc-for list="{{nav}}" as="g" hint-placeholder-count="3">
+      <nav aria-label="{{g.name}}" style="display: flex; flex-direction: column; gap: 2px">
+        <span style="padding: 0 10px 6px; font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: #8C9A90">{{g.name}}</span>
+        <sc-for list="{{g.links}}" as="l" hint-placeholder-count="4">
+          <a href="{{l.href}}" aria-current="{{l.cur}}" style="{{l.style}}"><span aria-hidden="true" style="{{l.dot}}"></span><span style="flex: 1">{{l.label}}</span><span style="{{l.countStyle}}">{{l.count}}</span></a>
+        </sc-for>
+      </nav>
+    </sc-for>
+    <div style="flex: 1"></div>
+    <div style="display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid #26332D; border-radius: 4px">
+      <span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: #8C9A90">Disk /media</span>
+      <span aria-hidden="true" style="display: grid; grid-template-columns: repeat(16, minmax(0, 1fr)); gap: 2px"><sc-for list="{{diskSegs}}" as="s" hint-placeholder-count="16"><span style="{{s}}"></span></sc-for></span>
+      <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #B9C2B8">6.2 / 8.0 TB · 1.8 free</span>
+    </div>
+  </aside>
+
+  <main style="flex: 999 1 640px; min-width: 0; display: flex; flex-direction: column">
+    <section aria-label="Undertow" style="position: relative; overflow: hidden; background: #0E2B33; display: flex; flex-direction: column; min-height: 620px">
+      <div aria-hidden="true" style="position: absolute; width: 480px; height: 480px; border-radius: 50%; background: #E8B04B; right: -3%; top: -90px"></div>
+      <div aria-hidden="true" style="position: absolute; width: 720px; height: 720px; border-radius: 50%; border: 1px solid rgba(236,231,218,0.28); right: calc(-3% - 120px); top: -210px; box-sizing: border-box"></div>
+      <div aria-hidden="true" style="position: absolute; width: 960px; height: 960px; border-radius: 50%; border: 1px solid rgba(236,231,218,0.14); right: calc(-3% - 240px); top: -330px; box-sizing: border-box"></div>
+      <div aria-hidden="true" style="position: absolute; left: -15%; right: -5%; bottom: -330px; height: 600px; border-radius: 50%; background: #0A1F25"></div>
+      <div aria-hidden="true" style="position: absolute; left: -5%; right: -25%; bottom: -420px; height: 600px; border-radius: 50%; background: #08171B"></div>
+      <div aria-hidden="true" style="position: absolute; left: -20%; right: -20%; bottom: -520px; height: 600px; border-radius: 50%; background: #0A0F0E"></div>
+
+      <div style="position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 14px 32px; border-bottom: 1px solid rgba(236,231,218,0.16)">
+        <a href="D2Search.dc.html" style="flex: 1 1 300px; max-width: 480px; display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 12px; box-sizing: border-box; border: 1px solid rgba(236,231,218,0.24); border-radius: 4px; background: rgba(10,15,14,0.86); color: #B9C2B8; text-decoration: none; font-size: 14px">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+          <span style="flex: 1">Search, add or run a command</span>
+          <kbd style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; padding: 2px 6px; border: 1px solid #3A4A42; border-radius: 2px; color: #ECE7DA">⌘K</kbd>
+        </a>
+        <div style="flex: 1"></div>
+        <span style="display: flex; align-items: center; height: 44px; padding: 0 12px; border-radius: 4px; background: rgba(10,15,14,0.86); border: 1px solid rgba(236,231,218,0.18); font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #ECE7DA">FRI 20 NOV 10:58 · RSS 04:12 · <span style="color: #6FD6C8; margin-left: 6px">↓ 52.0 MB/s</span></span>
+        <span aria-label="Signed in as H, owner" style="display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 50%; border: 1px solid #E8B04B; background: rgba(10,15,14,0.86); font-family: 'IBM Plex Mono', monospace; font-size: 14px; font-weight: 600; color: #E8B04B">H</span>
+      </div>
+
+      <div style="position: relative; flex: 1; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 32px; padding: 56px 32px 40px">
+        <div aria-hidden="true" style="position: relative; flex: 0 0 auto; width: 208px; height: 312px; border-radius: 4px; overflow: hidden; background: #123A44; border: 1px solid rgba(236,231,218,0.3); box-sizing: border-box">
+          <div style="position: absolute; width: 128px; height: 128px; border-radius: 50%; background: #E8B04B; top: 34px; left: 40px"></div>
+          <div style="position: absolute; left: -60px; right: -60px; top: 150px; height: 240px; border-radius: 50%; background: #0A1F25"></div>
+          <div style="position: absolute; left: -90px; right: -20px; top: 196px; height: 240px; border-radius: 50%; background: #08171B"></div>
+          <span style="position: absolute; left: 14px; right: 14px; bottom: 14px; font-family: 'Archivo', sans-serif; font-stretch: 125%; font-weight: 800; font-size: 22px; text-transform: uppercase; color: #ECE7DA">Undertow</span>
+        </div>
+        <div style="flex: 1 1 420px; min-width: 0; max-width: 560px; display: flex; flex-direction: column; gap: 14px">
+          <p style="margin: 0; font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #B9C2B8"><a href="D2Films.dc.html" style="color: #B9C2B8">series</a> / <span style="color: #ECE7DA">undertow</span></p>
+          <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; font-weight: 500; letter-spacing: 0.16em; text-transform: uppercase; color: #8FD99B">✓ Continuing · monitored</span>
+          <h1 style="margin: 0; font-family: 'Archivo', sans-serif; font-stretch: 125%; font-weight: 800; font-size: clamp(48px, 6vw, 88px); line-height: 0.92; letter-spacing: -0.01em; text-transform: uppercase">Undertow</h1>
+          <p style="margin: 0; font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: #ECE7DA">2025– · Drama / Mystery · 2 seasons · Fridays 21:00</p>
+          <p style="margin: 0; font-size: 17px; line-height: 1.5; color: #ECE7DA">A harbour town, a missing trawler and a family that keeps its secrets below the waterline.</p>
+          <div style="display: flex; flex-wrap: wrap; gap: 10px; padding-top: 6px">
+            <a href="#" style="display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 22px; border-radius: 4px; background: #E8B04B; color: #1A1204; text-decoration: none; font-weight: 700; font-size: 15px">
+              <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l12-7.5z"></path></svg>
+              Play S2E3 on Jellyfin
+            </a>
+            <button type="button" style="height: 48px; padding: 0 18px; border-radius: 4px; background: rgba(10,15,14,0.86); border: 1px solid rgba(236,231,218,0.3); color: #ECE7DA; font-family: 'Instrument Sans', sans-serif; font-weight: 600; font-size: 15px; cursor: pointer">Search missing</button>
+            <button type="button" style="height: 48px; padding: 0 18px; border-radius: 4px; background: rgba(10,15,14,0.86); border: 1px solid rgba(236,231,218,0.3); color: #ECE7DA; font-family: 'Instrument Sans', sans-serif; font-weight: 600; font-size: 15px; cursor: pointer">Manual search</button>
+            <button type="button" style="height: 48px; padding: 0 18px; border-radius: 4px; background: rgba(10,15,14,0.86); border: 1px solid rgba(236,231,218,0.3); color: #ECE7DA; font-family: 'Instrument Sans', sans-serif; font-weight: 600; font-size: 15px; cursor: pointer">Edit</button>
+          </div>
+        </div>
+        <div style="flex: 1"></div>
+        <div style="flex: 0 1 300px; min-width: 260px; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 20px; border-radius: 4px; background: rgba(10,15,14,0.86); border: 1px solid rgba(236,231,218,0.18)">
+          <span style="align-self: stretch; display: flex; justify-content: space-between; font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: #8C9A90"><span>Coverage</span><span style="color: #6FD6C8">↓ 1 arriving</span></span>
+          <div aria-hidden="true" style="{{cov.wrap}}"><div style="{{cov.face}}"></div><sc-for list="{{cov.ticks}}" as="t" hint-placeholder-count="15"><span style="{{t}}"></span></sc-for><span style="{{cov.needle}}"></span><span style="{{cov.hub}}"></span>
+            <span style="position: absolute; left: 0; right: 0; bottom: 14px; text-align: center; font-family: 'IBM Plex Mono', monospace; font-size: 24px; font-weight: 600; color: #6FD6C8">9<span style="font-size: 13px; color: #8C9A90">/14</span></span>
+          </div>
+          <dl style="margin: 0; align-self: stretch; display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; font-family: 'IBM Plex Mono', monospace; font-size: 12px">
+            <dt style="color: #B9C2B8">on disk</dt><dd style="margin: 0; color: #8FD99B">9 episodes</dd>
+            <dt style="color: #B9C2B8">aired, not on disk</dt><dd style="margin: 0; color: #6FD6C8">1 (E4 ↓ 62%)</dd>
+            <dt style="color: #B9C2B8">unaired</dt><dd style="margin: 0">4</dd>
+          </dl>
+        </div>
+      </div>
+    </section>
+
+    <div style="display: flex; flex-direction: column; gap: 32px; padding: 28px 32px 72px">
+      <dl style="margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1px; background: #26332D; border: 1px solid #26332D; border-radius: 4px; overflow: hidden; font-family: 'IBM Plex Mono', monospace">
+        <sc-for list="{{facts}}" as="f" hint-placeholder-count="6">
+          <div style="display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; background: #111815; min-width: 0"><dt style="font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: #8C9A90">{{f.k}}</dt><dd style="margin: 0; font-size: 13px; line-height: 1.4; overflow-wrap: anywhere">{{f.v}}</dd></div>
+        </sc-for>
+      </dl>
+
+      <div style="display: flex; flex-wrap: wrap; gap: 32px">
+        <section aria-labelledby="eps-h" style="flex: 3 1 640px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+          <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px">
+            <h2 id="eps-h" style="margin: 0; font-family: 'Archivo', sans-serif; font-stretch: 112%; font-weight: 700; font-size: 20px; letter-spacing: 0.04em; text-transform: uppercase">{{seasonTitle}} <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; font-weight: 400; letter-spacing: 0; color: #8C9A90">{{seasonMeta}}</span></h2>
+            <div role="tablist" aria-label="Season" style="display: flex; border: 1px solid #3A4A42; border-radius: 4px; overflow: hidden">
+              <sc-for list="{{tabs}}" as="tb" hint-placeholder-count="2">
+                <button type="button" role="tab" aria-selected="{{tb.sel}}" onClick="{{tb.pick}}" style="{{tb.style}}">{{tb.label}}</button>
+              </sc-for>
+            </div>
+          </div>
+          <div aria-hidden="true" style="{{stripStyle}}"><sc-for list="{{strip}}" as="s" hint-placeholder-count="8"><span style="{{s}}"></span></sc-for></div>
+          <div style="overflow-x: auto; border: 1px solid #26332D; border-radius: 4px; background: #111815">
+            <table style="width: 100%; min-width: 760px; border-collapse: collapse; font-size: 14px">
+              <thead>
+                <tr style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #8C9A90; text-align: left">
+                  <th scope="col" style="padding: 12px 14px; font-weight: 500; border-bottom: 1px solid #26332D">#</th>
+                  <th scope="col" style="padding: 12px 14px; font-weight: 500; border-bottom: 1px solid #26332D">Title</th>
+                  <th scope="col" style="padding: 12px 14px; font-weight: 500; border-bottom: 1px solid #26332D">Air date</th>
+                  <th scope="col" style="padding: 12px 14px; font-weight: 500; border-bottom: 1px solid #26332D">Status</th>
+                  <th scope="col" style="padding: 12px 14px; font-weight: 500; border-bottom: 1px solid #26332D">Quality</th>
+                  <th scope="col" style="padding: 12px 14px; font-weight: 500; border-bottom: 1px solid #26332D; text-align: right">Size</th>
+                  <th scope="col" style="padding: 12px 14px; font-weight: 500; border-bottom: 1px solid #26332D">Subs</th>
+                  <th scope="col" style="padding: 12px 14px; font-weight: 500; border-bottom: 1px solid #26332D"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Actions</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                <sc-for list="{{episodes}}" as="e" hint-placeholder-count="8">
+                  <tr style="{{e.rowStyle}}">
+                    <td style="padding: 0 14px; height: 52px; border-bottom: 1px solid #26332D; font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: #B9C2B8">{{e.n}}</td>
+                    <td style="padding: 0 14px; border-bottom: 1px solid #26332D; font-weight: 600">{{e.title}}</td>
+                    <td style="padding: 0 14px; border-bottom: 1px solid #26332D; font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: #B9C2B8; white-space: nowrap">{{e.date}}</td>
+                    <td style="padding: 0 14px; border-bottom: 1px solid #26332D">
+                      <span style="display: flex; flex-direction: column; gap: 5px; min-width: 120px">
+                        <span style="{{e.pill}}">{{e.status}}</span>
+                        <sc-if value="{{e.dl}}" hint-placeholder-val="{{false}}"><span aria-hidden="true" style="display: grid; grid-template-columns: repeat(16, minmax(0, 1fr)); gap: 2px"><sc-for list="{{e.segs}}" as="s" hint-placeholder-count="16"><span style="{{s}}"></span></sc-for></span></sc-if>
+                      </span>
+                    </td>
+                    <td style="padding: 0 14px; border-bottom: 1px solid #26332D; font-family: 'IBM Plex Mono', monospace; font-size: 13px">{{e.quality}}</td>
+                    <td style="padding: 0 14px; border-bottom: 1px solid #26332D; font-family: 'IBM Plex Mono', monospace; font-size: 13px; text-align: right; white-space: nowrap">{{e.size}}</td>
+                    <td style="padding: 0 14px; border-bottom: 1px solid #26332D; font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: #B9C2B8">{{e.subs}}</td>
+                    <td style="padding: 0 8px; border-bottom: 1px solid #26332D; text-align: right"><button type="button" aria-label="{{e.searchLabel}}" style="width: 40px; height: 40px; border-radius: 4px; border: 1px solid #3A4A42; background: transparent; color: #ECE7DA; cursor: pointer"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg></button></td>
+                  </tr>
+                </sc-for>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <div style="flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 24px">
+          <section aria-label="Next episode" style="display: flex; flex-direction: column; gap: 8px; padding: 18px; border: 1px solid #E8B04B; border-radius: 4px; background: #111815">
+            <span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: #E8B04B">Tonight · 21:00 · in 10h 02m</span>
+            <span style="font-family: 'Archivo', sans-serif; font-stretch: 125%; font-weight: 800; font-size: 22px; text-transform: uppercase; line-height: 1">S2E5 Low Water</span>
+            <span style="font-size: 14px; line-height: 1.5; color: #B9C2B8">Auto-grab is armed. RSS sync checks every 15 minutes after air; a WEBDL-1080p release scoring 60 or more is taken straight away.</span>
+          </section>
+          <section aria-labelledby="hist-h" style="display: flex; flex-direction: column; gap: 12px">
+            <h2 id="hist-h" style="margin: 0; font-family: 'Archivo', sans-serif; font-stretch: 112%; font-weight: 700; font-size: 20px; letter-spacing: 0.04em; text-transform: uppercase">History</h2>
+            <ol style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; border-top: 1px solid #26332D">
+              <sc-for list="{{history}}" as="h" hint-placeholder-count="7">
+                <li style="display: flex; gap: 12px; padding: 12px 0; border-bottom: 1px solid #26332D">
+                  <span style="flex: 0 0 86px; font-family: 'IBM Plex Mono', monospace; font-size: 12px; line-height: 1.5; color: #8C9A90">{{h.when}}</span>
+                  <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+                    <span style="{{h.evStyle}}">{{h.ev}}</span>
+                    <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; line-height: 1.5; color: #B9C2B8; overflow-wrap: anywhere">{{h.detail}}</span>
+                  </span>
+                </li>
+              </sc-for>
+            </ol>
+          </section>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1760}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const season = (this.state && this.state.season) || 2;
+    const C = { line: '#26332D', line2: '#3A4A42', text: '#ECE7DA', text2: '#B9C2B8', mute: '#8C9A90', brass: '#E8B04B', teal: '#6FD6C8', ok: '#8FD99B', warn: '#FF9B54', err: '#FF7A6B' };
+    const MONO = "font-family:'IBM Plex Mono', monospace;";
+    const navOf = (cur) => {
+      const L = (label, href, count, hot) => ({ label, href, count: count || '', cur: label === cur ? 'page' : 'false',
+        style: `display:flex; align-items:center; gap:10px; min-height:40px; padding:0 10px; border-radius:4px; text-decoration:none; font-size:14px; font-weight:${label === cur ? 600 : 500}; color:${label === cur ? C.text : C.text2}; background:${label === cur ? '#18211D' : 'transparent'}`,
+        dot: `flex:0 0 auto; width:6px; height:6px; border-radius:50%; background:${label === cur ? C.brass : 'transparent'}; border:1px solid ${label === cur ? C.brass : C.line2}`,
+        countStyle: `${MONO} font-size:12px; color:${hot ? C.brass : C.mute}` });
+      return [
+        { name: 'Library', links: [L('Films', 'D2Films.dc.html', '412'), L('Series', 'D2Series.dc.html', '86'), L('Music', 'D2Artist.dc.html', '57')] },
+        { name: 'Automation', links: [L('Overview', 'D2Overview.dc.html'), L('Forecast', 'D2Forecast.dc.html', '11'), L('Activity', 'D2Activity.dc.html', '4'), L('Requests', 'D2Requests.dc.html', '1', true)] },
+        { name: 'System', links: [L('Indexers', 'D2Indexers.dc.html', '4/5', true), L('Profiles', 'D2Profiles.dc.html'), L('Phone view', 'D2Phone.dc.html')] }
+      ];
+    };
+    const segs = (n, on, col, h) => Array.from({ length: n }, (_, i) => `height:${h || 8}px; border-radius:1px; background:${i < on ? col : '#26332D'}`);
+    const gauge = (pct, col, d, n) => {
+      const r = d / 2, step = 270 / (n - 1);
+      return {
+        wrap: `position:relative; flex:0 0 auto; width:${d}px; height:${d}px; border-radius:50%; background:conic-gradient(from 225deg, ${col} 0deg ${2.7 * pct}deg, #26332D ${2.7 * pct}deg 270deg, transparent 270deg)`,
+        face: `position:absolute; inset:6px; border-radius:50%; background:#0C1211; border:1px solid #26332D`,
+        ticks: Array.from({ length: n }, (_, i) => { const big = i % 7 === 0; return `position:absolute; left:50%; top:50%; width:${big ? 2 : 1}px; height:${big ? 9 : 5}px; margin:${big ? '-4.5px 0 0 -1px' : '-2.5px 0 0 -0.5px'}; background:${big ? C.text : C.mute}; transform:rotate(${-135 + i * step}deg) translateY(-${r - 18}px)`; }),
+        needle: `position:absolute; left:50%; bottom:50%; width:2px; height:${r - 24}px; margin-left:-1px; border-radius:1px; background:${C.brass}; transform-origin:50% 100%; transform:rotate(${-135 + 2.7 * pct}deg)`,
+        hub: `position:absolute; left:50%; top:50%; width:10px; height:10px; margin:-5px 0 0 -5px; border-radius:50%; background:${C.brass}; border:2px solid #0C1211; box-sizing:border-box`
+      };
+    };
+    const pill = (col) => `align-self:flex-start; padding:3px 7px; border-radius:2px; border:1px solid ${col}; color:${col}; ${MONO} font-size:11px; font-weight:600; letter-spacing:0.06em; white-space:nowrap`;
+    const ep = (n, title, date, k, status, quality, size, subs, pct) => ({
+      n, title, date, status, quality, size, subs, dl: k === 'dl',
+      searchLabel: `Search releases for episode ${n} ${title}`,
+      segs: segs(16, Math.round((pct || 0) * 0.16), C.teal, 5),
+      pill: pill({ ok: C.ok, dl: C.teal, soon: C.brass, wait: C.mute }[k]),
+      rowStyle: `background:${k === 'dl' ? '#18211D' : 'transparent'}; color:${k === 'wait' ? C.text2 : C.text}`
+    });
+    const s1 = [
+      ep('E1', 'Slipway', '3 Oct 2025', 'ok', '✓ ON DISK', 'Bluray-1080p', '3.7 GB', 'en'),
+      ep('E2', 'The Lamp Room', '10 Oct 2025', 'ok', '✓ ON DISK', 'Bluray-1080p', '3.6 GB', 'en'),
+      ep('E3', 'Neap', '17 Oct 2025', 'ok', '✓ ON DISK', 'Bluray-1080p', '3.7 GB', 'en'),
+      ep('E4', 'Ground Swell', '24 Oct 2025', 'ok', '✓ ON DISK', 'Bluray-1080p', '3.6 GB', 'en'),
+      ep('E5', 'Lee Shore', '31 Oct 2025', 'ok', '✓ ON DISK', 'Bluray-1080p', '3.7 GB', 'en'),
+      ep('E6', 'Wreck Mark', '7 Nov 2025', 'ok', '✓ ON DISK', 'Bluray-1080p', '3.7 GB', 'en')
+    ];
+    const s2 = [
+      ep('E1', 'Spring Tide', '23 Oct', 'ok', '✓ ON DISK', 'WEBDL-1080p', '2.2 GB', 'en, cy'),
+      ep('E2', 'The Breakwater', '30 Oct', 'ok', '✓ ON DISK', 'WEBDL-1080p', '2.2 GB', 'en'),
+      ep('E3', 'Salt in the Wiring', '6 Nov', 'ok', '✓ ON DISK', 'WEBDL-1080p', '2.2 GB', 'en'),
+      ep('E4', 'Harbour Lights', '13 Nov', 'dl', '↓ 62% · ETA 00:48', 'WEBDL-1080p', '1.43 / 2.30 GB', '—', 62),
+      ep('E5', 'Low Water', 'Tonight 21:00', 'soon', '◷ AUTO-GRAB ARMED', '—', '—', '—'),
+      ep('E6', 'Fog Bell', '27 Nov', 'wait', '· UNAIRED', '—', '—', '—'),
+      ep('E7', 'Dead Reckoning', '4 Dec', 'wait', '· UNAIRED', '—', '—', '—'),
+      ep('E8', 'Slack Water', '11 Dec · finale', 'wait', '· UNAIRED', '—', '—', '—')
+    ];
+    const tab = (n, label) => ({ label, sel: season === n ? 'true' : 'false', pick: () => this.setState({ season: n }),
+      style: `height:40px; padding:0 16px; border:0; background:${season === n ? C.brass : '#111815'}; color:${season === n ? '#1A1204' : C.text}; ${MONO} font-size:13px; font-weight:600; cursor:pointer` });
+    const stripCols = { ok: C.ok, dl: C.teal, soon: C.brass, wait: '#26332D' };
+    const stripKeys = season === 2 ? ['ok', 'ok', 'ok', 'dl', 'soon', 'wait', 'wait', 'wait'] : ['ok', 'ok', 'ok', 'ok', 'ok', 'ok'];
+    const H = (when, ev, detail, col) => ({ when, ev, detail, evStyle: `font-size:14px; font-weight:600; color:${col || C.text}` });
+    return {
+      nav: navOf('Series'), diskSegs: segs(16, 12, C.brass, 8),
+      cov: gauge(64.3, C.ok, 150, 15),
+      facts: [
+        { k: 'Profile', v: 'HD-1080p → upgrade until Bluray-1080p' },
+        { k: 'Path', v: '/media/tv/Undertow (2025)' },
+        { k: 'On disk', v: '28.6 GB · 9 files' },
+        { k: 'Subtitles', v: 'en (+cy on S2E1) · synced' },
+        { k: 'Airs', v: 'Fridays 21:00 · Europe/London' },
+        { k: 'Requested', v: 'Sam · approved 2 Oct' }
+      ],
+      tabs: [tab(1, 'S1 · 6/6'), tab(2, 'S2 · 3/8')],
+      seasonTitle: season === 2 ? 'Season 2' : 'Season 1',
+      seasonMeta: season === 2 ? '3 of 8 on disk · 6.6 GB · 1 arriving · finale 11 Dec' : '6 of 6 on disk · 22.0 GB · cutoff met',
+      stripStyle: `display:grid; grid-template-columns:repeat(${stripKeys.length}, minmax(0, 1fr)); gap:3px`,
+      strip: stripKeys.map((k) => `height:10px; border-radius:1px; background:${stripCols[k]}`),
+      episodes: season === 2 ? s2 : s1,
+      history: [
+        H('Today 10:41', '↓ Grabbed S2E4 “Harbour Lights”', 'Harbour · WEBDL-1080p · score 92 · sent to qBittorrent', C.teal),
+        H('13 Nov 21:30', '▲ S2E4: 2 releases rejected', 'below profile (WEBRip-720p) · kept searching', C.warn),
+        H('6 Nov 22:15', 'Subtitles synced · S2E3', 'OpenSubtitles · en · offset −0.42 s'),
+        H('6 Nov 22:14', '✓ Imported S2E3 “Salt in the Wiring”', 'hardlink · WEBDL-1080p · 2.2 GB', C.ok),
+        H('30 Oct 22:09', '✓ Imported S2E2 “The Breakwater”', 'hardlink · WEBDL-1080p · 2.2 GB', C.ok),
+        H('23 Oct 22:20', '✓ Imported S2E1 “Spring Tide”', 'hardlink · WEBDL-1080p · 2.2 GB · subs en, cy', C.ok),
+        H('2 Oct 2026', 'Requested by Sam', 'approved by H · profile HD-1080p')
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

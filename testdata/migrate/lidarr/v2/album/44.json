@@ -1,0 +1,26 @@
+[
+ {
+  "albumType": "Album",
+  "anyReleaseOk": true,
+  "artistId": 44,
+  "foreignAlbumId": "00000000-0000-4000-8000-000000004401",
+  "id": 4401,
+  "monitored": true,
+  "profileId": 1,
+  "releaseDate": "2014-04-01T00:00:00Z",
+  "secondaryTypes": [],
+  "title": "Juniper Shoal I"
+ },
+ {
+  "albumType": "Album",
+  "anyReleaseOk": true,
+  "artistId": 44,
+  "foreignAlbumId": "00000000-0000-4000-8000-000000004402",
+  "id": 4402,
+  "monitored": true,
+  "profileId": 1,
+  "releaseDate": "2016-04-01T00:00:00Z",
+  "secondaryTypes": [],
+  "title": "Juniper Shoal II"
+ }
+]

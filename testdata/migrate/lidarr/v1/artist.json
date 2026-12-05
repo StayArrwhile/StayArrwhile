@@ -1,0 +1,58 @@
+[
+ {
+  "added": "2024-06-01T10:00:00Z",
+  "artistName": "The Northern Arc",
+  "artistType": "Group",
+  "cleanName": "thenorthernarc",
+  "ended": false,
+  "foreignArtistId": "00000000-0000-4000-9000-000000000001",
+  "genres": [
+   "Folk"
+  ],
+  "id": 1,
+  "metadataProfileId": 1,
+  "monitorNewItems": "all",
+  "monitored": true,
+  "overview": "An invented artist.",
+  "path": "/media/music/The Northern Arc",
+  "qualityProfileId": 1,
+  "rootFolderPath": "/media/music",
+  "sortName": "the northern arc",
+  "statistics": {
+   "albumCount": 6,
+   "sizeOnDisk": 310000000,
+   "trackCount": 10,
+   "trackFileCount": 10
+  },
+  "status": "continuing",
+  "tags": []
+ },
+ {
+  "added": "2024-06-01T10:00:00Z",
+  "artistName": "Brightwater",
+  "artistType": "Group",
+  "cleanName": "brightwater",
+  "ended": false,
+  "foreignArtistId": "00000000-0000-4000-9000-000000000002",
+  "genres": [
+   "Folk"
+  ],
+  "id": 2,
+  "metadataProfileId": 1,
+  "monitorNewItems": "all",
+  "monitored": true,
+  "overview": "An invented artist.",
+  "path": "/media/music/Brightwater",
+  "qualityProfileId": 1,
+  "rootFolderPath": "/media/music",
+  "sortName": "brightwater",
+  "statistics": {
+   "albumCount": 2,
+   "sizeOnDisk": 124000000,
+   "trackCount": 4,
+   "trackFileCount": 4
+  },
+  "status": "continuing",
+  "tags": []
+ }
+]

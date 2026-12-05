@@ -1,0 +1,26 @@
+[
+ {
+  "albumType": "Album",
+  "anyReleaseOk": true,
+  "artistId": 28,
+  "foreignAlbumId": "00000000-0000-4000-8000-000000002801",
+  "id": 2801,
+  "monitored": true,
+  "profileId": 1,
+  "releaseDate": "2014-04-01T00:00:00Z",
+  "secondaryTypes": [],
+  "title": "Umber Wake I"
+ },
+ {
+  "albumType": "Album",
+  "anyReleaseOk": true,
+  "artistId": 28,
+  "foreignAlbumId": "00000000-0000-4000-8000-000000002802",
+  "id": 2802,
+  "monitored": true,
+  "profileId": 1,
+  "releaseDate": "2016-04-01T00:00:00Z",
+  "secondaryTypes": [],
+  "title": "Umber Wake II"
+ }
+]

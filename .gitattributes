@@ -1,0 +1,7 @@
+* text=auto eol=lf
+*.png binary
+*.woff2 binary
+# Generated code: collapse in diffs
+internal/db/gen/** linguist-generated=true
+internal/api/gen/** linguist-generated=true
+web/src/api/schema.d.ts linguist-generated=true

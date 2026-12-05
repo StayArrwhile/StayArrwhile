@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>StayArrwhile D2 — Profiles</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=Instrument+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0A0F0E}
+a{color:#E8B04B}a:hover{color:#F6D089}
+</style>
+</helmet>
+<div style="width: 100%; min-height: 1780px; background: #0A0F0E; color: #ECE7DA; font-family: 'Instrument Sans', system-ui, sans-serif; display: flex; flex-wrap: wrap">
+  <aside style="flex: 1 0 232px; max-width: 100%; display: flex; flex-direction: column; gap: 20px; padding: 22px 16px; box-sizing: border-box; background: #070B0A; border-right: 1px solid #26332D">
+    <a href="D2Overview.dc.html" aria-label="StayArrwhile overview" style="display: flex; align-items: center; gap: 10px; min-height: 40px; text-decoration: none; color: #ECE7DA">
+      <svg aria-hidden="true" width="34" height="34" viewBox="0 0 34 34" fill="none" stroke="#E8B04B" stroke-width="1.5" stroke-linecap="round"><circle cx="17" cy="17" r="15"></circle><path d="M17 4v3M4 17h3M27 17h3M7.8 7.8l2.1 2.1M26.2 7.8l-2.1 2.1"></path><path d="M17 17l6-7" stroke="#6FD6C8" stroke-width="2"></path><circle cx="17" cy="17" r="1.8" fill="#E8B04B"></circle></svg>
+      <span style="font-family: 'Archivo', sans-serif; font-stretch: 125%; font-weight: 800; font-size: 16px; letter-spacing: 0.04em; text-transform: uppercase">Stay<span style="color: #E8B04B">Arr</span>while</span>
+    </a>
+    <sc-for list="{{nav}}" as="g" hint-placeholder-count="3">
+      <nav aria-label="{{g.name}}" style="display: flex; flex-direction: column; gap: 2px">
+        <span style="padding: 0 10px 6px; font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: #8C9A90">{{g.name}}</span>
+        <sc-for list="{{g.links}}" as="l" hint-placeholder-count="4">
+          <a href="{{l.href}}" aria-current="{{l.cur}}" style="{{l.style}}"><span aria-hidden="true" style="{{l.dot}}"></span><span style="flex: 1">{{l.label}}</span><span style="{{l.countStyle}}">{{l.count}}</span></a>
+        </sc-for>
+      </nav>
+    </sc-for>
+    <div style="flex: 1"></div>
+    <div style="display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid #26332D; border-radius: 4px">
+      <span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: #8C9A90">Disk /media</span>
+      <span aria-hidden="true" style="display: grid; grid-template-columns: repeat(16, minmax(0, 1fr)); gap: 2px"><sc-for list="{{diskSegs}}" as="s" hint-placeholder-count="16"><span style="{{s}}"></span></sc-for></span>
+      <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #B9C2B8">6.2 / 8.0 TB · 1.8 free</span>
+    </div>
+  </aside>
+
+  <main style="flex: 999 1 640px; min-width: 0; display: flex; flex-direction: column">
+    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 14px 32px; border-bottom: 1px solid #26332D">
+      <a href="D2Search.dc.html" style="flex: 1 1 300px; max-width: 480px; display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 12px; box-sizing: border-box; border: 1px solid #3A4A42; border-radius: 4px; background: #111815; color: #B9C2B8; text-decoration: none; font-size: 14px">
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+        <span style="flex: 1">Search, add or run a command</span>
+        <kbd style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; padding: 2px 6px; border: 1px solid #3A4A42; border-radius: 2px; color: #ECE7DA">⌘K</kbd>
+      </a>
+      <div style="flex: 1"></div>
+      <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #B9C2B8">FRI 20 NOV 10:58 · RSS 04:12 · <span style="color: #6FD6C8">↓ 52.0 MB/s</span></span>
+      <span aria-label="Signed in as H, owner" style="display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 50%; border: 1px solid #E8B04B; font-family: 'IBM Plex Mono', monospace; font-size: 14px; font-weight: 600; color: #E8B04B">H</span>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 32px; padding: 36px 32px 40px">
+      <header style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 20px">
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <span style="{{dirtyStyle}}">{{dirtyText}}</span>
+          <h1 style="margin: 0; font-family: 'Archivo', sans-serif; font-stretch: 125%; font-weight: 800; font-size: 64px; line-height: 0.92; text-transform: uppercase">Profiles</h1>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; gap: 10px">
+          <button type="button" onClick="{{discard}}" style="height: 48px; padding: 0 20px; border-radius: 4px; border: 1px solid #3A4A42; background: #111815; color: #ECE7DA; font-family: 'Instrument Sans', sans-serif; font-weight: 600; font-size: 15px; cursor: pointer">Discard changes</button>
+          <button type="button" style="height: 48px; padding: 0 22px; border-radius: 4px; border: 0; background: #E8B04B; color: #1A1204; font-family: 'Instrument Sans', sans-serif; font-weight: 700; font-size: 15px; cursor: pointer">Save profile</button>
+        </div>
+      </header>
+
+      <div role="group" aria-label="Quality profile" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1px; background: #26332D; border: 1px solid #26332D; border-radius: 4px; overflow: hidden">
+        <sc-for list="{{tabs}}" as="t" hint-placeholder-count="3">
+          <button type="button" aria-pressed="{{t.pressed}}" onClick="{{t.pick}}" style="{{t.style}}">
+            <span style="display: flex; align-items: center; gap: 10px"><span aria-hidden="true" style="{{t.dot}}"></span><span style="font-family: 'Archivo', sans-serif; font-stretch: 118%; font-weight: 800; font-size: 18px; text-transform: uppercase">{{t.name}}</span></span>
+            <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #B9C2B8">{{t.used}}</span>
+            <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #B9C2B8">{{t.cut}}</span>
+          </button>
+        </sc-for>
+      </div>
+
+      <div style="display: flex; flex-wrap: wrap; gap: 32px">
+        <section aria-labelledby="q-h" style="flex: 1 1 480px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+          <h2 id="q-h" style="margin: 0; font-family: 'Archivo', sans-serif; font-stretch: 112%; font-weight: 700; font-size: 20px; letter-spacing: 0.04em; text-transform: uppercase">Qualities <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; font-weight: 400; letter-spacing: 0; color: #8C9A90">{{qMeta}}</span></h2>
+          <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; padding: 12px 16px; border-radius: 4px; border: 1px solid #26332D; background: #111815">
+            <span style="flex: 1 1 240px; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; font-weight: 700">Upgrade until cutoff</span><span style="font-size: 13px; line-height: 1.4; color: #B9C2B8">{{upgradeNote}}</span></span>
+            <button type="button" aria-pressed="{{upgradePressed}}" aria-label="Upgrade until cutoff" onClick="{{toggleUpgrade}}" style="display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 4px; border: 0; background: transparent; color: #ECE7DA; font-family: 'IBM Plex Mono', monospace; font-size: 13px; cursor: pointer"><span aria-hidden="true" style="{{upTrack}}"><span style="{{upKnob}}"></span></span>{{upgradeText}}</button>
+          </div>
+          <ol style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 1px; background: #26332D; border: 1px solid #26332D; border-radius: 4px; overflow: hidden">
+            <sc-for list="{{qualities}}" as="q" hint-placeholder-count="10">
+              <li style="{{q.style}}">
+                <span aria-hidden="true" title="Drag to reorder" style="flex: 0 0 auto; display: flex; align-items: center; justify-content: center; width: 28px; height: 40px; color: #8C9A90; cursor: grab">
+                  <svg width="12" height="18" viewBox="0 0 12 18" fill="currentColor"><circle cx="3" cy="3" r="1.5"></circle><circle cx="9" cy="3" r="1.5"></circle><circle cx="3" cy="9" r="1.5"></circle><circle cx="9" cy="9" r="1.5"></circle><circle cx="3" cy="15" r="1.5"></circle><circle cx="9" cy="15" r="1.5"></circle></svg>
+                </span>
+                <span style="flex: 0 0 auto; width: 22px; font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #8C9A90">{{q.rank}}</span>
+                <button type="button" role="checkbox" aria-checked="{{q.checked}}" aria-label="{{q.allowLabel}}" onClick="{{q.toggle}}" style="flex: 0 0 auto; display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; border: 0; background: transparent; cursor: pointer"><span aria-hidden="true" style="{{q.box}}">{{q.tick}}</span></button>
+                <span style="flex: 1 1 150px; min-width: 0; display: flex; flex-direction: column; gap: 1px">
+                  <span style="{{q.nameStyle}}">{{q.name}}</span>
+                  <span style="{{q.noteStyle}}">{{q.note}}</span>
+                </span>
+                <sc-if value="{{q.isCutoff}}" hint-placeholder-val="{{false}}">
+                  <span style="padding: 4px 8px; border-radius: 2px; background: #E8B04B; color: #1A1204; font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 600; letter-spacing: 0.08em; white-space: nowrap">◆ CUTOFF</span>
+                </sc-if>
+                <sc-if value="{{q.canCut}}" hint-placeholder-val="{{true}}">
+                  <button type="button" aria-label="{{q.cutLabel}}" onClick="{{q.setCut}}" style="height: 40px; padding: 0 10px; border-radius: 4px; border: 1px solid #3A4A42; background: transparent; color: #ECE7DA; font-family: 'Instrument Sans', sans-serif; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap">Set cutoff</button>
+                </sc-if>
+                <span style="flex: 0 0 auto; display: flex; gap: 4px">
+                  <button type="button" aria-label="{{q.upLabel}}" aria-disabled="{{q.upDis}}" onClick="{{q.up}}" style="{{q.upStyle}}"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"></path></svg></button>
+                  <button type="button" aria-label="{{q.downLabel}}" aria-disabled="{{q.downDis}}" onClick="{{q.down}}" style="{{q.downStyle}}"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg></button>
+                </span>
+              </li>
+            </sc-for>
+          </ol>
+          <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; line-height: 1.6; color: #B9C2B8">Best at the top. Drag the handle or use the arrows. Unticked qualities are always rejected.</span>
+        </section>
+
+        <section aria-labelledby="cf-h" style="flex: 1 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+          <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px">
+            <h2 id="cf-h" style="margin: 0; font-family: 'Archivo', sans-serif; font-stretch: 112%; font-weight: 700; font-size: 20px; letter-spacing: 0.04em; text-transform: uppercase">Custom formats <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; font-weight: 400; letter-spacing: 0; color: #8C9A90">9 · shared by all profiles</span></h2>
+            <button type="button" style="display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 14px; border-radius: 4px; border: 1px solid #3A4A42; background: #111815; color: #ECE7DA; font-family: 'Instrument Sans', sans-serif; font-size: 14px; font-weight: 600; cursor: pointer">
+              <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg>
+              New format
+            </button>
+          </div>
+          <div style="display: flex; flex-wrap: wrap; gap: 1px; background: #26332D; border: 1px solid #26332D; border-radius: 4px; overflow: hidden; font-family: 'IBM Plex Mono', monospace; font-size: 12px">
+            <span style="flex: 1 1 150px; display: flex; justify-content: space-between; gap: 8px; padding: 12px 16px; background: #111815"><span style="color: #8C9A90">minimum score</span><span style="font-weight: 600">0</span></span>
+            <span style="flex: 1 1 150px; display: flex; justify-content: space-between; gap: 8px; padding: 12px 16px; background: #111815"><span style="color: #8C9A90">upgrade until score</span><span style="font-weight: 600">100</span></span>
+          </div>
+          <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 1px; background: #26332D; border: 1px solid #26332D; border-radius: 4px; overflow: hidden">
+            <sc-for list="{{formats}}" as="f" hint-placeholder-count="9">
+              <li style="{{f.style}}">
+                <span style="flex: 1 1 220px; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+                  <span style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px"><span style="font-size: 15px; font-weight: 700">{{f.name}}</span><sc-if value="{{f.hit}}" hint-placeholder-val="{{false}}"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 600; letter-spacing: 0.06em; color: #6FD6C8; white-space: nowrap">● IN SAMPLE</span></sc-if></span>
+                  <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #B9C2B8">{{f.cond}}</span>
+                </span>
+                <span style="flex: 0 0 auto; display: flex; align-items: center; gap: 4px">
+                  <button type="button" aria-label="{{f.decLabel}}" onClick="{{f.dec}}" style="width: 40px; height: 40px; border-radius: 4px; border: 1px solid #3A4A42; background: transparent; color: #ECE7DA; cursor: pointer"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M5 12h14"></path></svg></button>
+                  <span style="{{f.scoreStyle}}">{{f.score}}</span>
+                  <button type="button" aria-label="{{f.incLabel}}" onClick="{{f.inc}}" style="width: 40px; height: 40px; border-radius: 4px; border: 1px solid #3A4A42; background: transparent; color: #ECE7DA; cursor: pointer"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg></button>
+                </span>
+              </li>
+            </sc-for>
+          </ul>
+        </section>
+      </div>
+    </div>
+
+    <section aria-labelledby="pv-h" style="position: relative; overflow: hidden; flex: 1; display: flex; flex-direction: column; gap: 18px; padding: 40px 32px 72px; background: #0E2B33; border-top: 1px solid #26332D">
+      <div aria-hidden="true" style="position: absolute; width: 380px; height: 380px; border-radius: 50%; background: #E8B04B; right: -4%; top: -230px"></div>
+      <div aria-hidden="true" style="position: absolute; width: 620px; height: 620px; border-radius: 50%; border: 1px solid rgba(236,231,218,0.28); right: calc(-4% - 120px); top: -350px; box-sizing: border-box"></div>
+      <div aria-hidden="true" style="position: absolute; width: 860px; height: 860px; border-radius: 50%; border: 1px solid rgba(236,231,218,0.14); right: calc(-4% - 240px); top: -470px; box-sizing: border-box"></div>
+      <div aria-hidden="true" style="position: absolute; left: -15%; right: -5%; bottom: -470px; height: 600px; border-radius: 50%; background: #0A1F25"></div>
+      <div aria-hidden="true" style="position: absolute; left: -5%; right: -25%; bottom: -530px; height: 600px; border-radius: 50%; background: #08171B"></div>
+
+      <div style="position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px">
+        <h2 id="pv-h" style="margin: 0; font-family: 'Archivo', sans-serif; font-stretch: 125%; font-weight: 800; font-size: 32px; line-height: 1; text-transform: uppercase">Score preview</h2>
+        <div role="group" aria-label="Sample release" style="display: flex; flex-wrap: wrap; gap: 6px">
+          <sc-for list="{{samples}}" as="s" hint-placeholder-count="4">
+            <button type="button" aria-pressed="{{s.pressed}}" onClick="{{s.pick}}" style="{{s.style}}">{{s.label}}</button>
+          </sc-for>
+        </div>
+      </div>
+
+      <div style="position: relative; display: flex; flex-wrap: wrap; align-items: stretch; gap: 16px">
+        <div style="flex: 3 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 16px; padding: 20px; border-radius: 4px; background: rgba(10,15,14,0.86); border: 1px solid rgba(236,231,218,0.18)">
+          <span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: #8C9A90">Release name · parsed against {{profName}}</span>
+          <p style="margin: 0; font-family: 'IBM Plex Mono', monospace; font-size: 17px; line-height: 2; overflow-wrap: anywhere"><sc-for list="{{tokens}}" as="t" hint-placeholder-count="12"><span style="{{t.style}}">{{t.text}}</span></sc-for></p>
+          <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; font-family: 'IBM Plex Mono', monospace; font-size: 13px">
+            <sc-for list="{{lines}}" as="ln" hint-placeholder-count="5">
+              <li style="display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 9px 0; border-top: 1px solid rgba(236,231,218,0.16)"><span style="display: flex; flex-wrap: wrap; gap: 2px 12px"><span style="color: #ECE7DA; font-weight: 600">{{ln.k}}</span><span style="color: #B9C2B8">{{ln.note}}</span></span><span style="{{ln.vStyle}}">{{ln.v}}</span></li>
+            </sc-for>
+          </ul>
+        </div>
+
+        <div style="flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 20px; border-radius: 4px; background: rgba(10,15,14,0.86); border: 1px solid rgba(236,231,218,0.18)">
+          <span style="align-self: stretch; display: flex; justify-content: space-between; gap: 8px; font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: #8C9A90"><span>Format score</span><span>0 – 100</span></span>
+          <div aria-hidden="true" style="{{dial.wrap}}">
+            <div style="{{dial.face}}"></div>
+            <sc-for list="{{dial.ticks}}" as="t" hint-placeholder-count="21"><span style="{{t}}"></span></sc-for>
+            <span style="{{dial.needle}}"></span><span style="{{dial.hub}}"></span>
+          </div>
+          <span style="{{totalStyle}}">{{total}}</span>
+          <span role="status" style="{{verdictStyle}}">{{verdict}}</span>
+          <p style="margin: 0; text-align: center; font-size: 14px; line-height: 1.5; color: #ECE7DA">{{verdictNote}}</p>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1780}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const st = this.state || {};
+    const prof = st.prof || 'hd';
+    const allEd = st.ed || {};
+    const ed = allEd[prof] || {};
+    const sc = st.sc || {};
+    const sampleId = st.sample || 'undertow';
+    const C = { line: '#26332D', line2: '#3A4A42', text: '#ECE7DA', text2: '#B9C2B8', mute: '#8C9A90', brass: '#E8B04B', teal: '#6FD6C8', ok: '#8FD99B', warn: '#FF9B54', err: '#FF7A6B' };
+    const MONO = "font-family:'IBM Plex Mono', monospace;";
+    const navOf = (cur) => {
+      const L = (label, href, count, hot) => ({ label, href, count: count || '', cur: label === cur ? 'page' : 'false',
+        style: `display:flex; align-items:center; gap:10px; min-height:40px; padding:0 10px; border-radius:4px; text-decoration:none; font-size:14px; font-weight:${label === cur ? 600 : 500}; color:${label === cur ? C.text : C.text2}; background:${label === cur ? '#18211D' : 'transparent'}`,
+        dot: `flex:0 0 auto; width:6px; height:6px; border-radius:50%; background:${label === cur ? C.brass : 'transparent'}; border:1px solid ${label === cur ? C.brass : C.line2}`,
+        countStyle: `${MONO} font-size:12px; color:${hot ? C.brass : C.mute}` });
+      return [
+        { name: 'Library', links: [L('Films', 'D2Films.dc.html', '412'), L('Series', 'D2Series.dc.html', '86'), L('Music', 'D2Artist.dc.html', '57')] },
+        { name: 'Automation', links: [L('Overview', 'D2Overview.dc.html'), L('Forecast', 'D2Forecast.dc.html', '11'), L('Activity', 'D2Activity.dc.html', '4'), L('Requests', 'D2Requests.dc.html', '1', true)] },
+        { name: 'System', links: [L('Indexers', 'D2Indexers.dc.html', '4/5', true), L('Profiles', 'D2Profiles.dc.html'), L('Phone view', 'D2Phone.dc.html')] }
+      ];
+    };
+    const segs = (n, on, col, h) => Array.from({ length: n }, (_, i) => `height:${h || 8}px; border-radius:1px; background:${i < on ? col : '#26332D'}`);
+    const gauge = (pct, col, d, n) => {
+      const r = d / 2, step = 270 / (n - 1);
+      return {
+        wrap: `position:relative; flex:0 0 auto; width:${d}px; height:${d}px; border-radius:50%; background:conic-gradient(from 225deg, ${col} 0deg ${2.7 * pct}deg, #26332D ${2.7 * pct}deg 270deg, transparent 270deg)`,
+        face: `position:absolute; inset:7px; border-radius:50%; background:#0C1211; border:1px solid #26332D`,
+        ticks: Array.from({ length: n }, (_, i) => { const big = i % 5 === 0; return `position:absolute; left:50%; top:50%; width:${big ? 2 : 1}px; height:${big ? 9 : 5}px; margin:${big ? '-4.5px 0 0 -1px' : '-2.5px 0 0 -0.5px'}; background:${big ? C.text : C.mute}; transform:rotate(${-135 + i * step}deg) translateY(-${r - 20}px)`; }),
+        needle: `position:absolute; left:50%; bottom:50%; width:2px; height:${r - 30}px; margin-left:-1px; border-radius:1px; background:${C.brass}; transform-origin:50% 100%; transform:rotate(${-135 + 2.7 * pct}deg); transition:transform 0.3s`,
+        hub: `position:absolute; left:50%; top:50%; width:10px; height:10px; margin:-5px 0 0 -5px; border-radius:50%; background:${C.brass}; border:2px solid #0C1211; box-sizing:border-box`
+      };
+    };
+    const fmt = (n) => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n);
+
+    const Q = [['remux2160', 'Remux-2160p'], ['bluray2160', 'Bluray-2160p'], ['webdl2160', 'WEBDL-2160p'], ['remux1080', 'Remux-1080p'], ['bluray1080', 'Bluray-1080p'], ['webdl1080', 'WEBDL-1080p'], ['hdtv1080', 'HDTV-1080p'], ['bluray720', 'Bluray-720p'], ['web720', 'WEBDL-720p · WEBRip-720p'], ['sd', 'DVD · SDTV']];
+    const qName = {}; Q.forEach((q) => { qName[q[0]] = q[1]; });
+    const PROFILES = {
+      hd: { name: 'HD-1080p', used: '318 films · 71 series', on: ['bluray1080', 'webdl1080', 'hdtv1080', 'bluray720', 'web720'], cutoff: 'bluray1080' },
+      uhd: { name: 'Ultra-HD 2160p', used: '82 films · 9 series', on: ['remux2160', 'bluray2160', 'webdl2160', 'bluray1080', 'webdl1080'], cutoff: 'bluray2160' },
+      kids: { name: 'Kids', used: '12 films · 6 series', on: ['webdl1080', 'hdtv1080', 'web720', 'sd'], cutoff: 'webdl1080' }
+    };
+    const resolve = (id) => {
+      const P = PROFILES[id], e = allEd[id] || {};
+      const order = e.order || Q.map((q) => q[0]);
+      const isOn = (qid) => (e.on && (qid in e.on)) ? e.on[qid] : P.on.indexOf(qid) >= 0;
+      let cutoff = e.cutoff && isOn(e.cutoff) ? e.cutoff : isOn(P.cutoff) ? P.cutoff : '';
+      if (!cutoff) cutoff = order.filter(isOn)[0] || '';
+      return { P, order, isOn, cutoff, upgrade: e.upgrade === undefined ? true : e.upgrade };
+    };
+    const R = resolve(prof);
+    const setEd = (patch) => this.setState({ ed: Object.assign({}, allEd, { [prof]: Object.assign({}, ed, patch) }) });
+    const cutIdx = R.order.indexOf(R.cutoff);
+    const arrow = (dis) => `display:flex; align-items:center; justify-content:center; width:40px; height:40px; border-radius:4px; border:1px solid ${dis ? C.line : C.line2}; background:transparent; color:${dis ? '#56635B' : C.text}; cursor:${dis ? 'default' : 'pointer'}`;
+    const move = (i, d) => { const j = i + d; if (j < 0 || j >= R.order.length) return; const o = R.order.slice(); const t = o[i]; o[i] = o[j]; o[j] = t; setEd({ order: o }); };
+    const qualities = R.order.map((id, i) => {
+      const on = R.isOn(id), isCut = id === R.cutoff;
+      const note = !on ? '✕ rejected' : isCut ? 'upgrades stop here' : i < cutIdx ? '✓ accepted · already past the cutoff' : R.upgrade ? '✓ accepted · upgraded when something better appears' : '✓ accepted · kept as is';
+      return {
+        rank: String(i + 1).padStart(2, '0'), name: qName[id], note, isCutoff: isCut, canCut: on && !isCut,
+        style: `display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; padding:8px 12px 8px 8px; min-height:58px; box-sizing:border-box; background:${isCut ? '#18211D' : '#111815'}`,
+        nameStyle: `${MONO} font-size:15px; font-weight:600; color:${on ? C.text : C.text2}; text-decoration:${on ? 'none' : 'line-through'}`,
+        noteStyle: `font-size:12px; color:${!on ? C.text2 : isCut ? C.brass : C.text2}`,
+        checked: on ? 'true' : 'false', allowLabel: 'Allow ' + qName[id],
+        box: `display:flex; align-items:center; justify-content:center; width:20px; height:20px; border-radius:2px; border:1px solid ${on ? C.teal : C.line2}; background:${on ? C.teal : 'transparent'}; color:#06201C; font-size:14px; font-weight:700; line-height:1; box-sizing:border-box`,
+        tick: on ? '✓' : '',
+        toggle: () => setEd({ on: Object.assign({}, ed.on || {}, { [id]: !on }) }),
+        cutLabel: 'Set cutoff to ' + qName[id], setCut: () => setEd({ cutoff: id }),
+        upLabel: 'Move ' + qName[id] + ' up', downLabel: 'Move ' + qName[id] + ' down',
+        upDis: i === 0 ? 'true' : 'false', downDis: i === R.order.length - 1 ? 'true' : 'false',
+        upStyle: arrow(i === 0), downStyle: arrow(i === R.order.length - 1),
+        up: () => move(i, -1), down: () => move(i, 1)
+      };
+    });
+    const allowedN = R.order.filter(R.isOn).length;
+
+    const F = [
+      { id: 'group', name: 'Trusted release group', cond: 'group is TIDE, GULL or HARBR', base: 40, tok: ['tide', 'gull', 'harbr'] },
+      { id: 'webdl', name: 'Untouched WEB-DL', cond: 'source is WEB-DL, not WEBRip', base: 25, tok: ['web-dl'] },
+      { id: 'hdr', name: 'HDR10 or Dolby Vision', cond: 'DV | HDR10 | HDR10+', base: 20, tok: ['dv', 'hdr10'] },
+      { id: 'atmos', name: 'Dolby Atmos', cond: 'audio contains Atmos', base: 15, tok: ['atmos'] },
+      { id: 'audio', name: 'DD+ or lossless audio', cond: 'DDP | TrueHD | DTS-HD', base: 12, tok: ['ddp5', 'truehd'] },
+      { id: 'repack', name: 'Proper or repack', cond: 'PROPER | REPACK', base: 5, tok: ['proper', 'repack'] },
+      { id: 'hc', name: 'Hardcoded subtitles', cond: 'HC | KORSUB', base: -50, tok: ['hc', 'korsub'] },
+      { id: 'lq', name: 'Low-quality groups', cond: 'group is NULL or MICRO', base: -60, tok: ['null', 'micro'] },
+      { id: 'lang', name: 'Wrong language', cond: 'language is not English', base: -200, tok: ['german', 'french'] }
+    ];
+    const scoreOf = (f) => (f.id in sc) ? sc[f.id] : f.base;
+    const tokMap = {}; F.forEach((f) => f.tok.forEach((t) => { tokMap[t] = f; }));
+
+    const SAMPLES = [
+      { id: 'undertow', label: 'Undertow S2E4', q: 'webdl1080', qn: 'WEBDL-1080p', name: 'Undertow.S02E04.Harbour.Lights.1080p.WEB-DL.DDP5.1.Atmos.H.264-GULL' },
+      { id: 'static', label: 'The Long Static', q: 'web720', qn: 'WEBRip-720p', name: 'The.Long.Static.2022.720p.WEBRip.AAC2.0.x264-TIDE' },
+      { id: 'orbit', label: 'Low Orbit S1E6', q: 'webdl1080', qn: 'WEBDL-1080p', name: 'Low.Orbit.S01E06.GERMAN.1080p.WEB-DL.AAC2.0.H.264-NULL' },
+      { id: 'north', label: 'Northlight', q: 'remux2160', qn: 'Remux-2160p', name: 'Northlight.2024.2160p.BluRay.REMUX.DV.HDR10.TrueHD.7.1.Atmos-HARBR' }
+    ];
+    const S = SAMPLES.filter((s) => s.id === sampleId)[0] || SAMPLES[0];
+    const raw = S.name.split('.');
+    const parts = [];
+    raw.forEach((t, i) => {
+      if (i < raw.length - 1) { parts.push([t, '.']); return; }
+      const k = t.lastIndexOf('-');
+      parts.push([t.slice(0, k), '-']); parts.push([t.slice(k + 1), '']);
+    });
+    const hits = {};
+    const tokens = parts.map((p) => {
+      const f = tokMap[p[0].toLowerCase()];
+      if (f) hits[f.id] = true;
+      const v = f ? scoreOf(f) : 0;
+      const col = !f ? C.text : v < 0 ? C.err : C.brass;
+      return { text: p[0] + p[1], style: f ? `color:${col}; font-weight:600; border-bottom:2px ${v < 0 ? 'dashed' : 'solid'} ${col}; padding-bottom:2px` : `color:${C.text}` };
+    });
+    const matched = F.filter((f) => hits[f.id]);
+    const totalN = matched.reduce((a, f) => a + scoreOf(f), 0);
+    const qOn = R.isOn(S.q), qIdx = R.order.indexOf(S.q);
+    const cutName = (qName[R.cutoff] || 'none').split(' · ')[0];
+    let ok = true, verdictNote;
+    if (!qOn) { ok = false; verdictNote = `${S.qn} is not allowed in ${R.P.name}. Tick it in the list above, or use a profile that accepts it.`; }
+    else if (totalN < 0) { ok = false; verdictNote = `The format score of ${fmt(totalN)} is below the minimum of 0, so it is never grabbed.`; }
+    else if (qIdx > cutIdx) { verdictNote = R.upgrade ? `Grabbed now. It sits below the ${cutName} cutoff, so StayArrwhile keeps looking for an upgrade.` : `Grabbed and kept. It sits below the ${cutName} cutoff, but upgrades are off.`; }
+    else { verdictNote = totalN >= 100 || !R.upgrade ? 'Grabbed and kept. Quality and score both meet the cutoff.' : 'Grabbed. Quality meets the cutoff; a release scoring higher (up to 100) would still replace it.'; }
+    const lines = [{ k: 'Quality', note: S.qn + (qOn ? ` · rank ${String(qIdx + 1).padStart(2, '0')} in ${R.P.name}` : ` · not allowed in ${R.P.name}`), v: qOn ? '✓ allowed' : '✕ rejected', vStyle: `font-weight:600; white-space:nowrap; color:${qOn ? C.ok : C.err}` }]
+      .concat(matched.map((f) => { const v = scoreOf(f); return { k: f.name, note: f.cond, v: fmt(v), vStyle: `font-size:15px; font-weight:600; white-space:nowrap; color:${v < 0 ? C.err : v > 0 ? C.ok : C.text2}` }; }));
+    if (!matched.length) lines.push({ k: 'No custom formats matched', note: '', v: '0', vStyle: `font-weight:600; color:${C.text2}` });
+
+    const formats = F.map((f) => {
+      const v = scoreOf(f), hit = !!hits[f.id];
+      return { name: f.name, cond: f.cond, hit, score: fmt(v),
+        style: `display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 16px; padding:10px 12px 10px 16px; min-height:62px; box-sizing:border-box; background:${hit ? '#18211D' : '#111815'}`,
+        scoreStyle: `display:inline-block; width:64px; text-align:center; ${MONO} font-size:17px; font-weight:600; color:${v < 0 ? C.err : v > 0 ? C.ok : C.text2}`,
+        decLabel: 'Lower score for ' + f.name, incLabel: 'Raise score for ' + f.name,
+        dec: () => this.setState({ sc: Object.assign({}, sc, { [f.id]: v - 5 }) }),
+        inc: () => this.setState({ sc: Object.assign({}, sc, { [f.id]: v + 5 }) }) };
+    });
+
+    const dirty = Object.keys(allEd).length > 0 || Object.keys(sc).length > 0;
+    const tabs = ['hd', 'uhd', 'kids'].map((id) => {
+      const r = resolve(id), cur = id === prof;
+      return { name: r.P.name, used: r.P.used, cut: 'cutoff ' + (qName[r.cutoff] || 'none').split(' · ')[0], pressed: cur ? 'true' : 'false',
+        pick: () => this.setState({ prof: id }),
+        style: `display:flex; flex-direction:column; align-items:flex-start; gap:4px; padding:16px 18px; min-height:92px; border:0; background:${cur ? '#18211D' : '#111815'}; color:${C.text}; text-align:left; cursor:pointer`,
+        dot: `width:8px; height:8px; border-radius:50%; background:${cur ? C.brass : 'transparent'}; border:1px solid ${cur ? C.brass : C.line2}` };
+    });
+    const pct = Math.max(0, Math.min(100, totalN));
+
+    return {
+      nav: navOf('Profiles'), diskSegs: segs(16, 12, C.brass, 8),
+      dirtyText: dirty ? '● Unsaved changes · release decisions' : 'Settings · release decisions',
+      dirtyStyle: `${MONO} font-size:12px; font-weight:500; letter-spacing:0.16em; text-transform:uppercase; color:${dirty ? C.brass : C.teal}`,
+      discard: () => this.setState({ ed: {}, sc: {} }),
+      tabs, profName: R.P.name, qualities,
+      qMeta: `${R.P.name} · ${allowedN} of ${Q.length} allowed`,
+      upgradeNote: R.upgrade ? `Keeps replacing files until ${cutName} is on disk.` : 'The first accepted release is kept; nothing is replaced.',
+      upgradePressed: R.upgrade ? 'true' : 'false', upgradeText: R.upgrade ? 'on' : 'off',
+      toggleUpgrade: () => setEd({ upgrade: !R.upgrade }),
+      upTrack: `position:relative; display:inline-block; width:36px; height:20px; border-radius:2px; border:1px solid ${R.upgrade ? C.brass : C.line2}; background:${R.upgrade ? C.brass : '#0C1211'}; box-sizing:border-box`,
+      upKnob: `position:absolute; top:2px; left:${R.upgrade ? 18 : 2}px; width:14px; height:14px; border-radius:1px; background:${R.upgrade ? '#1A1204' : C.text}; transition:left 0.2s`,
+      formats,
+      samples: SAMPLES.map((s) => ({ label: s.label, pressed: s.id === S.id ? 'true' : 'false', pick: () => this.setState({ sample: s.id }),
+        style: `height:44px; padding:0 14px; border-radius:4px; border:1px solid ${s.id === S.id ? C.brass : 'rgba(236,231,218,0.3)'}; background:${s.id === S.id ? C.brass : 'rgba(10,15,14,0.86)'}; color:${s.id === S.id ? '#1A1204' : C.text}; font-family:'Instrument Sans', sans-serif; font-size:14px; font-weight:${s.id === S.id ? 700 : 600}; cursor:pointer` })),
+      tokens, lines,
+      dial: gauge(pct, ok ? C.teal : C.err, 180, 21),
+      total: fmt(totalN), totalStyle: `${MONO} font-size:44px; font-weight:600; line-height:1; color:${ok ? C.teal : C.err}`,
+      verdict: ok ? '✓ ACCEPTED' : '✕ REJECTED',
+      verdictStyle: `padding:4px 10px; border-radius:2px; border:1px solid ${ok ? C.ok : C.err}; color:${ok ? C.ok : C.err}; ${MONO} font-size:12px; font-weight:600; letter-spacing:0.1em`,
+      verdictNote
+    };
+  }
+}
+</script>
+</body>
+</html>

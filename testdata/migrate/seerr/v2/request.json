@@ -1,0 +1,1138 @@
+[
+ {
+  "createdAt": "2026-10-01T09:00:00.000Z",
+  "id": 1,
+  "is4k": true,
+  "isAutoRequest": false,
+  "media": {
+   "createdAt": "2026-10-03T09:00:00.000Z",
+   "id": 500,
+   "mediaType": "movie",
+   "status": 5,
+   "tmdbId": 800013
+  },
+  "modifiedBy": null,
+  "profileId": 4,
+  "requestedBy": {
+   "displayName": "Sam",
+   "id": 2
+  },
+  "rootFolder": "/media/films",
+  "seasonCount": 0,
+  "seasons": [],
+  "serverId": 0,
+  "status": 5,
+  "type": "movie",
+  "updatedAt": "2026-11-01T09:00:00.000Z"
+ },
+ {
+  "createdAt": "2026-10-02T09:00:00.000Z",
+  "id": 2,
+  "is4k": false,
+  "isAutoRequest": false,
+  "media": {
+   "createdAt": "2026-10-03T09:00:00.000Z",
+   "id": 501,
+   "mediaType": "movie",
+   "status": 5,
+   "tmdbId": 800026
+  },
+  "modifiedBy": null,
+  "profileId": 4,
+  "requestedBy": {
+   "displayName": "Mia",
+   "id": 3
+  },
+  "rootFolder": "/media/films",
+  "seasonCount": 0,
+  "seasons": [],
+  "serverId": 0,
+  "status": 5,
+  "type": "movie",
+  "updatedAt": "2026-11-01T09:00:00.000Z"
+ },
+ {
+  "createdAt": "2026-10-03T09:00:00.000Z",
+  "id": 3,
+  "is4k": false,
+  "isAutoRequest": false,
+  "media": {
+   "createdAt": "2026-10-03T09:00:00.000Z",
+   "id": 502,
+   "mediaType": "movie",
+   "status": 5,
+   "tmdbId": 800039
+  },
+  "modifiedBy": null,
+  "profileId": 4,
+  "requestedBy": {
+   "displayName": "Theo",
+   "id": 4
+  },
+  "rootFolder": "/media/films",
+  "seasonCount": 0,
+  "seasons": [],
+  "serverId": 0,
+  "status": 5,
+  "type": "movie",
+  "updatedAt": "2026-11-01T09:00:00.000Z"
+ },
+ {
+  "createdAt": "2026-10-04T09:00:00.000Z",
+  "id": 4,
+  "is4k": false,
+  "isAutoRequest": false,
+  "media": {
+   "createdAt": "2026-10-03T09:00:00.000Z",
+   "id": 503,
+   "mediaType": "tv",
+   "status": 4,
+   "tmdbId": 700003,
+   "tvdbId": 400003
+  },
+  "modifiedBy": null,
+  "profileId": 4,
+  "requestedBy": {
+   "displayName": "Sam",
+   "id": 2
+  },
+  "rootFolder": "/media/films",
+  "seasonCount": 1,
+  "seasons": [
+   {
+    "id": 3,
+    "seasonNumber": 1,
+    "status": 2
+   }
+  ],
+  "serverId": 0,
+  "status": 2,
+  "type": "tv",
+  "updatedAt": "2026-11-01T09:00:00.000Z"
+ },
+ {
+  "createdAt": "2026-10-05T09:00:00.000Z",
+  "id": 5,
+  "is4k": false,
+  "isAutoRequest": false,
+  "media": {
+   "createdAt": "2026-10-03T09:00:00.000Z",
+   "id": 504,
+   "mediaType": "movie",
+   "status": 5,
+   "tmdbId": 800065
+  },
+  "modifiedBy": null,
+  "profileId": 4,
+  "requestedBy": {
+   "displayName": "Mia",
+   "id": 3
+  },
+  "rootFolder": "/media/films",
+  "seasonCount": 0,
+  "seasons": [],
+  "serverId": 0,
+  "status": 1,
+  "type": "movie",
+  "updatedAt": "2026-11-01T09:00:00.000Z"
+ },
+ {
+  "createdAt": "2026-10-06T09:00:00.000Z",
+  "id": 6,
+  "is4k": false,
+  "isAutoRequest": false,
+  "media": {
+   "createdAt": "2026-10-03T09:00:00.000Z",
+   "id": 505,
+   "mediaType": "movie",
+   "status": 5,
+   "tmdbId": 800078
+  },
+  "modifiedBy": null,
+  "profileId": 4,
+  "requestedBy": {
+   "displayName": "Theo",
+   "id": 4
+  },
+  "rootFolder": "/media/films",
+  "seasonCount": 0,
+  "seasons": [],
+  "serverId": 0,
+  "status": 5,
+  "type": "movie",
+  "updatedAt": "2026-11-01T09:00:00.000Z"
+ },
+ {
+  "createdAt": "2026-10-07T09:00:00.000Z",
+  "id": 7,
+  "is4k": false,
+  "isAutoRequest": false,
+  "media": {
+   "createdAt": "2026-10-03T09:00:00.000Z",
+   "id": 506,
+   "mediaType": "movie",
+   "status": 5,
+   "tmdbId": 800091
+  },
+  "modifiedBy": null,
+  "profileId": 4,
+  "requestedBy": {
+   "displayName": "Sam",
+   "id": 2
+  },
+  "rootFolder": "/media/films",
+  "seasonCount": 0,
+  "seasons": [],
+  "serverId": 0,
+  "status": 3,
+  "type": "movie",
+  "updatedAt": "2026-11-01T09:00:00.000Z"
+ },
+ {
+  "createdAt": "2026-10-08T09:00:00.000Z",
+  "id": 8,
+  "is4k": false,
+  "isAutoRequest": false,
+  "media": {
+   "createdAt": "2026-10-03T09:00:00.000Z",
+   "id": 507,
+   "mediaType": "tv",
+   "status": 4,
+   "tmdbId": 700007,
+   "tvdbId": 400007
+  },
+  "modifiedBy": null,
+  "profileId": 4,
+  "requestedBy": {
+   "displayName": "Mia",
+   "id": 3
+  },
+  "rootFolder": "/media/films",
+  "seasonCount": 1,
+  "seasons": [
+   {
+    "id": 7,
+    "seasonNumber": 1,
+    "status": 2
+   }
+  ],
+  "serverId": 0,
+  "status": 2,
+  "type": "tv",
+  "updatedAt": "2026-11-01T09:00:00.000Z"
+ },
+ {
+  "createdAt": "2026-10-09T09:00:00.000Z",
+  "id": 9,
+  "is4k": false,
+  "isAutoRequest": false,
+  "media": {
+   "createdAt": "2026-10-03T09:00:00.000Z",
+   "id": 508,
+   "mediaType": "movie",
+   "status": 5,
+   "tmdbId": 800117
+  },
+  "modifiedBy": null,
+  "profileId": 4,
+  "requestedBy": {
+   "displayName": "Theo",
+   "id": 4
+  },
+  "rootFolder": "/media/films",
+  "seasonCount": 0,
+  "seasons": [],
+  "serverId": 0,
+  "status": 5,
+  "type": "movie",
+  "updatedAt": "2026-11-01T09:00:00.000Z"
+ },
+ {
+  "createdAt": "2026-10-10T09:00:00.000Z",
+  "id": 10,
+  "is4k": true,
+  "isAutoRequest": false,
+  "media": {
+   "createdAt": "2026-10-03T09:00:00.000Z",
+   "id": 509,
+   "mediaType": "movie",
+   "status": 5,
+   "tmdbId": 800130
+  },
+  "modifiedBy": null,
+  "profileId": 4,
+  "requestedBy": {
+   "displayName": "Sam",
+   "id": 2
+  },
+  "rootFolder": "/media/films",
+  "seasonCount": 0,
+  "seasons": [],
+  "serverId": 0,
+  "status": 5,
+  "type": "movie",
+  "updatedAt": "2026-11-01T09:00:00.000Z"
+ },
+ {
+  "createdAt": "2026-10-11T09:00:00.000Z",
+  "id": 11,
+  "is4k": false,
+  "isAutoRequest": false,
+  "media": {
+   "createdAt": "2026-10-03T09:00:00.000Z",
+   "id": 510,
+   "mediaType": "movie",
+   "status": 5,
+   "tmdbId": 800143
+  },
+  "modifiedBy": null,
+  "profileId": 4,
+  "requestedBy": {
+   "displayName": "Mia",
+   "id": 3
+  },
+  "rootFolder": "/media/films",
+  "seasonCount": 0,
+  "seasons": [],
+  "serverId": 0,
+  "status": 5,
+  "type": "movie",
+  "updatedAt": "2026-11-01T09:00:00.000Z"
+ },
+ {
+  "createdAt": "2026-10-12T09:00:00.000Z",
+  "id": 12,
+  "is4k": false,
+  "isAutoRequest": false,
+  "media": {
+   "createdAt": "2026-10-03T09:00:00.000Z",
+   "id": 511,
+   "mediaType": "tv",
+   "status": 4,
+   "tmdbId": 700011,
+   "tvdbId": 400011
+  },
+  "modifiedBy": null,
+  "profileId": 4,
+  "requestedBy": {
+   "displayName": "Theo",
+   "id": 4
+  },
+  "rootFolder": "/media/films",
+  "seasonCount": 1,
+  "seasons": [
+   {
+    "id": 11,
+    "seasonNumber": 1,
+    "status": 2
+   }
+  ],
+  "serverId": 0,
+  "status": 2,
+  "type": "tv",
+  "updatedAt": "2026-11-01T09:00:00.000Z"
+ },
+ {
+  "createdAt": "2026-10-13T09:00:00.000Z",
+  "id": 13,
+  "is4k": false,
+  "isAutoRequest": false,
+  "media": {
+   "createdAt": "2026-10-03T09:00:00.000Z",
+   "id": 512,
+   "mediaType": "movie",
+   "status": 5,
+   "tmdbId": 800169
+  },
+  "modifiedBy": null,
+  "profileId": 4,
+  "requestedBy": {
+   "displayName": "Sam",
+   "id": 2
+  },
+  "rootFolder": "/media/films",
+  "seasonCount": 0,
+  "seasons": [],
+  "serverId": 0,
+  "status": 1,
+  "type": "movie",
+  "updatedAt": "2026-11-01T09:00:00.000Z"
+ },
+ {
+  "createdAt": "2026-10-14T09:00:00.000Z",
+  "id": 14,
+  "is4k": false,
+  "isAutoRequest": false,
+  "media": {
+   "createdAt": "2026-10-03T09:00:00.000Z",
+   "id": 513,
+   "mediaType": "movie",
+   "status": 5,
+   "tmdbId": 800182
+  },
+  "modifiedBy": null,
+  "profileId": 4,
+  "requestedBy": {
+   "displayName": "Mia",
+   "id": 3
+  },
+  "rootFolder": "/media/films",
+  "seasonCount": 0,
+  "seasons": [],
+  "serverId": 0,
+  "status": 5,
+  "type": "movie",
+  "updatedAt": "2026-11-01T09:00:00.000Z"
+ },
+ {
+  "createdAt": "2026-10-15T09:00:00.000Z",
+  "id": 15,
+  "is4k": false,
+  "isAutoRequest": false,
+  "media": {
+   "createdAt": "2026-10-03T09:00:00.000Z",
+   "id": 514,
+   "mediaType": "movie",
+   "status": 5,
+   "tmdbId": 800195
+  },
+  "modifiedBy": null,
+  "profileId": 4,
+  "requestedBy": {
+   "displayName": "Theo",
+   "id": 4
+  },
+  "rootFolder": "/media/films",
+  "seasonCount": 0,
+  "seasons": [],
+  "serverId": 0,
+  "status": 3,
+  "type": "movie",
+  "updatedAt": "2026-11-01T09:00:00.000Z"
+ },
+ {
+  "createdAt": "2026-10-16T09:00:00.000Z",
+  "id": 16,
+  "is4k": false,
+  "isAutoRequest": false,
+  "media": {
+   "createdAt": "2026-10-03T09:00:00.000Z",
+   "id": 515,
+   "mediaType": "tv",
+   "status": 4,
+   "tmdbId": 700015,
+   "tvdbId": 400015
+  },
+  "modifiedBy": null,
+  "profileId": 4,
+  "requestedBy": {
+   "displayName": "Sam",
+   "id": 2
+  },
+  "rootFolder": "/media/films",
+  "seasonCount": 1,
+  "seasons": [
+   {
+    "id": 15,
+    "seasonNumber": 1,
+    "status": 2
+   }
+  ],
+  "serverId": 0,
+  "status": 2,
+  "type": "tv",
+  "updatedAt": "2026-11-01T09:00:00.000Z"
+ },
+ {
+  "createdAt": "2026-10-17T09:00:00.000Z",
+  "id": 17,
+  "is4k": false,
+  "isAutoRequest": false,
+  "media": {
+   "createdAt": "2026-10-03T09:00:00.000Z",
+   "id": 516,
+   "mediaType": "movie",
+   "status": 5,
+   "tmdbId": 800221
+  },
+  "modifiedBy": null,
+  "profileId": 4,
+  "requestedBy": {
+   "displayName": "Mia",
+   "id": 3
+  },
+  "rootFolder": "/media/films",
+  "seasonCount": 0,
+  "seasons": [],
+  "serverId": 0,
+  "status": 5,
+  "type": "movie",
+  "updatedAt": "2026-11-01T09:00:00.000Z"
+ },
+ {
+  "createdAt": "2026-10-18T09:00:00.000Z",
+  "id": 18,
+  "is4k": false,
+  "isAutoRequest": false,
+  "media": {
+   "createdAt": "2026-10-03T09:00:00.000Z",
+   "id": 517,
+   "mediaType": "movie",
+   "status": 5,
+   "tmdbId": 800234
+  },
+  "modifiedBy": null,
+  "profileId": 4,
+  "requestedBy": {
+   "displayName": "Theo",
+   "id": 4
+  },
+  "rootFolder": "/media/films",
+  "seasonCount": 0,
+  "seasons": [],
+  "serverId": 0,
+  "status": 5,
+  "type": "movie",
+  "updatedAt": "2026-11-01T09:00:00.000Z"
+ },
+ {
+  "createdAt": "2026-10-19T09:00:00.000Z",
+  "id": 19,
+  "is4k": true,
+  "isAutoRequest": false,
+  "media": {
+   "createdAt": "2026-10-03T09:00:00.000Z",
+   "id": 518,
+   "mediaType": "movie",
+   "status": 5,
+   "tmdbId": 800247
+  },
+  "modifiedBy": null,
+  "profileId": 4,
+  "requestedBy": {
+   "displayName": "Sam",
+   "id": 2
+  },
+  "rootFolder": "/media/films",
+  "seasonCount": 0,
+  "seasons": [],
+  "serverId": 0,
+  "status": 5,
+  "type": "movie",
+  "updatedAt": "2026-11-01T09:00:00.000Z"
+ },
+ {
+  "createdAt": "2026-10-20T09:00:00.000Z",
+  "id": 20,
+  "is4k": false,
+  "isAutoRequest": false,
+  "media": {
+   "createdAt": "2026-10-03T09:00:00.000Z",
+   "id": 519,
+   "mediaType": "tv",
+   "status": 4,
+   "tmdbId": 700019,
+   "tvdbId": 400019
+  },
+  "modifiedBy": null,
+  "profileId": 4,
+  "requestedBy": {
+   "displayName": "Mia",
+   "id": 3
+  },
+  "rootFolder": "/media/films",
+  "seasonCount": 1,
+  "seasons": [
+   {
+    "id": 19,
+    "seasonNumber": 1,
+    "status": 2
+   }
+  ],
+  "serverId": 0,
+  "status": 2,
+  "type": "tv",
+  "updatedAt": "2026-11-01T09:00:00.000Z"
+ },
+ {
+  "createdAt": "2026-10-21T09:00:00.000Z",
+  "id": 21,
+  "is4k": false,
+  "isAutoRequest": false,
+  "media": {
+   "createdAt": "2026-10-03T09:00:00.000Z",
+   "id": 520,
+   "mediaType": "movie",
+   "status": 5,
+   "tmdbId": 800273
+  },
+  "modifiedBy": null,
+  "profileId": 4,
+  "requestedBy": {
+   "displayName": "Theo",
+   "id": 4
+  },
+  "rootFolder": "/media/films",
+  "seasonCount": 0,
+  "seasons": [],
+  "serverId": 0,
+  "status": 1,
+  "type": "movie",
+  "updatedAt": "2026-11-01T09:00:00.000Z"
+ },
+ {
+  "createdAt": "2026-10-22T09:00:00.000Z",
+  "id": 22,
+  "is4k": false,
+  "isAutoRequest": false,
+  "media": {
+   "createdAt": "2026-10-03T09:00:00.000Z",
+   "id": 521,
+   "mediaType": "movie",
+   "status": 5,
+   "tmdbId": 800286
+  },
+  "modifiedBy": null,
+  "profileId": 4,
+  "requestedBy": {
+   "displayName": "Sam",
+   "id": 2
+  },
+  "rootFolder": "/media/films",
+  "seasonCount": 0,
+  "seasons": [],
+  "serverId": 0,
+  "status": 5,
+  "type": "movie",
+  "updatedAt": "2026-11-01T09:00:00.000Z"
+ },
+ {
+  "createdAt": "2026-10-23T09:00:00.000Z",
+  "id": 23,
+  "is4k": false,
+  "isAutoRequest": false,
+  "media": {
+   "createdAt": "2026-10-03T09:00:00.000Z",
+   "id": 522,
+   "mediaType": "movie",
+   "status": 5,
+   "tmdbId": 800299
+  },
+  "modifiedBy": null,
+  "profileId": 4,
+  "requestedBy": {
+   "displayName": "Mia",
+   "id": 3
+  },
+  "rootFolder": "/media/films",
+  "seasonCount": 0,
+  "seasons": [],
+  "serverId": 0,
+  "status": 3,
+  "type": "movie",
+  "updatedAt": "2026-11-01T09:00:00.000Z"
+ },
+ {
+  "createdAt": "2026-10-24T09:00:00.000Z",
+  "id": 24,
+  "is4k": false,
+  "isAutoRequest": false,
+  "media": {
+   "createdAt": "2026-10-03T09:00:00.000Z",
+   "id": 523,
+   "mediaType": "tv",
+   "status": 4,
+   "tmdbId": 700023,
+   "tvdbId": 400023
+  },
+  "modifiedBy": null,
+  "profileId": 4,
+  "requestedBy": {
+   "displayName": "Theo",
+   "id": 4
+  },
+  "rootFolder": "/media/films",
+  "seasonCount": 1,
+  "seasons": [
+   {
+    "id": 23,
+    "seasonNumber": 1,
+    "status": 2
+   }
+  ],
+  "serverId": 0,
+  "status": 2,
+  "type": "tv",
+  "updatedAt": "2026-11-01T09:00:00.000Z"
+ },
+ {
+  "createdAt": "2026-10-25T09:00:00.000Z",
+  "id": 25,
+  "is4k": false,
+  "isAutoRequest": false,
+  "media": {
+   "createdAt": "2026-10-03T09:00:00.000Z",
+   "id": 524,
+   "mediaType": "movie",
+   "status": 5,
+   "tmdbId": 800325
+  },
+  "modifiedBy": null,
+  "profileId": 4,
+  "requestedBy": {
+   "displayName": "Sam",
+   "id": 2
+  },
+  "rootFolder": "/media/films",
+  "seasonCount": 0,
+  "seasons": [],
+  "serverId": 0,
+  "status": 5,
+  "type": "movie",
+  "updatedAt": "2026-11-01T09:00:00.000Z"
+ },
+ {
+  "createdAt": "2026-10-26T09:00:00.000Z",
+  "id": 26,
+  "is4k": false,
+  "isAutoRequest": false,
+  "media": {
+   "createdAt": "2026-10-03T09:00:00.000Z",
+   "id": 525,
+   "mediaType": "movie",
+   "status": 5,
+   "tmdbId": 800338
+  },
+  "modifiedBy": null,
+  "profileId": 4,
+  "requestedBy": {
+   "displayName": "Mia",
+   "id": 3
+  },
+  "rootFolder": "/media/films",
+  "seasonCount": 0,
+  "seasons": [],
+  "serverId": 0,
+  "status": 5,
+  "type": "movie",
+  "updatedAt": "2026-11-01T09:00:00.000Z"
+ },
+ {
+  "createdAt": "2026-10-27T09:00:00.000Z",
+  "id": 27,
+  "is4k": false,
+  "isAutoRequest": false,
+  "media": {
+   "createdAt": "2026-10-03T09:00:00.000Z",
+   "id": 526,
+   "mediaType": "movie",
+   "status": 5,
+   "tmdbId": 800351
+  },
+  "modifiedBy": null,
+  "profileId": 4,
+  "requestedBy": {
+   "displayName": "Theo",
+   "id": 4
+  },
+  "rootFolder": "/media/films",
+  "seasonCount": 0,
+  "seasons": [],
+  "serverId": 0,
+  "status": 5,
+  "type": "movie",
+  "updatedAt": "2026-11-01T09:00:00.000Z"
+ },
+ {
+  "createdAt": "2026-10-28T09:00:00.000Z",
+  "id": 28,
+  "is4k": true,
+  "isAutoRequest": false,
+  "media": {
+   "createdAt": "2026-10-03T09:00:00.000Z",
+   "id": 527,
+   "mediaType": "tv",
+   "status": 4,
+   "tmdbId": 700027,
+   "tvdbId": 400027
+  },
+  "modifiedBy": null,
+  "profileId": 4,
+  "requestedBy": {
+   "displayName": "Sam",
+   "id": 2
+  },
+  "rootFolder": "/media/films",
+  "seasonCount": 1,
+  "seasons": [
+   {
+    "id": 27,
+    "seasonNumber": 1,
+    "status": 2
+   }
+  ],
+  "serverId": 0,
+  "status": 2,
+  "type": "tv",
+  "updatedAt": "2026-11-01T09:00:00.000Z"
+ },
+ {
+  "createdAt": "2026-10-01T09:00:00.000Z",
+  "id": 29,
+  "is4k": false,
+  "isAutoRequest": false,
+  "media": {
+   "createdAt": "2026-10-03T09:00:00.000Z",
+   "id": 528,
+   "mediaType": "movie",
+   "status": 5,
+   "tmdbId": 800377
+  },
+  "modifiedBy": null,
+  "profileId": 4,
+  "requestedBy": {
+   "displayName": "Mia",
+   "id": 3
+  },
+  "rootFolder": "/media/films",
+  "seasonCount": 0,
+  "seasons": [],
+  "serverId": 0,
+  "status": 1,
+  "type": "movie",
+  "updatedAt": "2026-11-01T09:00:00.000Z"
+ },
+ {
+  "createdAt": "2026-10-02T09:00:00.000Z",
+  "id": 30,
+  "is4k": false,
+  "isAutoRequest": false,
+  "media": {
+   "createdAt": "2026-10-03T09:00:00.000Z",
+   "id": 529,
+   "mediaType": "movie",
+   "status": 5,
+   "tmdbId": 800390
+  },
+  "modifiedBy": null,
+  "profileId": 4,
+  "requestedBy": {
+   "displayName": "Theo",
+   "id": 4
+  },
+  "rootFolder": "/media/films",
+  "seasonCount": 0,
+  "seasons": [],
+  "serverId": 0,
+  "status": 5,
+  "type": "movie",
+  "updatedAt": "2026-11-01T09:00:00.000Z"
+ },
+ {
+  "createdAt": "2026-10-03T09:00:00.000Z",
+  "id": 31,
+  "is4k": false,
+  "isAutoRequest": false,
+  "media": {
+   "createdAt": "2026-10-03T09:00:00.000Z",
+   "id": 530,
+   "mediaType": "movie",
+   "status": 5,
+   "tmdbId": 800403
+  },
+  "modifiedBy": null,
+  "profileId": 4,
+  "requestedBy": {
+   "displayName": "Sam",
+   "id": 2
+  },
+  "rootFolder": "/media/films",
+  "seasonCount": 0,
+  "seasons": [],
+  "serverId": 0,
+  "status": 3,
+  "type": "movie",
+  "updatedAt": "2026-11-01T09:00:00.000Z"
+ },
+ {
+  "createdAt": "2026-10-04T09:00:00.000Z",
+  "id": 32,
+  "is4k": false,
+  "isAutoRequest": false,
+  "media": {
+   "createdAt": "2026-10-03T09:00:00.000Z",
+   "id": 531,
+   "mediaType": "tv",
+   "status": 4,
+   "tmdbId": 700031,
+   "tvdbId": 400031
+  },
+  "modifiedBy": null,
+  "profileId": 4,
+  "requestedBy": {
+   "displayName": "Mia",
+   "id": 3
+  },
+  "rootFolder": "/media/films",
+  "seasonCount": 1,
+  "seasons": [
+   {
+    "id": 31,
+    "seasonNumber": 1,
+    "status": 2
+   }
+  ],
+  "serverId": 0,
+  "status": 2,
+  "type": "tv",
+  "updatedAt": "2026-11-01T09:00:00.000Z"
+ },
+ {
+  "createdAt": "2026-10-05T09:00:00.000Z",
+  "id": 33,
+  "is4k": false,
+  "isAutoRequest": false,
+  "media": {
+   "createdAt": "2026-10-03T09:00:00.000Z",
+   "id": 532,
+   "mediaType": "movie",
+   "status": 5,
+   "tmdbId": 800429
+  },
+  "modifiedBy": null,
+  "profileId": 4,
+  "requestedBy": {
+   "displayName": "Theo",
+   "id": 4
+  },
+  "rootFolder": "/media/films",
+  "seasonCount": 0,
+  "seasons": [],
+  "serverId": 0,
+  "status": 5,
+  "type": "movie",
+  "updatedAt": "2026-11-01T09:00:00.000Z"
+ },
+ {
+  "createdAt": "2026-10-06T09:00:00.000Z",
+  "id": 34,
+  "is4k": false,
+  "isAutoRequest": false,
+  "media": {
+   "createdAt": "2026-10-03T09:00:00.000Z",
+   "id": 533,
+   "mediaType": "movie",
+   "status": 5,
+   "tmdbId": 800442
+  },
+  "modifiedBy": null,
+  "profileId": 4,
+  "requestedBy": {
+   "displayName": "Sam",
+   "id": 2
+  },
+  "rootFolder": "/media/films",
+  "seasonCount": 0,
+  "seasons": [],
+  "serverId": 0,
+  "status": 5,
+  "type": "movie",
+  "updatedAt": "2026-11-01T09:00:00.000Z"
+ },
+ {
+  "createdAt": "2026-10-07T09:00:00.000Z",
+  "id": 35,
+  "is4k": false,
+  "isAutoRequest": false,
+  "media": {
+   "createdAt": "2026-10-03T09:00:00.000Z",
+   "id": 534,
+   "mediaType": "movie",
+   "status": 5,
+   "tmdbId": 800455
+  },
+  "modifiedBy": null,
+  "profileId": 4,
+  "requestedBy": {
+   "displayName": "Mia",
+   "id": 3
+  },
+  "rootFolder": "/media/films",
+  "seasonCount": 0,
+  "seasons": [],
+  "serverId": 0,
+  "status": 5,
+  "type": "movie",
+  "updatedAt": "2026-11-01T09:00:00.000Z"
+ },
+ {
+  "createdAt": "2026-10-08T09:00:00.000Z",
+  "id": 36,
+  "is4k": false,
+  "isAutoRequest": false,
+  "media": {
+   "createdAt": "2026-10-03T09:00:00.000Z",
+   "id": 535,
+   "mediaType": "tv",
+   "status": 4,
+   "tmdbId": 700035,
+   "tvdbId": 400035
+  },
+  "modifiedBy": null,
+  "profileId": 4,
+  "requestedBy": {
+   "displayName": "Theo",
+   "id": 4
+  },
+  "rootFolder": "/media/films",
+  "seasonCount": 1,
+  "seasons": [
+   {
+    "id": 35,
+    "seasonNumber": 1,
+    "status": 2
+   }
+  ],
+  "serverId": 0,
+  "status": 2,
+  "type": "tv",
+  "updatedAt": "2026-11-01T09:00:00.000Z"
+ },
+ {
+  "createdAt": "2026-10-09T09:00:00.000Z",
+  "id": 37,
+  "is4k": true,
+  "isAutoRequest": false,
+  "media": {
+   "createdAt": "2026-10-03T09:00:00.000Z",
+   "id": 536,
+   "mediaType": "movie",
+   "status": 5,
+   "tmdbId": 800481
+  },
+  "modifiedBy": null,
+  "profileId": 4,
+  "requestedBy": {
+   "displayName": "Sam",
+   "id": 2
+  },
+  "rootFolder": "/media/films",
+  "seasonCount": 0,
+  "seasons": [],
+  "serverId": 0,
+  "status": 1,
+  "type": "movie",
+  "updatedAt": "2026-11-01T09:00:00.000Z"
+ },
+ {
+  "createdAt": "2026-10-10T09:00:00.000Z",
+  "id": 38,
+  "is4k": false,
+  "isAutoRequest": false,
+  "media": {
+   "createdAt": "2026-10-03T09:00:00.000Z",
+   "id": 537,
+   "mediaType": "movie",
+   "status": 5,
+   "tmdbId": 800494
+  },
+  "modifiedBy": null,
+  "profileId": 4,
+  "requestedBy": {
+   "displayName": "Mia",
+   "id": 3
+  },
+  "rootFolder": "/media/films",
+  "seasonCount": 0,
+  "seasons": [],
+  "serverId": 0,
+  "status": 5,
+  "type": "movie",
+  "updatedAt": "2026-11-01T09:00:00.000Z"
+ },
+ {
+  "createdAt": "2026-10-11T09:00:00.000Z",
+  "id": 39,
+  "is4k": false,
+  "isAutoRequest": false,
+  "media": {
+   "createdAt": "2026-10-03T09:00:00.000Z",
+   "id": 538,
+   "mediaType": "movie",
+   "status": 5,
+   "tmdbId": 800507
+  },
+  "modifiedBy": null,
+  "profileId": 4,
+  "requestedBy": {
+   "displayName": "Theo",
+   "id": 4
+  },
+  "rootFolder": "/media/films",
+  "seasonCount": 0,
+  "seasons": [],
+  "serverId": 0,
+  "status": 3,
+  "type": "movie",
+  "updatedAt": "2026-11-01T09:00:00.000Z"
+ },
+ {
+  "createdAt": "2026-10-12T09:00:00.000Z",
+  "id": 40,
+  "is4k": false,
+  "isAutoRequest": false,
+  "media": {
+   "createdAt": "2026-10-03T09:00:00.000Z",
+   "id": 539,
+   "mediaType": "tv",
+   "status": 4,
+   "tmdbId": 700039,
+   "tvdbId": 400039
+  },
+  "modifiedBy": null,
+  "profileId": 4,
+  "requestedBy": {
+   "displayName": "Sam",
+   "id": 2
+  },
+  "rootFolder": "/media/films",
+  "seasonCount": 1,
+  "seasons": [
+   {
+    "id": 39,
+    "seasonNumber": 1,
+    "status": 2
+   }
+  ],
+  "serverId": 0,
+  "status": 2,
+  "type": "tv",
+  "updatedAt": "2026-11-01T09:00:00.000Z"
+ },
+ {
+  "createdAt": "2026-10-13T09:00:00.000Z",
+  "id": 41,
+  "is4k": false,
+  "isAutoRequest": false,
+  "media": {
+   "createdAt": "2026-10-03T09:00:00.000Z",
+   "id": 540,
+   "mediaType": "movie",
+   "status": 5,
+   "tmdbId": 800533
+  },
+  "modifiedBy": null,
+  "profileId": 4,
+  "requestedBy": {
+   "displayName": "Mia",
+   "id": 3
+  },
+  "rootFolder": "/media/films",
+  "seasonCount": 0,
+  "seasons": [],
+  "serverId": 0,
+  "status": 5,
+  "type": "movie",
+  "updatedAt": "2026-11-01T09:00:00.000Z"
+ }
+]

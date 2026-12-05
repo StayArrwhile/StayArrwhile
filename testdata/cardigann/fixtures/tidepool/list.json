@@ -1,0 +1,11 @@
+{"status":"ok","status_message":"Query was successful","data":{"movie_count":2,"limit":50,"page_number":1,"movies":[
+ {"id":7101,"url":"https://tidepool.example/movies/northlight-2024","imdb_code":"tt9100001","title":"Northlight","title_long":"Northlight (2024)","year":2024,
+  "torrents":[
+   {"url":"https://tidepool.example/torrent/download/AAAA000000000000000000000000000000000001","hash":"AAAA000000000000000000000000000000000001","quality":"1080p","type":"bluray","seeds":210,"peers":14,"size":"2.1 GB","size_bytes":2254857830,"date_uploaded_unix":1795078800},
+   {"url":"https://tidepool.example/torrent/download/AAAA000000000000000000000000000000000002","hash":"AAAA000000000000000000000000000000000002","quality":"2160p","type":"web","seeds":95,"peers":7,"size":"5.3 GB","size_bytes":5690831667,"date_uploaded_unix":1795165200}
+  ]},
+ {"id":7102,"url":"https://tidepool.example/movies/glass-harbour-2025","imdb_code":"tt9100002","title":"Glass Harbour","title_long":"Glass Harbour (2025)","year":2025,
+  "torrents":[
+   {"url":"https://tidepool.example/torrent/download/BBBB000000000000000000000000000000000001","hash":"BBBB000000000000000000000000000000000001","quality":"720p","type":"web","seeds":31,"peers":3,"size":"1.0 GB","size_bytes":1073741824,"date_uploaded_unix":1794992400}
+  ]}
+]}}

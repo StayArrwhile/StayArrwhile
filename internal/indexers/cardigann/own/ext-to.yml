@@ -1,0 +1,90 @@
+---
+# Maintained by StayArrwhile (field notes item 63, v0.3.1), not taken from
+# Prowlarr/Indexers or Jackett: neither had an EXT definition on 26 Nov 2026.
+# The result rows follow the page structure the site published itself in
+# github.com/ext-torrents/ext-torrents.github.io (index.html, commit 9c88f5f).
+# The live site sits behind Cloudflare's browser challenge, so it needs
+# FlareSolverr; the selectors can't be checked against it from here, and may
+# need adjusting if the site has changed its markup since.
+id: ext-to
+name: EXT
+description: "EXT (ext.to) is a public torrent index for films, TV, music, games, apps, books and anime. Behind a browser challenge: needs FlareSolverr."
+language: en-US
+type: public
+encoding: UTF-8
+# StayArrwhile's own key: the site is behind a browser challenge.
+flaresolverr: true
+requestDelay: 2
+links:
+  - https://ext.to/
+
+caps:
+  # The site marks each row's category with a Material icon.
+  categorymappings:
+    - {id: local_movies, cat: Movies, desc: Movies}
+    - {id: movie, cat: TV, desc: TV}
+    - {id: video_library, cat: TV/Anime, desc: Anime}
+    - {id: library_music, cat: Audio, desc: Music}
+    - {id: local_play, cat: PC/Games, desc: Games}
+    - {id: computer, cat: PC/0day, desc: Apps}
+    - {id: library_books, cat: Books, desc: Books}
+    - {id: dehaze, cat: Other, desc: Other}
+
+  modes:
+    search: [q]
+    tv-search: [q, season, ep]
+    movie-search: [q]
+    music-search: [q]
+    book-search: [q]
+
+settings: []
+
+search:
+  paths:
+    # The search form is GET /search/?q=…; with no keywords, the latest list.
+    - path: "{{ if .Keywords }}search/{{ else }}latest/{{ end }}"
+  inputs:
+    q: "{{ .Keywords }}"
+
+  rows:
+    selector: table.table > tbody > tr:has(a.torrent-dwn)
+
+  fields:
+    category:
+      selector: td.text-left i.material-icons
+      attribute: class
+      filters:
+        - name: regexp
+          args: "([a-z_]+)\\s*$"
+    title:
+      selector: td.text-left div.float-left a
+    details:
+      selector: td.text-left div.float-left a
+      attribute: href
+    infohash:
+      # The .torrent link (on a third-party file host) is named after the
+      # info hash; grabs use a magnet made from it instead.
+      selector: a.torrent-dwn
+      attribute: href
+      filters:
+        - name: regexp
+          args: "/([0-9A-Fa-f]{40})\\.torrent"
+    magnet:
+      selector: a[href^="magnet:"]
+      attribute: href
+      optional: true
+    size:
+      selector: td:nth-child(2)
+    date:
+      selector: td:nth-child(4)
+      filters:
+        - name: timeago
+    seeders:
+      selector: td:nth-child(5)
+    leechers:
+      selector: td:nth-child(6)
+    downloadvolumefactor:
+      text: 0
+    uploadvolumefactor:
+      text: 1
+# engine n/a

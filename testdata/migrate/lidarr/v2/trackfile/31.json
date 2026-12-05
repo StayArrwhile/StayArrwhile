@@ -1,0 +1,78 @@
+[
+ {
+  "albumId": 3101,
+  "artistId": 31,
+  "dateAdded": "2025-02-02T12:00:00Z",
+  "id": 310101,
+  "path": "/media/music/Amber Quay/Amber Quay I (2014)/01 - Track 1.flac",
+  "quality": {
+   "quality": {
+    "id": 6,
+    "name": "FLAC"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "size": 31000000
+ },
+ {
+  "albumId": 3101,
+  "artistId": 31,
+  "dateAdded": "2025-02-02T12:00:00Z",
+  "id": 310102,
+  "path": "/media/music/Amber Quay/Amber Quay I (2014)/02 - Track 2.flac",
+  "quality": {
+   "quality": {
+    "id": 6,
+    "name": "FLAC"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "size": 31000000
+ },
+ {
+  "albumId": 3102,
+  "artistId": 31,
+  "dateAdded": "2025-02-02T12:00:00Z",
+  "id": 310201,
+  "path": "/media/music/Amber Quay/Amber Quay II (2016)/01 - Track 1.flac",
+  "quality": {
+   "quality": {
+    "id": 6,
+    "name": "FLAC"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "size": 31000000
+ },
+ {
+  "albumId": 3102,
+  "artistId": 31,
+  "dateAdded": "2025-02-02T12:00:00Z",
+  "id": 310202,
+  "path": "/media/music/Amber Quay/Amber Quay II (2016)/02 - Track 2.flac",
+  "quality": {
+   "quality": {
+    "id": 6,
+    "name": "FLAC"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "size": 31000000
+ }
+]

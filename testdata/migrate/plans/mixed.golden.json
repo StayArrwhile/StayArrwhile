@@ -1,0 +1,305 @@
+{
+  "scannedAt": 1763636280000,
+  "host": "127.0.0.1",
+  "apps": [
+    {
+      "kind": "radarr",
+      "name": "Radarr",
+      "url": "http://radarr.fixture",
+      "version": "4.7.5.7809",
+      "status": "connected",
+      "big": "3 films",
+      "holds": "3 profiles (HD-1080p, UHD-2160p, Kids) · root /media/films",
+      "becomes": "Films"
+    },
+    {
+      "kind": "sonarr",
+      "name": "Sonarr",
+      "url": "http://sonarr.fixture",
+      "version": "",
+      "status": "not-found",
+      "problem": "Nothing answered at http://sonarr.fixture.",
+      "big": "",
+      "holds": "",
+      "becomes": "Series"
+    },
+    {
+      "kind": "lidarr",
+      "name": "Lidarr",
+      "url": "http://lidarr.fixture",
+      "version": "",
+      "status": "not-found",
+      "problem": "Nothing answered at http://lidarr.fixture.",
+      "big": "",
+      "holds": "",
+      "becomes": "Music"
+    },
+    {
+      "kind": "prowlarr",
+      "name": "Prowlarr",
+      "url": "http://prowlarr.fixture",
+      "version": "",
+      "status": "not-found",
+      "problem": "Nothing answered at http://prowlarr.fixture.",
+      "big": "",
+      "holds": "",
+      "becomes": "Indexers"
+    },
+    {
+      "kind": "bazarr",
+      "name": "Bazarr",
+      "url": "http://bazarr.fixture",
+      "version": "",
+      "status": "not-found",
+      "problem": "Nothing answered at http://bazarr.fixture.",
+      "big": "",
+      "holds": "",
+      "becomes": "Subtitles"
+    },
+    {
+      "kind": "seerr",
+      "name": "Seerr",
+      "url": "http://seerr.fixture",
+      "version": "2.1.0",
+      "flavour": "Jellyseerr",
+      "status": "connected",
+      "big": "2 users · 3 requests",
+      "holds": "Sam and Mia, with their request history",
+      "becomes": "Requests"
+    }
+  ],
+  "readout": [
+    {
+      "key": "films",
+      "label": "Films",
+      "value": 3,
+      "from": "Radarr"
+    },
+    {
+      "key": "indexers",
+      "label": "Indexers",
+      "value": 5,
+      "from": "Radarr · Sonarr"
+    },
+    {
+      "key": "customFormats",
+      "label": "Custom formats",
+      "value": 4,
+      "from": "Radarr · Sonarr"
+    },
+    {
+      "key": "users",
+      "label": "Users",
+      "value": 2,
+      "from": "Seerr"
+    },
+    {
+      "key": "requests",
+      "label": "Requests",
+      "value": 3,
+      "from": "Seerr"
+    }
+  ],
+  "conflicts": [],
+  "profiles": [
+    {
+      "app": "Radarr",
+      "kind": "quality",
+      "source": "HD-1080p",
+      "becomes": "HD-1080p",
+      "used": "2 films",
+      "status": "● DIRECT",
+      "tone": "ok",
+      "highlight": false
+    },
+    {
+      "app": "Radarr",
+      "kind": "quality",
+      "source": "UHD-2160p",
+      "becomes": "UHD-2160p",
+      "used": "1 film",
+      "status": "● DIRECT",
+      "tone": "ok",
+      "highlight": false
+    },
+    {
+      "app": "Radarr",
+      "kind": "quality",
+      "source": "Kids",
+      "becomes": "Kids",
+      "used": "0 films",
+      "status": "● DIRECT",
+      "tone": "ok",
+      "highlight": false
+    }
+  ],
+  "profileMeta": "3 quality profiles → 3",
+  "roots": [
+    {
+      "app": "Radarr",
+      "kind": "film",
+      "source": "/media/films",
+      "local": "/media/films",
+      "holds": "3 films",
+      "status": "same-path",
+      "label": "● SAME PATH",
+      "tone": "ok",
+      "blocking": false,
+      "reachable": true
+    }
+  ],
+  "providers": [
+    {
+      "app": "Radarr",
+      "kind": "indexer",
+      "name": "Harbour (Prowlarr)",
+      "detail": "newznab · http://192.0.2.20:9696/1 · Radarr hides the key; enter it under Indexers",
+      "label": "▲ NEEDS KEY",
+      "tone": "warn"
+    },
+    {
+      "app": "Radarr",
+      "kind": "indexer",
+      "name": "Gull (Prowlarr)",
+      "detail": "newznab · http://192.0.2.20:9696/2 · Radarr hides the key; enter it under Indexers",
+      "label": "▲ NEEDS KEY",
+      "tone": "warn"
+    },
+    {
+      "app": "Radarr",
+      "kind": "indexer",
+      "name": "Lighthouse (Prowlarr)",
+      "detail": "torznab · http://192.0.2.20:9696/3 · Radarr hides the key; enter it under Indexers",
+      "label": "▲ NEEDS KEY",
+      "tone": "warn"
+    },
+    {
+      "app": "Radarr",
+      "kind": "indexer",
+      "name": "Breakwater (Prowlarr)",
+      "detail": "torznab · http://192.0.2.20:9696/4 · Radarr hides the key; enter it under Indexers",
+      "label": "▲ NEEDS KEY",
+      "tone": "warn"
+    },
+    {
+      "app": "Radarr",
+      "kind": "indexer",
+      "name": "Pier (Prowlarr)",
+      "detail": "torznab · http://192.0.2.20:9696/5 · Radarr hides the key; enter it under Indexers",
+      "label": "▲ NEEDS KEY",
+      "tone": "warn"
+    },
+    {
+      "app": "Radarr",
+      "kind": "client",
+      "name": "qBittorrent",
+      "detail": "QBittorrent · 192.0.2.20:8080 · category stayarr-films",
+      "label": "● READY",
+      "tone": "ok"
+    },
+    {
+      "app": "Radarr",
+      "kind": "client",
+      "name": "SABnzbd",
+      "detail": "Sabnzbd · 192.0.2.20:8085 · category stayarr-films",
+      "label": "● READY",
+      "tone": "ok"
+    },
+    {
+      "app": "Radarr",
+      "kind": "mapping",
+      "name": "192.0.2.20",
+      "detail": "/downloads/ → /media/downloads/",
+      "label": "● READY",
+      "tone": "ok"
+    }
+  ],
+  "summary": [
+    {
+      "key": "films",
+      "label": "Films",
+      "value": "3",
+      "note": "3 on disk",
+      "tone": "teal"
+    },
+    {
+      "key": "qualityProfiles",
+      "label": "Quality profiles",
+      "value": "3",
+      "note": "3 found · each kept",
+      "tone": "teal"
+    },
+    {
+      "key": "customFormats",
+      "label": "Custom formats",
+      "value": "4",
+      "note": "scores kept · TRaSH sync continues",
+      "tone": "teal"
+    },
+    {
+      "key": "indexers",
+      "label": "Indexers",
+      "value": "5",
+      "note": "Harbour (Prowlarr) stays disabled · Gull (Prowlarr) stays disabled · Lighthouse (Prowlarr) stays disabled · Breakwater (Prowlarr) stays disabled · Pier (Prowlarr) stays disabled",
+      "tone": "teal"
+    },
+    {
+      "key": "downloadClients",
+      "label": "Download clients",
+      "value": "2",
+      "note": "1 path mapping",
+      "tone": "teal"
+    },
+    {
+      "key": "users",
+      "label": "Users",
+      "value": "2",
+      "note": "Sam, Mia · Seerr history kept",
+      "tone": "teal",
+      "phase": 6
+    },
+    {
+      "key": "requests",
+      "label": "Requests",
+      "value": "3",
+      "note": "statuses carried over",
+      "tone": "teal",
+      "phase": 6
+    }
+  ],
+  "blockers": [],
+  "notes": [],
+  "counts": {
+    "films": 3,
+    "filmsOnDisk": 3,
+    "filmsMissing": 0,
+    "filmsUnverified": 0,
+    "filmsWanted": 0,
+    "filmsSkipped": 0,
+    "filmsAlready": 0,
+    "filmsFound": 3,
+    "series": 0,
+    "episodeFiles": 0,
+    "episodeFilesFound": 0,
+    "artists": 0,
+    "trackFiles": 0,
+    "indexers": 5,
+    "indexersViaProwlarr": 0,
+    "indexersDisabled": 5,
+    "customFormats": 4,
+    "qualityProfilesFound": 3,
+    "qualityProfiles": 3,
+    "downloadClients": 2,
+    "pathMappings": 1,
+    "subtitleProfiles": 0,
+    "users": 2,
+    "requests": 3,
+    "tags": 3,
+    "conflicts": 0,
+    "decided": 0
+  },
+  "decisions": {
+    "conflicts": {},
+    "roots": {}
+  }
+}

@@ -1,0 +1,35 @@
+{
+ "apiKey": "seerr-own-key-is-dropped-from-snapshots",
+ "applicationTitle": "Seerr",
+ "applicationUrl": "",
+ "blocklistLanguage": "",
+ "blocklistRegion": "",
+ "blocklistedTags": "",
+ "blocklistedTagsLimit": 50,
+ "cacheImages": false,
+ "defaultPermissions": 32,
+ "defaultQuotas": {
+  "movie": {
+   "quotaDays": 7,
+   "quotaLimit": 3
+  },
+  "tv": {
+   "quotaDays": 7,
+   "quotaLimit": 2
+  }
+ },
+ "discoverRegion": "",
+ "enableSpecialEpisodes": false,
+ "hideAvailable": false,
+ "hideBlocklisted": false,
+ "hideRequested": false,
+ "localLogin": true,
+ "locale": "en",
+ "mediaServerLogin": true,
+ "newPlexLogin": true,
+ "originalLanguage": "",
+ "partialRequestsEnabled": true,
+ "streamingRegion": "GB",
+ "versionCheck": true,
+ "youtubeUrl": ""
+}

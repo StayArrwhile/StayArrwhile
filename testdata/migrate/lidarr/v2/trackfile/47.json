@@ -1,0 +1,78 @@
+[
+ {
+  "albumId": 4701,
+  "artistId": 47,
+  "dateAdded": "2025-02-02T12:00:00Z",
+  "id": 470101,
+  "path": "/media/music/The Marsh Inlet/The Marsh Inlet I (2014)/01 - Track 1.flac",
+  "quality": {
+   "quality": {
+    "id": 6,
+    "name": "FLAC"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "size": 31000000
+ },
+ {
+  "albumId": 4701,
+  "artistId": 47,
+  "dateAdded": "2025-02-02T12:00:00Z",
+  "id": 470102,
+  "path": "/media/music/The Marsh Inlet/The Marsh Inlet I (2014)/02 - Track 2.flac",
+  "quality": {
+   "quality": {
+    "id": 6,
+    "name": "FLAC"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "size": 31000000
+ },
+ {
+  "albumId": 4702,
+  "artistId": 47,
+  "dateAdded": "2025-02-02T12:00:00Z",
+  "id": 470201,
+  "path": "/media/music/The Marsh Inlet/The Marsh Inlet II (2016)/01 - Track 1.flac",
+  "quality": {
+   "quality": {
+    "id": 6,
+    "name": "FLAC"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "size": 31000000
+ },
+ {
+  "albumId": 4702,
+  "artistId": 47,
+  "dateAdded": "2025-02-02T12:00:00Z",
+  "id": 470202,
+  "path": "/media/music/The Marsh Inlet/The Marsh Inlet II (2016)/02 - Track 2.flac",
+  "quality": {
+   "quality": {
+    "id": 6,
+    "name": "FLAC"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "size": 31000000
+ }
+]

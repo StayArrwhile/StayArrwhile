@@ -1,0 +1,26 @@
+[
+ {
+  "albumType": "Album",
+  "anyReleaseOk": true,
+  "artistId": 24,
+  "foreignAlbumId": "00000000-0000-4000-8000-000000002401",
+  "id": 2401,
+  "monitored": true,
+  "profileId": 1,
+  "releaseDate": "2014-04-01T00:00:00Z",
+  "secondaryTypes": [],
+  "title": "Shale Wharf I"
+ },
+ {
+  "albumType": "Album",
+  "anyReleaseOk": true,
+  "artistId": 24,
+  "foreignAlbumId": "00000000-0000-4000-8000-000000002402",
+  "id": 2402,
+  "monitored": true,
+  "profileId": 1,
+  "releaseDate": "2016-04-01T00:00:00Z",
+  "secondaryTypes": [],
+  "title": "Shale Wharf II"
+ }
+]

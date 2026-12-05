@@ -1,0 +1,26 @@
+[
+ {
+  "albumType": "Album",
+  "anyReleaseOk": true,
+  "artistId": 52,
+  "foreignAlbumId": "00000000-0000-4000-8000-000000005201",
+  "id": 5201,
+  "monitored": true,
+  "profileId": 1,
+  "releaseDate": "2014-04-01T00:00:00Z",
+  "secondaryTypes": [],
+  "title": "The Rook Orchard I"
+ },
+ {
+  "albumType": "Album",
+  "anyReleaseOk": true,
+  "artistId": 52,
+  "foreignAlbumId": "00000000-0000-4000-8000-000000005202",
+  "id": 5202,
+  "monitored": true,
+  "profileId": 1,
+  "releaseDate": "2016-04-01T00:00:00Z",
+  "secondaryTypes": [],
+  "title": "The Rook Orchard II"
+ }
+]

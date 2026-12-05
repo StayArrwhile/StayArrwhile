@@ -1,0 +1,1 @@
+[{"code":"DL3018","column":1,"file":"deploy/Dockerfile","level":"warning","line":12,"message":"Pin versions in apk add."},{"code":"DL3059","column":1,"file":"deploy/Dockerfile","level":"info","line":20,"message":"Multiple consecutive RUN instructions."}]

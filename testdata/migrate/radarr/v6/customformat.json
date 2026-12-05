@@ -1,0 +1,102 @@
+[
+ {
+  "id": 1,
+  "includeCustomFormatWhenRenaming": false,
+  "name": "BR-DISK",
+  "specifications": [
+   {
+    "fields": [
+     {
+      "advanced": false,
+      "label": "Regular Expression",
+      "name": "value",
+      "order": 0,
+      "privacy": "normal",
+      "type": "textbox",
+      "value": "^(?!.*\\b((?\u003c!HD[._ -]|HD)DVD|BDRip|720p|MKV|XviD|WMV|d3g|(BD)?REMUX|^(?=.*1080p)(?=.*HEVC)|[xh][-_. ]?26[45]|German.*[DM]L|((?\u003c=\\d{4}).*German.*([DM]L)?)(?=.*\\b(AVC|HEVC|VC[-_. ]?1|MVC|MPEG[-_. ]?2)\\b))\\b)(((?=.*\\b(Blu[-_. ]?ray|BD|HD[-_. ]?DVD)\\b)(?=.*\\b(AVC|HEVC|VC[-_. ]?1|MVC|MPEG[-_. ]?2|BDMV|ISO)\\b))|^((?=.*\\b(((?=.*\\b((.*_)?COMPLETE.*|Dis[ck])\\b)(?=.*(Blu[-_. ]?ray|HD[-_. ]?DVD)))|3D[-_. ]?BD|BR[-_. ]?DISK|Full[-_. ]?Blu[-_. ]?ray|^((?=.*((BD|UHD)[-_. ]?(25|50|66|100|ISO)))))))).*"
+     }
+    ],
+    "implementation": "ReleaseTitleSpecification",
+    "implementationName": "ReleaseTitle",
+    "name": "BR-DISK",
+    "negate": false,
+    "required": false
+   }
+  ]
+ },
+ {
+  "id": 2,
+  "includeCustomFormatWhenRenaming": false,
+  "name": "LQ",
+  "specifications": [
+   {
+    "fields": [
+     {
+      "advanced": false,
+      "label": "Regular Expression",
+      "name": "value",
+      "order": 0,
+      "privacy": "normal",
+      "type": "textbox",
+      "value": "\\b(BiTOR|BEN[-_. ]THE[-_. ]MEN|aXXo|Pahe)\\b"
+     }
+    ],
+    "implementation": "ReleaseTitleSpecification",
+    "implementationName": "ReleaseTitle",
+    "name": "LQ",
+    "negate": false,
+    "required": false
+   }
+  ]
+ },
+ {
+  "id": 3,
+  "includeCustomFormatWhenRenaming": false,
+  "name": "x265 (HD)",
+  "specifications": [
+   {
+    "fields": [
+     {
+      "advanced": false,
+      "label": "Regular Expression",
+      "name": "value",
+      "order": 0,
+      "privacy": "normal",
+      "type": "textbox",
+      "value": "[xh][ ._-]?265|\\bHEVC(\\b|\\d)"
+     }
+    ],
+    "implementation": "ReleaseTitleSpecification",
+    "implementationName": "ReleaseTitle",
+    "name": "x265 (HD)",
+    "negate": false,
+    "required": false
+   }
+  ]
+ },
+ {
+  "id": 4,
+  "includeCustomFormatWhenRenaming": false,
+  "name": "3D",
+  "specifications": [
+   {
+    "fields": [
+     {
+      "advanced": false,
+      "label": "Regular Expression",
+      "name": "value",
+      "order": 0,
+      "privacy": "normal",
+      "type": "textbox",
+      "value": "\\b(3D|SBS|half[ .-]ou|half[ .-]sbs)\\b"
+     }
+    ],
+    "implementation": "ReleaseTitleSpecification",
+    "implementationName": "ReleaseTitle",
+    "name": "3D",
+    "negate": false,
+    "required": false
+   }
+  ]
+ }
+]

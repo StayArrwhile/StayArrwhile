@@ -1,0 +1,340 @@
+{
+  "about": "The showcase library for the README (field notes item 65): well-known films and series by TMDB id, two artists by MusicBrainz id (their albums and covers come from MusicBrainz and the Cover Art Archive). 'state' says what the seed does: docked = a file on disk, flight = grabbed while the pictures are taken, held = grabbed as a sample-only release so its import waits in Needs you, wanted = monitored with no file yet. The household and the indexer are invented. No title here comes from the owner's library.",
+  "latest": 693134,
+  "films": [
+    {
+      "tmdb": 693134,
+      "name": "Dune: Part Two",
+      "state": "docked"
+    },
+    {
+      "tmdb": 438631,
+      "name": "Dune",
+      "state": "docked"
+    },
+    {
+      "tmdb": 872585,
+      "name": "Oppenheimer",
+      "state": "docked"
+    },
+    {
+      "tmdb": 157336,
+      "name": "Interstellar",
+      "state": "docked"
+    },
+    {
+      "tmdb": 335984,
+      "name": "Blade Runner 2049",
+      "state": "docked"
+    },
+    {
+      "tmdb": 76341,
+      "name": "Mad Max: Fury Road",
+      "state": "docked"
+    },
+    {
+      "tmdb": 786892,
+      "name": "Furiosa: A Mad Max Saga",
+      "state": "flight"
+    },
+    {
+      "tmdb": 545611,
+      "name": "Everything Everywhere All at Once",
+      "state": "docked"
+    },
+    {
+      "tmdb": 496243,
+      "name": "Parasite",
+      "state": "docked"
+    },
+    {
+      "tmdb": 361743,
+      "name": "Top Gun: Maverick",
+      "state": "docked"
+    },
+    {
+      "tmdb": 329865,
+      "name": "Arrival",
+      "state": "docked"
+    },
+    {
+      "tmdb": 27205,
+      "name": "Inception",
+      "state": "docked"
+    },
+    {
+      "tmdb": 155,
+      "name": "The Dark Knight",
+      "state": "docked"
+    },
+    {
+      "tmdb": 792307,
+      "name": "Poor Things",
+      "state": "flight"
+    },
+    {
+      "tmdb": 666277,
+      "name": "Past Lives",
+      "state": "docked"
+    },
+    {
+      "tmdb": 940721,
+      "name": "Godzilla Minus One",
+      "state": "held"
+    },
+    {
+      "tmdb": 569094,
+      "name": "Spider-Man: Across the Spider-Verse",
+      "state": "docked"
+    },
+    {
+      "tmdb": 129,
+      "name": "Spirited Away",
+      "state": "docked"
+    },
+    {
+      "tmdb": 120467,
+      "name": "The Grand Budapest Hotel",
+      "state": "docked"
+    },
+    {
+      "tmdb": 313369,
+      "name": "La La Land",
+      "state": "docked"
+    },
+    {
+      "tmdb": 546554,
+      "name": "Knives Out",
+      "state": "docked"
+    },
+    {
+      "tmdb": 603,
+      "name": "The Matrix",
+      "state": "docked"
+    },
+    {
+      "tmdb": 329,
+      "name": "Jurassic Park",
+      "state": "docked"
+    },
+    {
+      "tmdb": 105,
+      "name": "Back to the Future",
+      "state": "docked"
+    },
+    {
+      "tmdb": 974576,
+      "name": "Conclave",
+      "state": "flight"
+    },
+    {
+      "tmdb": 945961,
+      "name": "Alien: Romulus",
+      "state": "wanted"
+    },
+    {
+      "tmdb": 929590,
+      "name": "Civil War",
+      "state": "wanted"
+    }
+  ],
+  "series": [
+    {
+      "tmdb": 1396,
+      "name": "Breaking Bad",
+      "state": "docked"
+    },
+    {
+      "tmdb": 95396,
+      "name": "Severance",
+      "state": "docked"
+    },
+    {
+      "tmdb": 100088,
+      "name": "The Last of Us",
+      "state": "docked"
+    },
+    {
+      "tmdb": 126308,
+      "name": "Shōgun",
+      "state": "docked"
+    },
+    {
+      "tmdb": 136315,
+      "name": "The Bear",
+      "state": "flight"
+    },
+    {
+      "tmdb": 83867,
+      "name": "Andor",
+      "state": "docked"
+    },
+    {
+      "tmdb": 66732,
+      "name": "Stranger Things",
+      "state": "docked"
+    },
+    {
+      "tmdb": 94605,
+      "name": "Arcane",
+      "state": "docked"
+    },
+    {
+      "tmdb": 106379,
+      "name": "Fallout",
+      "state": "docked"
+    },
+    {
+      "tmdb": 76331,
+      "name": "Succession",
+      "state": "docked"
+    },
+    {
+      "tmdb": 60059,
+      "name": "Better Call Saul",
+      "state": "docked"
+    },
+    {
+      "tmdb": 70523,
+      "name": "Dark",
+      "state": "docked"
+    }
+  ],
+  "lists": {
+    "trending": [
+      693134,
+      792307,
+      940721,
+      786892,
+      974576,
+      666277,
+      545611,
+      872585,
+      945961,
+      929590
+    ],
+    "trendingTv": [
+      95396,
+      126308,
+      136315,
+      100088,
+      106379,
+      94605,
+      83867
+    ],
+    "popular": [
+      872585,
+      693134,
+      157336,
+      27205,
+      155,
+      361743,
+      569094,
+      603,
+      329,
+      105
+    ],
+    "now_playing": [
+      974576,
+      945961,
+      929590,
+      786892
+    ],
+    "upcoming": [
+      945961,
+      974576,
+      929590
+    ],
+    "top_rated": [
+      129,
+      155,
+      496243,
+      120467,
+      157336,
+      603,
+      105,
+      313369
+    ],
+    "discover": [
+      335984,
+      76341,
+      329865,
+      546554,
+      313369,
+      120467,
+      666277,
+      129,
+      496243,
+      545611,
+      438631,
+      792307
+    ],
+    "on_the_airTv": [
+      136315,
+      95396,
+      106379
+    ],
+    "airing_todayTv": [
+      136315
+    ],
+    "discoverTv": [
+      1396,
+      60059,
+      76331,
+      70523,
+      66732,
+      94605,
+      83867,
+      126308
+    ]
+  },
+  "household": [
+    {
+      "name": "Rosa",
+      "role": "member",
+      "asks": [
+        {
+          "kind": "film",
+          "tmdb": 402431
+        }
+      ]
+    },
+    {
+      "name": "Felix",
+      "role": "member",
+      "asks": [
+        {
+          "kind": "film",
+          "tmdb": 558449
+        }
+      ]
+    },
+    {
+      "name": "Juno",
+      "role": "kids",
+      "asks": [
+        {
+          "kind": "film",
+          "tmdb": 1022789
+        }
+      ]
+    }
+  ],
+  "indexer": {
+    "name": "Example indexer"
+  },
+  "artists": [
+    {
+      "mbid": "056e4f3e-d505-4dad-8ec1-d04f521cbb56",
+      "name": "Daft Punk"
+    },
+    {
+      "mbid": "a74b1b7f-71a5-4011-9441-d0b5e4122711",
+      "name": "Radiohead"
+    }
+  ],
+  "owner": {
+    "displayName": "Morgan",
+    "username": "owner"
+  }
+}

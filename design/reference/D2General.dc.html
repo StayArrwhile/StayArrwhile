@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>StayArrwhile D2 — Settings · General</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=Instrument+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0A0F0E}
+a{color:#E8B04B}a:hover{color:#F6D089}
+</style>
+</helmet>
+<div style="width: 100%; min-height: 2000px; background: #0A0F0E; color: #ECE7DA; font-family: 'Instrument Sans', system-ui, sans-serif; display: flex; flex-wrap: wrap">
+  <aside style="flex: 1 0 232px; max-width: 100%; display: flex; flex-direction: column; gap: 20px; padding: 22px 16px; box-sizing: border-box; background: #070B0A; border-right: 1px solid #26332D">
+    <a href="D2Overview.dc.html" aria-label="StayArrwhile overview" style="display: flex; align-items: center; gap: 10px; min-height: 40px; text-decoration: none; color: #ECE7DA">
+      <svg aria-hidden="true" width="34" height="34" viewBox="0 0 34 34" fill="none" stroke="#E8B04B" stroke-width="1.5" stroke-linecap="round"><circle cx="17" cy="17" r="15"></circle><path d="M17 4v3M4 17h3M27 17h3M7.8 7.8l2.1 2.1M26.2 7.8l-2.1 2.1"></path><path d="M17 17l6-7" stroke="#6FD6C8" stroke-width="2"></path><circle cx="17" cy="17" r="1.8" fill="#E8B04B"></circle></svg>
+      <span style="font-family: 'Archivo', sans-serif; font-stretch: 125%; font-weight: 800; font-size: 16px; letter-spacing: 0.04em; text-transform: uppercase">Stay<span style="color: #E8B04B">Arr</span>while</span>
+    </a>
+    <sc-for list="{{nav}}" as="g" hint-placeholder-count="3">
+      <nav aria-label="{{g.name}}" style="display: flex; flex-direction: column; gap: 2px">
+        <span style="padding: 0 10px 6px; font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: #8C9A90">{{g.name}}</span>
+        <sc-for list="{{g.links}}" as="l" hint-placeholder-count="4">
+          <a href="{{l.href}}" aria-current="{{l.cur}}" style="{{l.style}}"><span aria-hidden="true" style="{{l.dot}}"></span><span style="flex: 1">{{l.label}}</span><span style="{{l.countStyle}}">{{l.count}}</span></a>
+        </sc-for>
+      </nav>
+    </sc-for>
+  </aside>
+
+  <main style="flex: 999 1 640px; min-width: 0; display: flex; flex-direction: column">
+    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 14px 32px; border-bottom: 1px solid #26332D">
+      <a href="D2Search.dc.html" style="flex: 1 1 300px; max-width: 480px; display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 12px; box-sizing: border-box; border: 1px solid #3A4A42; border-radius: 4px; background: #111815; color: #B9C2B8; text-decoration: none; font-size: 14px">
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+        <span style="flex: 1">Search, add or run a command</span>
+        <kbd style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; padding: 2px 6px; border: 1px solid #3A4A42; border-radius: 2px; color: #ECE7DA">⌘K</kbd>
+      </a>
+      <div style="flex: 1"></div>
+      <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #B9C2B8">FRI 20 NOV 10:58 · RSS 04:12 · <span style="color: #6FD6C8">↓ 52.0 MB/s</span></span>
+      <span aria-label="Signed in as H, owner" style="display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 50%; border: 1px solid #E8B04B; font-family: 'IBM Plex Mono', monospace; font-size: 14px; font-weight: 600; color: #E8B04B">H</span>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 32px; padding: 36px 32px 56px">
+      <header style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 20px">
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <span style="{{dirtyStyle}}">{{dirtyText}}</span>
+          <h1 style="margin: 0; font-family: 'Archivo', sans-serif; font-stretch: 125%; font-weight: 800; font-size: clamp(40px, 4.6vw, 64px); line-height: 0.92; text-transform: uppercase">General</h1>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; gap: 10px">
+          <button type="button" onClick="{{discard}}" style="height: 48px; padding: 0 20px; border-radius: 4px; border: 1px solid #3A4A42; background: #111815; color: #ECE7DA; font-family: 'Instrument Sans', sans-serif; font-weight: 600; font-size: 15px; cursor: pointer">Discard changes</button>
+          <button type="button" style="height: 48px; padding: 0 22px; border-radius: 4px; border: 0; background: #E8B04B; color: #1A1204; font-family: 'Instrument Sans', sans-serif; font-weight: 700; font-size: 15px; cursor: pointer">Save settings</button>
+        </div>
+      </header>
+
+      <nav aria-label="Settings sections" style="display: flex; flex-wrap: wrap; gap: 1px; background: #26332D; border: 1px solid #26332D; border-radius: 4px; overflow: hidden">
+        <sc-for list="{{subnav}}" as="s" hint-placeholder-count="7"><a href="{{s.href}}" aria-current="{{s.cur}}" style="{{s.style}}"><span aria-hidden="true" style="{{s.dot}}"></span>{{s.label}}</a></sc-for>
+      </nav>
+
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 24px">
+        <section aria-labelledby="srv-h" style="display: flex; flex-direction: column; gap: 14px; padding: 22px; border-radius: 4px; background: #111815; border: 1px solid #26332D">
+          <h2 id="srv-h" style="margin: 0; font-family: 'Archivo', sans-serif; font-stretch: 112%; font-weight: 700; font-size: 20px; letter-spacing: 0.04em; text-transform: uppercase">Server</h2>
+          <sc-for list="{{server}}" as="f" hint-placeholder-count="4">
+            <div style="display: flex; flex-direction: column; gap: 6px">
+              <label for="{{f.id}}" style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: #8C9A90">{{f.label}}</label>
+              <input id="{{f.id}}" type="text" value="{{f.value}}" style="height: 44px; padding: 0 12px; border-radius: 4px; border: 1px solid #3A4A42; background: #0C1211; color: #ECE7DA; font-family: 'IBM Plex Mono', monospace; font-size: 14px">
+              <span style="font-size: 13px; color: #B9C2B8">{{f.help}}</span>
+            </div>
+          </sc-for>
+          <div style="display: flex; align-items: flex-start; gap: 10px; padding: 12px; border-radius: 4px; border: 1px solid rgba(255,155,84,0.45); background: rgba(255,155,84,0.08)">
+            <span aria-hidden="true" style="font-family: 'IBM Plex Mono', monospace; font-weight: 600; color: #FF9B54">▲</span>
+            <span style="font-size: 13px; line-height: 1.5; color: #ECE7DA">Changing the port or URL base restarts StayArrwhile. Apps using the Sonarr/Radarr-compatible API will need the new address.</span>
+          </div>
+        </section>
+
+        <section aria-labelledby="sec-h" style="display: flex; flex-direction: column; gap: 14px; padding: 22px; border-radius: 4px; background: #111815; border: 1px solid #26332D">
+          <h2 id="sec-h" style="margin: 0; font-family: 'Archivo', sans-serif; font-stretch: 112%; font-weight: 700; font-size: 20px; letter-spacing: 0.04em; text-transform: uppercase">Security</h2>
+          <div style="display: flex; flex-direction: column; gap: 6px">
+            <label for="auth" style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: #8C9A90">Sign-in methods</label>
+            <select id="auth" style="height: 44px; padding: 0 12px; border-radius: 4px; border: 1px solid #3A4A42; background: #0C1211; color: #ECE7DA; font-family: 'Instrument Sans', sans-serif; font-size: 14px"><option>Local account + Jellyfin + Plex</option><option>Local account only</option><option>Jellyfin only</option><option>Plex only</option></select>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 6px">
+            <span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: #8C9A90">API key</span>
+            <div style="display: flex; flex-wrap: wrap; gap: 8px">
+              <code style="flex: 1 1 240px; display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 4px; border: 1px solid #3A4A42; background: #0C1211; font-family: 'IBM Plex Mono', monospace; font-size: 14px; color: #ECE7DA; overflow-wrap: anywhere">{{apiKey}}</code>
+              <button type="button" onClick="{{toggleKey}}" style="height: 44px; padding: 0 14px; border-radius: 4px; border: 1px solid #3A4A42; background: #18211D; color: #ECE7DA; font-family: 'Instrument Sans', sans-serif; font-weight: 600; font-size: 14px; cursor: pointer">{{keyBtn}}</button>
+              <button type="button" style="height: 44px; padding: 0 14px; border-radius: 4px; border: 1px solid #3A4A42; background: #18211D; color: #ECE7DA; font-family: 'Instrument Sans', sans-serif; font-weight: 600; font-size: 14px; cursor: pointer">Copy</button>
+              <button type="button" style="height: 44px; padding: 0 14px; border-radius: 4px; border: 1px solid rgba(255,122,107,0.6); background: transparent; color: #FF9C90; font-family: 'Instrument Sans', sans-serif; font-weight: 600; font-size: 14px; cursor: pointer">Regenerate</button>
+            </div>
+            <span style="font-size: 13px; color: #B9C2B8">Used by the Sonarr v3, Radarr v3 and Prowlarr v1 compatible endpoints, and by mobile apps.</span>
+          </div>
+          <sc-for list="{{secSwitches}}" as="s" hint-placeholder-count="3">
+            <div style="display: flex; align-items: center; gap: 14px; padding: 10px 0; border-top: 1px solid #26332D">
+              <span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; font-weight: 600">{{s.label}}</span><span style="font-size: 13px; color: #B9C2B8">{{s.help}}</span></span>
+              <button type="button" aria-pressed="{{s.sw.pressed}}" aria-label="{{s.label}}" onClick="{{s.toggle}}" style="display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 4px; background: transparent; border: 0; color: #B9C2B8; font-family: 'IBM Plex Mono', monospace; font-size: 12px; cursor: pointer"><span aria-hidden="true" style="{{s.sw.track}}"><span style="{{s.sw.knob}}"></span></span>{{s.sw.text}}</button>
+            </div>
+          </sc-for>
+        </section>
+      </div>
+
+      <section aria-labelledby="sch-h" style="display: flex; flex-direction: column; gap: 14px">
+        <div style="display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 12px">
+          <h2 id="sch-h" style="margin: 0; font-family: 'Archivo', sans-serif; font-stretch: 112%; font-weight: 700; font-size: 20px; letter-spacing: 0.04em; text-transform: uppercase">Scheduler <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; font-weight: 400; letter-spacing: 0; color: #8C9A90">6 jobs · times in Europe/London</span></h2>
+          <a href="D2System.dc.html" style="font-size: 14px; font-weight: 600; padding: 10px 0">Job history in System →</a>
+        </div>
+        <div style="overflow-x: auto; border-radius: 4px; border: 1px solid #26332D; background: #111815">
+          <table style="width: 100%; min-width: 760px; border-collapse: collapse; font-size: 14px">
+            <thead>
+              <tr style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: #8C9A90; text-align: left">
+                <th scope="col" style="padding: 12px 16px; font-weight: 500; border-bottom: 1px solid #26332D">Job</th>
+                <th scope="col" style="padding: 12px 16px; font-weight: 500; border-bottom: 1px solid #26332D">Every</th>
+                <th scope="col" style="padding: 12px 16px; font-weight: 500; border-bottom: 1px solid #26332D">Last run</th>
+                <th scope="col" style="padding: 12px 16px; font-weight: 500; border-bottom: 1px solid #26332D">Next run</th>
+                <th scope="col" style="padding: 12px 16px; font-weight: 500; border-bottom: 1px solid #26332D"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Run now</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              <sc-for list="{{jobs}}" as="j" hint-placeholder-count="6">
+                <tr>
+                  <td style="padding: 10px 16px; border-bottom: 1px solid #1C2622"><span style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600">{{j.name}}</span><span style="font-size: 12px; color: #B9C2B8">{{j.help}}</span></span></td>
+                  <td style="padding: 10px 16px; border-bottom: 1px solid #1C2622">
+                    <span style="display: inline-flex; align-items: center; gap: 4px">
+                      <button type="button" aria-label="{{j.lessLabel}}" onClick="{{j.less}}" style="width: 40px; height: 40px; border-radius: 4px; border: 1px solid #3A4A42; background: #0C1211; color: #ECE7DA; font-family: 'IBM Plex Mono', monospace; font-size: 16px; cursor: pointer">−</button>
+                      <span style="min-width: 72px; text-align: center; font-family: 'IBM Plex Mono', monospace; font-size: 14px; color: #6FD6C8">{{j.every}}</span>
+                      <button type="button" aria-label="{{j.moreLabel}}" onClick="{{j.more}}" style="width: 40px; height: 40px; border-radius: 4px; border: 1px solid #3A4A42; background: #0C1211; color: #ECE7DA; font-family: 'IBM Plex Mono', monospace; font-size: 16px; cursor: pointer">+</button>
+                    </span>
+                  </td>
+                  <td style="padding: 10px 16px; border-bottom: 1px solid #1C2622; font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #B9C2B8"><span style="{{j.lastStyle}}">{{j.last}}</span></td>
+                  <td style="padding: 10px 16px; border-bottom: 1px solid #1C2622; font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #ECE7DA">{{j.next}}</td>
+                  <td style="padding: 6px 16px; border-bottom: 1px solid #1C2622; text-align: right"><button type="button" aria-label="{{j.runLabel}}" style="height: 40px; padding: 0 14px; border-radius: 4px; border: 1px solid #3A4A42; background: #18211D; color: #ECE7DA; font-family: 'Instrument Sans', sans-serif; font-weight: 600; font-size: 13px; cursor: pointer">Run now</button></td>
+                </tr>
+              </sc-for>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 24px">
+        <section aria-labelledby="meta-h" style="display: flex; flex-direction: column; gap: 14px; padding: 22px; border-radius: 4px; background: #111815; border: 1px solid #26332D">
+          <h2 id="meta-h" style="margin: 0; font-family: 'Archivo', sans-serif; font-stretch: 112%; font-weight: 700; font-size: 20px; letter-spacing: 0.04em; text-transform: uppercase">Metadata</h2>
+          <sc-for list="{{metaSelects}}" as="m" hint-placeholder-count="4">
+            <div style="display: flex; flex-direction: column; gap: 6px">
+              <label for="{{m.id}}" style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: #8C9A90">{{m.label}}</label>
+              <select id="{{m.id}}" style="height: 44px; padding: 0 12px; border-radius: 4px; border: 1px solid #3A4A42; background: #0C1211; color: #ECE7DA; font-family: 'Instrument Sans', sans-serif; font-size: 14px"><option>{{m.value}}</option></select>
+              <span style="font-size: 13px; color: #B9C2B8">{{m.help}}</span>
+            </div>
+          </sc-for>
+        </section>
+
+        <section aria-labelledby="ui-h" style="display: flex; flex-direction: column; gap: 14px; padding: 22px; border-radius: 4px; background: #111815; border: 1px solid #26332D">
+          <h2 id="ui-h" style="margin: 0; font-family: 'Archivo', sans-serif; font-stretch: 112%; font-weight: 700; font-size: 20px; letter-spacing: 0.04em; text-transform: uppercase">Interface</h2>
+          <div style="display: flex; flex-direction: column; gap: 8px">
+            <span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: #8C9A90">Accent</span>
+            <div style="display: flex; flex-wrap: wrap; gap: 8px">
+              <sc-for list="{{accents}}" as="a" hint-placeholder-count="4">
+                <button type="button" aria-pressed="{{a.pressed}}" onClick="{{a.pick}}" style="{{a.style}}"><span aria-hidden="true" style="{{a.swatch}}"></span>{{a.name}}</button>
+              </sc-for>
+            </div>
+            <span style="font-size: 13px; color: #B9C2B8">Brass is the house colour. Others are offered for people who prefer them; contrast is checked for each.</span>
+          </div>
+          <sc-for list="{{uiSwitches}}" as="s" hint-placeholder-count="3">
+            <div style="display: flex; align-items: center; gap: 14px; padding: 10px 0; border-top: 1px solid #26332D">
+              <span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; font-weight: 600">{{s.label}}</span><span style="font-size: 13px; color: #B9C2B8">{{s.help}}</span></span>
+              <button type="button" aria-pressed="{{s.sw.pressed}}" aria-label="{{s.label}}" onClick="{{s.toggle}}" style="display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 4px; background: transparent; border: 0; color: #B9C2B8; font-family: 'IBM Plex Mono', monospace; font-size: 12px; cursor: pointer"><span aria-hidden="true" style="{{s.sw.track}}"><span style="{{s.sw.knob}}"></span></span>{{s.sw.text}}</button>
+            </div>
+          </sc-for>
+          <p style="margin: 0; font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #B9C2B8">Dates: Fri 20 Nov 2026 · Times: 21:00 · Week starts Monday</p>
+        </section>
+      </div>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2000}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const raw = this.state || {};
+    const st = {};
+    Object.keys(raw).forEach((k) => { if (raw[k] !== undefined) st[k] = raw[k]; });
+    const o = Object.assign({ remoteLogin: true, proxy: true, analytics: false, motion: true, viewerDefault: false, clock24: true, accent: 'Brass' }, st);
+    const dirty = Object.keys(st).some((k) => k !== 'showKey');
+    const C = { line2: '#3A4A42', text: '#ECE7DA', text2: '#B9C2B8', mute: '#8C9A90', brass: '#E8B04B', teal: '#6FD6C8', ok: '#8FD99B' };
+    const MONO = "font-family:'IBM Plex Mono', monospace;";
+    const navOf = (cur) => {
+      const L = (label, href, count, hot) => ({ label, href, count: count || '', cur: label === cur ? 'page' : 'false',
+        style: `display:flex; align-items:center; gap:10px; min-height:40px; padding:0 10px; border-radius:4px; text-decoration:none; font-size:14px; font-weight:${label === cur ? 600 : 500}; color:${label === cur ? C.text : C.text2}; background:${label === cur ? '#18211D' : 'transparent'}`,
+        dot: `flex:0 0 auto; width:6px; height:6px; border-radius:50%; background:${label === cur ? C.brass : 'transparent'}; border:1px solid ${label === cur ? C.brass : C.line2}`,
+        countStyle: `${MONO} font-size:12px; color:${hot ? C.brass : C.mute}` });
+      return [
+        { name: 'Library', links: [L('Films', 'D2Films.dc.html', '412'), L('Series', 'D2Series.dc.html', '86'), L('Music', 'D2Artist.dc.html', '57')] },
+        { name: 'Automation', links: [L('Overview', 'D2Overview.dc.html'), L('Forecast', 'D2Forecast.dc.html', '11'), L('Activity', 'D2Activity.dc.html', '4'), L('Requests', 'D2Requests.dc.html', '1', true)] },
+        { name: 'System', links: [L('Indexers', 'D2Indexers.dc.html', '4/5', true), L('Profiles', 'D2Profiles.dc.html'), L('Settings', 'D2Settings.dc.html'), L('System', 'D2System.dc.html', '2', true)] }
+      ];
+    };
+    const subnav = [['Media management', 'D2Settings.dc.html'], ['Connections', 'D2Connections.dc.html'], ['Notifications', 'D2Notifications.dc.html'], ['Profiles', 'D2Profiles.dc.html'], ['Indexers', 'D2Indexers.dc.html'], ['Users', 'D2User.dc.html'], ['General', 'D2General.dc.html']].map((x) => {
+      const on = x[0] === 'General';
+      return { label: x[0], href: x[1], cur: on ? 'page' : 'false',
+        style: `flex:1 1 auto; display:flex; align-items:center; justify-content:center; gap:8px; min-height:44px; padding:0 16px; background:${on ? '#18211D' : '#111815'}; color:${on ? C.text : C.text2}; text-decoration:none; font-size:14px; font-weight:${on ? 700 : 500}; white-space:nowrap`,
+        dot: `width:6px; height:6px; border-radius:50%; background:${on ? C.brass : 'transparent'}; border:1px solid ${on ? C.brass : C.line2}` };
+    });
+    const sw = (on) => ({ pressed: on ? 'true' : 'false', text: on ? 'on' : 'off',
+      track: `position:relative; display:inline-block; width:36px; height:20px; border-radius:2px; border:1px solid ${on ? C.brass : C.line2}; background:${on ? C.brass : '#0C1211'}; box-sizing:border-box`,
+      knob: `position:absolute; top:2px; left:${on ? 18 : 2}px; width:14px; height:14px; border-radius:1px; background:${on ? '#1A1204' : C.text}; transition:left 0.2s` });
+    const SW = (k, label, help) => ({ label, help, sw: sw(o[k]), toggle: () => this.setState({ [k]: !o[k] }) });
+
+    const server = [
+      { id: 'inst', label: 'Instance name', value: 'StayArrwhile', help: 'Shown in the browser tab and in notifications.' },
+      { id: 'bind', label: 'Bind address', value: '0.0.0.0', help: 'All interfaces. Use 127.0.0.1 behind a reverse proxy on the same host.' },
+      { id: 'port', label: 'Port', value: '6262', help: 'Web interface and API.' },
+      { id: 'pub', label: 'Public URL', value: 'https://stayarr.home.lan', help: 'Used in notification links and when Jellyfin or Plex call back.' }
+    ];
+    const secSwitches = [
+      SW('remoteLogin', 'Require sign-in on the local network', 'Off lets devices on 192.0.2.0/24 browse without signing in. Admin pages always need sign-in.'),
+      SW('proxy', 'Trust reverse-proxy headers', 'Reads X-Forwarded-For from 127.0.0.1 only.'),
+      SW('analytics', 'Send anonymous crash reports', 'Off by default. Nothing about your library is ever sent.')
+    ];
+    const showKey = !!st.showKey;
+
+    const steps = { rss: [5, 10, 15, 30, 60], miss: [1, 2, 3, 6, 12, 24], up: [6, 12, 24, 48], meta: [12, 24, 48, 168], scan: [6, 12, 24], bak: [24, 48, 168] };
+    const J = (key, name, help, unit, def, last, nextFn, lastWarn) => {
+      const arr = steps[key]; const idx = st['j_' + key] !== undefined ? st['j_' + key] : arr.indexOf(def); const v = arr[idx];
+      const fmt = unit === 'm' ? `${v} min` : v >= 168 ? 'weekly' : v === 24 ? 'daily' : `${v} h`;
+      return { name, help, every: fmt, last, next: nextFn(v),
+        lastStyle: lastWarn ? 'color:#FF9B54' : 'color:#B9C2B8',
+        less: () => this.setState({ ['j_' + key]: Math.max(0, idx - 1) }), more: () => this.setState({ ['j_' + key]: Math.min(arr.length - 1, idx + 1) }),
+        lessLabel: `Run ${name} more often`, moreLabel: `Run ${name} less often`, runLabel: `Run ${name} now` };
+    };
+    const jobs = [
+      J('rss', 'RSS sync', 'Checks every indexer feed for new releases', 'm', 15, '10:52 · 4 new · 0 grabbed', (v) => v === 15 ? '11:02' : `in ${v} min`),
+      J('miss', 'Missing search', 'Searches for wanted titles, 20 at a time', 'h', 6, '08:00 · 5 wanted · 1 grabbed', (v) => v === 6 ? '14:00' : `in ${v} h`),
+      J('up', 'Upgrade search', 'Looks for better releases until cutoff is met', 'h', 12, '03:30 · 0 upgrades', (v) => v === 12 ? '15:30' : `in ${v} h`),
+      J('meta', 'Refresh metadata', 'TMDB and MusicBrainz, then artwork', 'h', 24, '04:00 · 555 titles', (v) => v === 24 ? 'Sat 04:00' : `in ${v} h`),
+      J('scan', 'Disk scan', 'Finds files added or removed outside StayArrwhile', 'h', 12, '06:00 · 3 missing files', (v) => v === 12 ? '18:00' : `in ${v} h`, true),
+      J('bak', 'Backup', 'Database and settings to /config/backups, keep 14', 'h', 24, '03:00 · 186 MB', (v) => v === 24 ? 'Sat 03:00' : 'Fri 27 Nov 03:00')
+    ];
+    const metaSelects = [
+      { id: 'lang', label: 'Metadata language', value: 'English (United Kingdom)', help: 'Titles, overviews and artwork from TMDB.' },
+      { id: 'cert', label: 'Certification country', value: 'United Kingdom (BBFC)', help: 'Used for ratings like 15 and for kids profiles.' },
+      { id: 'mb', label: 'MusicBrainz server', value: 'musicbrainz.org (1 request a second)', help: 'Point this at a local mirror to refresh music faster.' },
+      { id: 'art', label: 'Artwork cache', value: 'Keep 2 GB (1.3 GB used)', help: 'Posters and backdrops are resized and cached in /config/cache.' }
+    ];
+    const accents = [['Brass', '#E8B04B'], ['Teal', '#6FD6C8'], ['Signal', '#FF9B54'], ['Mint', '#8FD99B']].map((a) => {
+      const on = o.accent === a[0];
+      return { name: a[0], pressed: on ? 'true' : 'false', pick: () => this.setState({ accent: a[0] }),
+        style: `display:flex; align-items:center; gap:8px; height:40px; padding:0 14px; border-radius:4px; border:1px solid ${on ? a[1] : C.line2}; background:${on ? '#18211D' : '#0C1211'}; color:${C.text}; font-family:'Instrument Sans', sans-serif; font-weight:${on ? 700 : 500}; font-size:14px; cursor:pointer`,
+        swatch: `width:14px; height:14px; border-radius:2px; background:${a[1]}` };
+    });
+    const uiSwitches = [
+      SW('motion', 'Animate dials and rails', 'Follows the system "reduce motion" setting either way.'),
+      SW('viewerDefault', 'Open in viewer mode for members', 'Household members land on the simple view; admins see instruments.'),
+      SW('clock24', '24-hour clock', 'Applies to the forecast, history and notifications.')
+    ];
+    return {
+      nav: navOf('Settings'), subnav, server, secSwitches, jobs, metaSelects, accents, uiSwitches,
+      apiKey: showKey ? '7f3c9a21e4b84d0c9b6e52a1d8f04c77' : '••••••••••••••••••••••••••••4c77',
+      keyBtn: showKey ? 'Hide' : 'Show',
+      toggleKey: () => this.setState({ showKey: !showKey }),
+      dirtyText: dirty ? '◐ Unsaved changes' : '● Saved · 10:41',
+      dirtyStyle: `${MONO} font-size:12px; letter-spacing:0.14em; text-transform:uppercase; color:${dirty ? C.brass : C.ok}`,
+      discard: () => this.setState(Object.keys(st).reduce((a, k) => (a[k] = undefined, a), {}))
+    };
+  }
+}
+</script>
+</body>
+</html>

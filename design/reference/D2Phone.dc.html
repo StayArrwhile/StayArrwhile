@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>StayArrwhile D2 — Phone (viewer)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=Instrument+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0A0F0E}
+a{color:#E8B04B}a:hover{color:#F6D089}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; background: #0A0F0E; color: #ECE7DA; font-family: 'Instrument Sans', system-ui, sans-serif; overflow: hidden">
+  <div style="position: absolute; inset: 0 0 76px 0; overflow-y: auto; display: flex; flex-direction: column">
+
+    <sc-if value="{{showHome}}" hint-placeholder-val="{{true}}">
+      <section aria-label="New tonight" style="position: relative; flex: 0 0 auto; overflow: hidden; background: #0E2B33; display: flex; flex-direction: column; min-height: 404px">
+        <div aria-hidden="true" style="position: absolute; width: 230px; height: 230px; border-radius: 50%; background: #E8B04B; right: -50px; top: 34px"></div>
+        <div aria-hidden="true" style="position: absolute; width: 350px; height: 350px; border-radius: 50%; border: 1px solid rgba(236,231,218,0.28); right: -110px; top: -26px; box-sizing: border-box"></div>
+        <div aria-hidden="true" style="position: absolute; width: 470px; height: 470px; border-radius: 50%; border: 1px solid rgba(236,231,218,0.14); right: -170px; top: -86px; box-sizing: border-box"></div>
+        <div aria-hidden="true" style="position: absolute; left: -30%; right: -10%; bottom: -150px; height: 300px; border-radius: 50%; background: #0A1F25"></div>
+        <div aria-hidden="true" style="position: absolute; left: -10%; right: -40%; bottom: -200px; height: 300px; border-radius: 50%; background: #08171B"></div>
+        <div aria-hidden="true" style="position: absolute; left: -30%; right: -30%; bottom: -262px; height: 300px; border-radius: 50%; background: #0A0F0E"></div>
+
+        <header style="position: relative; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 16px">
+          <a href="D2Overview.dc.html" aria-label="StayArrwhile overview" style="display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 10px 0 6px; border-radius: 4px; background: rgba(10,15,14,0.86); border: 1px solid rgba(236,231,218,0.18); text-decoration: none; color: #ECE7DA">
+            <svg aria-hidden="true" width="26" height="26" viewBox="0 0 34 34" fill="none" stroke="#E8B04B" stroke-width="1.8" stroke-linecap="round"><circle cx="17" cy="17" r="15"></circle><path d="M17 4v3M4 17h3M27 17h3M7.8 7.8l2.1 2.1M26.2 7.8l-2.1 2.1"></path><path d="M17 17l6-7" stroke="#6FD6C8" stroke-width="2.2"></path><circle cx="17" cy="17" r="1.8" fill="#E8B04B"></circle></svg>
+            <span style="font-family: 'Archivo', sans-serif; font-stretch: 125%; font-weight: 800; font-size: 13px; letter-spacing: 0.04em; text-transform: uppercase">Stay<span style="color: #E8B04B">Arr</span>while</span>
+          </a>
+          <span aria-label="Signed in as Mia, viewer" style="display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 6px 0 12px; border-radius: 4px; background: rgba(10,15,14,0.86); border: 1px solid rgba(236,231,218,0.18); font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 500; letter-spacing: 0.12em; color: #ECE7DA">VIEWER<span aria-hidden="true" style="display: flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 50%; border: 1px solid #E8B04B; color: #E8B04B; font-size: 13px; font-weight: 600; letter-spacing: 0">M</span></span>
+        </header>
+
+        <div style="position: relative; flex: 1; display: flex; flex-direction: column; justify-content: flex-end; gap: 10px; padding: 16px 16px 20px">
+          <span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 500; letter-spacing: 0.16em; text-transform: uppercase; color: #6FD6C8">Hi Mia · new tonight · 21:00</span>
+          <h1 style="margin: 0; font-family: 'Archivo', sans-serif; font-stretch: 125%; font-weight: 800; font-size: 52px; line-height: 0.92; letter-spacing: -0.01em; text-transform: uppercase">Undertow</h1>
+          <p style="margin: 0; font-size: 15px; line-height: 1.45; color: #ECE7DA">“Harbour Lights” is ready in about a minute. “Low Water” lands tonight, soon after it airs.</p>
+          <div style="display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 4px; background: rgba(10,15,14,0.86); border: 1px solid rgba(236,231,218,0.18)">
+            <div aria-hidden="true" style="display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); gap: 2px"><sc-for list="{{heroSegs}}" as="s" hint-placeholder-count="24"><span style="{{s}}"></span></sc-for></div>
+            <span style="display: flex; justify-content: space-between; gap: 8px; font-family: 'IBM Plex Mono', monospace; font-size: 12px"><span style="color: #B9C2B8">S2E4 · arriving</span><span style="color: #6FD6C8; font-weight: 600">62% · 00:48 left</span></span>
+          </div>
+          <a href="D2Series.dc.html" style="display: flex; align-items: center; justify-content: center; gap: 8px; height: 48px; border-radius: 4px; background: #E8B04B; color: #1A1204; text-decoration: none; font-weight: 700; font-size: 15px">
+            <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l12-7.5z"></path></svg>
+            Play S2E3 on Jellyfin
+          </a>
+        </div>
+      </section>
+
+      <section aria-labelledby="new-h" style="flex: 0 0 auto; display: flex; flex-direction: column; gap: 10px; padding: 18px 0 6px">
+        <h2 id="new-h" style="margin: 0; padding: 0 16px; font-family: 'Archivo', sans-serif; font-stretch: 112%; font-weight: 700; font-size: 17px; letter-spacing: 0.04em; text-transform: uppercase">What’s new <span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 400; letter-spacing: 0; color: #8C9A90">6 since yesterday</span></h2>
+        <div style="display: flex; gap: 12px; overflow-x: auto; padding: 0 16px 8px">
+          <sc-for list="{{fresh}}" as="c" hint-placeholder-count="6">
+            <a href="{{c.href}}" style="flex: 0 0 auto; width: 132px; display: flex; flex-direction: column; gap: 6px; text-decoration: none; color: #ECE7DA">
+              <span style="{{c.frame}}">
+                <span style="{{c.bg}}"><span aria-hidden="true" style="{{c.shape}}"></span></span>
+                <span style="position: absolute; top: 6px; left: 6px; padding: 2px 6px; border-radius: 2px; background: rgba(10,15,14,0.9); border: 1px solid #8FD99B; color: #8FD99B; font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 600; letter-spacing: 0.06em">✓ NEW</span>
+                <span style="position: absolute; left: 0; right: 0; bottom: 0; padding: 8px 10px 10px; background: rgba(10,15,14,0.9); border-top: 1px solid rgba(236,231,218,0.2); font-family: 'Archivo', sans-serif; font-stretch: 118%; font-weight: 800; font-size: 13px; line-height: 1.05; text-transform: uppercase; overflow-wrap: anywhere">{{c.title}}</span>
+              </span>
+              <span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; line-height: 1.4; color: #B9C2B8">{{c.kind}}</span>
+            </a>
+          </sc-for>
+        </div>
+      </section>
+    </sc-if>
+
+    <sc-if value="{{showTitleBar}}" hint-placeholder-val="{{false}}">
+      <header style="flex: 0 0 auto; display: flex; flex-direction: column; gap: 6px; padding: 20px 16px 4px">
+        <span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 500; letter-spacing: 0.16em; text-transform: uppercase; color: #6FD6C8">{{barEyebrow}}</span>
+        <h1 style="margin: 0; font-family: 'Archivo', sans-serif; font-stretch: 125%; font-weight: 800; font-size: 40px; line-height: 0.95; text-transform: uppercase">{{barTitle}}</h1>
+      </header>
+    </sc-if>
+
+    <sc-if value="{{showMine}}" hint-placeholder-val="{{true}}">
+      <section aria-labelledby="mine-h" style="flex: 0 0 auto; display: flex; flex-direction: column; gap: 10px; padding: 14px 16px 6px">
+        <div style="display: flex; align-items: baseline; justify-content: space-between; gap: 8px">
+          <h2 id="mine-h" style="margin: 0; font-family: 'Archivo', sans-serif; font-stretch: 112%; font-weight: 700; font-size: 17px; letter-spacing: 0.04em; text-transform: uppercase">Your requests</h2>
+          <span style="{{quotaStyle}}">{{quotaText}}</span>
+        </div>
+        <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 1px; background: #26332D; border: 1px solid #26332D; border-radius: 4px; overflow: hidden">
+          <sc-for list="{{mine}}" as="r" hint-placeholder-count="2">
+            <li style="display: flex; gap: 12px; padding: 12px; background: #111815">
+              <span aria-hidden="true" style="{{r.thumb}}"></span>
+              <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px">
+                <span style="display: flex; align-items: baseline; justify-content: space-between; gap: 8px"><span style="font-family: 'Archivo', sans-serif; font-stretch: 118%; font-weight: 800; font-size: 15px; text-transform: uppercase">{{r.title}}</span><span style="{{r.stateStyle}}">{{r.state}}</span></span>
+                <span aria-hidden="true" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px"><sc-for list="{{r.segs}}" as="s" hint-placeholder-count="4"><span style="{{s}}"></span></sc-for></span>
+                <span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.04em; color: #B9C2B8">{{r.steps}}</span>
+                <span style="font-size: 13px; line-height: 1.4; color: #ECE7DA">{{r.note}}</span>
+              </div>
+            </li>
+          </sc-for>
+        </ul>
+      </section>
+    </sc-if>
+
+    <sc-if value="{{showAsk}}" hint-placeholder-val="{{true}}">
+      <section aria-labelledby="ask-h" style="flex: 0 0 auto; display: flex; flex-direction: column; gap: 10px; padding: 14px 16px 24px">
+        <div style="display: flex; align-items: baseline; justify-content: space-between; gap: 8px">
+          <h2 id="ask-h" style="margin: 0; font-family: 'Archivo', sans-serif; font-stretch: 112%; font-weight: 700; font-size: 17px; letter-spacing: 0.04em; text-transform: uppercase">Ask for something</h2>
+          <span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #8C9A90">{{leftText}}</span>
+        </div>
+        <div style="display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 12px; border-radius: 4px; border: 1px solid #3A4A42; background: #111815">
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#B9C2B8" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+          <label for="ask-q" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%)">Search for a film, series or album</label>
+          <input id="ask-q" type="search" value="salt" placeholder="Film, series or album" style="flex: 1; min-width: 0; height: 44px; border: 0; outline-offset: 2px; background: transparent; color: #ECE7DA; font-family: 'Instrument Sans', sans-serif; font-size: 16px">
+          <span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #8C9A90">4 found</span>
+        </div>
+        <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 1px; background: #26332D; border: 1px solid #26332D; border-radius: 4px; overflow: hidden">
+          <sc-for list="{{results}}" as="r" hint-placeholder-count="4">
+            <li style="display: flex; align-items: center; gap: 12px; padding: 10px 12px; min-height: 64px; box-sizing: border-box; background: #111815">
+              <span aria-hidden="true" style="{{r.thumb}}"></span>
+              <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+                <span style="font-size: 15px; font-weight: 700; line-height: 1.25">{{r.title}}</span>
+                <span style="{{r.subStyle}}">{{r.sub}}</span>
+              </div>
+              <sc-if value="{{r.isAsk}}" hint-placeholder-val="{{true}}">
+                <button type="button" aria-pressed="{{r.pressed}}" aria-label="{{r.label}}" aria-disabled="{{r.disabled}}" onClick="{{r.act}}" style="{{r.btn}}">{{r.btnText}}</button>
+              </sc-if>
+              <sc-if value="{{r.isLink}}" hint-placeholder-val="{{false}}">
+                <a href="{{r.href}}" aria-label="{{r.label}}" style="flex: 0 0 auto; display: flex; align-items: center; justify-content: center; min-width: 76px; height: 44px; padding: 0 12px; box-sizing: border-box; border-radius: 4px; border: 1px solid #3A4A42; color: #ECE7DA; text-decoration: none; font-size: 14px; font-weight: 600">Open</a>
+              </sc-if>
+            </li>
+          </sc-for>
+        </ul>
+        <p style="margin: 0; font-size: 13px; line-height: 1.5; color: #B9C2B8">{{askNote}}</p>
+      </section>
+    </sc-if>
+  </div>
+
+  <nav aria-label="Main" style="position: absolute; left: 0; right: 0; bottom: 0; height: 76px; padding: 6px 8px 12px; box-sizing: border-box; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; background: #070B0A; border-top: 1px solid #26332D">
+    <sc-for list="{{tabs}}" as="t" hint-placeholder-count="3">
+      <button type="button" aria-current="{{t.cur}}" onClick="{{t.pick}}" style="{{t.style}}">
+        <span aria-hidden="true" style="{{t.bar}}"></span>
+        <span style="position: relative; display: flex">
+          <sc-if value="{{t.isHome}}" hint-placeholder-val="{{true}}"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="13" r="8"></circle><path d="M12 13l4-4M12 3v2"></path></svg></sc-if>
+          <sc-if value="{{t.isAsk}}" hint-placeholder-val="{{false}}"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5M11 8v6M8 11h6"></path></svg></sc-if>
+          <sc-if value="{{t.isMine}}" hint-placeholder-val="{{false}}"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h14v17l-7-4-7 4z"></path></svg></sc-if>
+          <sc-if value="{{t.hasBadge}}" hint-placeholder-val="{{false}}"><span style="position: absolute; top: -6px; left: 16px; min-width: 16px; height: 16px; padding: 0 4px; box-sizing: border-box; border-radius: 2px; background: #E8B04B; color: #1A1204; font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 600; line-height: 16px; text-align: center">{{t.badge}}</span></sc-if>
+        </span>
+        {{t.label}}
+      </button>
+    </sc-for>
+    <a href="D2Forecast.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 56px; color: #B9C2B8; text-decoration: none; font-size: 12px; font-weight: 500">
+      <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="1"></rect><path d="M3 10h18M8 3v4M16 3v4"></path></svg>
+      Coming up
+    </a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const st = this.state || {};
+    const view = st.view || 'home';
+    const asked = st.asked || {};
+    const C = { line: '#26332D', line2: '#3A4A42', text: '#ECE7DA', text2: '#B9C2B8', mute: '#8C9A90', brass: '#E8B04B', teal: '#6FD6C8', ok: '#8FD99B', warn: '#FF9B54', err: '#FF7A6B' };
+    const MONO = "font-family:'IBM Plex Mono', monospace;";
+    const segs = (n, on, col, h) => Array.from({ length: n }, (_, i) => `height:${h || 8}px; border-radius:1px; background:${i < on ? col : '#26332D'}`);
+    const PAL = [['#123A44', '#E8B04B'], ['#5A1F2B', '#F0C9A0'], ['#1F3A2C', '#C9D27A'], ['#1D2550', '#E37B5B'], ['#3D2F52', '#F0B5C2'], ['#2E2A25', '#D9A35F'], ['#0F3B3A', '#6FD6C8']];
+    const art = (i, w, h) => {
+      const p = PAL[i % PAL.length];
+      const sh = [
+        `width:${w * 0.62}px; height:${w * 0.62}px; border-radius:50%; background:${p[1]}; top:${h * 0.1}px; left:${w * 0.19}px`,
+        `width:${w * 1.3}px; height:${w * 0.65}px; border-radius:${w}px ${w}px 0 0; background:${p[1]}; top:${h * 0.3}px; left:${-w * 0.15}px`,
+        `width:${w * 0.7}px; height:${w * 0.7}px; border-radius:50%; border:${w * 0.09}px solid ${p[1]}; box-sizing:border-box; top:${h * 0.08}px; left:${w * 0.15}px`,
+        `width:${w * 1.7}px; height:${w * 1.7}px; border-radius:50%; background:${p[1]}; top:${h * 0.42}px; left:${-w * 0.35}px`
+      ][i % 4];
+      return { bg: `position:absolute; inset:0; display:block; background:${p[0]}`, shape: 'position:absolute; display:block; ' + sh };
+    };
+    const thumb = (i, sq) => { const p = PAL[i % PAL.length]; return `flex:0 0 auto; width:${sq ? 44 : 36}px; height:${sq ? 44 : 54}px; border-radius:2px; background:${p[0]}; border-bottom:12px solid ${p[1]}; box-sizing:border-box`; };
+
+    const fresh = [
+      ['Glass Harbour', 'film · 2025', 'D2Films.dc.html'], ['Eleven Bells', 'series · season 3', 'D2Series.dc.html'], ['Kestrel', 'film · 2024', 'D2Films.dc.html'],
+      ['Saltwater Kings', 'series · season 1', 'D2Series.dc.html'], ['Moth & Lantern', 'album · 2026', 'D2Artist.dc.html', true], ['The Quiet Year', 'film · 2023', 'D2Films.dc.html']
+    ].map((f, i) => {
+      const h = f[3] ? 132 : 198, a = art(i + 1, 132, h);
+      return { title: f[0], kind: f[1], href: f[2], bg: a.bg, shape: a.shape,
+        frame: `position:relative; display:block; width:132px; height:${h}px; margin-top:${f[3] ? 66 : 0}px; border-radius:4px; overflow:hidden; border:1px solid #26332D; box-sizing:border-box` };
+    });
+
+    const STEPS = ['asked', 'approved', 'found', 'ready'];
+    const R = (title, i, on, state, col, note) => ({ title, thumb: thumb(i), state, note,
+      stateStyle: `${MONO} font-size:11px; font-weight:600; letter-spacing:0.06em; white-space:nowrap; color:${col}`,
+      segs: segs(4, on, C.teal, 6),
+      steps: STEPS.map((s, k) => (k < on ? '✓ ' : '· ') + s).join('  ') });
+    const extra = [];
+    if (asked.flats) extra.push(R('Salt Flats Radio', 4, 1, '? WAITING FOR H', C.warn, 'Asked just now. H gets a notification to approve it.'));
+    if (asked.marsh) extra.push(R('Saltmarsh', 2, 1, '? WAITING FOR H', C.warn, 'Sam asked first; you have added your vote.'));
+    const mine = extra.concat([
+      R('Halcyon Road', 3, 2, '● APPROVED', C.text, 'Out digitally Tue 24 Nov. The 4K version may take a few more days.'),
+      R('Kite Season', 0, 2, '… WAITING', C.text2, 'Blu-ray is out Mon 23 Nov. It should appear that week.')
+    ]);
+
+    const used = 2 + (asked.flats ? 1 : 0);
+    const left = 3 - used;
+    const askBtn = (on, dis) => `flex:0 0 auto; min-width:76px; height:44px; padding:0 12px; border-radius:4px; border:${on ? '1px solid ' + C.ok : dis ? '1px solid ' + C.line2 : '0'}; background:${on || dis ? 'transparent' : C.brass}; color:${on ? C.ok : dis ? C.text2 : '#1A1204'}; font-family:'Instrument Sans', sans-serif; font-size:14px; font-weight:700; cursor:pointer`;
+    const sub = (col) => `${MONO} font-size:11px; line-height:1.4; color:${col || C.text2}`;
+    const flatsDis = !asked.flats && left <= 0;
+    const results = [
+      { title: 'Salt Flats Radio', sub: asked.flats ? 'series · asked · waiting for H' : 'series · 2026 · not in the library', subStyle: sub(asked.flats ? C.ok : C.text2), thumb: thumb(4),
+        isAsk: true, isLink: false, pressed: asked.flats ? 'true' : 'false', disabled: flatsDis ? 'true' : 'false',
+        label: asked.flats ? 'Cancel request for Salt Flats Radio' : 'Ask for Salt Flats Radio',
+        btnText: asked.flats ? '✓ Asked' : 'Ask', btn: askBtn(asked.flats, flatsDis),
+        act: () => { if (!flatsDis) this.setState({ asked: Object.assign({}, asked, { flats: !asked.flats }) }); } },
+      { title: 'Saltmarsh', sub: asked.marsh ? 'film · Sam and you · waiting for H' : 'film · Sam already asked · waiting for H', subStyle: sub(C.warn), thumb: thumb(2),
+        isAsk: true, isLink: false, pressed: asked.marsh ? 'true' : 'false', disabled: 'false',
+        label: asked.marsh ? 'Remove your vote for Saltmarsh' : 'Add your vote for Saltmarsh',
+        btnText: asked.marsh ? '✓ Me too' : 'Me too', btn: askBtn(asked.marsh, !asked.marsh),
+        act: () => this.setState({ asked: Object.assign({}, asked, { marsh: !asked.marsh }) }) },
+      { title: 'Saltwater Kings', sub: '✓ in library · season 2 starts Sat 21', subStyle: sub(C.ok), thumb: thumb(3), isAsk: false, isLink: true, href: 'D2Series.dc.html', label: 'Open Saltwater Kings' },
+      { title: 'Undertow · Salt in the Wiring', sub: '✓ in library · S2E3', subStyle: sub(C.ok), thumb: thumb(0), isAsk: false, isLink: true, href: 'D2Series.dc.html', label: 'Open Undertow S2E3' }
+    ];
+
+    const T = (id, label) => {
+      const cur = view === id;
+      return { label, cur: cur ? 'page' : 'false', pick: () => this.setState({ view: id }),
+        isHome: id === 'home', isAsk: id === 'ask', isMine: id === 'mine',
+        badge: id === 'mine' ? String(mine.length) : '', hasBadge: id === 'mine',
+        style: `position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; min-height:56px; padding:0; border:0; background:transparent; color:${cur ? C.brass : C.text2}; font-family:'Instrument Sans', sans-serif; font-size:12px; font-weight:${cur ? 700 : 500}; cursor:pointer`,
+        bar: `position:absolute; top:-6px; left:24%; right:24%; height:3px; border-radius:0 0 2px 2px; background:${cur ? C.brass : 'transparent'}` };
+    };
+
+    return {
+      showHome: view === 'home', showMine: view !== 'ask', showAsk: view !== 'mine', showTitleBar: view !== 'home',
+      barEyebrow: view === 'ask' ? 'Mia · ' + left + ' of 3 asks left this week' : 'Mia · ' + mine.length + ' on the way',
+      barTitle: view === 'ask' ? 'Ask' : 'Requests',
+      heroSegs: segs(24, 15, C.teal, 8),
+      fresh, mine,
+      quotaText: used + ' of 3 asks used', quotaStyle: `${MONO} font-size:11px; color:${left <= 0 ? C.warn : C.mute}`,
+      leftText: left > 0 ? left + ' left this week' : 'none left · resets Mon',
+      results,
+      askNote: left > 0 ? 'Asking sends a note to H. You are told when it is approved and again when it is ready to watch.' : 'That was your last ask this week. You get three more on Monday 23 November.',
+      tabs: [T('home', 'Home'), T('ask', 'Ask'), T('mine', 'Requests')]
+    };
+  }
+}
+</script>
+</body>
+</html>

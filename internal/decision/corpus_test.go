@@ -1,0 +1,325 @@
+package decision
+
+import (
+	"bufio"
+	"encoding/json"
+	"errors"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/stayarrwhile/stayarrwhile/internal/quality"
+)
+
+// corpusCase is one line of testdata/decision/*.jsonl: a profile, a title
+// and the releases an indexer offered, with what the engine must make of
+// them. Only the expectations present are checked. The corpus only grows
+// (CONTRIBUTING.md): fix the engine, not a case.
+type corpusCase struct {
+	Name     string `json:"name"`
+	Profile  string `json:"profile"` // a DefaultProfiles name
+	Fallback *struct {
+		Allow      []string `json:"allow"` // quality names
+		MinSeeders int      `json:"minSeeders"`
+	} `json:"fallback"`
+	FallbackOn bool `json:"fallbackOn"`
+	// UpgradeAllowed overrides the profile's own (nil = as it is).
+	UpgradeAllowed *bool `json:"upgradeAllowed"`
+	// FallbackEpisodes are the episode numbers the series' fallback may take
+	// (nil = no limit).
+	FallbackEpisodes []int `json:"fallbackEpisodes"`
+	// Language overrides the profile's language ("" = as it is): english,
+	// original, any (item 174).
+	Language string `json:"language"`
+	Item     *struct {
+		Kind     string `json:"kind"` // episode
+		Title    string `json:"title"`
+		Year     int    `json:"year"`
+		Season   int    `json:"season"`
+		Episodes []int  `json:"episodes"`
+		// OriginalLanguage overrides the title's ("" = not known); nil keeps
+		// it. SpokenLanguages are TMDB's (nil = not known yet, item 174).
+		OriginalLanguage *string  `json:"originalLanguage"`
+		SpokenLanguages  []string `json:"spokenLanguages"`
+	} `json:"item"`
+	Existing string `json:"existing"` // the title's file, a quality name
+	// OtherFilms are the years of other films TMDB knows by the title
+	// (item 149); OtherFilmsError makes that lookup fail. SameTitleYears are
+	// the library's other films of the title (audit R1-10).
+	OtherFilms      *[]int `json:"otherFilms"`
+	OtherFilmsError bool   `json:"otherFilmsError"`
+	SameTitleYears  []int  `json:"sameTitleYears"`
+	Disk            *struct {
+		PreferSmaller bool   `json:"preferSmaller"`
+		PauseUpgrades bool   `json:"pauseUpgrades"`
+		Why           string `json:"why"`
+	} `json:"disk"`
+	FreeGB            float64 `json:"freeGB"`
+	FloorGB           float64 `json:"floorGB"`
+	IndexerMinSeeders int     `json:"indexerMinSeeders"`
+	Releases          []struct {
+		Title   string  `json:"title"`
+		SizeGB  float64 `json:"sizeGB"`
+		Torrent bool    `json:"torrent"`
+		Seeders int     `json:"seeders"`
+		TMDbID  int     `json:"tmdbId"`
+	} `json:"releases"`
+
+	// Grab is the release to grab ("" = none).
+	Grab *string `json:"grab"`
+	// Has and HasNot: rejection codes a release must and mustn't carry.
+	Has    map[string][]string `json:"has"`
+	HasNot map[string][]string `json:"hasNot"`
+	// Temporary: releases rejected only for now (they may clear by themselves).
+	Temporary []string `json:"temporary"`
+	// ByFallback and NotByFallback: whether the profile's fallback is what
+	// let the release in.
+	ByFallback    []string `json:"byFallback"`
+	NotByFallback []string `json:"notByFallback"`
+	// Says: words a release's rejections must include, to say what is known
+	// rather than a guess (item 174).
+	Says map[string]string `json:"says"`
+}
+
+func qualityID(t *testing.T, name string) int {
+	t.Helper()
+	q, ok := quality.ByName(name)
+	if !ok {
+		t.Fatalf("no quality %q", name)
+	}
+	return q.ID
+}
+
+// corpusContext builds the engine's context the way a new install has it:
+// the default profiles, scored with the default video formats.
+func corpusContext(t *testing.T, c corpusCase) (*Context, Item) {
+	t.Helper()
+	profiles, scores := DefaultProfiles()
+	fmts := DefaultVideoFormats()
+	ids := map[string]int{}
+	for i := range fmts {
+		fmts[i].ID = i + 1
+		ids[fmts[i].Name] = fmts[i].ID
+	}
+	var p Profile
+	for i, pr := range profiles {
+		if pr.Name == c.Profile {
+			p = pr
+			p.ID = i + 1
+		}
+	}
+	if p.Name == "" {
+		t.Fatalf("no default profile %q", c.Profile)
+	}
+	p.FormatScores = map[int]int{}
+	for name, score := range scores[p.Name] {
+		p.FormatScores[ids[name]] = score
+	}
+	if c.Fallback != nil {
+		p.Fallback.MinSeeders = c.Fallback.MinSeeders
+		p.Fallback.Allow = []int{}
+		for _, n := range c.Fallback.Allow {
+			p.Fallback.Allow = append(p.Fallback.Allow, qualityID(t, n))
+		}
+	}
+	if c.UpgradeAllowed != nil {
+		p.UpgradeAllowed = *c.UpgradeAllowed
+	}
+	if c.Language != "" {
+		p.Language = c.Language
+	}
+	ctx := &Context{
+		Now: now, Profile: p, Definitions: defs(), Formats: fmts,
+		DelayProfiles: []DelayProfile{DefaultDelayProfile()}, Settings: DefaultSettings(), Search: "auto", FreeSpace: -1,
+		FallbackOn: c.FallbackOn,
+	}
+	if c.Disk != nil {
+		ctx.Disk = DiskStage{PreferSmaller: c.Disk.PreferSmaller, PauseUpgrades: c.Disk.PauseUpgrades, Why: c.Disk.Why}
+	}
+	if c.FloorGB > 0 {
+		ctx.Settings.FreeSpaceFloor = int64(c.FloorGB * (1 << 30))
+		ctx.FreeSpace, ctx.Location = int64(c.FreeGB*(1<<30)), "/media"
+	}
+	if c.IndexerMinSeeders > 0 {
+		ctx.IndexerMinSeeders = func(int) int { return c.IndexerMinSeeders }
+	}
+	it := northlight
+	if c.Item != nil && c.Item.Kind == "episode" {
+		it = Item{Kind: "episode", ID: 7, Title: c.Item.Title, Year: c.Item.Year, TMDbID: 812100, Season: c.Item.Season,
+			Episodes: c.Item.Episodes, RuntimeMin: 45 * len(c.Item.Episodes), OriginalLanguage: "english", AllowSeasonPack: true}
+		for _, e := range c.Item.Episodes {
+			it.EpisodeIDs = append(it.EpisodeIDs, int64(700+e))
+		}
+		it.Label = EpisodeLabel(it.Season, nil, it.Episodes, len(it.Episodes) > 1)
+		if c.FallbackEpisodes != nil {
+			ctx.FallbackEpisodes = map[int64]bool{}
+			for _, e := range c.FallbackEpisodes {
+				ctx.FallbackEpisodes[int64(700+e)] = true
+			}
+		}
+		ctx.Definitions = map[int]QualityDefinition{}
+		for _, d := range DefaultTVDefinitions() {
+			ctx.Definitions[d.QualityID] = d
+		}
+	}
+	if c.Item != nil {
+		if c.Item.Kind != "episode" && c.Item.Title != "" {
+			it.Title, it.Year = c.Item.Title, c.Item.Year
+		}
+		if c.Item.OriginalLanguage != nil {
+			it.OriginalLanguage = *c.Item.OriginalLanguage
+		}
+		it.SpokenLanguages = c.Item.SpokenLanguages
+	}
+	it.SameTitleYears = c.SameTitleYears
+	switch {
+	case c.OtherFilmsError:
+		it.OtherFilms = func(string) ([]int, error) { return nil, errors.New("TMDB didn't answer") }
+	case c.OtherFilms != nil:
+		years := *c.OtherFilms
+		it.OtherFilms = func(string) ([]int, error) { return years, nil }
+	}
+	if c.Existing != "" {
+		it.Existing = &ExistingFile{QualityID: qualityID(t, c.Existing), Revision: quality.Revision{Version: 1}, Languages: []string{"english"}}
+	}
+	return ctx, it
+}
+
+// TestDecisionCorpus runs testdata/decision: the quality fallback (F16)
+// and the disk-aware choices (F18), case by case.
+func TestDecisionCorpus(t *testing.T) {
+	files, err := filepath.Glob(filepath.Join("..", "..", "testdata", "decision", "*.jsonl"))
+	if err != nil || len(files) == 0 {
+		t.Fatalf("no decision corpus: %v", err)
+	}
+	total := 0
+	for _, f := range files {
+		fh, err := os.Open(f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		sc := bufio.NewScanner(fh)
+		sc.Buffer(make([]byte, 1<<20), 1<<20)
+		line := 0
+		for sc.Scan() {
+			line++
+			if len(sc.Bytes()) == 0 {
+				continue
+			}
+			var c corpusCase
+			if err := json.Unmarshal(sc.Bytes(), &c); err != nil {
+				t.Fatalf("%s:%d: %v", filepath.Base(f), line, err)
+			}
+			total++
+			t.Run(filepath.Base(f)+"/"+c.Name, func(t *testing.T) { runCorpusCase(t, c) })
+		}
+		fh.Close()
+		if err := sc.Err(); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if total < 25 {
+		t.Fatalf("the decision corpus has %d cases; it only grows", total)
+	}
+}
+
+func runCorpusCase(t *testing.T, c corpusCase) {
+	ctx, it := corpusContext(t, c)
+	cands := make([]Candidate, 0, len(c.Releases))
+	for _, r := range c.Releases {
+		mods := []func(*Candidate){size(r.SizeGB)}
+		if r.Torrent {
+			mods = append(mods, torrent(r.Seeders))
+		}
+		if r.TMDbID != 0 {
+			id := r.TMDbID
+			mods = append(mods, func(c *Candidate) { c.TMDbID = id })
+		}
+		cands = append(cands, cand(r.Title, mods...))
+	}
+	ds := Evaluate(ctx, it, cands)
+	by := map[string]Decision{}
+	for _, d := range ds {
+		by[d.Candidate.Title] = d
+	}
+	get := func(title string) Decision {
+		t.Helper()
+		d, ok := by[title]
+		if !ok {
+			t.Fatalf("the case names %q, which isn't one of its releases", title)
+		}
+		return d
+	}
+	if c.Grab != nil {
+		best, ok := Best(ds)
+		got := ""
+		if ok {
+			got = best.Candidate.Title
+		}
+		if got != *c.Grab {
+			for _, d := range ds {
+				t.Logf("  %s: rank %d score %d fallback %v %v", d.Candidate.Title, d.QualityRank, d.Score, d.Fallback, codes(d))
+			}
+			t.Fatalf("grabbed %q, want %q", got, *c.Grab)
+		}
+	}
+	for title, want := range c.Has {
+		d := get(title)
+		for _, code := range want {
+			if !d.Has(code) {
+				t.Errorf("%s: rejections %v, want %s", title, codes(d), code)
+			}
+		}
+	}
+	for title, not := range c.HasNot {
+		d := get(title)
+		for _, code := range not {
+			if d.Has(code) {
+				t.Errorf("%s: rejections %v, mustn't have %s", title, codes(d), code)
+			}
+		}
+	}
+	for title, words := range c.Says {
+		d := get(title)
+		said := false
+		for _, r := range d.Rejections {
+			said = said || strings.Contains(r.Message, words)
+		}
+		if !said {
+			t.Errorf("%s: rejections say %q, want %q", title, messages(d), words)
+		}
+	}
+	for _, title := range c.Temporary {
+		if d := get(title); !d.TemporarilyRejected() {
+			t.Errorf("%s: rejections %v, want only temporary ones", title, codes(d))
+		}
+	}
+	for _, title := range c.ByFallback {
+		if d := get(title); !d.Fallback {
+			t.Errorf("%s: not marked as let in by the fallback (%v)", title, codes(d))
+		}
+	}
+	for _, title := range c.NotByFallback {
+		if d := get(title); d.Fallback {
+			t.Errorf("%s: marked as let in by the fallback, but it passes on its own", title)
+		}
+	}
+	// Every rejection has its plain words.
+	for _, d := range ds {
+		for _, r := range d.Rejections {
+			if r.Message == "" {
+				t.Errorf("%s: %s has no message", d.Candidate.Title, r.Code)
+			}
+		}
+	}
+}
+
+// messages are a decision's rejections in words.
+func messages(d Decision) []string {
+	out := []string{}
+	for _, r := range d.Rejections {
+		out = append(out, r.Message)
+	}
+	return out
+}

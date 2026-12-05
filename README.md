@@ -5,7 +5,9 @@
 <p align="center"><b>The whole *arr fleet in one ship.</b> Films, series and music: found, fetched, subtitled, sorted.</p>
 
 <p align="center">
-  <img alt="Version v0.4.4, alpha pre-release" src="https://img.shields.io/badge/v0.4.4-alpha-e8b04b?style=flat&labelColor=111815">
+  <a href="../../releases"><img alt="The latest release" src="https://img.shields.io/github/v/release/StayArrwhile/StayArrwhile?include_prereleases&label=release&color=e8b04b&labelColor=111815"></a>
+  <a href="../../actions/workflows/ci.yml"><img alt="Build: the CI workflow on main" src="https://github.com/StayArrwhile/StayArrwhile/actions/workflows/ci.yml/badge.svg?branch=main"></a>
+  <a href="LICENSE"><img alt="Licence: GPL-3.0" src="https://img.shields.io/badge/licence-GPL--3.0-6fd6c8?style=flat&labelColor=111815"></a>
   <a href="PRIVACY.md"><img alt="Telemetry: none. Read the privacy promises." src="https://img.shields.io/badge/telemetry-none-6fd6c8?style=flat&labelColor=111815"></a>
   <a href="#check-a-download"><img alt="Releases: signed. How to check a download." src="https://img.shields.io/badge/releases-signed-6fd6c8?style=flat&labelColor=111815"></a>
 </p>
@@ -14,8 +16,10 @@
   <a href="#built-in-not-bolted-on">Built in</a> ·
   <a href="#install"><b>Install</b></a> ·
   <a href="docs/start-here/README.md"><b>Start here</b></a> ·
+  <a href="#build-it-yourself">Build it</a> ·
   <a href="#switching-from-the-arrs">Switching from the *arrs</a> ·
   <a href="#faq">FAQ</a> ·
+  <a href="CONTRIBUTING.md">Contribute</a> ·
   <a href="ROADMAP.md">Roadmap</a> ·
   <a href="PRIVACY.md">Privacy</a> ·
   <a href="SECURITY.md">Security</a>
@@ -51,7 +55,7 @@ I wanted one place to run all of it, and most of all, I wanted it to run itself.
 These days, my part is mostly approving requests and watching things arrive.
 
 > [!WARNING]
-> **Alpha.** It runs every day on a real homelab, but it's young, so [tell us](#found-a-bug) about the rough edges. **Back up first:** it renames and moves files in your library, as Radarr and Sonarr do. Leave your old \*arr apps running for now: the import never writes to them.
+> **Alpha.** It runs every day on a real homelab, but it's young, so [tell us](#found-a-bug) about the rough edges. **Back up first:** it renames and moves files in your library, as Radarr and Sonarr do. Leave your old \*arr apps running for now: the import never writes to them. The code is here, and pull requests are welcome: see [Contributing](#contributing).
 
 <br>
 
@@ -435,9 +439,9 @@ A 73 MB download (the v0.4.4 image, compressed), 264 MB unpacked with ffmpeg, ff
 </details>
 
 <details>
-<summary><b>Where's the source code?</b></summary>
+<summary><b>Can I build it myself?</b></summary>
 <br>
-Not in this repository yet. It opens here, with its history, after v0.4.5, around the new year; see <a href="ROADMAP.md">the roadmap</a>. StayArrwhile is GPL-3.0-or-later, and <a href="THIRD-PARTY.md">THIRD-PARTY.md</a> has the written offer for the source of everything the bundle ships.
+Yes. The code is here: see <a href="#build-it-yourself">Build it yourself</a>.
 </details>
 
 <br>
@@ -463,6 +467,73 @@ You want `Verified OK`, then `OK` beside each file. On Windows, Git Bash has `sh
 
 <br>
 
+## Build it yourself
+
+You'll need Go 1.26, Node 26 and `make`. Docker, to build the image.
+
+```sh
+git clone https://github.com/StayArrwhile/StayArrwhile.git
+cd StayArrwhile
+make web-deps     # the web app's packages
+make build        # the web app, embedded into one binary: bin/stayarrwhile
+make docker       # the image, stayarrwhile:<version>
+```
+
+`make dev` runs the API with live reload and the web app's dev server (open `http://localhost:5173`); `make seed` fills a dev database with sample data. `make help` lists the rest.
+
+<br>
+
+## Run the tests
+
+```sh
+make test         # Go tests, the web app's tests (Vitest), and the tools' tests
+make lint         # golangci-lint, eslint, tsc --noEmit, prettier --check
+make e2e          # the browser tests (Playwright): every page, axe-core, phone layouts
+```
+
+Nothing in the tests touches a real server: download clients, media servers, indexers and the \*arr apps are fakes, and every test runs in its own temporary folder. The release parser and the decision engine are test-first, with a corpus of real release names in `testdata/parser` that only grows.
+
+<br>
+
+## How it's built
+
+One Go program with the web app embedded, one SQLite database, one Docker image.
+
+```mermaid
+flowchart LR
+  browser["Browser or phone"] --> api["HTTP: /api/v1, Server-Sent Events,<br>Radarr/Sonarr v3, Prowlarr, feeds"]
+  subgraph one["One Go process"]
+    api --> services["Films · Series · Music · Indexers · Decisions<br>Downloads · Import · Subtitles · Requests · Autopilot"]
+    services --> jobs["Jobs and schedules"]
+    services --> events["Events"]
+    services --> db[("SQLite (WAL)")]
+    jobs --> db
+  end
+  services --> out["TMDB · MusicBrainz · indexers · qBittorrent / SABnzbd<br>Plex / Jellyfin · OpenSubtitles"]
+```
+
+Anything that takes longer than a request becomes a job; anything that changes state publishes an event, which reaches the browser over Server-Sent Events. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) has the whole picture: the stack, the folders, the data model, jobs, events and the API. [docs/DECISION-ENGINE.md](docs/DECISION-ENGINE.md) explains how releases are parsed, scored and chosen.
+
+<br>
+
+## The API
+
+Everything the web app does goes through the same REST API, under `/api/v1`, described in [`internal/api/openapi.yaml`](internal/api/openapi.yaml), the source of truth that the server's types and the web app's client are generated from. Scripts use the API key from The bridge · General, in the `X-Api-Key` header; it acts as an admin, never as the owner. Errors come back in plain words, with a hint at the fix. Live updates come from `/api/v1/events` as Server-Sent Events. The compatible APIs (Radarr v3, Sonarr v3, Prowlarr, Torznab and Newznab) are under [Plays well with others](#plays-well-with-others).
+
+<br>
+
+## Contributing
+
+Bug reports, ideas and pull requests are all welcome. For anything bigger than a fix, open an issue first so we can agree on the shape before you build it. [CONTRIBUTING.md](CONTRIBUTING.md) has the details: how to set up, the commit standard (`area: what changed`), what a pull request needs to pass, and the design and accessibility rules every screen follows.
+
+<br>
+
+## Licence
+
+StayArrwhile is free software under the [GNU General Public License v3.0 or later](LICENSE), the same licence as Radarr, Sonarr, Lidarr, Prowlarr and Bazarr. Everything the release bundle ships, with its licence, is in [THIRD-PARTY.md](THIRD-PARTY.md).
+
+<br>
+
 ## Found a bug?
 
 [Open an issue](../../issues/new/choose) with the **Bug report** form. Ideas are welcome too, with the **Idea** form.
@@ -483,7 +554,9 @@ Security problems are different: please don't open an issue. [SECURITY.md](SECUR
 <p align="center">
   <img src="assets/hero.png" width="360" alt="StayArrwhile. Drop anchor. Stay a while.">
   <br>
-  <sub>StayArrwhile is GPL-3.0-or-later. Credits and licences of everything the bundle ships: <a href="THIRD-PARTY.md">THIRD-PARTY.md</a>.</sub>
+  <sub>StayArrwhile is <a href="LICENSE">GPL-3.0-or-later</a>. Credits and licences of everything the bundle ships: <a href="THIRD-PARTY.md">THIRD-PARTY.md</a>.</sub>
+  <br>
+  <sub>Claude was used to assist in the development process, as an observer and check agent.</sub>
   <br>
   <sub>This product uses the TMDB API but is not endorsed or certified by TMDB. Film and series artwork in the pictures above comes from TMDB and belongs to its owners.</sub>
 </p>

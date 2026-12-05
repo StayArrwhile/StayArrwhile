@@ -1,0 +1,74 @@
+# Dependency updates (field notes F35, item 3). Weekly, one grouped pull
+# request per ecosystem for minor and patch updates; a major update gets a
+# pull request of its own. CI runs on Dependabot's branches (dependabot/**,
+# .github/workflows/ci.yml) without secrets: none of CI needs one.
+#
+# Security updates are switched on in the repo's settings and opened at once,
+# one per advisory: the groups below apply to version updates only
+# (applies-to: version-updates), so they never hold a security fix back, and
+# open-pull-requests-limit doesn't count them.
+#
+# Commit subjects follow the commit standard's form ("deps: bump ...",
+# tools/githooks/commit-rules.mjs); CI doesn't check Dependabot's commits,
+# whose bodies quote upstream changelogs.
+version: 2
+updates:
+  - package-ecosystem: gomod
+    directory: /
+    schedule: { interval: weekly, day: monday, time: '05:00', timezone: Etc/UTC }
+    open-pull-requests-limit: 5
+    commit-message: { prefix: deps }
+    groups:
+      go:
+        applies-to: version-updates
+        update-types: [minor, patch]
+        patterns: ['*']
+
+  - package-ecosystem: npm
+    directory: /web
+    schedule: { interval: weekly, day: monday, time: '05:00', timezone: Etc/UTC }
+    open-pull-requests-limit: 5
+    commit-message: { prefix: deps }
+    # @playwright/test must match the Playwright image in deploy/ci.Dockerfile
+    # (its browsers): both are bumped together, by hand.
+    ignore:
+      - dependency-name: '@playwright/test'
+      - dependency-name: playwright
+      - dependency-name: playwright-core
+    groups:
+      web:
+        applies-to: version-updates
+        update-types: [minor, patch]
+        patterns: ['*']
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly, day: monday, time: '05:00', timezone: Etc/UTC }
+    open-pull-requests-limit: 3
+    commit-message: { prefix: deps }
+    groups:
+      actions:
+        applies-to: version-updates
+        patterns: ['*']
+
+  # deploy/Dockerfile (the image), ci.Dockerfile and stress.Dockerfile.
+  - package-ecosystem: docker
+    directory: /deploy
+    schedule: { interval: weekly, day: monday, time: '05:00', timezone: Etc/UTC }
+    open-pull-requests-limit: 3
+    commit-message: { prefix: deps }
+    ignore:
+      # Go's version follows go.mod (and the hosted Quick tier reads it from
+      # ci.Dockerfile): a new Go minor is a change of its own.
+      - dependency-name: golang
+        update-types: [version-update:semver-major, version-update:semver-minor]
+      # Matches @playwright/test in web/package.json: bumped together, by hand.
+      # Dependabot names it "playwright" (#3 bumped it past the registry's
+      # name, item 153); both names are kept.
+      - dependency-name: playwright
+      - dependency-name: mcr.microsoft.com/playwright
+    groups:
+      images:
+        applies-to: version-updates
+        update-types: [minor, patch]
+        patterns: ['*']

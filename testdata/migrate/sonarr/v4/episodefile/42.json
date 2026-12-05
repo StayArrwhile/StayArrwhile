@@ -1,0 +1,866 @@
+[
+ {
+  "customFormatScore": 1650,
+  "dateAdded": "2019-03-03T23:00:00Z",
+  "id": 42001,
+  "languages": [
+   {
+    "id": 1,
+    "name": "English"
+   }
+  ],
+  "mediaInfo": {
+   "audioBitrate": 640000,
+   "audioChannels": 5.1,
+   "audioCodec": "EAC3",
+   "audioLanguages": "eng",
+   "audioStreamCount": 1,
+   "resolution": "1920x1080",
+   "runTime": "52:00",
+   "scanType": "Progressive",
+   "subtitles": "eng",
+   "videoBitDepth": 8,
+   "videoBitrate": 6200000,
+   "videoCodec": "h264",
+   "videoDynamicRange": "",
+   "videoDynamicRangeType": "",
+   "videoFps": 23.976
+  },
+  "path": "/media/tv/Ember Dune (2019)/Season 01/Ember Dune - S01E01 - Episode 1 [WEBDL-1080p].mkv",
+  "quality": {
+   "quality": {
+    "id": 3,
+    "name": "WEBDL-1080p",
+    "resolution": 1080,
+    "source": "web"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "relativePath": "Season 01/Ember Dune - S01E01 - Episode 1 [WEBDL-1080p].mkv",
+  "releaseGroup": "NTb",
+  "releaseType": "singleEpisode",
+  "seasonNumber": 1,
+  "seriesId": 42,
+  "size": 2200000000
+ },
+ {
+  "customFormatScore": 1650,
+  "dateAdded": "2019-03-06T23:00:00Z",
+  "id": 42002,
+  "languages": [
+   {
+    "id": 1,
+    "name": "English"
+   }
+  ],
+  "mediaInfo": {
+   "audioBitrate": 640000,
+   "audioChannels": 5.1,
+   "audioCodec": "EAC3",
+   "audioLanguages": "eng",
+   "audioStreamCount": 1,
+   "resolution": "1920x1080",
+   "runTime": "52:00",
+   "scanType": "Progressive",
+   "subtitles": "eng",
+   "videoBitDepth": 8,
+   "videoBitrate": 6200000,
+   "videoCodec": "h264",
+   "videoDynamicRange": "",
+   "videoDynamicRangeType": "",
+   "videoFps": 23.976
+  },
+  "path": "/media/tv/Ember Dune (2019)/Season 01/Ember Dune - S01E02 - Episode 2 [WEBDL-1080p].mkv",
+  "quality": {
+   "quality": {
+    "id": 3,
+    "name": "WEBDL-1080p",
+    "resolution": 1080,
+    "source": "web"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "relativePath": "Season 01/Ember Dune - S01E02 - Episode 2 [WEBDL-1080p].mkv",
+  "releaseGroup": "NTb",
+  "releaseType": "singleEpisode",
+  "seasonNumber": 1,
+  "seriesId": 42,
+  "size": 2200000000
+ },
+ {
+  "customFormatScore": 1650,
+  "dateAdded": "2019-03-09T23:00:00Z",
+  "id": 42003,
+  "languages": [
+   {
+    "id": 1,
+    "name": "English"
+   }
+  ],
+  "mediaInfo": {
+   "audioBitrate": 640000,
+   "audioChannels": 5.1,
+   "audioCodec": "EAC3",
+   "audioLanguages": "eng",
+   "audioStreamCount": 1,
+   "resolution": "1920x1080",
+   "runTime": "52:00",
+   "scanType": "Progressive",
+   "subtitles": "eng",
+   "videoBitDepth": 8,
+   "videoBitrate": 6200000,
+   "videoCodec": "h264",
+   "videoDynamicRange": "",
+   "videoDynamicRangeType": "",
+   "videoFps": 23.976
+  },
+  "path": "/media/tv/Ember Dune (2019)/Season 01/Ember Dune - S01E03 - Episode 3 [WEBDL-1080p].mkv",
+  "quality": {
+   "quality": {
+    "id": 3,
+    "name": "WEBDL-1080p",
+    "resolution": 1080,
+    "source": "web"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "relativePath": "Season 01/Ember Dune - S01E03 - Episode 3 [WEBDL-1080p].mkv",
+  "releaseGroup": "NTb",
+  "releaseType": "singleEpisode",
+  "seasonNumber": 1,
+  "seriesId": 42,
+  "size": 2200000000
+ },
+ {
+  "customFormatScore": 1650,
+  "dateAdded": "2019-03-12T23:00:00Z",
+  "id": 42004,
+  "languages": [
+   {
+    "id": 1,
+    "name": "English"
+   }
+  ],
+  "mediaInfo": {
+   "audioBitrate": 640000,
+   "audioChannels": 5.1,
+   "audioCodec": "EAC3",
+   "audioLanguages": "eng",
+   "audioStreamCount": 1,
+   "resolution": "1920x1080",
+   "runTime": "52:00",
+   "scanType": "Progressive",
+   "subtitles": "eng",
+   "videoBitDepth": 8,
+   "videoBitrate": 6200000,
+   "videoCodec": "h264",
+   "videoDynamicRange": "",
+   "videoDynamicRangeType": "",
+   "videoFps": 23.976
+  },
+  "path": "/media/tv/Ember Dune (2019)/Season 01/Ember Dune - S01E04 - Episode 4 [WEBDL-1080p].mkv",
+  "quality": {
+   "quality": {
+    "id": 3,
+    "name": "WEBDL-1080p",
+    "resolution": 1080,
+    "source": "web"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "relativePath": "Season 01/Ember Dune - S01E04 - Episode 4 [WEBDL-1080p].mkv",
+  "releaseGroup": "NTb",
+  "releaseType": "singleEpisode",
+  "seasonNumber": 1,
+  "seriesId": 42,
+  "size": 2200000000
+ },
+ {
+  "customFormatScore": 1650,
+  "dateAdded": "2019-03-15T23:00:00Z",
+  "id": 42005,
+  "languages": [
+   {
+    "id": 1,
+    "name": "English"
+   }
+  ],
+  "mediaInfo": {
+   "audioBitrate": 640000,
+   "audioChannels": 5.1,
+   "audioCodec": "EAC3",
+   "audioLanguages": "eng",
+   "audioStreamCount": 1,
+   "resolution": "1920x1080",
+   "runTime": "52:00",
+   "scanType": "Progressive",
+   "subtitles": "eng",
+   "videoBitDepth": 8,
+   "videoBitrate": 6200000,
+   "videoCodec": "h264",
+   "videoDynamicRange": "",
+   "videoDynamicRangeType": "",
+   "videoFps": 23.976
+  },
+  "path": "/media/tv/Ember Dune (2019)/Season 01/Ember Dune - S01E05 - Episode 5 [WEBDL-1080p].mkv",
+  "quality": {
+   "quality": {
+    "id": 3,
+    "name": "WEBDL-1080p",
+    "resolution": 1080,
+    "source": "web"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "relativePath": "Season 01/Ember Dune - S01E05 - Episode 5 [WEBDL-1080p].mkv",
+  "releaseGroup": "NTb",
+  "releaseType": "singleEpisode",
+  "seasonNumber": 1,
+  "seriesId": 42,
+  "size": 2200000000
+ },
+ {
+  "customFormatScore": 1650,
+  "dateAdded": "2019-03-18T23:00:00Z",
+  "id": 42006,
+  "languages": [
+   {
+    "id": 1,
+    "name": "English"
+   }
+  ],
+  "mediaInfo": {
+   "audioBitrate": 640000,
+   "audioChannels": 5.1,
+   "audioCodec": "EAC3",
+   "audioLanguages": "eng",
+   "audioStreamCount": 1,
+   "resolution": "1920x1080",
+   "runTime": "52:00",
+   "scanType": "Progressive",
+   "subtitles": "eng",
+   "videoBitDepth": 8,
+   "videoBitrate": 6200000,
+   "videoCodec": "h264",
+   "videoDynamicRange": "",
+   "videoDynamicRangeType": "",
+   "videoFps": 23.976
+  },
+  "path": "/media/tv/Ember Dune (2019)/Season 01/Ember Dune - S01E06 - Episode 6 [WEBDL-1080p].mkv",
+  "quality": {
+   "quality": {
+    "id": 3,
+    "name": "WEBDL-1080p",
+    "resolution": 1080,
+    "source": "web"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "relativePath": "Season 01/Ember Dune - S01E06 - Episode 6 [WEBDL-1080p].mkv",
+  "releaseGroup": "NTb",
+  "releaseType": "singleEpisode",
+  "seasonNumber": 1,
+  "seriesId": 42,
+  "size": 2200000000
+ },
+ {
+  "customFormatScore": 1650,
+  "dateAdded": "2019-04-03T23:00:00Z",
+  "id": 42007,
+  "languages": [
+   {
+    "id": 1,
+    "name": "English"
+   }
+  ],
+  "mediaInfo": {
+   "audioBitrate": 640000,
+   "audioChannels": 5.1,
+   "audioCodec": "EAC3",
+   "audioLanguages": "eng",
+   "audioStreamCount": 1,
+   "resolution": "1920x1080",
+   "runTime": "52:00",
+   "scanType": "Progressive",
+   "subtitles": "eng",
+   "videoBitDepth": 8,
+   "videoBitrate": 6200000,
+   "videoCodec": "h264",
+   "videoDynamicRange": "",
+   "videoDynamicRangeType": "",
+   "videoFps": 23.976
+  },
+  "path": "/media/tv/Ember Dune (2019)/Season 02/Ember Dune - S02E01 - Episode 1 [WEBDL-1080p].mkv",
+  "quality": {
+   "quality": {
+    "id": 3,
+    "name": "WEBDL-1080p",
+    "resolution": 1080,
+    "source": "web"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "relativePath": "Season 02/Ember Dune - S02E01 - Episode 1 [WEBDL-1080p].mkv",
+  "releaseGroup": "NTb",
+  "releaseType": "singleEpisode",
+  "seasonNumber": 2,
+  "seriesId": 42,
+  "size": 2200000000
+ },
+ {
+  "customFormatScore": 1650,
+  "dateAdded": "2019-04-06T23:00:00Z",
+  "id": 42008,
+  "languages": [
+   {
+    "id": 1,
+    "name": "English"
+   }
+  ],
+  "mediaInfo": {
+   "audioBitrate": 640000,
+   "audioChannels": 5.1,
+   "audioCodec": "EAC3",
+   "audioLanguages": "eng",
+   "audioStreamCount": 1,
+   "resolution": "1920x1080",
+   "runTime": "52:00",
+   "scanType": "Progressive",
+   "subtitles": "eng",
+   "videoBitDepth": 8,
+   "videoBitrate": 6200000,
+   "videoCodec": "h264",
+   "videoDynamicRange": "",
+   "videoDynamicRangeType": "",
+   "videoFps": 23.976
+  },
+  "path": "/media/tv/Ember Dune (2019)/Season 02/Ember Dune - S02E02 - Episode 2 [WEBDL-1080p].mkv",
+  "quality": {
+   "quality": {
+    "id": 3,
+    "name": "WEBDL-1080p",
+    "resolution": 1080,
+    "source": "web"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "relativePath": "Season 02/Ember Dune - S02E02 - Episode 2 [WEBDL-1080p].mkv",
+  "releaseGroup": "NTb",
+  "releaseType": "singleEpisode",
+  "seasonNumber": 2,
+  "seriesId": 42,
+  "size": 2200000000
+ },
+ {
+  "customFormatScore": 1650,
+  "dateAdded": "2019-04-09T23:00:00Z",
+  "id": 42009,
+  "languages": [
+   {
+    "id": 1,
+    "name": "English"
+   }
+  ],
+  "mediaInfo": {
+   "audioBitrate": 640000,
+   "audioChannels": 5.1,
+   "audioCodec": "EAC3",
+   "audioLanguages": "eng",
+   "audioStreamCount": 1,
+   "resolution": "1920x1080",
+   "runTime": "52:00",
+   "scanType": "Progressive",
+   "subtitles": "eng",
+   "videoBitDepth": 8,
+   "videoBitrate": 6200000,
+   "videoCodec": "h264",
+   "videoDynamicRange": "",
+   "videoDynamicRangeType": "",
+   "videoFps": 23.976
+  },
+  "path": "/media/tv/Ember Dune (2019)/Season 02/Ember Dune - S02E03 - Episode 3 [WEBDL-1080p].mkv",
+  "quality": {
+   "quality": {
+    "id": 3,
+    "name": "WEBDL-1080p",
+    "resolution": 1080,
+    "source": "web"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "relativePath": "Season 02/Ember Dune - S02E03 - Episode 3 [WEBDL-1080p].mkv",
+  "releaseGroup": "NTb",
+  "releaseType": "singleEpisode",
+  "seasonNumber": 2,
+  "seriesId": 42,
+  "size": 2200000000
+ },
+ {
+  "customFormatScore": 1650,
+  "dateAdded": "2019-04-12T23:00:00Z",
+  "id": 42010,
+  "languages": [
+   {
+    "id": 1,
+    "name": "English"
+   }
+  ],
+  "mediaInfo": {
+   "audioBitrate": 640000,
+   "audioChannels": 5.1,
+   "audioCodec": "EAC3",
+   "audioLanguages": "eng",
+   "audioStreamCount": 1,
+   "resolution": "1920x1080",
+   "runTime": "52:00",
+   "scanType": "Progressive",
+   "subtitles": "eng",
+   "videoBitDepth": 8,
+   "videoBitrate": 6200000,
+   "videoCodec": "h264",
+   "videoDynamicRange": "",
+   "videoDynamicRangeType": "",
+   "videoFps": 23.976
+  },
+  "path": "/media/tv/Ember Dune (2019)/Season 02/Ember Dune - S02E04 - Episode 4 [WEBDL-1080p].mkv",
+  "quality": {
+   "quality": {
+    "id": 3,
+    "name": "WEBDL-1080p",
+    "resolution": 1080,
+    "source": "web"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "relativePath": "Season 02/Ember Dune - S02E04 - Episode 4 [WEBDL-1080p].mkv",
+  "releaseGroup": "NTb",
+  "releaseType": "singleEpisode",
+  "seasonNumber": 2,
+  "seriesId": 42,
+  "size": 2200000000
+ },
+ {
+  "customFormatScore": 1650,
+  "dateAdded": "2019-04-15T23:00:00Z",
+  "id": 42011,
+  "languages": [
+   {
+    "id": 1,
+    "name": "English"
+   }
+  ],
+  "mediaInfo": {
+   "audioBitrate": 640000,
+   "audioChannels": 5.1,
+   "audioCodec": "EAC3",
+   "audioLanguages": "eng",
+   "audioStreamCount": 1,
+   "resolution": "1920x1080",
+   "runTime": "52:00",
+   "scanType": "Progressive",
+   "subtitles": "eng",
+   "videoBitDepth": 8,
+   "videoBitrate": 6200000,
+   "videoCodec": "h264",
+   "videoDynamicRange": "",
+   "videoDynamicRangeType": "",
+   "videoFps": 23.976
+  },
+  "path": "/media/tv/Ember Dune (2019)/Season 02/Ember Dune - S02E05 - Episode 5 [WEBDL-1080p].mkv",
+  "quality": {
+   "quality": {
+    "id": 3,
+    "name": "WEBDL-1080p",
+    "resolution": 1080,
+    "source": "web"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "relativePath": "Season 02/Ember Dune - S02E05 - Episode 5 [WEBDL-1080p].mkv",
+  "releaseGroup": "NTb",
+  "releaseType": "singleEpisode",
+  "seasonNumber": 2,
+  "seriesId": 42,
+  "size": 2200000000
+ },
+ {
+  "customFormatScore": 1650,
+  "dateAdded": "2019-04-18T23:00:00Z",
+  "id": 42012,
+  "languages": [
+   {
+    "id": 1,
+    "name": "English"
+   }
+  ],
+  "mediaInfo": {
+   "audioBitrate": 640000,
+   "audioChannels": 5.1,
+   "audioCodec": "EAC3",
+   "audioLanguages": "eng",
+   "audioStreamCount": 1,
+   "resolution": "1920x1080",
+   "runTime": "52:00",
+   "scanType": "Progressive",
+   "subtitles": "eng",
+   "videoBitDepth": 8,
+   "videoBitrate": 6200000,
+   "videoCodec": "h264",
+   "videoDynamicRange": "",
+   "videoDynamicRangeType": "",
+   "videoFps": 23.976
+  },
+  "path": "/media/tv/Ember Dune (2019)/Season 02/Ember Dune - S02E06 - Episode 6 [WEBDL-1080p].mkv",
+  "quality": {
+   "quality": {
+    "id": 3,
+    "name": "WEBDL-1080p",
+    "resolution": 1080,
+    "source": "web"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "relativePath": "Season 02/Ember Dune - S02E06 - Episode 6 [WEBDL-1080p].mkv",
+  "releaseGroup": "NTb",
+  "releaseType": "singleEpisode",
+  "seasonNumber": 2,
+  "seriesId": 42,
+  "size": 2200000000
+ },
+ {
+  "customFormatScore": 1650,
+  "dateAdded": "2019-05-03T23:00:00Z",
+  "id": 42013,
+  "languages": [
+   {
+    "id": 1,
+    "name": "English"
+   }
+  ],
+  "mediaInfo": {
+   "audioBitrate": 640000,
+   "audioChannels": 5.1,
+   "audioCodec": "EAC3",
+   "audioLanguages": "eng",
+   "audioStreamCount": 1,
+   "resolution": "1920x1080",
+   "runTime": "52:00",
+   "scanType": "Progressive",
+   "subtitles": "eng",
+   "videoBitDepth": 8,
+   "videoBitrate": 6200000,
+   "videoCodec": "h264",
+   "videoDynamicRange": "",
+   "videoDynamicRangeType": "",
+   "videoFps": 23.976
+  },
+  "path": "/media/tv/Ember Dune (2019)/Season 03/Ember Dune - S03E01 - Episode 1 [WEBDL-1080p].mkv",
+  "quality": {
+   "quality": {
+    "id": 3,
+    "name": "WEBDL-1080p",
+    "resolution": 1080,
+    "source": "web"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "relativePath": "Season 03/Ember Dune - S03E01 - Episode 1 [WEBDL-1080p].mkv",
+  "releaseGroup": "NTb",
+  "releaseType": "singleEpisode",
+  "seasonNumber": 3,
+  "seriesId": 42,
+  "size": 2200000000
+ },
+ {
+  "customFormatScore": 1650,
+  "dateAdded": "2019-05-06T23:00:00Z",
+  "id": 42014,
+  "languages": [
+   {
+    "id": 1,
+    "name": "English"
+   }
+  ],
+  "mediaInfo": {
+   "audioBitrate": 640000,
+   "audioChannels": 5.1,
+   "audioCodec": "EAC3",
+   "audioLanguages": "eng",
+   "audioStreamCount": 1,
+   "resolution": "1920x1080",
+   "runTime": "52:00",
+   "scanType": "Progressive",
+   "subtitles": "eng",
+   "videoBitDepth": 8,
+   "videoBitrate": 6200000,
+   "videoCodec": "h264",
+   "videoDynamicRange": "",
+   "videoDynamicRangeType": "",
+   "videoFps": 23.976
+  },
+  "path": "/media/tv/Ember Dune (2019)/Season 03/Ember Dune - S03E02 - Episode 2 [WEBDL-1080p].mkv",
+  "quality": {
+   "quality": {
+    "id": 3,
+    "name": "WEBDL-1080p",
+    "resolution": 1080,
+    "source": "web"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "relativePath": "Season 03/Ember Dune - S03E02 - Episode 2 [WEBDL-1080p].mkv",
+  "releaseGroup": "NTb",
+  "releaseType": "singleEpisode",
+  "seasonNumber": 3,
+  "seriesId": 42,
+  "size": 2200000000
+ },
+ {
+  "customFormatScore": 1650,
+  "dateAdded": "2019-05-09T23:00:00Z",
+  "id": 42015,
+  "languages": [
+   {
+    "id": 1,
+    "name": "English"
+   }
+  ],
+  "mediaInfo": {
+   "audioBitrate": 640000,
+   "audioChannels": 5.1,
+   "audioCodec": "EAC3",
+   "audioLanguages": "eng",
+   "audioStreamCount": 1,
+   "resolution": "1920x1080",
+   "runTime": "52:00",
+   "scanType": "Progressive",
+   "subtitles": "eng",
+   "videoBitDepth": 8,
+   "videoBitrate": 6200000,
+   "videoCodec": "h264",
+   "videoDynamicRange": "",
+   "videoDynamicRangeType": "",
+   "videoFps": 23.976
+  },
+  "path": "/media/tv/Ember Dune (2019)/Season 03/Ember Dune - S03E03 - Episode 3 [WEBDL-1080p].mkv",
+  "quality": {
+   "quality": {
+    "id": 3,
+    "name": "WEBDL-1080p",
+    "resolution": 1080,
+    "source": "web"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "relativePath": "Season 03/Ember Dune - S03E03 - Episode 3 [WEBDL-1080p].mkv",
+  "releaseGroup": "NTb",
+  "releaseType": "singleEpisode",
+  "seasonNumber": 3,
+  "seriesId": 42,
+  "size": 2200000000
+ },
+ {
+  "customFormatScore": 1650,
+  "dateAdded": "2019-05-12T23:00:00Z",
+  "id": 42016,
+  "languages": [
+   {
+    "id": 1,
+    "name": "English"
+   }
+  ],
+  "mediaInfo": {
+   "audioBitrate": 640000,
+   "audioChannels": 5.1,
+   "audioCodec": "EAC3",
+   "audioLanguages": "eng",
+   "audioStreamCount": 1,
+   "resolution": "1920x1080",
+   "runTime": "52:00",
+   "scanType": "Progressive",
+   "subtitles": "eng",
+   "videoBitDepth": 8,
+   "videoBitrate": 6200000,
+   "videoCodec": "h264",
+   "videoDynamicRange": "",
+   "videoDynamicRangeType": "",
+   "videoFps": 23.976
+  },
+  "path": "/media/tv/Ember Dune (2019)/Season 03/Ember Dune - S03E04 - Episode 4 [WEBDL-1080p].mkv",
+  "quality": {
+   "quality": {
+    "id": 3,
+    "name": "WEBDL-1080p",
+    "resolution": 1080,
+    "source": "web"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "relativePath": "Season 03/Ember Dune - S03E04 - Episode 4 [WEBDL-1080p].mkv",
+  "releaseGroup": "NTb",
+  "releaseType": "singleEpisode",
+  "seasonNumber": 3,
+  "seriesId": 42,
+  "size": 2200000000
+ },
+ {
+  "customFormatScore": 1650,
+  "dateAdded": "2019-05-15T23:00:00Z",
+  "id": 42017,
+  "languages": [
+   {
+    "id": 1,
+    "name": "English"
+   }
+  ],
+  "mediaInfo": {
+   "audioBitrate": 640000,
+   "audioChannels": 5.1,
+   "audioCodec": "EAC3",
+   "audioLanguages": "eng",
+   "audioStreamCount": 1,
+   "resolution": "1920x1080",
+   "runTime": "52:00",
+   "scanType": "Progressive",
+   "subtitles": "eng",
+   "videoBitDepth": 8,
+   "videoBitrate": 6200000,
+   "videoCodec": "h264",
+   "videoDynamicRange": "",
+   "videoDynamicRangeType": "",
+   "videoFps": 23.976
+  },
+  "path": "/media/tv/Ember Dune (2019)/Season 03/Ember Dune - S03E05 - Episode 5 [WEBDL-1080p].mkv",
+  "quality": {
+   "quality": {
+    "id": 3,
+    "name": "WEBDL-1080p",
+    "resolution": 1080,
+    "source": "web"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "relativePath": "Season 03/Ember Dune - S03E05 - Episode 5 [WEBDL-1080p].mkv",
+  "releaseGroup": "NTb",
+  "releaseType": "singleEpisode",
+  "seasonNumber": 3,
+  "seriesId": 42,
+  "size": 2200000000
+ },
+ {
+  "customFormatScore": 1650,
+  "dateAdded": "2019-05-18T23:00:00Z",
+  "id": 42018,
+  "languages": [
+   {
+    "id": 1,
+    "name": "English"
+   }
+  ],
+  "mediaInfo": {
+   "audioBitrate": 640000,
+   "audioChannels": 5.1,
+   "audioCodec": "EAC3",
+   "audioLanguages": "eng",
+   "audioStreamCount": 1,
+   "resolution": "1920x1080",
+   "runTime": "52:00",
+   "scanType": "Progressive",
+   "subtitles": "eng",
+   "videoBitDepth": 8,
+   "videoBitrate": 6200000,
+   "videoCodec": "h264",
+   "videoDynamicRange": "",
+   "videoDynamicRangeType": "",
+   "videoFps": 23.976
+  },
+  "path": "/media/tv/Ember Dune (2019)/Season 03/Ember Dune - S03E06 - Episode 6 [WEBDL-1080p].mkv",
+  "quality": {
+   "quality": {
+    "id": 3,
+    "name": "WEBDL-1080p",
+    "resolution": 1080,
+    "source": "web"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "relativePath": "Season 03/Ember Dune - S03E06 - Episode 6 [WEBDL-1080p].mkv",
+  "releaseGroup": "NTb",
+  "releaseType": "singleEpisode",
+  "seasonNumber": 3,
+  "seriesId": 42,
+  "size": 2200000000
+ }
+]

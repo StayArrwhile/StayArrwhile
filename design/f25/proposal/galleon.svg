@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-labelledby="t">
+  <title id="t">StayArrwhile app icon</title>
+  <defs>
+    <clipPath id="hull"><path d="M142 192 L188 192 L188 212 L330 212 L370 196 C356 250 330 282 258 284 L196 284 C168 284 150 258 142 192 Z"/></clipPath>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="#0a0f0e"/>
+  <g transform="translate(256 256) scale(1.32) translate(-260 -165)">
+    <g stroke="#e8b04b" stroke-width="5" stroke-linecap="round">
+      <line x1="366" y1="200" x2="400" y2="182"/>
+      <line x1="250" y1="44" x2="250" y2="212"/>
+    </g>
+    <path d="M250 42 Q268 34 286 42 L286 62 Q268 54 250 62 Z" fill="#e2543f"/>
+    <circle cx="268" cy="49" r="4.5" fill="#f6e7be"/>
+    <g stroke="#0a0f0e" stroke-width="3" stroke-linejoin="round" fill="#ece7da">
+      <path d="M220 80 L280 80 Q287 101 280 122 Q250 126 220 122 Q213 101 220 80 Z"/>
+      <path d="M210 132 L290 132 Q298 157 290 182 Q250 188 210 182 Q202 157 210 132 Z"/>
+    </g>
+    <g fill="#d8c9a9">
+      <path d="M280 81 Q287 101 280 121 Q275 101 280 81 Z"/>
+      <path d="M290 133 Q298 157 290 181 Q284 157 290 133 Z"/>
+    </g>
+    <rect x="231" y="140" width="38" height="34" rx="4" fill="#e8b04b"/>
+    <polygon points="244,148 244,166 259,157" fill="#0a0f0e"/>
+    <g stroke="#e8b04b" stroke-width="4" stroke-linecap="round">
+      <line x1="214" y1="80" x2="286" y2="80"/><line x1="204" y1="132" x2="296" y2="132"/>
+    </g>
+    <g fill="#f6e7be">
+      <circle cx="204" cy="205" r="10"/><circle cx="222" cy="199" r="12"/><circle cx="242" cy="205" r="10"/><circle cx="260" cy="198" r="12"/>
+      <circle cx="280" cy="204" r="11"/><circle cx="300" cy="199" r="11"/><circle cx="318" cy="205" r="9"/>
+    </g>
+    <path d="M142 192 L188 192 L188 212 L330 212 L370 196 C356 250 330 282 258 284 L196 284 C168 284 150 258 142 192 Z" fill="#ece7da"/>
+    <g clip-path="url(#hull)" fill="#e2543f">
+      <rect x="160" y="186" width="22" height="104"/><rect x="204" y="186" width="22" height="104"/><rect x="248" y="186" width="22" height="104"/>
+      <rect x="292" y="186" width="22" height="104"/><rect x="336" y="186" width="22" height="104"/>
+    </g>
+    <path d="M142 192 L188 192 L188 212 L330 212 L370 196" fill="none" stroke="#e8b04b" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M112 296 Q134 282 156 296 T200 296 T244 296 T288 296 T332 296 T376 296 T398 290" fill="none" stroke="#6fd6c8" stroke-width="7" stroke-linecap="round"/>
+  </g>
+</svg>

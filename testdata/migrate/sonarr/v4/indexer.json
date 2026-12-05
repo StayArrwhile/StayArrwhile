@@ -1,0 +1,272 @@
+[
+ {
+  "enableAutomaticSearch": true,
+  "enableInteractiveSearch": true,
+  "enableRss": true,
+  "fields": [
+   {
+    "advanced": false,
+    "label": "baseUrl",
+    "name": "baseUrl",
+    "order": 0,
+    "privacy": "normal",
+    "type": "textbox",
+    "value": "http://192.0.2.20:9696/1/"
+   },
+   {
+    "advanced": false,
+    "label": "apiPath",
+    "name": "apiPath",
+    "order": 0,
+    "privacy": "normal",
+    "type": "textbox",
+    "value": "/api"
+   },
+   {
+    "advanced": false,
+    "label": "apiKey",
+    "name": "apiKey",
+    "order": 0,
+    "privacy": "apiKey",
+    "type": "textbox",
+    "value": "********"
+   },
+   {
+    "advanced": false,
+    "label": "categories",
+    "name": "categories",
+    "order": 0,
+    "privacy": "normal",
+    "type": "textbox",
+    "value": [
+     5000,
+     5030,
+     5040
+    ]
+   }
+  ],
+  "id": 1,
+  "implementation": "Newznab",
+  "implementationName": "Newznab",
+  "name": "Harbour (Prowlarr)",
+  "priority": 25,
+  "protocol": "usenet",
+  "tags": []
+ },
+ {
+  "enableAutomaticSearch": true,
+  "enableInteractiveSearch": true,
+  "enableRss": true,
+  "fields": [
+   {
+    "advanced": false,
+    "label": "baseUrl",
+    "name": "baseUrl",
+    "order": 0,
+    "privacy": "normal",
+    "type": "textbox",
+    "value": "http://192.0.2.20:9696/2/"
+   },
+   {
+    "advanced": false,
+    "label": "apiPath",
+    "name": "apiPath",
+    "order": 0,
+    "privacy": "normal",
+    "type": "textbox",
+    "value": "/api"
+   },
+   {
+    "advanced": false,
+    "label": "apiKey",
+    "name": "apiKey",
+    "order": 0,
+    "privacy": "apiKey",
+    "type": "textbox",
+    "value": "********"
+   },
+   {
+    "advanced": false,
+    "label": "categories",
+    "name": "categories",
+    "order": 0,
+    "privacy": "normal",
+    "type": "textbox",
+    "value": [
+     5000,
+     5030,
+     5040
+    ]
+   }
+  ],
+  "id": 2,
+  "implementation": "Newznab",
+  "implementationName": "Newznab",
+  "name": "Gull (Prowlarr)",
+  "priority": 25,
+  "protocol": "usenet",
+  "tags": []
+ },
+ {
+  "enableAutomaticSearch": true,
+  "enableInteractiveSearch": true,
+  "enableRss": true,
+  "fields": [
+   {
+    "advanced": false,
+    "label": "baseUrl",
+    "name": "baseUrl",
+    "order": 0,
+    "privacy": "normal",
+    "type": "textbox",
+    "value": "http://192.0.2.20:9696/3/"
+   },
+   {
+    "advanced": false,
+    "label": "apiPath",
+    "name": "apiPath",
+    "order": 0,
+    "privacy": "normal",
+    "type": "textbox",
+    "value": "/api"
+   },
+   {
+    "advanced": false,
+    "label": "apiKey",
+    "name": "apiKey",
+    "order": 0,
+    "privacy": "apiKey",
+    "type": "textbox",
+    "value": "********"
+   },
+   {
+    "advanced": false,
+    "label": "categories",
+    "name": "categories",
+    "order": 0,
+    "privacy": "normal",
+    "type": "textbox",
+    "value": [
+     5000,
+     5030,
+     5040
+    ]
+   }
+  ],
+  "id": 3,
+  "implementation": "Torznab",
+  "implementationName": "Torznab",
+  "name": "Lighthouse (Prowlarr)",
+  "priority": 25,
+  "protocol": "torrent",
+  "tags": []
+ },
+ {
+  "enableAutomaticSearch": true,
+  "enableInteractiveSearch": true,
+  "enableRss": true,
+  "fields": [
+   {
+    "advanced": false,
+    "label": "baseUrl",
+    "name": "baseUrl",
+    "order": 0,
+    "privacy": "normal",
+    "type": "textbox",
+    "value": "http://192.0.2.20:9696/4/"
+   },
+   {
+    "advanced": false,
+    "label": "apiPath",
+    "name": "apiPath",
+    "order": 0,
+    "privacy": "normal",
+    "type": "textbox",
+    "value": "/api"
+   },
+   {
+    "advanced": false,
+    "label": "apiKey",
+    "name": "apiKey",
+    "order": 0,
+    "privacy": "apiKey",
+    "type": "textbox",
+    "value": "********"
+   },
+   {
+    "advanced": false,
+    "label": "categories",
+    "name": "categories",
+    "order": 0,
+    "privacy": "normal",
+    "type": "textbox",
+    "value": [
+     5000,
+     5030,
+     5040
+    ]
+   }
+  ],
+  "id": 4,
+  "implementation": "Torznab",
+  "implementationName": "Torznab",
+  "name": "Breakwater (Prowlarr)",
+  "priority": 25,
+  "protocol": "torrent",
+  "tags": []
+ },
+ {
+  "enableAutomaticSearch": false,
+  "enableInteractiveSearch": false,
+  "enableRss": false,
+  "fields": [
+   {
+    "advanced": false,
+    "label": "baseUrl",
+    "name": "baseUrl",
+    "order": 0,
+    "privacy": "normal",
+    "type": "textbox",
+    "value": "http://192.0.2.20:9696/5/"
+   },
+   {
+    "advanced": false,
+    "label": "apiPath",
+    "name": "apiPath",
+    "order": 0,
+    "privacy": "normal",
+    "type": "textbox",
+    "value": "/api"
+   },
+   {
+    "advanced": false,
+    "label": "apiKey",
+    "name": "apiKey",
+    "order": 0,
+    "privacy": "apiKey",
+    "type": "textbox",
+    "value": "********"
+   },
+   {
+    "advanced": false,
+    "label": "categories",
+    "name": "categories",
+    "order": 0,
+    "privacy": "normal",
+    "type": "textbox",
+    "value": [
+     5000,
+     5030,
+     5040
+    ]
+   }
+  ],
+  "id": 5,
+  "implementation": "Torznab",
+  "implementationName": "Torznab",
+  "name": "Pier (Prowlarr)",
+  "priority": 25,
+  "protocol": "torrent",
+  "tags": []
+ }
+]

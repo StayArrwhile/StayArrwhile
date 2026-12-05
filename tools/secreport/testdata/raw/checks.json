@@ -1,0 +1,1 @@
+[{"name":"SBOM (CycloneDX) for the image","ok":true,"detail":"stayarrwhile-v0.4.0-image.cdx.json, 412 components"},{"name":"Signed checksums","ok":false,"detail":"cosign verify-blob failed"}]

@@ -1,0 +1,21 @@
+{
+  "about": "The poster badge vocabulary (field notes item 107): where a title stands, in the same words on every poster. internal/api/badges.go and web/src/features/library/badgeWords.ts make them; their tests check every badge against these patterns. What just happened (Docked, Upgraded) is the line under a poster, never a badge.",
+  "badges": [
+    { "pattern": "^Here$", "symbol": "●", "tone": "ok" },
+    { "pattern": "^At sea( \\d{1,3}%)?$", "symbol": "◐", "tone": "progress" },
+    { "pattern": "^Unloading$", "symbol": "◐", "tone": "progress" },
+    { "pattern": "^Partly here$", "symbol": "◐", "tone": "progress" },
+    { "pattern": "^Asked$", "symbol": "○ or ◐", "tone": "idle or progress" },
+    { "pattern": "^Wanted$", "symbol": "▲", "tone": "warn" },
+    { "pattern": "^Needs you$", "symbol": "▲", "tone": "warn" },
+    { "pattern": "^Out \\d{1,2} [A-Z][a-z]{2}$", "symbol": "○", "tone": "idle" },
+    { "pattern": "^Not out yet$", "symbol": "○", "tone": "idle" },
+    { "pattern": "^Not followed$", "symbol": "○", "tone": "idle" },
+    { "pattern": "^Not here$", "symbol": "○", "tone": "idle", "only": "Discover and search, for a title the library doesn't have" }
+  ],
+  "notStates": {
+    "about": "Badges that aren't a title's state, and so aren't from the vocabulary",
+    "collection": "^(All \\d+|\\d+ of \\d+)$",
+    "airs": "an episode's airing time, made by the web from the card's moment"
+  }
+}

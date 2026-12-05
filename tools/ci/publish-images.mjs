@@ -1,0 +1,428 @@
+#!/usr/bin/env node
+// Publishes the StayArrwhile image to ghcr.io and Docker Hub: both
+// architectures (linux/amd64, linux/arm64) under one manifest list, each
+// run once (its version, then ffprobe, ffmpeg and alass: check-tools),
+// signed keyless with cosign (Sigstore, the publishing workflow's identity:
+// the owner's choice, 4 Dec 2026; the release zips keep their offline key),
+// each architecture's SBOM (CycloneDX, by Trivy) attached as a signed
+// attestation, and the OCI labels that say where it comes from.
+//
+//   node tools/ci/publish-images.mjs --track release --version v0.4.5 [options]
+//   node tools/ci/publish-images.mjs --track nightly [options]
+//   node tools/ci/publish-images.mjs --dry-run [--track …] [--port 5000]
+//
+// Keyless signing needs GitHub's OIDC token, so it runs in the workflow
+// (.github/workflows/images.yml, id-token: write) and nowhere else.
+//
+// Options:
+//   --registries ghcr,dockerhub  where to push (default: both)
+//   --platforms <list>           default linux/amd64,linux/arm64
+//   --commit <sha>               default HEAD
+//   --skip-if-current            nightly: stop if ghcr.io's nightly already
+//                                is this commit
+//
+// The tags (tagsFor): a release vX.Y.Z is vX.Y.Z, X.Y.Z, X.Y and latest (a
+// release with a suffix, vX.Y.Z-rc.1, only its own two); the Nightly is
+// nightly. Until v0.7 the releases are Alpha and the only track, so latest
+// follows them; from v0.7 it follows Stable.
+//
+// --dry-run proves the rest on this machine without touching a real
+// registry: it starts a throwaway registry (registry:2), pushes to two repos
+// there standing in for ghcr.io and Docker Hub, runs each architecture,
+// attaches the SBOMs, signs and verifies (with a throwaway key: keyless
+// can't sign here), reports the tags, the manifest list and each
+// architecture's size, then removes the registry, its images and the builder.
+//
+// The workflow (.github/workflows/images.yml) signs in to the registries
+// before calling this; it never sees a password.
+import { execFileSync, spawnSync } from 'node:child_process'
+import { appendFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { homedir, tmpdir } from 'node:os'
+import { dirname, join } from 'node:path'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+
+const here = dirname(fileURLToPath(import.meta.url))
+const ROOT = join(here, '..', '..')
+
+export const REPO_URL = 'https://github.com/StayArrwhile/StayArrwhile'
+export const IMAGES = { ghcr: 'ghcr.io/stayarrwhile/stayarrwhile', dockerhub: 'docker.io/stayarrwhile/stayarrwhile' }
+export const PLATFORMS = ['linux/amd64', 'linux/arm64']
+// The tools, each pinned by digest (as in deploy/ci.Dockerfile and tools/security/signing.ps1).
+export const COSIGN_IMAGE = 'ghcr.io/sigstore/cosign/cosign:v3.1.6@sha256:7d08ec40d6f6fd9ced81a498c367ee6d4dd90d73218f58a791f78661bdbef769'
+export const TRIVY_IMAGE = 'aquasec/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb'
+export const BUILDKIT_IMAGE = 'moby/buildkit:buildx-stable-1@sha256:baf6138eb8c37644800c7c913fba051e840ebb9ba13eaf92d92ef9a1712d0b4c'
+export const BINFMT_IMAGE = 'tonistiigi/binfmt:latest@sha256:400a4873b838d1b89194d982c45e5fb3cda4593fbfd7e08a02e76b03b21166f0'
+export const REGISTRY_IMAGE = 'registry:2@sha256:a3d8aaa63ed8681a604f1dea0aa03f100d5895b6a58ace528858a7b332415373'
+// The workflow that signs keyless, as Sigstore's certificate names it.
+export const KEYLESS_IDENTITY = '^https://github\\.com/StayArrwhile/StayArrwhile/\\.github/workflows/images\\.yml@refs/'
+export const KEYLESS_ISSUER = 'https://token.actions.githubusercontent.com'
+// A signing config with no services: a key signs alone, offline (tools/security/signing.ps1).
+const OFFLINE_SIGNING = '{"mediaType":"application/vnd.dev.sigstore.signingconfig.v0.2+json","caUrls":[],"oidcUrls":[],"rekorTlogUrls":[],"tsaUrls":[],"rekorTlogConfig":{"selector":"ANY"},"tsaConfig":{"selector":"ANY"}}'
+const BUILDER = 'stayarr-publish'
+
+/** The tags for a track: release (from its version) or nightly. */
+export function tagsFor({ track, version }) {
+  if (track === 'nightly') return ['nightly']
+  if (track !== 'release') throw new Error(`unknown track "${track}": release or nightly`)
+  const m = /^v?(\d+)\.(\d+)\.(\d+)(-[0-9A-Za-z][0-9A-Za-z.-]*)?$/.exec(version ?? '')
+  if (!m) throw new Error(`a release needs a version vX.Y.Z (got "${version ?? ''}")`)
+  const [, major, minor, patch, pre] = m
+  const full = `${major}.${minor}.${patch}${pre ?? ''}`
+  return pre ? [`v${full}`, full] : [`v${full}`, full, `${major}.${minor}`, 'latest']
+}
+
+/** Every reference to push: each registry's repo with each tag. */
+export function refsFor(repos, tags) {
+  return repos.flatMap((repo) => tags.map((t) => `${repo}:${t}`))
+}
+
+/** The OCI labels (and the manifest list's annotations: GHCR reads those for a multi-arch image). */
+export function labelsFor({ version, commit, created }) {
+  return {
+    'org.opencontainers.image.title': 'StayArrwhile',
+    'org.opencontainers.image.description':
+      'Self-hosted manager for films, series and music: replaces Radarr, Sonarr, Lidarr, Prowlarr, Bazarr and Seerr',
+    'org.opencontainers.image.source': REPO_URL,
+    'org.opencontainers.image.url': REPO_URL,
+    'org.opencontainers.image.documentation': `${REPO_URL}#readme`,
+    'org.opencontainers.image.licenses': 'GPL-3.0-or-later',
+    'org.opencontainers.image.version': version,
+    'org.opencontainers.image.revision': commit,
+    'org.opencontainers.image.created': created,
+  }
+}
+
+/**
+ * docker buildx build's arguments: every platform, pushed to the first repo
+ * by digest alone, with no tag, so nothing is tagged before it has run and
+ * been signed; no BuildKit attestations (ours are cosign's).
+ */
+export function buildArgs({ platforms, repo, labels, version, commit, packagesAsOf, metadataFile }) {
+  const args = ['buildx', 'build', '--builder', BUILDER, '-f', 'deploy/Dockerfile', '--platform', platforms.join(',')]
+  args.push('--build-arg', `VERSION=${version}`, '--build-arg', `COMMIT=${commit}`, '--build-arg', `PACKAGES_AS_OF=${packagesAsOf}`)
+  for (const [k, v] of Object.entries(labels)) args.push('--label', `${k}=${v}`, '--annotation', `index:${k}=${v}`)
+  args.push('--provenance=false', '--sbom=false', '--metadata-file', metadataFile)
+  args.push('--output', `type=image,name=${repo},push-by-digest=true,name-canonical=true,push=true`)
+  args.push('.')
+  return args
+}
+
+/** imagetools create's arguments: a carbon copy of one manifest list, under every tag, in a repo. */
+export function tagArgs({ repo, tags, source }) {
+  return ['buildx', 'imagetools', 'create', ...tags.flatMap((t) => ['-t', `${repo}:${t}`]), source]
+}
+
+/** The platform manifests of a manifest list: [{ platform, digest, bytes }] (bytes: compressed layers and config). */
+export function platformsOf(index) {
+  return (index.manifests ?? [])
+    .filter((m) => m.platform && m.platform.os !== 'unknown')
+    .map((m) => ({ platform: `${m.platform.os}/${m.platform.architecture}${m.platform.variant ? `/${m.platform.variant}` : ''}`, digest: m.digest }))
+}
+
+export function manifestBytes(manifest) {
+  return (manifest.layers ?? []).reduce((n, l) => n + (l.size ?? 0), manifest.config?.size ?? 0)
+}
+
+/** cosign's arguments to sign, attest and verify: keyless (publishing), or the dry run's throwaway key. */
+export function cosignArgs(action, { sign, ref, predicate, insecure }) {
+  const keyed = sign.startsWith('key=')
+  const http = insecure ? ['--allow-http-registry', '--allow-insecure-registry'] : []
+  if (action === 'sign') {
+    return keyed
+      ? ['sign', '--yes', '--recursive', '--key', '/w/cosign.key', '--signing-config', '/w/offline.json', ...http, ref]
+      : ['sign', '--yes', '--recursive', ...http, ref]
+  }
+  if (action === 'attest') {
+    return keyed
+      ? ['attest', '--yes', '--type', 'cyclonedx', '--predicate', predicate, '--key', '/w/cosign.key', '--signing-config', '/w/offline.json', ...http, ref]
+      : ['attest', '--yes', '--type', 'cyclonedx', '--predicate', predicate, ...http, ref]
+  }
+  const who = keyed
+    ? ['--key', '/w/cosign.pub', '--insecure-ignore-tlog=true']
+    : ['--certificate-identity-regexp', KEYLESS_IDENTITY, '--certificate-oidc-issuer', KEYLESS_ISSUER]
+  if (action === 'verify') return ['verify', ...who, ...http, ref]
+  if (action === 'verify-attestation') return ['verify-attestation', '--type', 'cyclonedx', ...who, ...http, ref]
+  throw new Error(`unknown cosign action ${action}`)
+}
+
+// --- running -----------------------------------------------------------------
+
+function run(cmd, args, { input, quiet = false, env } = {}) {
+  const r = spawnSync(cmd, args, { cwd: ROOT, input, encoding: 'utf8', stdio: [input ? 'pipe' : 'ignore', quiet ? 'pipe' : 'inherit', quiet ? 'pipe' : 'inherit'], env: env ?? process.env })
+  if (r.status !== 0) {
+    const tail = quiet ? `\n${(r.stderr || r.stdout || '').trim().split('\n').slice(-15).join('\n')}` : ''
+    throw new Error(`${cmd} ${args.slice(0, 3).join(' ')} … failed (exit ${r.status})${tail}`)
+  }
+  return (r.stdout ?? '').trim()
+}
+
+function tryRun(cmd, args) {
+  try {
+    return execFileSync(cmd, args, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim()
+  } catch {
+    return ''
+  }
+}
+
+/**
+ * A tool's container: /w for files and its home, on the dry run's network
+ * when there is one, and on Linux this user's id, so it can read the
+ * registry logins (~/.docker/config.json is the user's alone).
+ */
+function tool(image, args, { work, dockerConfig, env = {}, network }) {
+  const docker = ['run', '--rm', ...(network ? ['--network', network] : []), '-v', `${work}:/w`, '-e', 'HOME=/w']
+  if (typeof process.getuid === 'function') docker.push('--user', `${process.getuid()}:${process.getgid()}`)
+  if (dockerConfig) docker.push('-v', `${dockerConfig}:/dockercfg:ro`, '-e', 'DOCKER_CONFIG=/dockercfg')
+  for (const k of Object.keys(env)) docker.push('-e', k)
+  docker.push('--entrypoint', image === COSIGN_IMAGE ? 'cosign' : 'trivy', image, ...args)
+  return run('docker', docker, { quiet: true, env: { ...process.env, ...env } })
+}
+
+function say(line) {
+  console.log(`publish-images: ${line}`)
+}
+
+/**
+ * The folder of docker's config.json when it holds the logins itself (as
+ * docker login writes them on GitHub's runners), for the tools to read; ''
+ * when there is none, or when a credential helper keeps them (Docker
+ * Desktop), which the tools' containers can't run.
+ */
+export function loginsDir(dir = process.env.DOCKER_CONFIG ?? join(homedir(), '.docker')) {
+  try {
+    const config = JSON.parse(readFileSync(join(dir, 'config.json'), 'utf8'))
+    return config.credsStore || config.credHelpers ? '' : dir
+  } catch {
+    return ''
+  }
+}
+
+/**
+ * Publishes; returns the report: { refs, digest, platforms: [{ platform, digest, bytes }] }.
+ * The dry run adds its network (the builder and the tools join it), the
+ * builder's config (its registry over plain http) and hostAlias, the name
+ * this machine's docker reaches that registry by.
+ */
+export function publish(opts) {
+  const { track, version, commit, platforms, repos, sign, insecure = false, work, network, buildkitdConfig, hostAlias } = opts
+  const viaHost = (ref) => (hostAlias ? ref.replace(hostAlias.from, hostAlias.to) : ref)
+  const tags = tagsFor({ track, version })
+  const refs = refsFor(repos, tags)
+  const created = new Date().toISOString()
+  const labels = labelsFor({ version, commit, created })
+  const metadataFile = join(work, 'metadata.json')
+  // GitHub's OIDC request (keyless), or the dry run's empty key password, reach cosign through the environment.
+  const env = {}
+  for (const k of ['ACTIONS_ID_TOKEN_REQUEST_URL', 'ACTIONS_ID_TOKEN_REQUEST_TOKEN', 'COSIGN_PASSWORD']) {
+    if (process.env[k] !== undefined) env[k] = process.env[k]
+  }
+  const dockerConfig = opts.dockerConfig ?? loginsDir()
+  writeFileSync(join(work, 'offline.json'), OFFLINE_SIGNING)
+
+  say(`${track} ${version} (${commit.slice(0, 12)}): ${platforms.join(', ')} → ${refs.join(', ')}`)
+  if (process.platform === 'linux' && process.arch !== 'arm64' && platforms.includes('linux/arm64')) {
+    say('arm64 runs under QEMU here (binfmt)')
+    run('docker', ['run', '--privileged', '--rm', BINFMT_IMAGE, '--install', 'arm64'], { quiet: true })
+  }
+  tryRun('docker', ['buildx', 'rm', BUILDER])
+  const create = ['buildx', 'create', '--name', BUILDER, '--driver', 'docker-container', '--driver-opt', `image=${BUILDKIT_IMAGE}`]
+  if (network) create.push('--driver-opt', `network=${network}`)
+  if (buildkitdConfig) create.push('--buildkitd-config', buildkitdConfig)
+  run('docker', [...create, '--bootstrap'], { quiet: true })
+  const t = { work, dockerConfig, env, network }
+  const digestOf = (ref) => {
+    try {
+      return JSON.parse(tryRun('docker', ['buildx', 'imagetools', 'inspect', '--format', '{{json .Manifest}}', viaHost(ref)]) || '{}').digest ?? ''
+    } catch {
+      return ''
+    }
+  }
+  try {
+    // A release's image never changes once published (its installers name
+    // its digest): run again, it copies the published one to any registry
+    // that lacks it instead of building a new one.
+    const published = track === 'release' ? [...new Set(repos.map((r) => digestOf(`${r}:${tags[0]}`)).filter(Boolean))] : []
+    if (published.length > 1) throw new Error(`the registries hold different images for ${tags[0]}: ${published.join(', ')}`)
+    const source = published.length ? repos.find((r) => digestOf(`${r}:${tags[0]}`) === published[0]) : repos[0]
+    let digest = published[0]
+    if (digest) {
+      say(`${tags[0]} is already published (${digest}, in ${source}): not built again`)
+    } else {
+      const t0 = Date.now()
+      run('docker', buildArgs({ platforms, repo: repos[0], labels, version, commit, packagesAsOf: created, metadataFile }))
+      digest = JSON.parse(readFileSync(metadataFile, 'utf8'))['containerimage.digest']
+      if (!/^sha256:[0-9a-f]{64}$/.test(digest ?? '')) throw new Error(`the build reported no manifest list digest (${digest})`)
+      say(`built and pushed by digest, untagged, in ${Math.round((Date.now() - t0) / 1000)} s: ${repos[0]}@${digest}`)
+    }
+
+    const index = JSON.parse(run('docker', ['buildx', 'imagetools', 'inspect', '--raw', viaHost(`${source}@${digest}`)], { quiet: true }))
+    const plats = platformsOf(index)
+    const missing = platforms.filter((p) => !plats.some((x) => x.platform === p))
+    if (missing.length) throw new Error(`the manifest list lacks ${missing.join(', ')}`)
+    for (const p of plats) {
+      const manifest = JSON.parse(run('docker', ['buildx', 'imagetools', 'inspect', '--raw', viaHost(`${source}@${p.digest}`)], { quiet: true }))
+      p.bytes = manifestBytes(manifest)
+      // The SBOM of the architecture's own image (it is the same in every registry).
+      p.sbom = `sbom-${p.platform.replaceAll('/', '-')}.cdx.json`
+      tool(
+        TRIVY_IMAGE,
+        ['image', '--quiet', '--skip-version-check', '--cache-dir', '/w/.trivy', '--format', 'cyclonedx', '--output', `/w/${p.sbom}`, ...(insecure ? ['--insecure'] : []), `${source}@${p.digest}`],
+        t,
+      )
+      say(`${p.platform}: ${p.digest}, ${(p.bytes / 1e6).toFixed(1)} MB compressed, SBOM ${p.sbom}`)
+    }
+    // Each architecture's image runs: its version, then ffprobe, ffmpeg and
+    // alass on generated media (check-tools), arm64 under QEMU on an amd64
+    // host. Before anything is signed: a broken image never gets a signature.
+    for (const p of plats) {
+      const ref = viaHost(`${source}@${p.digest}`)
+      p.version = run('docker', ['run', '--rm', '--pull', 'always', '--platform', p.platform, ref, 'version'], { quiet: true })
+      run('docker', ['run', '--rm', '--platform', p.platform, ref, 'check-tools'], { quiet: true })
+      tryRun('docker', ['image', 'rm', ref])
+      say(`${p.platform}: runs (${p.version.split('\n')[0]}), and ffprobe, ffmpeg and alass work (check-tools)`)
+    }
+
+    // The first repo is signed before its tags exist; the others get the
+    // same manifest list (a carbon copy, the same digest) and are signed
+    // straight after.
+    const tagged = (repo) => tags.every((tag) => digestOf(`${repo}:${tag}`) === digest)
+    for (const repo of [source, ...repos.filter((r) => r !== source)]) {
+      if (repo !== source && !tagged(repo)) run('docker', tagArgs({ repo: viaHost(repo), tags, source: viaHost(`${source}@${digest}`) }), { quiet: true })
+      tool(COSIGN_IMAGE, cosignArgs('sign', { sign, ref: `${repo}@${digest}`, insecure }), t)
+      for (const p of plats) tool(COSIGN_IMAGE, cosignArgs('attest', { sign, ref: `${repo}@${p.digest}`, predicate: `/w/${p.sbom}`, insecure }), t)
+      tool(COSIGN_IMAGE, cosignArgs('verify', { sign, ref: `${repo}@${digest}`, insecure }), t)
+      for (const p of plats) {
+        tool(COSIGN_IMAGE, cosignArgs('verify', { sign, ref: `${repo}@${p.digest}`, insecure }), t)
+        tool(COSIGN_IMAGE, cosignArgs('verify-attestation', { sign, ref: `${repo}@${p.digest}`, insecure }), t)
+      }
+      if (repo === source && !tagged(repo)) run('docker', tagArgs({ repo: viaHost(repo), tags, source: viaHost(`${source}@${digest}`) }), { quiet: true })
+      // Every tag names the signed manifest list.
+      for (const tag of tags) {
+        const at = JSON.parse(run('docker', ['buildx', 'imagetools', 'inspect', '--format', '{{json .Manifest}}', viaHost(`${repo}:${tag}`)], { quiet: true }))
+        if (at.digest !== digest) throw new Error(`${repo}:${tag} is ${at.digest}, not ${digest}`)
+      }
+      say(`${repo}: signed (${sign.startsWith('key=') ? 'key' : 'keyless'}), ${plats.length} SBOM attestations, verified; ${tags.join(', ')} → ${digest.slice(0, 19)}…`)
+    }
+    return { refs, digest, tags, platforms: plats }
+  } finally {
+    tryRun('docker', ['buildx', 'rm', BUILDER])
+  }
+}
+
+/** Whether ghcr.io's nightly already is this commit (its revision label). */
+function nightlyIsCurrent(commit) {
+  const out = tryRun('docker', ['buildx', 'imagetools', 'inspect', '--format', '{{json (index .Image "linux/amd64").Config.Labels}}', `${IMAGES.ghcr}:nightly`])
+  try {
+    return JSON.parse(out)['org.opencontainers.image.revision'] === commit
+  } catch {
+    return false
+  }
+}
+
+function report(r, heading) {
+  const lines = [
+    `### ${heading}`,
+    '',
+    `Manifest list ${r.digest}, tags ${r.tags.join(', ')}`,
+    '',
+    '| Platform | Digest | Compressed size |',
+    '|---|---|---|',
+    ...r.platforms.map((p) => `| ${p.platform} | ${p.digest} | ${(p.bytes / 1e6).toFixed(1)} MB |`),
+    '',
+    ...r.refs.map((x) => `- ${x}`),
+    '',
+  ]
+  console.log(lines.join('\n'))
+  if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join('\n') + '\n')
+}
+
+function dryRun(o) {
+  const port = Number(o.port ?? 5000)
+  const name = 'stayarr-dryrun-registry'
+  const network = 'stayarr-dryrun'
+  // The builder and the tools reach the registry by its name on the dry
+  // run's network; this machine's docker (imagetools) by the published port.
+  const registry = `${name}:5000`
+  const hostAlias = { from: registry, to: `localhost:${port}` }
+  const work = mkdtempSync(join(tmpdir(), 'stayarr-publish-'))
+  tryRun('docker', ['rm', '-f', '-v', name])
+  tryRun('docker', ['network', 'rm', network])
+  run('docker', ['network', 'create', network], { quiet: true })
+  run('docker', ['run', '-d', '--name', name, '--network', network, '-p', `127.0.0.1:${port}:5000`, REGISTRY_IMAGE], { quiet: true })
+  const buildkitdConfig = join(work, 'buildkitd.toml')
+  writeFileSync(buildkitdConfig, `[registry."${registry}"]\n  http = true\n  insecure = true\n`)
+  try {
+    // A throwaway key pair (no password), for this run only.
+    run('docker', ['run', '--rm', '-v', `${work}:/w`, '-w', '/w', '-e', 'COSIGN_PASSWORD=', '--entrypoint', 'cosign', COSIGN_IMAGE, 'generate-key-pair'], { quiet: true })
+    process.env.COSIGN_PASSWORD = ''
+    const repos = [`${registry}/ghcr/stayarrwhile/stayarrwhile`, `${registry}/dockerhub/stayarrwhile/stayarrwhile`]
+    // The throwaway registry needs no login.
+    const r = publish({ ...o, repos, sign: 'key=/w/cosign.key', insecure: true, work, network, buildkitdConfig, hostAlias, dockerConfig: '' })
+    if (o.track === 'release') {
+      // Run again, as a re-run of the workflow would: the release's image
+      // must not change (its installers name the digest).
+      say('publishing the same release again: it must keep its digest')
+      const again = publish({ ...o, repos, sign: 'key=/w/cosign.key', insecure: true, work, network, buildkitdConfig, hostAlias, dockerConfig: '' })
+      if (again.digest !== r.digest) throw new Error(`publishing ${o.version} again changed its digest: ${r.digest} → ${again.digest}`)
+      say(`published again: the same digest, ${again.digest}, nothing rebuilt`)
+    }
+
+    report(r, `Dry run: ${o.track} ${o.version}, pushed to a throwaway registry (${registry}), signed with a throwaway key`)
+    const get = (path) => tryRun('docker', ['run', '--rm', '--network', network, '--entrypoint', 'wget', 'alpine:3.24', '-qO-', `http://${registry}${path}`])
+    console.log(`registry catalog: ${get('/v2/_catalog')}`)
+    for (const repo of repos) {
+      const path = repo.slice(registry.length + 1)
+      console.log(`${path} tags: ${get(`/v2/${path}/tags/list`)}`)
+    }
+    return 0
+  } finally {
+    tryRun('docker', ['rm', '-f', '-v', name])
+    tryRun('docker', ['network', 'rm', network])
+    tryRun('docker', ['image', 'rm', REGISTRY_IMAGE, BUILDKIT_IMAGE])
+    rmSync(work, { recursive: true, force: true })
+    say('the throwaway registry, its storage and images, its network and the builder are removed')
+  }
+}
+
+function main(argv = process.argv.slice(2)) {
+  const opt = (n) => {
+    const i = argv.indexOf(n)
+    return i >= 0 ? argv[i + 1] : undefined
+  }
+  const track = opt('--track') ?? 'release'
+  const commit = opt('--commit') ?? tryRun('git', ['rev-parse', 'HEAD'])
+  const version =
+    track === 'nightly' ? (opt('--version') ?? (tryRun('git', ['describe', '--tags', '--match', 'v[0-9]*']) || 'nightly')) : opt('--version')
+  const platforms = (opt('--platforms') ?? PLATFORMS.join(',')).split(',').map((s) => s.trim()).filter(Boolean)
+  for (const p of platforms) if (!PLATFORMS.includes(p)) throw new Error(`unknown platform ${p}: ${PLATFORMS.join(', ')}`)
+  if (!/^[0-9a-f]{40}$/.test(commit ?? '')) throw new Error(`--commit must be a full commit (got "${commit}")`)
+
+  if (argv.includes('--dry-run')) {
+    return dryRun({ track, version: track === 'release' ? (version ?? 'v0.0.0') : version, commit, platforms, port: opt('--port') })
+  }
+  const names = (opt('--registries') ?? 'ghcr,dockerhub').split(',').map((s) => s.trim()).filter(Boolean)
+  for (const n of names) if (!IMAGES[n]) throw new Error(`unknown registry ${n}: ${Object.keys(IMAGES).join(', ')}`)
+  if (!names.length) throw new Error('no registry to push to')
+  if (track === 'nightly' && argv.includes('--skip-if-current') && nightlyIsCurrent(commit)) {
+    say(`${IMAGES.ghcr}:nightly already is ${commit.slice(0, 12)}: nothing to publish`)
+    return 0
+  }
+  const work = mkdtempSync(join(tmpdir(), 'stayarr-publish-'))
+  try {
+    // Keyless, always (owner, 4 Dec 2026): Sigstore, with this workflow's identity.
+    const r = publish({ track, version, commit, platforms, repos: names.map((n) => IMAGES[n]), sign: 'keyless', work })
+    report(r, `Images: ${track} ${version}`)
+    return 0
+  } finally {
+    rmSync(work, { recursive: true, force: true })
+  }
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
+  try {
+    process.exit(main())
+  } catch (err) {
+    console.error(`✕ publish-images: ${err.message}`)
+    process.exit(1)
+  }
+}

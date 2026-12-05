@@ -1,0 +1,62 @@
+# Fixture definition (synthetic site). Pattern: a site that only lets you
+# sign in through a browser: the owner pastes the cookie. When the cookie
+# expires, the indexer needs them ("login cookie expired").
+id: pier
+name: Pier
+description: Private tracker that signs in with a browser cookie (fixture)
+language: en-US
+type: private
+links:
+  - https://pier.example/
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies, desc: Movies}
+    - {id: 2, cat: TV, desc: TV}
+  modes:
+    search: [q]
+    movie-search: [q]
+    tv-search: [q, season, ep]
+settings:
+  - name: cookie
+    type: text
+    label: Cookie
+  - name: info
+    type: info
+    label: How to get the cookie
+    default: "Sign in to Pier in your browser, open the developer tools and copy the Cookie header of any page."
+login:
+  method: cookie
+  inputs:
+    cookie: "{{ .Config.cookie }}"
+  test:
+    path: my.php
+    selector: div#profile
+search:
+  paths:
+    - path: browse.php
+  inputs:
+    q: "{{ .Keywords }}"
+  rows:
+    selector: table.torrents tbody tr
+  fields:
+    title:
+      selector: td.t a
+    details:
+      selector: td.t a
+      attribute: href
+    download:
+      selector: td.d a
+      attribute: href
+    category:
+      selector: td.c
+      attribute: data-id
+    size:
+      selector: td.s
+    seeders:
+      selector: td.se
+    leechers:
+      selector: td.le
+    date:
+      selector: td.a
+      filters:
+        - name: fuzzytime

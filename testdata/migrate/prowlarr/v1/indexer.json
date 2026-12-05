@@ -1,0 +1,239 @@
+[
+ {
+  "added": "2024-03-01T10:00:00Z",
+  "appProfileId": 1,
+  "configContract": "NewznabSettings",
+  "definitionName": "newznab",
+  "enable": true,
+  "fields": [
+   {
+    "advanced": false,
+    "label": "baseUrl",
+    "name": "baseUrl",
+    "order": 0,
+    "privacy": "normal",
+    "type": "textbox",
+    "value": "https://api.harbour.example"
+   },
+   {
+    "advanced": false,
+    "label": "apiPath",
+    "name": "apiPath",
+    "order": 0,
+    "privacy": "normal",
+    "type": "textbox",
+    "value": "/api"
+   },
+   {
+    "advanced": false,
+    "label": "apiKey",
+    "name": "apiKey",
+    "order": 0,
+    "privacy": "apiKey",
+    "type": "textbox",
+    "value": "********"
+   }
+  ],
+  "id": 1,
+  "implementation": "Newznab",
+  "implementationName": "Newznab",
+  "name": "Harbour",
+  "priority": 25,
+  "privacy": "private",
+  "protocol": "usenet",
+  "redirect": false,
+  "supportsRss": true,
+  "supportsSearch": true,
+  "tags": []
+ },
+ {
+  "added": "2024-03-01T10:00:00Z",
+  "appProfileId": 1,
+  "configContract": "NewznabSettings",
+  "definitionName": "newznab",
+  "enable": true,
+  "fields": [
+   {
+    "advanced": false,
+    "label": "baseUrl",
+    "name": "baseUrl",
+    "order": 0,
+    "privacy": "normal",
+    "type": "textbox",
+    "value": "https://gull.example"
+   },
+   {
+    "advanced": false,
+    "label": "apiPath",
+    "name": "apiPath",
+    "order": 0,
+    "privacy": "normal",
+    "type": "textbox",
+    "value": "/api"
+   },
+   {
+    "advanced": false,
+    "label": "apiKey",
+    "name": "apiKey",
+    "order": 0,
+    "privacy": "apiKey",
+    "type": "textbox",
+    "value": "********"
+   }
+  ],
+  "id": 2,
+  "implementation": "Newznab",
+  "implementationName": "Newznab",
+  "name": "Gull",
+  "priority": 25,
+  "privacy": "private",
+  "protocol": "usenet",
+  "redirect": false,
+  "supportsRss": true,
+  "supportsSearch": true,
+  "tags": []
+ },
+ {
+  "added": "2024-03-01T10:00:00Z",
+  "appProfileId": 1,
+  "configContract": "CardigannSettings",
+  "definitionName": "lighthouse",
+  "enable": true,
+  "fields": [
+   {
+    "advanced": false,
+    "label": "definitionFile",
+    "name": "definitionFile",
+    "order": 0,
+    "privacy": "normal",
+    "type": "textbox",
+    "value": "lighthouse"
+   },
+   {
+    "advanced": false,
+    "label": "username",
+    "name": "username",
+    "order": 0,
+    "privacy": "userName",
+    "type": "textbox",
+    "value": "harbourhouse"
+   },
+   {
+    "advanced": false,
+    "label": "password",
+    "name": "password",
+    "order": 0,
+    "privacy": "password",
+    "type": "textbox",
+    "value": "********"
+   }
+  ],
+  "id": 3,
+  "implementation": "Cardigann",
+  "implementationName": "Cardigann",
+  "name": "Lighthouse",
+  "priority": 25,
+  "privacy": "private",
+  "protocol": "torrent",
+  "redirect": false,
+  "supportsRss": true,
+  "supportsSearch": true,
+  "tags": [
+   1
+  ]
+ },
+ {
+  "added": "2024-03-01T10:00:00Z",
+  "appProfileId": 1,
+  "configContract": "TorznabSettings",
+  "definitionName": "torznab",
+  "enable": true,
+  "fields": [
+   {
+    "advanced": false,
+    "label": "baseUrl",
+    "name": "baseUrl",
+    "order": 0,
+    "privacy": "normal",
+    "type": "textbox",
+    "value": "https://breakwater.example"
+   },
+   {
+    "advanced": false,
+    "label": "apiPath",
+    "name": "apiPath",
+    "order": 0,
+    "privacy": "normal",
+    "type": "textbox",
+    "value": "/api"
+   },
+   {
+    "advanced": false,
+    "label": "apiKey",
+    "name": "apiKey",
+    "order": 0,
+    "privacy": "apiKey",
+    "type": "textbox",
+    "value": "********"
+   }
+  ],
+  "id": 4,
+  "implementation": "Torznab",
+  "implementationName": "Torznab",
+  "name": "Breakwater",
+  "priority": 25,
+  "privacy": "private",
+  "protocol": "torrent",
+  "redirect": false,
+  "supportsRss": true,
+  "supportsSearch": true,
+  "tags": []
+ },
+ {
+  "added": "2024-03-01T10:00:00Z",
+  "appProfileId": 1,
+  "configContract": "CardigannSettings",
+  "definitionName": "pier",
+  "enable": false,
+  "fields": [
+   {
+    "advanced": false,
+    "label": "definitionFile",
+    "name": "definitionFile",
+    "order": 0,
+    "privacy": "normal",
+    "type": "textbox",
+    "value": "pier"
+   },
+   {
+    "advanced": false,
+    "label": "username",
+    "name": "username",
+    "order": 0,
+    "privacy": "userName",
+    "type": "textbox",
+    "value": "harbourhouse"
+   },
+   {
+    "advanced": false,
+    "label": "password",
+    "name": "password",
+    "order": 0,
+    "privacy": "password",
+    "type": "textbox",
+    "value": "********"
+   }
+  ],
+  "id": 5,
+  "implementation": "Cardigann",
+  "implementationName": "Cardigann",
+  "name": "Pier",
+  "priority": 25,
+  "privacy": "private",
+  "protocol": "torrent",
+  "redirect": false,
+  "supportsRss": true,
+  "supportsSearch": true,
+  "tags": []
+ }
+]

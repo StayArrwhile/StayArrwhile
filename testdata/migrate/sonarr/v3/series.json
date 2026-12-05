@@ -1,0 +1,118 @@
+[
+ {
+  "added": "2024-05-01T10:00:00Z",
+  "airTime": "21:00",
+  "certification": "TV-14",
+  "cleanTitle": "undertow",
+  "ended": false,
+  "firstAired": "2025-03-03T00:00:00Z",
+  "genres": [
+   "Drama"
+  ],
+  "id": 1,
+  "images": [
+   {
+    "coverType": "poster",
+    "remoteUrl": "https://image.tmdb.org/t/p/original/s000001.jpg",
+    "url": "/MediaCover/poster.jpg"
+   }
+  ],
+  "imdbId": "tt8000001",
+  "languageProfileId": 1,
+  "monitored": true,
+  "network": "Harbour TV",
+  "overview": "An invented series from the StayArrwhile fixture.",
+  "path": "/media/tv/Undertow (2025)",
+  "qualityProfileId": 1,
+  "ratings": {
+   "value": 7.9,
+   "votes": 50
+  },
+  "rootFolderPath": "/media/tv",
+  "runtime": 52,
+  "seasonFolder": true,
+  "seasons": [
+   {
+    "monitored": true,
+    "seasonNumber": 1
+   }
+  ],
+  "seriesType": "standard",
+  "sortTitle": "undertow",
+  "statistics": {
+   "episodeCount": 6,
+   "episodeFileCount": 6,
+   "seasonCount": 1,
+   "sizeOnDisk": 13200000000,
+   "totalEpisodeCount": 6
+  },
+  "status": "continuing",
+  "tags": [],
+  "title": "Undertow",
+  "titleSlug": "undertow",
+  "tvMazeId": 0,
+  "tvRageId": 0,
+  "tvdbId": 400001,
+  "year": 2025
+ },
+ {
+  "added": "2024-05-01T10:00:00Z",
+  "airTime": "21:00",
+  "certification": "TV-14",
+  "cleanTitle": "loworbit",
+  "ended": false,
+  "firstAired": "2011-03-03T00:00:00Z",
+  "genres": [
+   "Drama"
+  ],
+  "id": 2,
+  "images": [
+   {
+    "coverType": "poster",
+    "remoteUrl": "https://image.tmdb.org/t/p/original/s000002.jpg",
+    "url": "/MediaCover/poster.jpg"
+   }
+  ],
+  "imdbId": "tt8000002",
+  "languageProfileId": 1,
+  "monitored": true,
+  "network": "Harbour TV",
+  "overview": "An invented series from the StayArrwhile fixture.",
+  "path": "/media/tv/Low Orbit (2011)",
+  "qualityProfileId": 1,
+  "ratings": {
+   "value": 7.9,
+   "votes": 50
+  },
+  "rootFolderPath": "/media/tv",
+  "runtime": 52,
+  "seasonFolder": true,
+  "seasons": [
+   {
+    "monitored": true,
+    "seasonNumber": 1
+   },
+   {
+    "monitored": true,
+    "seasonNumber": 2
+   }
+  ],
+  "seriesType": "standard",
+  "sortTitle": "low orbit",
+  "statistics": {
+   "episodeCount": 12,
+   "episodeFileCount": 12,
+   "seasonCount": 2,
+   "sizeOnDisk": 26400000000,
+   "totalEpisodeCount": 12
+  },
+  "status": "continuing",
+  "tags": [],
+  "title": "Low Orbit",
+  "titleSlug": "low-orbit",
+  "tvMazeId": 0,
+  "tvRageId": 0,
+  "tvdbId": 400002,
+  "year": 2011
+ }
+]

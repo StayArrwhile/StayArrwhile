@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>StayArrwhile D2 — Films</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=Instrument+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0A0F0E}
+a{color:#E8B04B}a:hover{color:#F6D089}
+</style>
+</helmet>
+<div style="width: 100%; min-height: 1280px; background: #0A0F0E; color: #ECE7DA; font-family: 'Instrument Sans', system-ui, sans-serif; display: flex; flex-wrap: wrap">
+  <aside style="flex: 1 0 232px; max-width: 100%; display: flex; flex-direction: column; gap: 20px; padding: 22px 16px; box-sizing: border-box; background: #070B0A; border-right: 1px solid #26332D">
+    <a href="D2Overview.dc.html" aria-label="StayArrwhile overview" style="display: flex; align-items: center; gap: 10px; min-height: 40px; text-decoration: none; color: #ECE7DA">
+      <svg aria-hidden="true" width="34" height="34" viewBox="0 0 34 34" fill="none" stroke="#E8B04B" stroke-width="1.5" stroke-linecap="round"><circle cx="17" cy="17" r="15"></circle><path d="M17 4v3M4 17h3M27 17h3M7.8 7.8l2.1 2.1M26.2 7.8l-2.1 2.1"></path><path d="M17 17l6-7" stroke="#6FD6C8" stroke-width="2"></path><circle cx="17" cy="17" r="1.8" fill="#E8B04B"></circle></svg>
+      <span style="font-family: 'Archivo', sans-serif; font-stretch: 125%; font-weight: 800; font-size: 16px; letter-spacing: 0.04em; text-transform: uppercase">Stay<span style="color: #E8B04B">Arr</span>while</span>
+    </a>
+    <sc-for list="{{nav}}" as="g" hint-placeholder-count="3">
+      <nav aria-label="{{g.name}}" style="display: flex; flex-direction: column; gap: 2px">
+        <span style="padding: 0 10px 6px; font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: #8C9A90">{{g.name}}</span>
+        <sc-for list="{{g.links}}" as="l" hint-placeholder-count="4">
+          <a href="{{l.href}}" aria-current="{{l.cur}}" style="{{l.style}}"><span aria-hidden="true" style="{{l.dot}}"></span><span style="flex: 1">{{l.label}}</span><span style="{{l.countStyle}}">{{l.count}}</span></a>
+        </sc-for>
+      </nav>
+    </sc-for>
+    <div style="flex: 1"></div>
+    <div style="display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid #26332D; border-radius: 4px">
+      <span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: #8C9A90">Disk /media</span>
+      <span aria-hidden="true" style="display: grid; grid-template-columns: repeat(16, minmax(0, 1fr)); gap: 2px"><sc-for list="{{diskSegs}}" as="s" hint-placeholder-count="16"><span style="{{s}}"></span></sc-for></span>
+      <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #B9C2B8">6.2 / 8.0 TB · 1.8 free</span>
+    </div>
+  </aside>
+
+  <main style="flex: 999 1 640px; min-width: 0; display: flex; flex-direction: column">
+    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 14px 32px; border-bottom: 1px solid #26332D">
+      <a href="D2Search.dc.html" style="flex: 1 1 300px; max-width: 480px; display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 12px; box-sizing: border-box; border: 1px solid #3A4A42; border-radius: 4px; background: #111815; color: #B9C2B8; text-decoration: none; font-size: 14px">
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+        <span style="flex: 1">Search, add or run a command</span>
+        <kbd style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; padding: 2px 6px; border: 1px solid #3A4A42; border-radius: 2px; color: #ECE7DA">⌘K</kbd>
+      </a>
+      <div style="flex: 1"></div>
+      <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #B9C2B8">FRI 20 NOV 10:58 · RSS 04:12 · <span style="color: #6FD6C8">↓ 52.0 MB/s</span></span>
+      <span aria-label="Signed in as H, owner" style="display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 50%; border: 1px solid #E8B04B; font-family: 'IBM Plex Mono', monospace; font-size: 14px; font-weight: 600; color: #E8B04B">H</span>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 24px; padding: 36px 32px 72px">
+      <header style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 20px">
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; font-weight: 500; letter-spacing: 0.16em; text-transform: uppercase; color: #8C9A90">Library / films</span>
+          <h1 style="margin: 0; font-family: 'Archivo', sans-serif; font-stretch: 125%; font-weight: 800; font-size: 64px; line-height: 0.92; text-transform: uppercase">Films</h1>
+        </div>
+        <dl style="margin: 0; display: flex; flex-wrap: wrap; gap: 1px; background: #26332D; border: 1px solid #26332D; border-radius: 4px; overflow: hidden; font-family: 'IBM Plex Mono', monospace">
+          <sc-for list="{{totals}}" as="t" hint-placeholder-count="4">
+            <div style="display: flex; flex-direction: column; gap: 2px; padding: 10px 18px; background: #111815; min-width: 92px"><dt style="font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #8C9A90">{{t.k}}</dt><dd style="{{t.vStyle}}">{{t.v}}</dd></div>
+          </sc-for>
+        </dl>
+      </header>
+
+      <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 16px; padding: 14px 0; border-top: 1px solid #26332D; border-bottom: 1px solid #26332D">
+        <div role="group" aria-label="Status" style="display: flex; flex-wrap: wrap; gap: 6px">
+          <sc-for list="{{chips}}" as="ch" hint-placeholder-count="6">
+            <button type="button" aria-pressed="{{ch.pressed}}" onClick="{{ch.pick}}" style="{{ch.style}}">{{ch.label}} <span style="{{ch.nStyle}}">{{ch.n}}</span></button>
+          </sc-for>
+        </div>
+        <div style="flex: 1"></div>
+        <div style="display: flex; flex-direction: column; gap: 4px">
+          <label for="f-q" style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #8C9A90">Quality</label>
+          <select id="f-q" style="height: 40px; padding: 0 10px; border-radius: 4px; border: 1px solid #3A4A42; background: #111815; color: #ECE7DA; font-family: 'Instrument Sans', sans-serif; font-size: 14px"><option>Any quality</option><option>2160p</option><option>1080p</option><option>720p</option></select>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 4px">
+          <label for="f-g" style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #8C9A90">Genre</label>
+          <select id="f-g" style="height: 40px; padding: 0 10px; border-radius: 4px; border: 1px solid #3A4A42; background: #111815; color: #ECE7DA; font-family: 'Instrument Sans', sans-serif; font-size: 14px"><option>All genres</option><option>Drama</option><option>Thriller</option><option>Sci-fi</option><option>Family</option></select>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 4px">
+          <label for="f-s" style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #8C9A90">Sort</label>
+          <select id="f-s" style="height: 40px; padding: 0 10px; border-radius: 4px; border: 1px solid #3A4A42; background: #111815; color: #ECE7DA; font-family: 'Instrument Sans', sans-serif; font-size: 14px"><option>Recently added</option><option>Title A–Z</option><option>Year</option><option>Size on disk</option></select>
+        </div>
+        <div role="group" aria-label="View" style="display: flex; border: 1px solid #3A4A42; border-radius: 4px; overflow: hidden">
+          <button type="button" aria-pressed="{{gridPressed}}" aria-label="Poster grid" onClick="{{showGrid}}" style="{{gridBtn}}">
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="6" height="7"></rect><rect x="14" y="4" width="6" height="7"></rect><rect x="4" y="14" width="6" height="7"></rect><rect x="14" y="14" width="6" height="7"></rect></svg>
+          </button>
+          <button type="button" aria-pressed="{{tablePressed}}" aria-label="Dense table" onClick="{{showTable}}" style="{{tableBtn}}">
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"></path></svg>
+          </button>
+        </div>
+      </div>
+
+      <p style="margin: 0; font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #B9C2B8">{{resultLine}}</p>
+
+      <sc-if value="{{isEmpty}}" hint-placeholder-val="{{false}}">
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 64px 24px; border: 1px dashed #3A4A42; border-radius: 4px; text-align: center">
+          <svg aria-hidden="true" width="56" height="56" viewBox="0 0 56 56" fill="none" stroke="#8FD99B" stroke-width="1.5" stroke-linecap="round"><circle cx="28" cy="28" r="24"></circle><path d="M28 8v5M8 28h5M43 28h5M28 28l10-8"></path></svg>
+          <span style="font-family: 'Archivo', sans-serif; font-stretch: 125%; font-weight: 800; font-size: 24px; text-transform: uppercase">Clear skies</span>
+          <span style="font-size: 15px; color: #B9C2B8; max-width: 420px; line-height: 1.5">No films have failed. Failed grabs and imports will show up here with a one-click retry.</span>
+          <button type="button" onClick="{{clear}}" style="height: 44px; padding: 0 18px; border-radius: 4px; border: 1px solid #3A4A42; background: #111815; color: #ECE7DA; font-family: 'Instrument Sans', sans-serif; font-weight: 600; font-size: 14px; cursor: pointer">Show all films</button>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{isGrid}}" hint-placeholder-val="{{true}}">
+        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); gap: 28px 16px">
+          <sc-for list="{{films}}" as="c" hint-placeholder-count="12">
+            <a href="{{c.href}}" style="display: flex; flex-direction: column; gap: 8px; text-decoration: none; color: #ECE7DA; min-width: 0">
+              <span style="position: relative; display: block; width: 100%; aspect-ratio: 2 / 3; border-radius: 4px; overflow: hidden; border: 1px solid #26332D; box-sizing: border-box">
+                <span style="{{c.bg}}"><span aria-hidden="true" style="{{c.shape}}"></span></span>
+                <span style="{{c.pill}}">{{c.tag}}</span>
+                <span style="position: absolute; top: 8px; right: 8px; padding: 3px 6px; border-radius: 2px; background: rgba(10,15,14,0.9); font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #ECE7DA">{{c.year}}</span>
+                <span style="position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; gap: 7px; padding: 10px 12px 12px; background: rgba(10,15,14,0.9); border-top: 1px solid rgba(236,231,218,0.2)">
+                  <span style="font-family: 'Archivo', sans-serif; font-stretch: 118%; font-weight: 800; font-size: 15px; line-height: 1.05; text-transform: uppercase; overflow-wrap: anywhere">{{c.title}}</span>
+                  <sc-if value="{{c.dl}}" hint-placeholder-val="{{false}}">
+                    <span aria-hidden="true" style="display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 2px"><sc-for list="{{c.segs}}" as="s" hint-placeholder-count="12"><span style="{{s}}"></span></sc-for></span>
+                  </sc-if>
+                </span>
+              </span>
+              <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; line-height: 1.4; color: #B9C2B8">{{c.status}}</span>
+            </a>
+          </sc-for>
+          <sc-if value="{{showSkeleton}}" hint-placeholder-val="{{true}}">
+            <sc-for list="{{skeletons}}" as="k" hint-placeholder-count="3">
+              <div aria-hidden="true" style="display: flex; flex-direction: column; gap: 8px">
+                <span style="display: block; width: 100%; aspect-ratio: 2 / 3; border-radius: 4px; border: 1px dashed #3A4A42; box-sizing: border-box; background: #0C1211"></span>
+                <span style="{{k}}"></span>
+              </div>
+            </sc-for>
+          </sc-if>
+        </div>
+        <sc-if value="{{showSkeleton}}" hint-placeholder-val="{{true}}">
+          <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 14px">
+            <span role="status" style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #B9C2B8">Loading 13–36 of 412…</span>
+            <button type="button" style="height: 44px; padding: 0 18px; border-radius: 4px; border: 1px solid #3A4A42; background: #111815; color: #ECE7DA; font-family: 'Instrument Sans', sans-serif; font-weight: 600; font-size: 14px; cursor: pointer">Load more</button>
+          </div>
+        </sc-if>
+      </sc-if>
+
+      <sc-if value="{{isTable}}" hint-placeholder-val="{{false}}">
+        <div style="overflow-x: auto; border: 1px solid #26332D; border-radius: 4px; background: #111815">
+          <table style="width: 100%; min-width: 920px; border-collapse: collapse; font-size: 14px">
+            <thead>
+              <tr style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #8C9A90; text-align: left">
+                <th scope="col" style="padding: 12px 14px; font-weight: 500; border-bottom: 1px solid #26332D">Title</th>
+                <th scope="col" style="padding: 12px 14px; font-weight: 500; border-bottom: 1px solid #26332D">Year</th>
+                <th scope="col" style="padding: 12px 14px; font-weight: 500; border-bottom: 1px solid #26332D">Status</th>
+                <th scope="col" style="padding: 12px 14px; font-weight: 500; border-bottom: 1px solid #26332D">Quality</th>
+                <th scope="col" style="padding: 12px 14px; font-weight: 500; border-bottom: 1px solid #26332D; text-align: right">Size</th>
+                <th scope="col" style="padding: 12px 14px; font-weight: 500; border-bottom: 1px solid #26332D">Profile</th>
+                <th scope="col" style="padding: 12px 14px; font-weight: 500; border-bottom: 1px solid #26332D">Detail</th>
+              </tr>
+            </thead>
+            <tbody>
+              <sc-for list="{{films}}" as="c" hint-placeholder-count="12">
+                <tr>
+                  <td style="padding: 0 14px; height: 48px; border-bottom: 1px solid #26332D"><a href="{{c.href}}" style="display: flex; align-items: center; gap: 12px; min-height: 44px; color: #ECE7DA; text-decoration: none; font-weight: 600"><span aria-hidden="true" style="{{c.swatch}}"></span>{{c.title}}</a></td>
+                  <td style="padding: 0 14px; border-bottom: 1px solid #26332D; font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: #B9C2B8">{{c.year}}</td>
+                  <td style="padding: 0 14px; border-bottom: 1px solid #26332D"><span style="{{c.inlinePill}}">{{c.tag}}</span></td>
+                  <td style="padding: 0 14px; border-bottom: 1px solid #26332D; font-family: 'IBM Plex Mono', monospace; font-size: 13px">{{c.quality}}</td>
+                  <td style="padding: 0 14px; border-bottom: 1px solid #26332D; font-family: 'IBM Plex Mono', monospace; font-size: 13px; text-align: right">{{c.size}}</td>
+                  <td style="padding: 0 14px; border-bottom: 1px solid #26332D; font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: #B9C2B8">{{c.profile}}</td>
+                  <td style="padding: 0 14px; border-bottom: 1px solid #26332D; font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: #B9C2B8">{{c.status}}</td>
+                </tr>
+              </sc-for>
+            </tbody>
+          </table>
+        </div>
+      </sc-if>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1280}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const view = (this.state && this.state.view) || 'grid';
+    const filter = (this.state && this.state.filter) || 'all';
+    const C = { line: '#26332D', line2: '#3A4A42', text: '#ECE7DA', text2: '#B9C2B8', mute: '#8C9A90', brass: '#E8B04B', teal: '#6FD6C8', ok: '#8FD99B', warn: '#FF9B54', err: '#FF7A6B' };
+    const MONO = "font-family:'IBM Plex Mono', monospace;";
+    const navOf = (cur) => {
+      const L = (label, href, count, hot) => ({ label, href, count: count || '', cur: label === cur ? 'page' : 'false',
+        style: `display:flex; align-items:center; gap:10px; min-height:40px; padding:0 10px; border-radius:4px; text-decoration:none; font-size:14px; font-weight:${label === cur ? 600 : 500}; color:${label === cur ? C.text : C.text2}; background:${label === cur ? '#18211D' : 'transparent'}`,
+        dot: `flex:0 0 auto; width:6px; height:6px; border-radius:50%; background:${label === cur ? C.brass : 'transparent'}; border:1px solid ${label === cur ? C.brass : C.line2}`,
+        countStyle: `${MONO} font-size:12px; color:${hot ? C.brass : C.mute}` });
+      return [
+        { name: 'Library', links: [L('Films', 'D2Films.dc.html', '412'), L('Series', 'D2Series.dc.html', '86'), L('Music', 'D2Artist.dc.html', '57')] },
+        { name: 'Automation', links: [L('Overview', 'D2Overview.dc.html'), L('Forecast', 'D2Forecast.dc.html', '11'), L('Activity', 'D2Activity.dc.html', '4'), L('Requests', 'D2Requests.dc.html', '1', true)] },
+        { name: 'System', links: [L('Indexers', 'D2Indexers.dc.html', '4/5', true), L('Profiles', 'D2Profiles.dc.html'), L('Phone view', 'D2Phone.dc.html')] }
+      ];
+    };
+    const segs = (n, on, col, h) => Array.from({ length: n }, (_, i) => `height:${h || 8}px; border-radius:1px; background:${i < on ? col : '#26332D'}`);
+    const PAL = [['#123A44', '#E8B04B'], ['#5A1F2B', '#F0C9A0'], ['#1F3A2C', '#C9D27A'], ['#1D2550', '#E37B5B'], ['#3D2F52', '#F0B5C2'], ['#2E2A25', '#D9A35F'], ['#0F3B3A', '#6FD6C8']];
+    const art = (i, dim) => {
+      const p = PAL[i % PAL.length];
+      const sh = [
+        `width:62%; aspect-ratio:1; border-radius:50%; background:${p[1]}; top:10%; left:19%`,
+        `width:130%; aspect-ratio:2; border-radius:999px 999px 0 0; background:${p[1]}; top:30%; left:-15%`,
+        `width:70%; aspect-ratio:1; border-radius:50%; border:16px solid ${p[1]}; box-sizing:border-box; top:8%; left:15%`,
+        `width:170%; aspect-ratio:1; border-radius:50%; background:${p[1]}; top:42%; left:-35%`
+      ][i % 4];
+      return { bg: `position:absolute; inset:0; display:block; background:${p[0]}${dim ? '; filter:saturate(0.2) brightness(0.6)' : ''}`, shape: 'position:absolute; display:block; ' + sh,
+        swatch: `flex:0 0 auto; width:24px; height:36px; border-radius:2px; background:${dim ? '#2A302D' : p[0]}; border-bottom:8px solid ${dim ? '#5A625D' : p[1]}; box-sizing:border-box` };
+    };
+    const pillBase = (col) => `padding:3px 7px; border-radius:2px; background:rgba(10,15,14,0.9); border:1px solid ${col}; color:${col}; ${MONO} font-size:11px; font-weight:600; letter-spacing:0.06em; white-space:nowrap`;
+
+    const data = [
+      ['Glass Harbour', '2025', 'ok', '✓ ON DISK', 'Bluray-1080p', '11.2 GB', 'HD-1080p', 'imported today'],
+      ['Copper Moon', '2026', 'dl', '↓ 18%', 'Bluray-2160p', '31 GB', 'UHD-2160p', 'SABnzbd · eta 12:10', 18],
+      ['Northlight', '2024', 'miss', '! WANTED', '—', '—', 'UHD-2160p', '0 accepted · retry 2h', 0, 'D2Film.dc.html'],
+      ['Kestrel', '2024', 'ok', '✓ ON DISK', 'Remux-2160p', '58 GB', 'UHD-2160p', 'cutoff met'],
+      ['The Long Static', '2022', 'miss', '! CUTOFF UNMET', 'WEBDL-720p', '3.1 GB', 'HD-1080p', 'score 40/100 · stalled'],
+      ['Halcyon Road', '2026', 'req', 'REQ · MIA', '—', '—', 'UHD-2160p', 'digital Tue 24 Nov'],
+      ['The Quiet Year', '2023', 'ok', '✓ ON DISK', 'Bluray-1080p', '9.8 GB', 'HD-1080p', 'cutoff met'],
+      ['Fathom', '2026', 'miss', '! WANTED', '—', '—', 'HD-1080p', 'digital Thu 26 Nov'],
+      ['Little Thunder', '2025', 'ok', '✓ ON DISK', 'WEBDL-1080p', '4.6 GB', 'Kids', 'requested by Theo'],
+      ['Wren', '2025', 'miss', '! WANTED', '—', '—', 'HD-1080p', '0 found · retry 6h'],
+      ['Kite Season', '2026', 'req', 'REQ · MIA', '—', '—', 'HD-1080p', 'Blu-ray Mon 23 Nov'],
+      ['Ferryman', '2025', 'req', 'REQ · SAM', '—', '—', 'HD-1080p', 'approved · searching']
+    ];
+    const colOf = { ok: C.ok, dl: C.teal, miss: C.brass, req: C.text };
+    const all = data.map((d, i) => {
+      const a = art(i, d[2] === 'miss');
+      return { title: d[0], year: d[1], k: d[2], tag: d[3], quality: d[4], size: d[5], profile: d[6], status: d[7], href: d[9] || 'D2Film.dc.html',
+        bg: a.bg, shape: a.shape, swatch: a.swatch, dl: d[2] === 'dl', segs: segs(12, Math.round((d[8] || 0) * 0.12), C.teal, 6),
+        pill: 'position:absolute; top:8px; left:8px; ' + pillBase(colOf[d[2]]), inlinePill: 'display:inline-block; ' + pillBase(colOf[d[2]]) };
+    });
+    const films = filter === 'all' ? all : all.filter((f) => f.k === filter);
+    const count = (k) => String(all.filter((f) => f.k === k).length);
+    const chip = (key, label, n) => ({ label, n, pressed: filter === key ? 'true' : 'false', pick: () => this.setState({ filter: key }),
+      style: `display:flex; align-items:center; gap:8px; height:40px; padding:0 14px; border-radius:4px; border:1px solid ${filter === key ? C.brass : C.line2}; background:${filter === key ? C.brass : 'transparent'}; color:${filter === key ? '#1A1204' : C.text}; font-family:'Instrument Sans', sans-serif; font-size:14px; font-weight:600; cursor:pointer`,
+      nStyle: `${MONO} font-size:12px; font-weight:500; color:${filter === key ? '#1A1204' : C.mute}` });
+    const chips = [chip('all', 'All', '412'), chip('ok', 'On disk', count('ok')), chip('dl', 'Downloading', count('dl')), chip('miss', 'Wanted', count('miss')), chip('req', 'Requested', count('req')), chip('failed', 'Failed', '0')];
+    const vbtn = (on) => `display:flex; align-items:center; justify-content:center; width:44px; height:40px; border:0; background:${on ? '#E8B04B' : '#111815'}; color:${on ? '#1A1204' : C.text}; cursor:pointer`;
+    const tot = (k, v, col) => ({ k, v, vStyle: `margin:0; font-size:22px; font-weight:600; color:${col || C.teal}` });
+    return {
+      nav: navOf('Films'), diskSegs: segs(16, 12, C.brass, 8),
+      totals: [tot('titles', '412'), tot('wanted', '4', C.brass), tot('arriving', '1'), tot('requested', '3', C.text)],
+      chips, films,
+      resultLine: filter === 'all' ? 'Showing 12 of 412 · sorted by recently added' : `Showing ${films.length} of 12 loaded · filter: ${filter === 'ok' ? 'on disk' : filter === 'dl' ? 'downloading' : filter === 'miss' ? 'wanted' : filter === 'req' ? 'requested' : 'failed'}`,
+      isEmpty: films.length === 0,
+      isGrid: view === 'grid' && films.length > 0, isTable: view === 'table' && films.length > 0,
+      showSkeleton: filter === 'all',
+      skeletons: ['display:block; width:70%; height:12px; border-radius:1px; background:#18211D', 'display:block; width:55%; height:12px; border-radius:1px; background:#18211D', 'display:block; width:64%; height:12px; border-radius:1px; background:#18211D'],
+      clear: () => this.setState({ filter: 'all' }),
+      gridPressed: view === 'grid' ? 'true' : 'false', tablePressed: view === 'table' ? 'true' : 'false',
+      showGrid: () => this.setState({ view: 'grid' }), showTable: () => this.setState({ view: 'table' }),
+      gridBtn: vbtn(view === 'grid'), tableBtn: vbtn(view === 'table')
+    };
+  }
+}
+</script>
+</body>
+</html>

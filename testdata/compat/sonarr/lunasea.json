@@ -1,0 +1,49 @@
+{
+  "about": "The Sonarr v3 requests LunaSea makes and the response fields its models parse (lunasea/lib/api/sonarr in github.com/JagandeepBrar/lunasea, master, archived 3 Apr 2025). Every Dart field there is nullable, so 'required' lists the fields Sonarr always sends that LunaSea reads; StayArrwhile must send them too.",
+  "base": "/sonarr/api/v3/",
+  "auth": "apikey query parameter on every request",
+  "requests": [
+    {"name": "status", "path": "system/status", "query": {}, "object": ["appName", "version", "instanceName", "urlBase", "isDocker", "startTime"]},
+    {"name": "series", "path": "series", "query": {"includeSeasonImages": "false"}, "array": "series"},
+    {"name": "seriesOne", "path": "series/{seriesId}", "query": {"includeSeasonImages": "false"}, "object": "series"},
+    {"name": "episodes", "path": "episode", "query": {"seriesId": "{seriesId}"}, "array": "episode"},
+    {"name": "episodeFiles", "path": "episodefile", "query": {"seriesId": "{seriesId}"}, "array": "episodeFile"},
+    {"name": "calendar", "path": "calendar", "query": {"start": "2026-11-20", "end": "2026-11-27", "unmonitored": "false", "includeSeries": "true", "includeEpisodeFile": "false", "includeEpisodeImages": "false"}, "array": "calendar"},
+    {"name": "queue", "path": "queue", "query": {"includeUnknownSeriesItems": "true", "includeSeries": "true", "includeEpisode": "true", "sortDirection": "ascending", "sortKey": "timeleft", "pageSize": "50"}, "object": "queuePage"},
+    {"name": "queueDetails", "path": "queue/details", "query": {"seriesId": "{seriesId}", "includeSeries": "true", "includeEpisode": "true"}, "array": "queueRecord"},
+    {"name": "history", "path": "history", "query": {"page": "1", "pageSize": "25", "sortKey": "date", "sortDirection": "descending", "includeSeries": "true", "includeEpisode": "true"}, "object": "page"},
+    {"name": "missing", "path": "wanted/missing", "query": {"page": "1", "pageSize": "25", "sortKey": "airDateUtc", "sortDirection": "descending", "includeSeries": "true"}, "object": "page"},
+    {"name": "profiles", "path": "qualityprofile", "query": {}, "array": "profile"},
+    {"name": "rootFolders", "path": "rootfolder", "query": {}, "array": "rootFolder"},
+    {"name": "tags", "path": "tag", "query": {}, "array": "tag"},
+    {"name": "lookup", "path": "series/lookup", "query": {"term": "Undertow"}, "array": "lookup"}
+  ],
+  "shapes": {
+    "series": ["title", "alternateTitles", "sortTitle", "status", "ended", "overview", "network", "airTime", "images", "seasons", "year", "path", "qualityProfileId", "languageProfileId", "seasonFolder", "monitored", "useSceneNumbering", "runtime", "tvdbId", "tvRageId", "tvMazeId", "firstAired", "seriesType", "cleanTitle", "imdbId", "titleSlug", "folder", "rootFolderPath", "certification", "genres", "tags", "added", "ratings", "statistics", "id"],
+    "season": ["seasonNumber", "monitored", "statistics"],
+    "seasonStatistics": ["episodeFileCount", "episodeCount", "totalEpisodeCount", "sizeOnDisk", "percentOfEpisodes"],
+    "seriesStatistics": ["seasonCount", "episodeFileCount", "episodeCount", "totalEpisodeCount", "sizeOnDisk", "percentOfEpisodes"],
+    "image": ["coverType", "url", "remoteUrl"],
+    "episode": ["seriesId", "episodeFileId", "seasonNumber", "episodeNumber", "title", "airDate", "airDateUtc", "overview", "hasFile", "monitored", "unverifiedSceneNumbering", "images", "id"],
+    "calendar": ["seriesId", "episodeFileId", "seasonNumber", "episodeNumber", "title", "airDate", "airDateUtc", "overview", "hasFile", "monitored", "unverifiedSceneNumbering", "series", "images", "id"],
+    "episodeFile": ["id", "seriesId", "seasonNumber", "relativePath", "path", "size", "dateAdded", "languages", "quality"],
+    "queuePage": ["page", "pageSize", "sortKey", "sortDirection", "totalRecords", "records"],
+    "queueRecord": ["seriesId", "episodeId", "series", "episode", "language", "quality", "size", "title", "sizeleft", "timeleft", "estimatedCompletionTime", "status", "trackedDownloadStatus", "trackedDownloadState", "statusMessages", "downloadId", "protocol", "downloadClient", "indexer", "outputPath", "id"],
+    "quality": ["quality", "revision"],
+    "qualityQuality": ["id", "name", "source", "resolution"],
+    "revision": ["version", "real", "isRepack"],
+    "language": ["id", "name"],
+    "page": ["page", "pageSize", "sortKey", "sortDirection", "totalRecords", "records"],
+    "profile": ["id", "name", "upgradeAllowed", "cutoff", "items"],
+    "rootFolder": ["id", "path", "freeSpace"],
+    "tag": ["id", "label"],
+    "lookup": ["title", "sortTitle", "status", "overview", "images", "seasons", "year", "tvdbId", "titleSlug", "monitored", "seriesType", "ratings"]
+  },
+  "enums": {
+    "seriesType": ["standard", "daily", "anime"],
+    "queueStatus": ["downloading", "paused", "queued", "completed", "delay", "downloadClientUnavailable", "failed", "warning"],
+    "trackedDownloadState": ["downloading", "importPending", "importing", "failedPending"],
+    "trackedDownloadStatus": ["ok", "warning", "error"],
+    "protocol": ["usenet", "torrent"]
+  }
+}

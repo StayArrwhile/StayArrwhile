@@ -1,0 +1,82 @@
+/* StayArrwhile — design tokens (D2 · Barometer Cinematic)
+   Source of truth: docs/DESIGN-SYSTEM.md. The build uses web/src/styles/tokens.css,
+   which copies these values. Fonts are self-hosted there (@fontsource), never
+   loaded from Google. Fixed 20 Nov 2026: the @theme font entries pointed at
+   themselves (a CSS cycle), so they now hold the font stacks directly. */
+
+:root {
+  /* surfaces */
+  --bg: #0A0F0E;
+  --sidebar: #070B0A;
+  --panel: #111815;
+  --panel-active: #18211D;
+  --dial-face: #0C1211;
+  --glass: rgba(10, 15, 14, 0.86);
+  --hero: #0E2B33;          /* default hero backdrop base */
+  --hero-deep: #0A1F25;
+
+  /* lines */
+  --line: #26332D;
+  --line-strong: #3A4A42;
+
+  /* text */
+  --text: #ECE7DA;
+  --text-2: #B9C2B8;
+  --muted: #8C9A90;
+
+  /* accents and status */
+  --brass: #E8B04B;
+  --brass-ink: #1A1204;
+  --brass-light: #F6D089;
+  --teal: #6FD6C8;
+  --ok: #8FD99B;
+  --warn: #FF9B54;
+  --error: #FF7A6B;
+
+  /* type */
+  --font-display: "Archivo", system-ui, sans-serif;     /* use font-stretch: 112%–125%, weight 800, uppercase */
+  --font-ui: "Instrument Sans", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+
+  /* shape and space */
+  --radius: 4px;
+  --radius-pill: 2px;
+  --space: 8px;
+  --gutter: 32px;
+  --sidebar-w: 232px;
+  --poster-w: 176px;
+  --poster-h: 264px;
+  --focus-ring: 0 0 0 2px var(--bg), 0 0 0 4px var(--brass);
+}
+
+:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+
+/* Tailwind v4 mapping — keep in the same file or in web/src/styles/theme.css */
+@theme {
+  --color-bg: var(--bg);
+  --color-sidebar: var(--sidebar);
+  --color-panel: var(--panel);
+  --color-panel-active: var(--panel-active);
+  --color-dial-face: var(--dial-face);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-text: var(--text);
+  --color-text-2: var(--text-2);
+  --color-muted: var(--muted);
+  --color-brass: var(--brass);
+  --color-brass-ink: var(--brass-ink);
+  --color-brass-light: var(--brass-light);
+  --color-teal: var(--teal);
+  --color-ok: var(--ok);
+  --color-warn: var(--warn);
+  --color-error: var(--error);
+  --font-display: "Archivo Variable", "Archivo", system-ui, sans-serif;
+  --font-sans: "Instrument Sans Variable", "Instrument Sans", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --radius-sm: var(--radius-pill);
+  --radius-md: var(--radius);
+}

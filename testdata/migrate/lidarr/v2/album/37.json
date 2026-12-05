@@ -1,0 +1,26 @@
+[
+ {
+  "albumType": "Album",
+  "anyReleaseOk": true,
+  "artistId": 37,
+  "foreignAlbumId": "00000000-0000-4000-8000-000000003701",
+  "id": 3701,
+  "monitored": true,
+  "profileId": 1,
+  "releaseDate": "2014-04-01T00:00:00Z",
+  "secondaryTypes": [],
+  "title": "The Ember Bells I"
+ },
+ {
+  "albumType": "Album",
+  "anyReleaseOk": true,
+  "artistId": 37,
+  "foreignAlbumId": "00000000-0000-4000-8000-000000003702",
+  "id": 3702,
+  "monitored": true,
+  "profileId": 1,
+  "releaseDate": "2016-04-01T00:00:00Z",
+  "secondaryTypes": [],
+  "title": "The Ember Bells II"
+ }
+]

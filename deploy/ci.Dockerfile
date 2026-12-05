@@ -1,0 +1,225 @@
+# Local CI: the same checks as .github/workflows/ci.yml, run on Linux in
+# Docker, with no cloud service involved. A successful build means CI is green.
+#   make ci      (or: docker build -f deploy/ci.Dockerfile --progress=plain .)
+# The Docker image itself is checked separately by `make docker` + smoke test.
+#
+# F35 (CI in tiers) builds parts of it by --target:
+#   quick   the Quick tier when GitHub's hosted runners can't take it (the
+#           build PC's fallback): gen-check, lint, Go unit tests, vitest, the
+#           hooks' tests, the toolchain versions
+#   full    the Full tier, after Quick: the race suite, the browser lanes,
+#           the security checks
+#   green   (the default, last stage) everything: Full plus the 10k-library
+#           tests, the long runs and the timed budgets, and lint and the web
+#           again. The Nightly tier and tools/release.ps1 build this, and only
+#           this records the commit a release may reuse (stayarrwhile-ci:<sha>).
+#
+# v0.4.0 (field notes item 66): the checks are stages of their own, which
+# BuildKit runs side by side, and the Go build cache, golangci-lint's cache
+# and npm's cache are kept between runs (cache mounts), so a run only
+# compiles what changed. Every check still runs on every build: the last
+# stage copies each stage's "passed" mark, and CI is green only with all.
+
+FROM golang:1.26-bookworm AS go
+
+# alass, built as for the runtime image (a static musl binary).
+FROM rust:1.99-alpine AS alass
+RUN apk add --no-cache musl-dev
+RUN cargo install alass-cli --version 2.0.0 --locked --root /out
+
+# The security scanners' official images, pinned by digest (field notes F27).
+FROM aquasec/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb AS trivy
+FROM hadolint/hadolint:v2.15.1@sha256:32dac94127fd60b7b7e3fbfc65e1383b9b5e25c9bfd7b8536de7a539fe68a12d AS hadolint
+
+# Playwright's image ships Node and the browsers that match @playwright/test.
+# ffmpeg (with ffprobe) and alass run the real-tool subtitle test.
+FROM mcr.microsoft.com/playwright:v1.65.2-noble AS base
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends make gcc libc6-dev git ffmpeg \
+ && rm -rf /var/lib/apt/lists/*
+COPY --from=go /usr/local/go /usr/local/go
+COPY --from=alass /out/bin/alass-cli /usr/local/bin/alass
+ENV PATH=/usr/local/go/bin:/root/go/bin:$PATH \
+    CI=1 \
+    STAYARR_REQUIRE_TOOLS=1 \
+    GOFLAGS=-buildvcs=false \
+    GOCACHE=/root/.cache/go-build
+WORKDIR /src
+
+# Tools and dependencies first, so code changes reuse these layers.
+COPY Makefile go.mod go.sum ./
+RUN --mount=type=cache,id=stayarr-ci-gobuild,target=/root/.cache/go-build \
+    make tools security-tools && go mod download
+COPY --from=trivy /usr/local/bin/trivy /usr/local/bin/trivy
+COPY --from=hadolint /bin/hadolint /usr/local/bin/hadolint
+COPY web/package.json web/package-lock.json web/
+RUN --mount=type=cache,id=stayarr-ci-npm,target=/root/.npm \
+    make web-deps
+
+COPY . .
+RUN git config --global --add safe.directory /src
+
+# --- the checks, side by side -------------------------------------------------
+
+# Generated code is current; make lint: golangci-lint, eslint, tsc and
+# (v0.2.6) prettier --check.
+FROM base AS lint
+RUN --mount=type=cache,id=stayarr-ci-gobuild,target=/root/.cache/go-build \
+    --mount=type=cache,id=stayarr-ci-golangci,target=/root/.cache/golangci-lint \
+    make gen-check \
+ && make lint \
+ && touch /passed
+
+# The whole Go suite under the race detector, then a second pass, twice
+# over, for the packages where things run at the same time (deploy/ci-race.sh
+# runs them side by side, internal/app in shards: it waits far more than it
+# computes, and alone took 22 of CI's 45 minutes).
+# -shuffle=on (v0.2.3): a new test order every run, so a test that leans on
+# another one running first shows up here, with the seed printed, not at a
+# release. The seed repeats it: go test -shuffle=<seed>.
+FROM base AS race
+RUN --mount=type=cache,id=stayarr-ci-gobuild,target=/root/.cache/go-build \
+    sh deploy/ci-race.sh \
+ && touch /passed
+
+# Long runs, without the race detector, side by side: the parser fuzz's
+# full million titles, and two simulated days of every schedule on the fake
+# clock, with no goroutine or heap growth (a regression guard; the real
+# soak runs 7 days in Docker).
+FROM base AS long
+RUN --mount=type=cache,id=stayarr-ci-gobuild,target=/root/.cache/go-build \
+    go test -count=1 -run TestFuzzNoPanic ./internal/parser > /tmp/fuzz.log 2>&1 & fuzz=$!; \
+    STAYARR_SOAK_DAYS=2 go test -count=1 -timeout 30m -run TestSoakAccelerated -v ./internal/app > /tmp/soak.log 2>&1 & soak=$!; \
+    wait $fuzz; f=$?; wait $soak; s=$?; \
+    cat /tmp/fuzz.log /tmp/soak.log; \
+    test "$f" = 0 && test "$s" = 0 && touch /passed
+
+# The web: vitest, then the Storybook build.
+FROM base AS web
+RUN make test-web \
+ && npm --prefix web run build-storybook -- -o storybook-static --quiet \
+ && touch /passed
+
+# The binary (under 60 MiB), then the browser suite in parallel lanes
+# (web/e2e/lanes.ts). Both suites lean on timing, so the browser lanes wait
+# for the race suite rather than share the CPU with it: side by side, every
+# lane's first steps took twice as long and phase2 ran out of time in all six.
+# That goes for the 10k tests too, which therefore run after the lanes
+# (race-tenk waits for this stage).
+FROM base AS e2e
+COPY --from=race /passed /after/race
+RUN --mount=type=cache,id=stayarr-ci-gobuild,target=/root/.cache/go-build \
+    make build \
+ && size=$(stat -c %s bin/stayarrwhile) \
+ && echo "binary: $size bytes" \
+ && test "$size" -lt 62914560 \
+ && npm --prefix web run e2e \
+ && touch /passed
+
+# internal/app's two 10k-library tests under the race detector, one process
+# each. Under the detector they seed a tenth of the library (item 79); the
+# full 10k and their budgets are in the budgets stage, without it.
+# F35: after the browser lanes, not beside them (their start-up searches on a
+# library that size keep many CPUs busy, and beside them v013 failed in a
+# lane), so the Full tier's lanes need only the race suite before them.
+FROM base AS race-tenk
+COPY --from=e2e /passed /after/e2e
+RUN --mount=type=cache,id=stayarr-ci-gobuild,target=/root/.cache/go-build \
+    sh deploy/ci-race.sh tenk \
+ && touch /passed
+
+# The 10k budgets, timed (the Films page in 300 ms and every hot API's p95
+# under 150 ms on a 10k-item library, phase 9): last, once everything else
+# has finished, so they have the machine to themselves.
+FROM base AS budgets
+COPY --from=race /passed /after/race
+COPY --from=race-tenk /passed /after/race-tenk
+COPY --from=e2e /passed /after/e2e
+COPY --from=long /passed /after/long
+COPY --from=web /passed /after/web
+COPY --from=lint /passed /after/lint
+# STAYARR_BUDGETS=1: the one place the budgets are asserted; elsewhere they
+# only log their times (internal/app/budgets_test.go, field notes item 146).
+RUN --mount=type=cache,id=stayarr-ci-gobuild,target=/root/.cache/go-build \
+    STAYARR_BUDGETS=1 go test -count=1 -run 'TestTenThousand|TestBulkTenThousand' -v ./internal/app \
+ && touch /passed
+
+# The code half of the security checks (field notes F27,
+# deploy/ci-security.sh): govulncheck, OSV-Scanner, npm audit, Trivy on the
+# source tree, hadolint and the web-bundle check, judged by tools/secreport
+# against deploy/security/allowlist.yaml. Their JSON and report stay in the
+# green image as /security, for each release's report (tools/release.ps1).
+FROM base AS security
+RUN --mount=type=cache,id=stayarr-ci-gobuild,target=/root/.cache/go-build \
+    --mount=type=cache,id=stayarr-ci-trivy,target=/root/.cache/trivy \
+    SEC_OUT=/security sh deploy/ci-security.sh \
+ && touch /passed
+
+# --- the tiers (F35): --target quick, --target full --------------------------
+
+# The toolchains agree: go.mod, the golang images, web/package.json's
+# engines and the Node here (deploy/ci-versions.sh).
+FROM base AS versions
+RUN sh deploy/ci-versions.sh \
+ && touch /passed
+
+# The Go unit tests, as the hosted Quick tier runs them (-short: the race
+# suite runs them all again in Full).
+FROM base AS unit
+RUN --mount=type=cache,id=stayarr-ci-gobuild,target=/root/.cache/go-build \
+    sh deploy/ci-unit.sh \
+ && touch /passed
+
+# vitest alone (the web stage also builds Storybook).
+FROM base AS vitest
+RUN make test-web \
+ && touch /passed
+
+# Quick, on the build PC: when GitHub's hosted runners can't take it
+# (.github/workflows/ci.yml's quick-pc job). The commit-standard check over
+# the pushed range runs in this image afterwards, with the push's range.
+FROM base AS quick
+COPY --from=versions /passed /passed/versions
+COPY --from=lint /passed /passed/lint
+COPY --from=unit /passed /passed/unit
+COPY --from=vitest /passed /passed/vitest
+RUN node --test --test-timeout=60000 tools/githooks tools/ci \
+ && ls /passed
+
+# Full, after Quick: the race suite, then the browser lanes, beside the
+# security checks. /ci-green says which commit passed (a Full image is kept
+# as stayarrwhile-ci-full:<sha>; only the green stage below may be reused by a
+# release).
+FROM base AS full
+SHELL ["/bin/bash", "-o", "pipefail", "-c"]
+COPY --from=versions /passed /passed/versions
+COPY --from=security /security /security
+COPY --from=security /passed /passed/security
+COPY --from=race /passed /passed/race
+COPY --from=e2e /passed /passed/e2e
+RUN ls /passed \
+ && git status --porcelain | head -20 \
+ && printf '%s%s\n' "$(git rev-parse HEAD)" "$(test -z "$(git status --porcelain)" || echo ' + local changes')" > /ci-green \
+ && echo "Full green: $(cat /ci-green)"
+
+# --- green ----------------------------------------------------------------------
+
+FROM base AS green
+# A pipe below: fail on any part of it (hadolint DL4006).
+SHELL ["/bin/bash", "-o", "pipefail", "-c"]
+COPY --from=security /security /security
+COPY --from=security /passed /passed/security
+COPY --from=versions /passed /passed/versions
+COPY --from=lint /passed /passed/lint
+COPY --from=race /passed /passed/race
+COPY --from=race-tenk /passed /passed/race-tenk
+COPY --from=long /passed /passed/long
+COPY --from=web /passed /passed/web
+COPY --from=e2e /passed /passed/e2e
+COPY --from=budgets /passed /passed/budgets
+RUN ls /passed && echo "CI green: $(git rev-parse --short HEAD)$(git diff --quiet || echo ' + local changes')"
+# What this green run was built from, for tools/release.ps1: the full commit,
+# and nothing after it unless the checkout had uncommitted changes.
+RUN git status --porcelain | head -20 \
+ && printf '%s%s\n' "$(git rev-parse HEAD)" "$(test -z "$(git status --porcelain)" || echo ' + local changes')" > /ci-green \
+ && cat /ci-green

@@ -17,7 +17,7 @@ StayArrwhile stands on a lot of other people's work. This page lists what each r
 
 - © 2026 GREMLINX, the author of StayArrwhile.
 - **Licence: GPL-3.0-or-later.** Parts of it are ported from Sonarr and Radarr (release-name parsing and its test corpus), which are GPL-3.0, so StayArrwhile is GPL-3.0 too.
-- Its source isn't in this repo yet; it will be published here with the public beta. Until then, you can ask for the source of any release you got from here: see [Source on request](#source-on-request).
+- Its source is in this repository. You can also ask for the source of any release you got from here: see [Source on request](#source-on-request).
 - The brand (the anchored sofa, the wordmark and the artwork in this repo) is StayArrwhile's own.
 
 ## The image: Alpine Linux packages
@@ -242,7 +242,7 @@ All four fonts are under the **SIL Open Font License 1.1**, served by the progra
 
 ## Source on request
 
-If you received a StayArrwhile release from this repo, you can ask me for the complete corresponding source of anything in it under the GPL or LGPL: StayArrwhile itself, alass, ffmpeg and the other copyleft packages above, at the exact versions that release shipped. Ask in an issue or a message; I'll send it at no more than the cost of sending it. This offer stands for at least three years after each release. Once StayArrwhile's source is public, it will be linked here.
+If you received a StayArrwhile release from this repo, you can ask me for the complete corresponding source of anything in it under the GPL or LGPL: StayArrwhile itself, alass, ffmpeg and the other copyleft packages above, at the exact versions that release shipped. Ask in an issue or a message; I'll send it at no more than the cost of sending it. This offer stands for at least three years after each release. StayArrwhile's own source is in this repository.
 
 ## Licence texts
 

@@ -17,7 +17,7 @@ StayArrwhile only connects to the services **you** set up. Each one is listed be
 | ● Today | **Zero known vulnerabilities** | Code, dependencies and the Docker image are scanned for known vulnerabilities on every release, and a finding stops it. The report comes with each release, beside the Windows bundle and inside it. |
 | ● Today | **Signed and listed** | Every release comes with a checksum file signed with the project's own key ([`cosign.pub`](cosign.pub)) and a full bill of materials (SBOM). You can see exactly what's inside and [prove it's ours](README.md#check-a-download). |
 | ○ Planned | **See it for yourself** *(by v0.7.0)* | An in-app **Outbound connections** page lists every outside host StayArrwhile contacted in the last 24 hours. Don't trust us: watch it. |
-| ○ Planned | **Open source** *(the public beta, around v0.7)* | Read every line. GPL-3.0. |
+| ● Today | **Open source** | Read every line. GPL-3.0. |
 
 ## The services it can talk to
 

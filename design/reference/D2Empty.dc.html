@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>StayArrwhile D2 — Empty library</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=Instrument+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0A0F0E}
+a{color:#E8B04B}a:hover{color:#F6D089}
+</style>
+</helmet>
+<div style="width: 100%; min-height: 2860px; background: #0A0F0E; color: #ECE7DA; font-family: 'Instrument Sans', system-ui, sans-serif; display: flex; flex-wrap: wrap">
+  <aside style="flex: 1 0 232px; max-width: 100%; display: flex; flex-direction: column; gap: 20px; padding: 22px 16px; box-sizing: border-box; background: #070B0A; border-right: 1px solid #26332D">
+    <a href="D2Empty.dc.html" aria-label="StayArrwhile overview" style="display: flex; align-items: center; gap: 10px; min-height: 40px; text-decoration: none; color: #ECE7DA">
+      <svg aria-hidden="true" width="34" height="34" viewBox="0 0 34 34" fill="none" stroke="#E8B04B" stroke-width="1.5" stroke-linecap="round"><circle cx="17" cy="17" r="15"></circle><path d="M17 4v3M4 17h3M27 17h3M7.8 7.8l2.1 2.1M26.2 7.8l-2.1 2.1"></path><path d="M17 17l6-7" stroke="#6FD6C8" stroke-width="2"></path><circle cx="17" cy="17" r="1.8" fill="#E8B04B"></circle></svg>
+      <span style="font-family: 'Archivo', sans-serif; font-stretch: 125%; font-weight: 800; font-size: 16px; letter-spacing: 0.04em; text-transform: uppercase">Stay<span style="color: #E8B04B">Arr</span>while</span>
+    </a>
+    <sc-for list="{{nav}}" as="g" hint-placeholder-count="3">
+      <nav aria-label="{{g.name}}" style="display: flex; flex-direction: column; gap: 2px">
+        <span style="padding: 0 10px 6px; font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: #8C9A90">{{g.name}}</span>
+        <sc-for list="{{g.links}}" as="l" hint-placeholder-count="4">
+          <a href="{{l.href}}" aria-current="{{l.cur}}" style="{{l.style}}"><span aria-hidden="true" style="{{l.dot}}"></span><span style="flex: 1">{{l.label}}</span><span style="{{l.countStyle}}">{{l.count}}</span></a>
+        </sc-for>
+      </nav>
+    </sc-for>
+    <div style="flex: 1"></div>
+    <div style="display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid #26332D; border-radius: 4px">
+      <span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: #8C9A90">Disk /media</span>
+      <span aria-hidden="true" style="display: grid; grid-template-columns: repeat(16, minmax(0, 1fr)); gap: 2px"><sc-for list="{{diskSegs}}" as="s" hint-placeholder-count="16"><span style="{{s}}"></span></sc-for></span>
+      <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #B9C2B8">6.2 / 8.0 TB · 1.8 free</span>
+    </div>
+  </aside>
+
+  <main style="flex: 999 1 640px; min-width: 0; display: flex; flex-direction: column">
+    <section aria-labelledby="empty-h" style="position: relative; overflow: hidden; background: #0E2B33; display: flex; flex-direction: column; min-height: 640px">
+      <div aria-hidden="true" style="position: absolute; width: 260px; height: 260px; border-radius: 50%; border: 2px solid #E8B04B; box-sizing: border-box; right: 34%; top: 96px"></div>
+      <div aria-hidden="true" style="position: absolute; width: 500px; height: 500px; border-radius: 50%; border: 1px solid rgba(236,231,218,0.28); right: calc(34% - 120px); top: -24px; box-sizing: border-box"></div>
+      <div aria-hidden="true" style="position: absolute; width: 740px; height: 740px; border-radius: 50%; border: 1px solid rgba(236,231,218,0.14); right: calc(34% - 240px); top: -144px; box-sizing: border-box"></div>
+      <div aria-hidden="true" style="position: absolute; left: 0; right: 0; bottom: 0; height: 150px; background: #0A1F25; border-top: 1px solid rgba(236,231,218,0.28)"></div>
+      <div aria-hidden="true" style="position: absolute; left: 0; right: 0; bottom: 0; height: 96px; background: #08171B; border-top: 1px solid rgba(236,231,218,0.14)"></div>
+      <div aria-hidden="true" style="position: absolute; left: 0; right: 0; bottom: 0; height: 44px; background: #0A0F0E; border-top: 1px solid rgba(236,231,218,0.1)"></div>
+
+      <div style="position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 14px 32px; border-bottom: 1px solid rgba(236,231,218,0.16)">
+        <a href="D2Search.dc.html" style="flex: 1 1 300px; max-width: 480px; display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 12px; box-sizing: border-box; border: 1px solid rgba(236,231,218,0.24); border-radius: 4px; background: rgba(10,15,14,0.86); color: #B9C2B8; text-decoration: none; font-size: 14px">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+          <span style="flex: 1">Search, add or run a command</span>
+          <kbd style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; padding: 2px 6px; border: 1px solid #3A4A42; border-radius: 2px; color: #ECE7DA">⌘K</kbd>
+        </a>
+        <div style="flex: 1"></div>
+        <span style="display: flex; align-items: center; height: 44px; padding: 0 12px; border-radius: 4px; background: rgba(10,15,14,0.86); border: 1px solid rgba(236,231,218,0.18); font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #ECE7DA">FRI 20 NOV 10:58 · RSS idle · <span style="color: #B9C2B8; margin-left: 6px">↓ 0.0 MB/s</span></span>
+        <span aria-label="Signed in as H, owner" style="display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 50%; border: 1px solid #E8B04B; background: rgba(10,15,14,0.86); font-family: 'IBM Plex Mono', monospace; font-size: 14px; font-weight: 600; color: #E8B04B">H</span>
+      </div>
+
+      <div style="position: relative; flex: 1; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 32px; padding: 72px 32px 40px">
+        <div style="flex: 1 1 520px; min-width: 0; max-width: 720px; display: flex; flex-direction: column; gap: 16px">
+          <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; font-weight: 500; letter-spacing: 0.16em; text-transform: uppercase; color: #6FD6C8">○ Setup complete · nothing monitored yet</span>
+          <h1 id="empty-h" style="margin: 0; font-family: 'Archivo', sans-serif; font-stretch: 125%; font-weight: 800; font-size: clamp(54px, 7.4vw, 108px); line-height: 0.92; letter-spacing: -0.01em; text-transform: uppercase">Clear skies</h1>
+          <p style="margin: 0; font-size: 18px; line-height: 1.5; color: #ECE7DA">Your library is empty and every instrument is at rest. Add a first title, give searches somewhere to look, or bring over your *arr setup whenever you like.</p>
+          <div style="display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 4px; background: rgba(10,15,14,0.86); border: 1px solid rgba(236,231,218,0.18)">
+            <div aria-hidden="true" style="display: grid; grid-template-columns: repeat(32, minmax(0, 1fr)); gap: 3px"><sc-for list="{{heroSegs}}" as="s" hint-placeholder-count="32"><span style="{{s}}"></span></sc-for></div>
+            <dl style="margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 10px 16px; font-family: 'IBM Plex Mono', monospace; font-size: 13px">
+              <sc-for list="{{heroStats}}" as="st" hint-placeholder-count="6">
+                <div style="display: flex; flex-direction: column; gap: 2px"><dt style="font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #8C9A90">{{st.k}}</dt><dd style="{{st.vStyle}}">{{st.v}}</dd></div>
+              </sc-for>
+            </dl>
+          </div>
+          <div style="display: flex; flex-wrap: wrap; gap: 10px">
+            <a href="D2Search.dc.html" style="display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 22px; border-radius: 4px; background: #E8B04B; color: #1A1204; text-decoration: none; font-weight: 700; font-size: 15px">
+              <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg>
+              Add a film or series
+            </a>
+            <a href="#first-h" style="display: flex; align-items: center; height: 48px; padding: 0 22px; border-radius: 4px; background: rgba(10,15,14,0.86); border: 1px solid rgba(236,231,218,0.3); color: #ECE7DA; text-decoration: none; font-weight: 600; font-size: 15px">See first steps</a>
+          </div>
+        </div>
+
+        <div style="flex: 0 1 320px; min-width: 280px; display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 20px; border-radius: 4px; background: rgba(10,15,14,0.86); border: 1px solid rgba(236,231,218,0.18)">
+          <span style="align-self: stretch; display: flex; justify-content: space-between; font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: #8C9A90"><span>Library pressure</span><span style="color: #B9C2B8">○ Idle</span></span>
+          <div aria-hidden="true" style="{{baro.wrap}}">
+            <div style="{{baro.face}}"></div>
+            <sc-for list="{{baro.ticks}}" as="t" hint-placeholder-count="21"><span style="{{t}}"></span></sc-for>
+            <span style="position: absolute; left: 0; right: 0; top: 40px; text-align: center; font-family: 'IBM Plex Mono', monospace; font-size: 10px; letter-spacing: 0.14em; color: #8C9A90">CHANGE</span>
+            <span style="position: absolute; left: 30px; top: 136px; font-family: 'IBM Plex Mono', monospace; font-size: 10px; letter-spacing: 0.14em; color: #8C9A90">STORMY</span>
+            <span style="position: absolute; right: 36px; top: 136px; font-family: 'IBM Plex Mono', monospace; font-size: 10px; letter-spacing: 0.14em; color: #8C9A90">FAIR</span>
+            <span style="{{baro.needle}}"></span><span style="{{baro.hub}}"></span>
+            <span style="position: absolute; left: 0; right: 0; bottom: 22px; text-align: center; font-family: 'IBM Plex Mono', monospace; font-size: 30px; font-weight: 600; color: #B9C2B8">– – –<span style="font-size: 12px; color: #8C9A90"> mb</span></span>
+          </div>
+          <p style="margin: 0; align-self: stretch; font-family: 'IBM Plex Mono', monospace; font-size: 12px; line-height: 1.6; color: #B9C2B8">0 monitored titles. No reading yet.<br>The needle wakes with your first title.</p>
+        </div>
+      </div>
+    </section>
+
+    <div style="display: flex; flex-direction: column; gap: 40px; padding: 28px 32px 72px">
+      <section aria-labelledby="first-h" style="display: flex; flex-direction: column; gap: 14px">
+        <h2 id="first-h" style="margin: 0; font-family: 'Archivo', sans-serif; font-stretch: 112%; font-weight: 700; font-size: 20px; letter-spacing: 0.04em; text-transform: uppercase">First steps <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; font-weight: 400; letter-spacing: 0; color: #8C9A90">3 ways to begin · any order</span></h2>
+        <ol style="list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1px; background: #26332D; border: 1px solid #26332D; border-radius: 4px; overflow: hidden">
+          <sc-for list="{{actions}}" as="a" hint-placeholder-count="3">
+            <li style="{{a.style}}">
+              <span style="display: flex; align-items: center; justify-content: space-between; gap: 10px"><span aria-hidden="true" style="font-family: 'IBM Plex Mono', monospace; font-size: 40px; font-weight: 600; line-height: 1; color: #6FD6C8">{{a.n}}</span><span style="{{a.pill}}">{{a.state}}</span></span>
+              <h3 style="margin: 0; font-family: 'Archivo', sans-serif; font-stretch: 118%; font-weight: 800; font-size: 24px; line-height: 1.05; text-transform: uppercase">{{a.title}}</h3>
+              <p style="margin: 0; font-size: 15px; line-height: 1.5; color: #ECE7DA">{{a.body}}</p>
+              <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; line-height: 1.6; color: #B9C2B8">{{a.meta}}</span>
+              <div style="flex: 1"></div>
+              <a href="{{a.href}}" style="{{a.btn}}">{{a.cta}}<sc-if value="{{a.kbd}}" hint-placeholder-val="{{false}}"><kbd style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; font-weight: 600; padding: 2px 6px; border: 1px solid #1A1204; border-radius: 2px">⌘K</kbd></sc-if></a>
+            </li>
+          </sc-for>
+        </ol>
+      </section>
+
+      <section aria-label="Instruments" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1px; background: #26332D; border: 1px solid #26332D; border-radius: 4px; overflow: hidden">
+        <sc-for list="{{gauges}}" as="m" hint-placeholder-count="4">
+          <a href="{{m.href}}" style="display: flex; align-items: center; gap: 18px; padding: 20px; background: #111815; text-decoration: none; color: #ECE7DA">
+            <div aria-hidden="true" style="{{m.g.wrap}}"><div style="{{m.g.face}}"></div><sc-for list="{{m.g.ticks}}" as="t" hint-placeholder-count="11"><span style="{{t}}"></span></sc-for><span style="{{m.g.needle}}"></span><span style="{{m.g.hub}}"></span></div>
+            <div style="display: flex; flex-direction: column; gap: 4px; min-width: 0">
+              <span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: #8C9A90">{{m.label}}</span>
+              <span style="{{m.valStyle}}">{{m.value}}</span>
+              <span style="{{m.subStyle}}">{{m.sub}}</span>
+            </div>
+          </a>
+        </sc-for>
+      </section>
+
+      <section aria-labelledby="fc-h" style="display: flex; flex-direction: column; gap: 14px">
+        <div style="display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 12px">
+          <h2 id="fc-h" style="margin: 0; font-family: 'Archivo', sans-serif; font-stretch: 112%; font-weight: 700; font-size: 20px; letter-spacing: 0.04em; text-transform: uppercase">Forecast <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; font-weight: 400; letter-spacing: 0; color: #8C9A90">0 arrivals · 0 storm warnings</span></h2>
+          <a href="D2Forecast.dc.html" style="display: flex; align-items: center; min-height: 40px; font-size: 14px; font-weight: 600">Open forecast</a>
+        </div>
+        <div style="overflow-x: auto">
+          <ol style="list-style: none; margin: 0; padding: 0; min-width: 980px; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 1px; background: #26332D; border: 1px solid #26332D; border-radius: 4px; overflow: hidden">
+            <sc-for list="{{days}}" as="d" hint-placeholder-count="7">
+              <li style="{{d.style}}">
+                <span style="display: flex; align-items: baseline; justify-content: space-between; gap: 6px"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.14em; color: #8C9A90">{{d.dow}}</span><span style="{{d.numStyle}}">{{d.num}}</span></span>
+                <span aria-hidden="true" style="height: 30px; border: 1px dashed #3A4A42; border-radius: 2px"></span>
+                <span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; line-height: 1.4; color: #8C9A90">{{d.note}}</span>
+              </li>
+            </sc-for>
+          </ol>
+        </div>
+        <p style="margin: 0; font-family: 'IBM Plex Mono', monospace; font-size: 12px; line-height: 1.6; color: #B9C2B8">Air dates and release days appear here once you monitor a series, film or artist.</p>
+      </section>
+
+      <sc-for list="{{rails}}" as="row" hint-placeholder-count="4">
+        <section aria-label="{{row.title}}" style="display: flex; flex-direction: column; gap: 14px">
+          <div style="display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 12px">
+            <h2 style="margin: 0; font-family: 'Archivo', sans-serif; font-stretch: 112%; font-weight: 700; font-size: 20px; letter-spacing: 0.04em; text-transform: uppercase">{{row.title}} <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; font-weight: 400; letter-spacing: 0; color: #8C9A90">{{row.count}}</span></h2>
+            <a href="{{row.href}}" style="display: flex; align-items: center; min-height: 40px; font-size: 14px; font-weight: 600">{{row.more}}</a>
+          </div>
+          <div style="display: flex; gap: 16px; overflow-x: auto; padding-bottom: 8px">
+            <a href="{{row.ctaHref}}" style="flex: 0 0 auto; width: 176px; display: flex; flex-direction: column; gap: 8px; text-decoration: none; color: #ECE7DA">
+              <span style="position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; width: 176px; height: 264px; padding: 16px; border-radius: 4px; border: 1px solid #E8B04B; background: #111815; box-sizing: border-box; text-align: center">
+                <span aria-hidden="true" style="display: flex; align-items: center; justify-content: center; width: 56px; height: 56px; border-radius: 50%; border: 1px solid #E8B04B; color: #E8B04B"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg></span>
+                <span style="font-family: 'Archivo', sans-serif; font-stretch: 118%; font-weight: 800; font-size: 15px; line-height: 1.1; text-transform: uppercase">{{row.cta}}</span>
+              </span>
+              <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; line-height: 1.4; color: #B9C2B8">{{row.ctaNote}}</span>
+            </a>
+            <sc-for list="{{row.slots}}" as="c" hint-placeholder-count="5">
+              <span aria-hidden="true" style="flex: 0 0 auto; width: 176px; display: flex; flex-direction: column; gap: 8px">
+                <span style="position: relative; display: block; width: 176px; height: 264px; border-radius: 4px; overflow: hidden; border: 1px dashed #3A4A42; box-sizing: border-box">
+                  <span style="{{c.shape}}"></span>
+                  <span style="position: absolute; left: 12px; right: 12px; bottom: 14px; display: flex; flex-direction: column; gap: 7px"><span style="{{c.bar1}}"></span><span style="{{c.bar2}}"></span></span>
+                </span>
+                <span style="display: block; width: 96px; height: 8px; margin-top: 4px; border-radius: 1px; background: #18211D"></span>
+              </span>
+            </sc-for>
+          </div>
+          <p style="margin: 0; font-size: 14px; line-height: 1.5; color: #B9C2B8">{{row.empty}}</p>
+        </section>
+      </sc-for>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2860}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const C = { line: '#26332D', line2: '#3A4A42', text: '#ECE7DA', text2: '#B9C2B8', mute: '#8C9A90', brass: '#E8B04B', teal: '#6FD6C8', ok: '#8FD99B', warn: '#FF9B54', err: '#FF7A6B' };
+    const MONO = "font-family:'IBM Plex Mono', monospace;";
+    const navOf = (cur) => {
+      const L = (label, href, count, hot) => ({ label, href, count: count || '', cur: label === cur ? 'page' : 'false',
+        style: `display:flex; align-items:center; gap:10px; min-height:40px; padding:0 10px; border-radius:4px; text-decoration:none; font-size:14px; font-weight:${label === cur ? 600 : 500}; color:${label === cur ? C.text : C.text2}; background:${label === cur ? '#18211D' : 'transparent'}`,
+        dot: `flex:0 0 auto; width:6px; height:6px; border-radius:50%; background:${label === cur ? C.brass : 'transparent'}; border:1px solid ${label === cur ? C.brass : C.line2}`,
+        countStyle: `${MONO} font-size:12px; color:${hot ? C.brass : C.mute}` });
+      return [
+        { name: 'Library', links: [L('Films', 'D2Films.dc.html', '0'), L('Series', 'D2Series.dc.html', '0'), L('Music', 'D2Artist.dc.html', '0')] },
+        { name: 'Automation', links: [L('Overview', 'D2Empty.dc.html'), L('Forecast', 'D2Forecast.dc.html', '0'), L('Activity', 'D2Activity.dc.html', '0'), L('Requests', 'D2Requests.dc.html', '0')] },
+        { name: 'System', links: [L('Indexers', 'D2Indexers.dc.html', '0/0', true), L('Profiles', 'D2Profiles.dc.html'), L('Import', 'D2Import.dc.html'), L('Phone view', 'D2Phone.dc.html')] }
+      ];
+    };
+    const segs = (n, on, col, h) => Array.from({ length: n }, (_, i) => `height:${h || 8}px; border-radius:1px; background:${i < on ? col : '#26332D'}`);
+    const gauge = (pct, col, d, n, ring) => {
+      const r = d / 2, step = 270 / (n - 1);
+      return {
+        wrap: `position:relative; flex:0 0 auto; width:${d}px; height:${d}px; border-radius:50%; background:${ring || `conic-gradient(from 225deg, ${col} 0deg ${2.7 * pct}deg, #26332D ${2.7 * pct}deg 270deg, transparent 270deg)`}`,
+        face: `position:absolute; inset:${d > 150 ? 7 : 5}px; border-radius:50%; background:#0C1211; border:1px solid #26332D`,
+        ticks: Array.from({ length: n }, (_, i) => { const big = i % 5 === 0; return `position:absolute; left:50%; top:50%; width:${big ? 2 : 1}px; height:${big ? 9 : 5}px; margin:${big ? '-4.5px 0 0 -1px' : '-2.5px 0 0 -0.5px'}; background:${big ? C.text : C.mute}; transform:rotate(${-135 + i * step}deg) translateY(-${r - (d > 150 ? 20 : 14)}px)`; }),
+        needle: `position:absolute; left:50%; bottom:50%; width:2px; height:${r - (d > 150 ? 30 : 16)}px; margin-left:-1px; border-radius:1px; background:${pct > 0 ? C.brass : C.mute}; transform-origin:50% 100%; transform:rotate(${-135 + 2.7 * pct}deg)`,
+        hub: `position:absolute; left:50%; top:50%; width:10px; height:10px; margin:-5px 0 0 -5px; border-radius:50%; background:${pct > 0 ? C.brass : C.mute}; border:2px solid #0C1211; box-sizing:border-box`
+      };
+    };
+    const pillInline = (col) => `display:inline-block; padding:3px 7px; border-radius:2px; border:1px solid ${col}; color:${col}; ${MONO} font-size:11px; font-weight:600; letter-spacing:0.06em; white-space:nowrap`;
+
+    const stat = (k, v, col) => ({ k, v, vStyle: `margin:0; font-weight:600; color:${col || C.text2}` });
+    const heroStats = [stat('films', '0'), stat('series', '0'), stat('artists', '0'), stat('queue', '0'), stat('indexers', '0 of 0', C.brass), stat('servers', 'Jellyfin · Plex', C.ok), stat('clients', '2 ready', C.ok)];
+
+    const btn = (primary) => `align-self:flex-start; display:flex; align-items:center; gap:10px; min-height:48px; padding:0 20px; border-radius:4px; text-decoration:none; font-size:15px; font-weight:${primary ? 700 : 600}; border:1px solid ${primary ? C.brass : C.line2}; background:${primary ? C.brass : 'transparent'}; color:${primary ? '#1A1204' : C.text}`;
+    const Aa = (n, title, body, meta, cta, href, state, col, primary) => ({ n, title, body, meta, cta, href, state, pill: pillInline(col), kbd: !!primary, btn: btn(primary),
+      style: `display:flex; flex-direction:column; gap:12px; padding:24px; min-height:320px; box-sizing:border-box; background:${primary ? '#18211D' : '#111815'}` });
+    const actions = [
+      Aa('01', 'Add a film or series', 'Press ⌘K and type a title. Pick a quality profile and a folder, and StayArrwhile starts looking.', 'Films and series from TMDB · music from MusicBrainz', 'Open search', 'D2Search.dc.html', '○ 0 TITLES', C.text2, true),
+      Aa('02', 'Connect indexers', 'Indexers are where searches look. Until one is connected, nothing you add can be found.', 'Torznab · Newznab · FlareSolverr for sites behind a browser challenge', 'Add an indexer', 'D2Indexers.dc.html', '▲ 0 CONNECTED', C.warn),
+      Aa('03', 'Import later', 'Your six *arr apps on 192.0.2.20 are still running. Bring everything over when it suits you.', 'Scan kept · 412 films · 86 series · 57 artists · read-only, nothing deleted', 'Review the import', 'D2Import.dc.html', '● SCAN KEPT', C.teal)
+    ];
+
+    const G = (label, value, sub, pct, col, href, lit, hot) => ({ label, value, sub, href, g: gauge(pct, col, 96, 11),
+      valStyle: `${MONO} font-size:24px; font-weight:600; line-height:1.1; color:${lit ? C.teal : C.text2}`,
+      subStyle: `${MONO} font-size:12px; color:${hot ? C.warn : C.text2}` });
+    const gauges = [
+      G('Throughput', '0 MB/s', '○ idle · qBit 0 · SAB 0', 0, C.teal, 'D2Activity.dc.html'),
+      G('Queue', '0 active', '○ idle · 0 waiting · 0 failed', 0, C.teal, 'D2Activity.dc.html'),
+      G('Disk /media', '1.8 TB', 'free · 6.2 of 8.0 used', 77.5, C.brass, 'D2Films.dc.html', true),
+      G('Indexers', '0 of 0', '▲ none connected yet', 0, C.ok, 'D2Indexers.dc.html', false, true)
+    ];
+    const baro = gauge(0, C.brass, 220, 21, `conic-gradient(from 225deg, #3A4A42 0deg 106deg, #0C1211 106deg 110deg, #3A4A42 110deg 214deg, #0C1211 214deg 218deg, #3A4A42 218deg 270deg, transparent 270deg)`);
+
+    const days = [['FRI', '20'], ['SAT', '21'], ['SUN', '22'], ['MON', '23'], ['TUE', '24'], ['WED', '25'], ['THU', '26']].map((d, i) => ({ dow: d[0], num: d[1], note: i === 0 ? 'today · nothing due' : 'nothing due',
+      style: `display:flex; flex-direction:column; gap:10px; padding:14px; min-height:120px; background:${i === 0 ? '#18211D' : '#111815'}`,
+      numStyle: `${MONO} font-size:22px; font-weight:600; color:${i === 0 ? C.brass : C.text2}` }));
+
+    const SHAPES = [
+      'width:109px; height:109px; border-radius:50%; top:26px; left:33px',
+      'width:229px; height:114px; border-radius:176px 176px 0 0; top:79px; left:-26px',
+      'width:123px; height:123px; border-radius:50%; top:21px; left:26px',
+      'width:299px; height:299px; border-radius:50%; top:111px; left:-62px'
+    ];
+    let k = 0;
+    const slots = (n) => Array.from({ length: n }, () => { const i = k++; return {
+      shape: `position:absolute; display:block; box-sizing:border-box; border:1px solid ${C.line2}; ${SHAPES[i % 4]}`,
+      bar1: `display:block; width:${70 + (i % 3) * 14}%; height:10px; border-radius:1px; background:#26332D`,
+      bar2: `display:block; width:${40 + (i % 2) * 20}%; height:6px; border-radius:1px; background:#18211D` }; });
+    const R = (title, count, more, href, cta, ctaHref, ctaNote, empty) => ({ title, count, more, href, cta, ctaHref, ctaNote, empty, slots: slots(6) });
+    const rails = [
+      R('Downloading', '0 active · 0 MB/s', 'Open activity', 'D2Activity.dc.html', 'Add a title', 'D2Search.dc.html', 'opens ⌘K', 'Nothing is downloading. A grab shows up here, with live progress, the moment a search succeeds.'),
+      R('Recently imported', '0 titles', 'Browse films', 'D2Films.dc.html', 'Import from *arr', 'D2Import.dc.html', '412 films · 86 series · 57 artists', 'Nothing imported yet. Finished downloads are renamed, filed under /media and listed here.'),
+      R('Wanted', '0 missing or below cutoff', 'Connect indexers', 'D2Indexers.dc.html', 'Connect indexers', 'D2Indexers.dc.html', '0 of 0 connected', 'Nothing is wanted. Monitored titles that are missing, or below their cutoff, wait here until an indexer has them.'),
+      R('Requests', '0 · 0 pending approval', 'Manage requests', 'D2Requests.dc.html', 'Invite your household', 'D2Requests.dc.html', 'sign in with Jellyfin or Plex', 'No requests yet. Anyone with an account on your Jellyfin or Plex server can ask for a title; you approve it here.')
+    ];
+
+    return {
+      nav: navOf('Overview'), diskSegs: segs(16, 12, C.brass, 8),
+      heroSegs: segs(32, 0, C.teal, 12), heroStats, actions, gauges, baro, days, rails
+    };
+  }
+}
+</script>
+</body>
+</html>

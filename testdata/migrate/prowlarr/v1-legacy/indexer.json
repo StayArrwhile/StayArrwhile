@@ -1,0 +1,96 @@
+[
+ {
+  "added": "2024-03-01T10:00:00Z",
+  "appProfileId": 1,
+  "configContract": "NewznabSettings",
+  "definitionName": "newznab",
+  "enable": true,
+  "fields": [
+   {
+    "advanced": false,
+    "label": "baseUrl",
+    "name": "baseUrl",
+    "order": 0,
+    "privacy": "normal",
+    "type": "textbox",
+    "value": "https://api.harbour.example"
+   },
+   {
+    "advanced": false,
+    "label": "apiPath",
+    "name": "apiPath",
+    "order": 0,
+    "privacy": "normal",
+    "type": "textbox",
+    "value": "/api"
+   },
+   {
+    "advanced": false,
+    "label": "apiKey",
+    "name": "apiKey",
+    "order": 0,
+    "privacy": "apiKey",
+    "type": "textbox",
+    "value": "harbourkey000000000000000000000001"
+   }
+  ],
+  "id": 1,
+  "implementation": "Newznab",
+  "implementationName": "Newznab",
+  "name": "Harbour",
+  "priority": 25,
+  "privacy": "private",
+  "protocol": "usenet",
+  "redirect": false,
+  "supportsRss": true,
+  "supportsSearch": true,
+  "tags": []
+ },
+ {
+  "added": "2024-03-01T10:00:00Z",
+  "appProfileId": 1,
+  "configContract": "NewznabSettings",
+  "definitionName": "newznab",
+  "enable": true,
+  "fields": [
+   {
+    "advanced": false,
+    "label": "baseUrl",
+    "name": "baseUrl",
+    "order": 0,
+    "privacy": "normal",
+    "type": "textbox",
+    "value": "https://gull.example"
+   },
+   {
+    "advanced": false,
+    "label": "apiPath",
+    "name": "apiPath",
+    "order": 0,
+    "privacy": "normal",
+    "type": "textbox",
+    "value": "/api"
+   },
+   {
+    "advanced": false,
+    "label": "apiKey",
+    "name": "apiKey",
+    "order": 0,
+    "privacy": "apiKey",
+    "type": "textbox",
+    "value": "gullkey000000000000000000000002"
+   }
+  ],
+  "id": 2,
+  "implementation": "Newznab",
+  "implementationName": "Newznab",
+  "name": "Gull",
+  "priority": 25,
+  "privacy": "private",
+  "protocol": "usenet",
+  "redirect": false,
+  "supportsRss": true,
+  "supportsSearch": true,
+  "tags": []
+ }
+]

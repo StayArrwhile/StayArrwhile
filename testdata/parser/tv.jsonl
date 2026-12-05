@@ -1,0 +1,46 @@
+// Hand-written series cases (phase 4), named after the design fixtures (all invented).
+{"title":"Paper.Planets.S01E06-E08.720p.HDTV.x264-FGT","kind":"tv","expected":{"title":"Paper Planets","season":1,"episodes":[6,7,8],"quality":"HDTV-720p","releaseGroup":"FGT"},"src":"stayarr-tv:multi"}
+{"title":"Paper.Planets.S01E06E07E08.720p.HDTV.x264-FGT","kind":"tv","expected":{"title":"Paper Planets","season":1,"episodes":[6,7,8],"quality":"HDTV-720p"},"src":"stayarr-tv:multi"}
+{"title":"Undertow.S02E05E06.1080p.WEB-DL.DDP5.1.H.264-NTb","kind":"tv","expected":{"title":"Undertow","season":2,"episodes":[5,6],"quality":"WEBDL-1080p","releaseGroup":"NTb"},"src":"stayarr-tv:multi"}
+{"title":"Undertow.S02E05-06.1080p.WEB-DL.DDP5.1.H.264-NTb","kind":"tv","expected":{"title":"Undertow","season":2,"episodes":[5,6],"quality":"WEBDL-1080p"},"src":"stayarr-tv:multi"}
+{"title":"Low Orbit S01E07-08 1080p WEB-DL DDP5.1 H.264-NTb","kind":"tv","expected":{"title":"Low Orbit","season":1,"episodes":[7,8]},"src":"stayarr-tv:multi"}
+{"title":"Signal.Fires.S02E09-E10.Ember.and.Ash.720p.WEB.h264-GRP","kind":"tv","expected":{"title":"Signal Fires","season":2,"episodes":[9,10]},"src":"stayarr-tv:multi"}
+{"title":"Undertow - S02E05-E06 - Low Water + Fog Bell [WEBDL-1080p].mkv","kind":"tv","expected":{"title":"Undertow","season":2,"episodes":[5,6],"quality":"WEBDL-1080p"},"src":"stayarr-tv:multi"}
+{"title":"Saltwater.Kings.S02E01E02E03.1080p.WEB-DL.DDP5.1.H.264-NTb","kind":"tv","expected":{"title":"Saltwater Kings","season":2,"episodes":[1,2,3]},"src":"stayarr-tv:multi"}
+{"title":"The.Evening.Tide.2026.11.20.1080p.WEB.h264-GRP","kind":"tv","expected":{"title":"The Evening Tide","airDate":"2026-11-20","quality":"WEBDL-1080p","releaseGroup":"GRP"},"src":"stayarr-tv:daily"}
+{"title":"The.Evening.Tide.2026.11.19.Gale.Warning.720p.HDTV.x264-FGT","kind":"tv","expected":{"title":"The Evening Tide","airDate":"2026-11-19","quality":"HDTV-720p","releaseGroup":"FGT"},"src":"stayarr-tv:daily"}
+{"title":"The Evening Tide 2026 11 18 Theo Marsh 1080p WEB-DL DDP2.0 H.264-NTb","kind":"tv","expected":{"title":"The Evening Tide","airDate":"2026-11-18"},"src":"stayarr-tv:daily"}
+{"title":"The.Evening.Tide.2026-11-17.The.Breakwater.Band.1080p.WEB.h264-GRP","kind":"tv","expected":{"title":"The Evening Tide","airDate":"2026-11-17"},"src":"stayarr-tv:daily"}
+{"title":"The_Evening_Tide_2026_11_16_Mia_Okafor_480p_WEB","kind":"tv","expected":{"title":"The Evening Tide","airDate":"2026-11-16"},"src":"stayarr-tv:daily"}
+{"title":"The Evening Tide - 2026-11-20 - Harbour Lights Special [WEBDL-1080p].mkv","kind":"tv","expected":{"title":"The Evening Tide","airDate":"2026-11-20","quality":"WEBDL-1080p"},"src":"stayarr-tv:daily"}
+{"title":"[SubsPlease] Kite Runner Hana - 19 (1080p) [ABCD1234].mkv","kind":"tv","expected":{"title":"Kite Runner Hana","absoluteEpisodes":[19],"releaseGroup":"SubsPlease"},"src":"stayarr-tv:anime"}
+{"title":"[Erai-raws] Tako Hashiri Hana - 20 [1080p][Multiple Subtitle].mkv","kind":"tv","expected":{"title":"Tako Hashiri Hana","absoluteEpisodes":[20],"releaseGroup":"Erai-raws"},"src":"stayarr-tv:anime"}
+{"title":"[HorribleSubs] Kite Runner Hana - 07 [720p].mkv","kind":"tv","expected":{"title":"Kite Runner Hana","absoluteEpisodes":[7],"releaseGroup":"HorribleSubs"},"src":"stayarr-tv:anime"}
+{"title":"[SubsPlease] Kite Runner Hana - 22-23 (1080p) [EF015678].mkv","kind":"tv","expected":{"title":"Kite Runner Hana","absoluteEpisodes":[22,23]},"src":"stayarr-tv:anime"}
+{"title":"[Commie] Kite Runner Hana - 21v2 [0A1B2C3D].mkv","kind":"tv","expected":{"title":"Kite Runner Hana","absoluteEpisodes":[21],"version":2},"src":"stayarr-tv:anime"}
+{"title":"[SubsPlease] Kite Runner Hana - 119 (1080p) [1A2B3C4D].mkv","kind":"tv","expected":{"title":"Kite Runner Hana","absoluteEpisodes":[119]},"src":"stayarr-tv:anime"}
+{"title":"Kite Runner Hana - 019 - The Long Gust [HDTV-1080p].mkv","kind":"tv","expected":{"title":"Kite Runner Hana","absoluteEpisodes":[19]},"src":"stayarr-tv:anime"}
+{"title":"Undertow.S01.1080p.BluRay.x264-GROUP","kind":"tv","expected":{"title":"Undertow","season":1,"fullSeason":true,"quality":"Bluray-1080p","releaseGroup":"GROUP"},"src":"stayarr-tv:pack"}
+{"title":"Undertow.Season.1.1080p.BluRay.x264-GROUP","kind":"tv","expected":{"title":"Undertow","season":1,"fullSeason":true,"quality":"Bluray-1080p"},"src":"stayarr-tv:pack"}
+{"title":"Undertow S02 COMPLETE 1080p WEB-DL DDP5.1 H.264-NTb","kind":"tv","expected":{"title":"Undertow","season":2,"fullSeason":true},"src":"stayarr-tv:pack"}
+{"title":"Eleven.Bells.S03.2160p.WEB-DL.DDP5.1.HDR.H.265-FLUX","kind":"tv","expected":{"title":"Eleven Bells","season":3,"fullSeason":true,"quality":"WEBDL-2160p","releaseGroup":"FLUX"},"src":"stayarr-tv:pack"}
+{"title":"Saltwater Kings Season 01 720p HDTV x264-FGT","kind":"tv","expected":{"title":"Saltwater Kings","season":1,"fullSeason":true},"src":"stayarr-tv:pack"}
+{"title":"Low.Orbit.S01.720p.WEBRip.x264-ROVERS","kind":"tv","expected":{"title":"Low Orbit","season":1,"fullSeason":true,"quality":"WEBRip-720p"},"src":"stayarr-tv:pack"}
+{"title":"Undertow.S01-S02.1080p.BluRay.x264-GROUP","kind":"tv","expected":{"title":"Undertow","multiSeason":true,"seasons":[1,2],"fullSeason":true},"src":"stayarr-tv:multiseason"}
+{"title":"Eleven.Bells.S01-S03.1080p.WEB-DL.DDP5.1.H.264-NTb","kind":"tv","expected":{"title":"Eleven Bells","multiSeason":true,"seasons":[1,2,3]},"src":"stayarr-tv:multiseason"}
+{"title":"Signal Fires S01-S02 720p HDTV x264-FGT","kind":"tv","expected":{"title":"Signal Fires","multiSeason":true,"seasons":[1,2]},"src":"stayarr-tv:multiseason"}
+{"title":"Eleven.Bells.S01-03.2160p.WEB-DL.DDP5.1.HDR.H.265-FLUX","kind":"tv","expected":{"title":"Eleven Bells","multiSeason":true,"seasons":[1,2,3]},"src":"stayarr-tv:multiseason"}
+{"title":"Undertow.S00E01.Christmas.Special.1080p.WEB-DL.DDP5.1.H.264-NTb","kind":"tv","expected":{"title":"Undertow","season":0,"episodes":[1],"quality":"WEBDL-1080p"},"src":"stayarr-tv:special"}
+{"title":"Eleven Bells - S00E03 - Making of the Carillon [WEBDL-720p].mkv","kind":"tv","expected":{"title":"Eleven Bells","season":0,"episodes":[3]},"src":"stayarr-tv:special"}
+{"title":"Undertow - 0x02 - Behind the Breakwater.mkv","kind":"tv","expected":{"title":"Undertow","season":0,"episodes":[2]},"src":"stayarr-tv:special"}
+{"title":"Signal.Fires.S00E10.Lighthouse.Logs.720p.WEB.h264-GRP","kind":"tv","expected":{"title":"Signal Fires","season":0,"episodes":[10]},"src":"stayarr-tv:special"}
+{"title":"Undertow.S02E05.PROPER.1080p.WEB-DL.DDP5.1.H.264-NTb","kind":"tv","expected":{"title":"Undertow","season":2,"episodes":[5],"quality":"WEBDL-1080p","version":2},"src":"stayarr-tv:proper"}
+{"title":"Undertow.S02E05.REPACK.1080p.WEB-DL.DDP5.1.H.264-NTb","kind":"tv","expected":{"title":"Undertow","season":2,"episodes":[5],"version":2,"repack":true},"src":"stayarr-tv:proper"}
+{"title":"Undertow.S02E05.REPACK2.1080p.WEB-DL.DDP5.1.H.264-NTb","kind":"tv","expected":{"title":"Undertow","season":2,"episodes":[5],"version":3,"repack":true},"src":"stayarr-tv:proper"}
+{"title":"Undertow.S02E05.REAL.1080p.WEB-DL.DDP5.1.H.264-NTb","kind":"tv","expected":{"title":"Undertow","season":2,"episodes":[5],"real":1},"src":"stayarr-tv:proper"}
+{"title":"Paper.Planets.S01E06.PROPER.720p.HDTV.x264-FGT","kind":"tv","expected":{"title":"Paper Planets","season":1,"episodes":[6],"quality":"HDTV-720p","version":2},"src":"stayarr-tv:proper"}
+{"title":"Undertow.S01.REPACK.1080p.BluRay.x264-GROUP","kind":"tv","expected":{"title":"Undertow","season":1,"fullSeason":true,"version":2,"repack":true},"src":"stayarr-tv:proper"}
+{"title":"The.Evening.Tide.2026.11.19.PROPER.720p.HDTV.x264-FGT","kind":"tv","expected":{"title":"The Evening Tide","airDate":"2026-11-19","version":2},"src":"stayarr-tv:proper"}
+{"title":"Undertow.S02E05.Low.Water.1080p.WEB-DL.DDP5.1.H.264-NTb","kind":"tv","expected":{"title":"Undertow","season":2,"episodes":[5],"quality":"WEBDL-1080p","releaseGroup":"NTb"},"src":"stayarr-tv:single"}
+{"title":"Undertow (2025) - S02E05 - Low Water [WEBDL-1080p].mkv","kind":"tv","expected":{"season":2,"episodes":[5],"quality":"WEBDL-1080p"},"src":"stayarr-tv:single"}
+{"title":"Undertow.2025.S02E04.Harbour.Lights.1080p.WEB-DL.DDP5.1.H.264-NTb","kind":"tv","expected":{"season":2,"episodes":[4],"quality":"WEBDL-1080p"},"src":"stayarr-tv:single"}

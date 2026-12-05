@@ -1,0 +1,578 @@
+[
+ {
+  "customFormatScore": 1650,
+  "dateAdded": "2023-03-03T23:00:00Z",
+  "id": 14001,
+  "languages": [
+   {
+    "id": 1,
+    "name": "English"
+   }
+  ],
+  "mediaInfo": {
+   "audioBitrate": 640000,
+   "audioChannels": 5.1,
+   "audioCodec": "EAC3 Atmos",
+   "audioLanguages": "eng",
+   "audioStreamCount": 1,
+   "resolution": "3840x2160",
+   "runTime": "52:00",
+   "scanType": "Progressive",
+   "subtitles": "eng",
+   "videoBitDepth": 10,
+   "videoBitrate": 15600000,
+   "videoCodec": "h265",
+   "videoDynamicRange": "HDR",
+   "videoDynamicRangeType": "DV HDR10",
+   "videoFps": 23.976
+  },
+  "path": "/media/tv/Glass Quay (2023)/Season 01/Glass Quay - S01E01 - Episode 1 [WEBDL-2160p].mkv",
+  "quality": {
+   "quality": {
+    "id": 18,
+    "name": "WEBDL-2160p",
+    "resolution": 2160,
+    "source": "web"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "relativePath": "Season 01/Glass Quay - S01E01 - Episode 1 [WEBDL-2160p].mkv",
+  "releaseGroup": "NTb",
+  "releaseType": "singleEpisode",
+  "seasonNumber": 1,
+  "seriesId": 14,
+  "size": 2200000000
+ },
+ {
+  "customFormatScore": 1650,
+  "dateAdded": "2023-03-06T23:00:00Z",
+  "id": 14002,
+  "languages": [
+   {
+    "id": 1,
+    "name": "English"
+   }
+  ],
+  "mediaInfo": {
+   "audioBitrate": 640000,
+   "audioChannels": 5.1,
+   "audioCodec": "EAC3 Atmos",
+   "audioLanguages": "eng",
+   "audioStreamCount": 1,
+   "resolution": "3840x2160",
+   "runTime": "52:00",
+   "scanType": "Progressive",
+   "subtitles": "eng",
+   "videoBitDepth": 10,
+   "videoBitrate": 15600000,
+   "videoCodec": "h265",
+   "videoDynamicRange": "HDR",
+   "videoDynamicRangeType": "DV HDR10",
+   "videoFps": 23.976
+  },
+  "path": "/media/tv/Glass Quay (2023)/Season 01/Glass Quay - S01E02 - Episode 2 [WEBDL-2160p].mkv",
+  "quality": {
+   "quality": {
+    "id": 18,
+    "name": "WEBDL-2160p",
+    "resolution": 2160,
+    "source": "web"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "relativePath": "Season 01/Glass Quay - S01E02 - Episode 2 [WEBDL-2160p].mkv",
+  "releaseGroup": "NTb",
+  "releaseType": "singleEpisode",
+  "seasonNumber": 1,
+  "seriesId": 14,
+  "size": 2200000000
+ },
+ {
+  "customFormatScore": 1650,
+  "dateAdded": "2023-03-09T23:00:00Z",
+  "id": 14003,
+  "languages": [
+   {
+    "id": 1,
+    "name": "English"
+   }
+  ],
+  "mediaInfo": {
+   "audioBitrate": 640000,
+   "audioChannels": 5.1,
+   "audioCodec": "EAC3 Atmos",
+   "audioLanguages": "eng",
+   "audioStreamCount": 1,
+   "resolution": "3840x2160",
+   "runTime": "52:00",
+   "scanType": "Progressive",
+   "subtitles": "eng",
+   "videoBitDepth": 10,
+   "videoBitrate": 15600000,
+   "videoCodec": "h265",
+   "videoDynamicRange": "HDR",
+   "videoDynamicRangeType": "DV HDR10",
+   "videoFps": 23.976
+  },
+  "path": "/media/tv/Glass Quay (2023)/Season 01/Glass Quay - S01E03 - Episode 3 [WEBDL-2160p].mkv",
+  "quality": {
+   "quality": {
+    "id": 18,
+    "name": "WEBDL-2160p",
+    "resolution": 2160,
+    "source": "web"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "relativePath": "Season 01/Glass Quay - S01E03 - Episode 3 [WEBDL-2160p].mkv",
+  "releaseGroup": "NTb",
+  "releaseType": "singleEpisode",
+  "seasonNumber": 1,
+  "seriesId": 14,
+  "size": 2200000000
+ },
+ {
+  "customFormatScore": 1650,
+  "dateAdded": "2023-03-12T23:00:00Z",
+  "id": 14004,
+  "languages": [
+   {
+    "id": 1,
+    "name": "English"
+   }
+  ],
+  "mediaInfo": {
+   "audioBitrate": 640000,
+   "audioChannels": 5.1,
+   "audioCodec": "EAC3 Atmos",
+   "audioLanguages": "eng",
+   "audioStreamCount": 1,
+   "resolution": "3840x2160",
+   "runTime": "52:00",
+   "scanType": "Progressive",
+   "subtitles": "eng",
+   "videoBitDepth": 10,
+   "videoBitrate": 15600000,
+   "videoCodec": "h265",
+   "videoDynamicRange": "HDR",
+   "videoDynamicRangeType": "DV HDR10",
+   "videoFps": 23.976
+  },
+  "path": "/media/tv/Glass Quay (2023)/Season 01/Glass Quay - S01E04 - Episode 4 [WEBDL-2160p].mkv",
+  "quality": {
+   "quality": {
+    "id": 18,
+    "name": "WEBDL-2160p",
+    "resolution": 2160,
+    "source": "web"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "relativePath": "Season 01/Glass Quay - S01E04 - Episode 4 [WEBDL-2160p].mkv",
+  "releaseGroup": "NTb",
+  "releaseType": "singleEpisode",
+  "seasonNumber": 1,
+  "seriesId": 14,
+  "size": 2200000000
+ },
+ {
+  "customFormatScore": 1650,
+  "dateAdded": "2023-03-15T23:00:00Z",
+  "id": 14005,
+  "languages": [
+   {
+    "id": 1,
+    "name": "English"
+   }
+  ],
+  "mediaInfo": {
+   "audioBitrate": 640000,
+   "audioChannels": 5.1,
+   "audioCodec": "EAC3 Atmos",
+   "audioLanguages": "eng",
+   "audioStreamCount": 1,
+   "resolution": "3840x2160",
+   "runTime": "52:00",
+   "scanType": "Progressive",
+   "subtitles": "eng",
+   "videoBitDepth": 10,
+   "videoBitrate": 15600000,
+   "videoCodec": "h265",
+   "videoDynamicRange": "HDR",
+   "videoDynamicRangeType": "DV HDR10",
+   "videoFps": 23.976
+  },
+  "path": "/media/tv/Glass Quay (2023)/Season 01/Glass Quay - S01E05 - Episode 5 [WEBDL-2160p].mkv",
+  "quality": {
+   "quality": {
+    "id": 18,
+    "name": "WEBDL-2160p",
+    "resolution": 2160,
+    "source": "web"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "relativePath": "Season 01/Glass Quay - S01E05 - Episode 5 [WEBDL-2160p].mkv",
+  "releaseGroup": "NTb",
+  "releaseType": "singleEpisode",
+  "seasonNumber": 1,
+  "seriesId": 14,
+  "size": 2200000000
+ },
+ {
+  "customFormatScore": 1650,
+  "dateAdded": "2023-03-18T23:00:00Z",
+  "id": 14006,
+  "languages": [
+   {
+    "id": 1,
+    "name": "English"
+   }
+  ],
+  "mediaInfo": {
+   "audioBitrate": 640000,
+   "audioChannels": 5.1,
+   "audioCodec": "EAC3 Atmos",
+   "audioLanguages": "eng",
+   "audioStreamCount": 1,
+   "resolution": "3840x2160",
+   "runTime": "52:00",
+   "scanType": "Progressive",
+   "subtitles": "eng",
+   "videoBitDepth": 10,
+   "videoBitrate": 15600000,
+   "videoCodec": "h265",
+   "videoDynamicRange": "HDR",
+   "videoDynamicRangeType": "DV HDR10",
+   "videoFps": 23.976
+  },
+  "path": "/media/tv/Glass Quay (2023)/Season 01/Glass Quay - S01E06 - Episode 6 [WEBDL-2160p].mkv",
+  "quality": {
+   "quality": {
+    "id": 18,
+    "name": "WEBDL-2160p",
+    "resolution": 2160,
+    "source": "web"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "relativePath": "Season 01/Glass Quay - S01E06 - Episode 6 [WEBDL-2160p].mkv",
+  "releaseGroup": "NTb",
+  "releaseType": "singleEpisode",
+  "seasonNumber": 1,
+  "seriesId": 14,
+  "size": 2200000000
+ },
+ {
+  "customFormatScore": 1650,
+  "dateAdded": "2023-04-03T23:00:00Z",
+  "id": 14007,
+  "languages": [
+   {
+    "id": 1,
+    "name": "English"
+   }
+  ],
+  "mediaInfo": {
+   "audioBitrate": 640000,
+   "audioChannels": 5.1,
+   "audioCodec": "EAC3 Atmos",
+   "audioLanguages": "eng",
+   "audioStreamCount": 1,
+   "resolution": "3840x2160",
+   "runTime": "52:00",
+   "scanType": "Progressive",
+   "subtitles": "eng",
+   "videoBitDepth": 10,
+   "videoBitrate": 15600000,
+   "videoCodec": "h265",
+   "videoDynamicRange": "HDR",
+   "videoDynamicRangeType": "DV HDR10",
+   "videoFps": 23.976
+  },
+  "path": "/media/tv/Glass Quay (2023)/Season 02/Glass Quay - S02E01 - Episode 1 [WEBDL-2160p].mkv",
+  "quality": {
+   "quality": {
+    "id": 18,
+    "name": "WEBDL-2160p",
+    "resolution": 2160,
+    "source": "web"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "relativePath": "Season 02/Glass Quay - S02E01 - Episode 1 [WEBDL-2160p].mkv",
+  "releaseGroup": "NTb",
+  "releaseType": "singleEpisode",
+  "seasonNumber": 2,
+  "seriesId": 14,
+  "size": 2200000000
+ },
+ {
+  "customFormatScore": 1650,
+  "dateAdded": "2023-04-06T23:00:00Z",
+  "id": 14008,
+  "languages": [
+   {
+    "id": 1,
+    "name": "English"
+   }
+  ],
+  "mediaInfo": {
+   "audioBitrate": 640000,
+   "audioChannels": 5.1,
+   "audioCodec": "EAC3 Atmos",
+   "audioLanguages": "eng",
+   "audioStreamCount": 1,
+   "resolution": "3840x2160",
+   "runTime": "52:00",
+   "scanType": "Progressive",
+   "subtitles": "eng",
+   "videoBitDepth": 10,
+   "videoBitrate": 15600000,
+   "videoCodec": "h265",
+   "videoDynamicRange": "HDR",
+   "videoDynamicRangeType": "DV HDR10",
+   "videoFps": 23.976
+  },
+  "path": "/media/tv/Glass Quay (2023)/Season 02/Glass Quay - S02E02 - Episode 2 [WEBDL-2160p].mkv",
+  "quality": {
+   "quality": {
+    "id": 18,
+    "name": "WEBDL-2160p",
+    "resolution": 2160,
+    "source": "web"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "relativePath": "Season 02/Glass Quay - S02E02 - Episode 2 [WEBDL-2160p].mkv",
+  "releaseGroup": "NTb",
+  "releaseType": "singleEpisode",
+  "seasonNumber": 2,
+  "seriesId": 14,
+  "size": 2200000000
+ },
+ {
+  "customFormatScore": 1650,
+  "dateAdded": "2023-04-09T23:00:00Z",
+  "id": 14009,
+  "languages": [
+   {
+    "id": 1,
+    "name": "English"
+   }
+  ],
+  "mediaInfo": {
+   "audioBitrate": 640000,
+   "audioChannels": 5.1,
+   "audioCodec": "EAC3 Atmos",
+   "audioLanguages": "eng",
+   "audioStreamCount": 1,
+   "resolution": "3840x2160",
+   "runTime": "52:00",
+   "scanType": "Progressive",
+   "subtitles": "eng",
+   "videoBitDepth": 10,
+   "videoBitrate": 15600000,
+   "videoCodec": "h265",
+   "videoDynamicRange": "HDR",
+   "videoDynamicRangeType": "DV HDR10",
+   "videoFps": 23.976
+  },
+  "path": "/media/tv/Glass Quay (2023)/Season 02/Glass Quay - S02E03 - Episode 3 [WEBDL-2160p].mkv",
+  "quality": {
+   "quality": {
+    "id": 18,
+    "name": "WEBDL-2160p",
+    "resolution": 2160,
+    "source": "web"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "relativePath": "Season 02/Glass Quay - S02E03 - Episode 3 [WEBDL-2160p].mkv",
+  "releaseGroup": "NTb",
+  "releaseType": "singleEpisode",
+  "seasonNumber": 2,
+  "seriesId": 14,
+  "size": 2200000000
+ },
+ {
+  "customFormatScore": 1650,
+  "dateAdded": "2023-04-12T23:00:00Z",
+  "id": 14010,
+  "languages": [
+   {
+    "id": 1,
+    "name": "English"
+   }
+  ],
+  "mediaInfo": {
+   "audioBitrate": 640000,
+   "audioChannels": 5.1,
+   "audioCodec": "EAC3 Atmos",
+   "audioLanguages": "eng",
+   "audioStreamCount": 1,
+   "resolution": "3840x2160",
+   "runTime": "52:00",
+   "scanType": "Progressive",
+   "subtitles": "eng",
+   "videoBitDepth": 10,
+   "videoBitrate": 15600000,
+   "videoCodec": "h265",
+   "videoDynamicRange": "HDR",
+   "videoDynamicRangeType": "DV HDR10",
+   "videoFps": 23.976
+  },
+  "path": "/media/tv/Glass Quay (2023)/Season 02/Glass Quay - S02E04 - Episode 4 [WEBDL-2160p].mkv",
+  "quality": {
+   "quality": {
+    "id": 18,
+    "name": "WEBDL-2160p",
+    "resolution": 2160,
+    "source": "web"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "relativePath": "Season 02/Glass Quay - S02E04 - Episode 4 [WEBDL-2160p].mkv",
+  "releaseGroup": "NTb",
+  "releaseType": "singleEpisode",
+  "seasonNumber": 2,
+  "seriesId": 14,
+  "size": 2200000000
+ },
+ {
+  "customFormatScore": 1650,
+  "dateAdded": "2023-04-15T23:00:00Z",
+  "id": 14011,
+  "languages": [
+   {
+    "id": 1,
+    "name": "English"
+   }
+  ],
+  "mediaInfo": {
+   "audioBitrate": 640000,
+   "audioChannels": 5.1,
+   "audioCodec": "EAC3 Atmos",
+   "audioLanguages": "eng",
+   "audioStreamCount": 1,
+   "resolution": "3840x2160",
+   "runTime": "52:00",
+   "scanType": "Progressive",
+   "subtitles": "eng",
+   "videoBitDepth": 10,
+   "videoBitrate": 15600000,
+   "videoCodec": "h265",
+   "videoDynamicRange": "HDR",
+   "videoDynamicRangeType": "DV HDR10",
+   "videoFps": 23.976
+  },
+  "path": "/media/tv/Glass Quay (2023)/Season 02/Glass Quay - S02E05 - Episode 5 [WEBDL-2160p].mkv",
+  "quality": {
+   "quality": {
+    "id": 18,
+    "name": "WEBDL-2160p",
+    "resolution": 2160,
+    "source": "web"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "relativePath": "Season 02/Glass Quay - S02E05 - Episode 5 [WEBDL-2160p].mkv",
+  "releaseGroup": "NTb",
+  "releaseType": "singleEpisode",
+  "seasonNumber": 2,
+  "seriesId": 14,
+  "size": 2200000000
+ },
+ {
+  "customFormatScore": 1650,
+  "dateAdded": "2023-04-18T23:00:00Z",
+  "id": 14012,
+  "languages": [
+   {
+    "id": 1,
+    "name": "English"
+   }
+  ],
+  "mediaInfo": {
+   "audioBitrate": 640000,
+   "audioChannels": 5.1,
+   "audioCodec": "EAC3 Atmos",
+   "audioLanguages": "eng",
+   "audioStreamCount": 1,
+   "resolution": "3840x2160",
+   "runTime": "52:00",
+   "scanType": "Progressive",
+   "subtitles": "eng",
+   "videoBitDepth": 10,
+   "videoBitrate": 15600000,
+   "videoCodec": "h265",
+   "videoDynamicRange": "HDR",
+   "videoDynamicRangeType": "DV HDR10",
+   "videoFps": 23.976
+  },
+  "path": "/media/tv/Glass Quay (2023)/Season 02/Glass Quay - S02E06 - Episode 6 [WEBDL-2160p].mkv",
+  "quality": {
+   "quality": {
+    "id": 18,
+    "name": "WEBDL-2160p",
+    "resolution": 2160,
+    "source": "web"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "relativePath": "Season 02/Glass Quay - S02E06 - Episode 6 [WEBDL-2160p].mkv",
+  "releaseGroup": "NTb",
+  "releaseType": "singleEpisode",
+  "seasonNumber": 2,
+  "seriesId": 14,
+  "size": 2200000000
+ }
+]

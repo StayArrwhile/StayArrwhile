@@ -1,0 +1,79 @@
+# Fixture definition (synthetic site). Pattern: a form sign-in with a
+# hidden CSRF token the engine must send back, a token read with
+# selectorinputs, and a results list with rows to remove (ads).
+id: quay
+name: Quay
+description: Semi-private tracker with a sign-in form (fixture)
+language: en-US
+type: semi-private
+links:
+  - https://quay.example/
+caps:
+  categorymappings:
+    - {id: m, cat: Movies, desc: Movies}
+    - {id: t, cat: TV, desc: TV}
+  modes:
+    search: [q]
+    tv-search: [q, season, ep]
+settings:
+  - name: username
+    type: text
+    label: Username
+  - name: password
+    type: password
+    label: Password
+login:
+  path: account/login
+  method: form
+  form: form#login
+  inputs:
+    user: "{{ .Config.username }}"
+    pass: "{{ .Config.password }}"
+  selectorinputs:
+    nonce:
+      selector: meta[name="login-nonce"]
+      attribute: content
+  error:
+    - selector: p.flash.error
+  test:
+    path: account
+    selector: span.who
+search:
+  paths:
+    - path: search
+  inputs:
+    q: "{{ .Keywords }}"
+    type: "{{ join .Categories \",\" }}"
+  rows:
+    selector: ul.results > li
+    remove: span.badge
+  fields:
+    title:
+      selector: a.name
+      remove: span.badge
+    details:
+      selector: a.name
+      attribute: href
+    download:
+      selector: a.get
+      attribute: href
+    category:
+      selector: a.name
+      attribute: data-type
+    size:
+      selector: span.size
+    seeders:
+      selector: span.peers
+      filters:
+        - name: split
+          args: ["/", 0]
+    leechers:
+      selector: span.peers
+      filters:
+        - name: split
+          args: ["/", 1]
+    date:
+      selector: span.when
+      filters:
+        - name: dateparse
+          args: "2006-01-02 15:04"

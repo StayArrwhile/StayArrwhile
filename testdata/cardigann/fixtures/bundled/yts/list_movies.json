@@ -1,0 +1,7 @@
+{"status":"ok","status_message":"Query was successful","data":{"movie_count":1,"limit":50,"page_number":1,"movies":[
+ {"id":7101,"url":"https://yts.mx/movies/northlight-2024","imdb_code":"tt9100001","title":"Northlight","title_long":"Northlight (2024)","year":2024,"large_cover_image":"https://yts.mx/assets/images/movies/northlight_2024/large-cover.jpg",
+  "torrents":[
+   {"url":"https://yts.mx/torrent/download/AAAA000000000000000000000000000000000001","hash":"AAAA000000000000000000000000000000000001","quality":"1080p","type":"bluray","video_codec":"x264","bit_depth":"8","audio_channels":"2.0","seeds":210,"peers":14,"size_bytes":2254857830,"date_uploaded_unix":1795078800},
+   {"url":"https://yts.mx/torrent/download/AAAA000000000000000000000000000000000002","hash":"AAAA000000000000000000000000000000000002","quality":"2160p","type":"web","video_codec":"x265","bit_depth":"10","audio_channels":"5.1","seeds":95,"peers":7,"size_bytes":5690831667,"date_uploaded_unix":1795165200}
+  ]}
+]}}

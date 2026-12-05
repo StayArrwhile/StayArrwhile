@@ -1,0 +1,218 @@
+#!/usr/bin/env node
+// One part of CI's Full tier, in deploy/ci.Dockerfile's base image, the
+// same way on GitHub's runners and on the build PC (F26 gate 3: Full split
+// into jobs that each fit one hosted runner).
+//
+//   node tools/ci/full-part.mjs race "<parts>"   deploy/ci-race.sh's parts (RACE_ONLY): rest, twice, app0 …
+//   node tools/ci/full-part.mjs e2e <i>/<n>      the binary, then the i-th of n shares of the browser specs, in one lane
+//   node tools/ci/full-part.mjs security         the toolchain versions and deploy/ci-security.sh
+//   node tools/ci/full-part.mjs e2e-files <i>/<n>
+//                                                (inside the image) the share's spec files, for E2E_ONLY
+//
+// Together the race parts, the e2e shards and security are what
+// deploy/ci.Dockerfile's full target runs: the race suite, the binary's
+// size and the browser lanes, the security checks and the versions.
+//
+// It builds the base stage, then runs the part in a container of it. On a
+// self-hosted runner the container gets what a hosted one has (4 CPUs,
+// 16 GB of memory), so the times say whether the part fits there. Either
+// way it measures and reports (stdout and the job's summary): the build and
+// run times, the image's size, the container's peak writable layer and
+// memory, and, on a Linux host, the disk the job used at its peak.
+import { execFileSync, spawn, spawnSync } from 'node:child_process'
+import { appendFileSync, readdirSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+
+const here = dirname(fileURLToPath(import.meta.url))
+const ROOT = join(here, '..', '..')
+export const HOSTED = { cpus: 4, memory: '16g' } // GitHub's standard Linux runner for public repos
+export const BINARY_LIMIT = 62914560 // 60 MiB, as deploy/ci.Dockerfile's e2e stage
+
+/** The shell script a part runs in the container, and its environment. */
+export function partCommand(part, args = []) {
+  if (part === 'race') {
+    const only = (args[0] ?? '').trim()
+    if (!only) throw new Error('race needs its parts, e.g. "rest" or "app0 app1"')
+    return { env: { RACE_ONLY: only }, script: 'sh deploy/ci-race.sh' }
+  }
+  if (part === 'e2e') {
+    const [shard, of] = shardArgs(args)
+    return {
+      env: { E2E_LANES: '1' },
+      script: [
+        'set -e',
+        `files=$(node tools/ci/full-part.mjs e2e-files ${shard}/${of})`,
+        `echo "e2e, share ${shard} of ${of} (after the foundation): $files"`,
+        'make build',
+        'size=$(stat -c %s bin/stayarrwhile)',
+        'echo "binary: $size bytes"',
+        `test "$size" -lt ${BINARY_LIMIT}`,
+        'E2E_ONLY="$files" npm --prefix web run e2e',
+      ].join('\n'),
+    }
+  }
+  if (part === 'security') {
+    return { env: { SEC_OUT: '/tmp/security' }, script: 'set -e\nsh deploy/ci-versions.sh\nsh deploy/ci-security.sh' }
+  }
+  throw new Error(`unknown part "${part}": race, e2e or security`)
+}
+
+function shardArgs(args) {
+  const m = /^(\d+)\/(\d+)$/.exec((args[0] ?? '').trim())
+  const shard = m ? Number(m[1]) : 0
+  const of = m ? Number(m[2]) : 0
+  if (!m || of < 1 || shard < 1 || shard > of) {
+    throw new Error(`e2e needs <i>/<n>, 1 ≤ i ≤ n (got "${args.join(' ')}")`)
+  }
+  return [shard, of]
+}
+
+/**
+ * One share of the browser specs: the lanes web/e2e/lanes.ts plans for `of`
+ * lanes (groups kept together), the shard-th, without the foundation every
+ * lane runs first. "foundation" when the share is empty (E2E_ONLY then runs
+ * the foundation alone, never everything).
+ */
+export function shardFiles(lanes, specs, shard, of) {
+  const plan = lanes.planLanes(specs, of)
+  const files = (plan[shard - 1] ?? []).filter((f) => !lanes.foundation.includes(f))
+  return files.length ? files.join(',') : 'foundation'
+}
+
+/** docker run's arguments for a part. */
+export function runArgs({ name, image, env, script, emulate }) {
+  const args = ['run', '--name', name, '--shm-size', '1g']
+  if (emulate) args.push('--cpus', String(HOSTED.cpus), '--memory', HOSTED.memory, '--memory-swap', HOSTED.memory)
+  for (const [k, v] of Object.entries(env)) args.push('-e', `${k}=${v}`)
+  args.push('--entrypoint', 'sh', image, '-c', script)
+  return args
+}
+
+/** Bytes in a size as docker prints it: 0B, 12.3kB, 512MB, 1.5GB, 1.2GiB. */
+export function parseSize(text) {
+  const m = /^\s*([\d.]+)\s*([kKMGT]?i?B)/.exec(text ?? '')
+  if (!m) return 0
+  const unit = m[2].replace('i', '').toUpperCase()
+  const pow = { B: 0, KB: 1, MB: 2, GB: 3, TB: 4 }[unit] ?? 0
+  const base = m[2].includes('i') ? 1024 : 1000
+  return Math.round(Number(m[1]) * base ** pow)
+}
+
+export function gb(bytes) {
+  return `${(bytes / 1e9).toFixed(1)} GB`
+}
+
+export function minutes(ms) {
+  const s = Math.round(ms / 1000)
+  return `${Math.floor(s / 60)} min ${String(s % 60).padStart(2, '0')} s`
+}
+
+function quiet(cmd, args) {
+  try {
+    return execFileSync(cmd, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim()
+  } catch {
+    return ''
+  }
+}
+
+/** Bytes used on the filesystem holding a path (Linux hosts), or 0. */
+function usedOn(path) {
+  if (process.platform !== 'linux') return 0
+  const out = quiet('df', ['-B1', '--output=used', path])
+  return Number(out.split('\n')[1] ?? 0) || 0
+}
+
+/** The container's writable layer and memory now. */
+function sample(name) {
+  const layer = parseSize(quiet('docker', ['ps', '-a', '-s', '--filter', `name=^/${name}$`, '--format', '{{.Size}}']))
+  const memory = parseSize(quiet('docker', ['stats', '--no-stream', '--format', '{{.MemUsage}}', name]))
+  return { layer, memory }
+}
+
+async function main() {
+  const [part, ...args] = process.argv.slice(2)
+  if (part === 'e2e-files') {
+    const [shard, of] = shardArgs(args)
+    const lanes = await import(pathToFileURL(join(ROOT, 'web', 'e2e', 'lanes.ts')).href)
+    const specs = readdirSync(join(ROOT, 'web', 'e2e'))
+      .filter((f) => f.endsWith('.spec.ts'))
+      .sort()
+    console.log(shardFiles(lanes, specs, shard, of))
+    return
+  }
+
+  const { env, script } = partCommand(part, args)
+  const label = [part, ...args].join(' ')
+  const sha = (process.env.GITHUB_SHA || quiet('git', ['rev-parse', 'HEAD']) || 'local').toLowerCase()
+  const image = `stayarrwhile-ci-base:${sha}`
+  const name = `stayarr-full-${process.env.GITHUB_RUN_ID ?? 'local'}-${process.env.GITHUB_JOB ?? part}-${process.pid}`
+  const emulate = process.env.RUNNER_ENVIRONMENT !== 'github-hosted'
+  // Docker's images and containers live on / on GitHub's Linux runners.
+  const startDisk = usedOn('/')
+
+  console.log(`full-part: ${label}${emulate ? ` (as a hosted runner: ${HOSTED.cpus} CPUs, ${HOSTED.memory} memory)` : ''}`)
+  const t0 = Date.now()
+  const build = spawnSync('docker', ['build', '-f', 'deploy/ci.Dockerfile', '--target', 'base', '--progress=plain', '-t', image, '.'], {
+    cwd: ROOT,
+    stdio: 'inherit',
+  })
+  const buildMs = Date.now() - t0
+  if (build.status !== 0) {
+    console.error(`✕ full-part: the base image didn't build (exit ${build.status})`)
+    process.exit(1)
+  }
+  const imageBytes = Number(quiet('docker', ['image', 'inspect', '-f', '{{.Size}}', image])) || 0
+  const afterBuildDisk = usedOn('/')
+
+  const peak = { layer: 0, memory: 0, disk: afterBuildDisk }
+  const take = () => {
+    const s = sample(name)
+    peak.layer = Math.max(peak.layer, s.layer)
+    peak.memory = Math.max(peak.memory, s.memory)
+    peak.disk = Math.max(peak.disk, usedOn('/'))
+  }
+  const t1 = Date.now()
+  const child = spawn('docker', runArgs({ name, image, env, script, emulate }), { cwd: ROOT, stdio: 'inherit' })
+  const timer = setInterval(take, 30_000)
+  const code = await new Promise((resolve) => child.on('close', (c) => resolve(c ?? 1)))
+  clearInterval(timer)
+  const runMs = Date.now() - t1
+  take()
+  quiet('docker', ['rm', '-f', name])
+  quiet('docker', ['image', 'rm', image])
+
+  const row = {
+    part: label,
+    runner: emulate ? `self-hosted, as hosted (${HOSTED.cpus} CPUs, ${HOSTED.memory})` : 'GitHub-hosted',
+    build: minutes(buildMs),
+    run: minutes(runMs),
+    image: gb(imageBytes),
+    layerPeak: gb(peak.layer),
+    memoryPeak: gb(peak.memory),
+    diskUsedPeak: startDisk ? gb(peak.disk - startDisk) : 'n/a (not a Linux host)',
+    passed: code === 0,
+  }
+  console.log(`full-part: ${JSON.stringify(row)}`)
+  if (process.env.GITHUB_STEP_SUMMARY) {
+    appendFileSync(
+      process.env.GITHUB_STEP_SUMMARY,
+      [
+        `### Full, ${label}: ${code === 0 ? '● passed' : `✕ failed (exit ${code})`}`,
+        '',
+        '| Runner | Base build | Run | Base image | Container layer, peak | Memory, peak | Disk used by the job, peak |',
+        '|---|---|---|---|---|---|---|',
+        `| ${row.runner} | ${row.build} | ${row.run} | ${row.image} | ${row.layerPeak} | ${row.memoryPeak} | ${row.diskUsedPeak} |`,
+        '',
+      ].join('\n'),
+    )
+  }
+  process.exit(code)
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
+  main().catch((err) => {
+    console.error(`✕ full-part: ${err.message}`)
+    process.exit(2)
+  })
+}

@@ -1,0 +1,44 @@
+{
+  "_about": "What MusicBrainz's web service (ws/2, fmt=json) answers, read from three public JSON lookups and its API documentation (3 Dec 2026): field names and JSON types, no values. internal/testfakes' MusicBrainz may leave fields out, but every field it sends must be here with this type, and every field StayArrwhile reads (reads) must be in its answer: a fake kinder than the real thing hides bugs (F35 stage 2, audit C1). Types: string, number, bool, array, object; |null where the real one sends null. Over the rate (one request a second) every answer is 503.",
+  "_source": [
+    "https://musicbrainz.org/ws/2/artist/5b11f4ce-a62d-471e-81fc-a69a8278c7da?inc=aliases+genres+tags&fmt=json",
+    "https://musicbrainz.org/ws/2/release-group?artist=5b11f4ce-a62d-471e-81fc-a69a8278c7da&limit=2&fmt=json",
+    "https://musicbrainz.org/ws/2/release/b84ee12a-09ef-421b-82de-0441a926375b?inc=recordings+media+labels&fmt=json",
+    "https://musicbrainz.org/doc/MusicBrainz_API/Search, /Rate_Limiting"
+  ],
+  "artist": {
+    "id": "string", "name": "string", "sort-name": "string", "disambiguation": "string", "type": "string|null", "type-id": "string|null",
+    "country": "string|null", "life-span": "object", "aliases": "array", "genres": "array", "tags": "array", "area": "object|null",
+    "begin-area": "object|null", "end-area": "object|null", "gender": "string|null", "gender-id": "string|null", "isnis": "array",
+    "ipis": "array", "score": "number", "release-groups": "array"
+  },
+  "artist reads": ["id", "name", "sort-name", "disambiguation", "type", "country", "life-span"],
+  "life-span": {"begin": "string|null", "end": "string|null", "ended": "bool|null"},
+  "alias": {"name": "string", "sort-name": "string", "type": "string|null", "type-id": "string|null", "primary": "bool|null",
+    "locale": "string|null", "begin": "string|null", "end": "string|null", "ended": "bool"},
+  "genre": {"id": "string", "name": "string", "disambiguation": "string", "count": "number"},
+  "tag": {"name": "string", "count": "number"},
+  "search": {"created": "string", "count": "number", "offset": "number", "artists": "array", "release-groups": "array"},
+  "release-group browse": {"release-groups": "array", "release-group-count": "number", "release-group-offset": "number"},
+  "release-group": {
+    "id": "string", "title": "string", "primary-type": "string|null", "primary-type-id": "string|null", "secondary-types": "array",
+    "secondary-type-ids": "array", "first-release-date": "string", "disambiguation": "string", "score": "number", "releases": "array"
+  },
+  "release-group reads": ["id", "title", "primary-type", "secondary-types", "first-release-date"],
+  "release browse": {"releases": "array", "release-count": "number", "release-offset": "number"},
+  "release": {
+    "id": "string", "title": "string", "status": "string|null", "status-id": "string|null", "date": "string", "country": "string|null",
+    "disambiguation": "string", "barcode": "string|null", "asin": "string|null", "packaging": "string|null", "packaging-id": "string|null",
+    "quality": "string", "text-representation": "object", "release-events": "array", "label-info": "array",
+    "cover-art-archive": "object", "media": "array", "release-group": "object"
+  },
+  "release reads": ["id", "title", "status", "date", "country", "media"],
+  "label-info": {"catalog-number": "string|null", "label": "object|null"},
+  "label": {"id": "string", "name": "string", "sort-name": "string", "type": "string|null", "type-id": "string|null",
+    "label-code": "number|null", "disambiguation": "string"},
+  "medium": {"position": "number", "format": "string|null", "format-id": "string|null", "track-count": "number", "tracks": "array",
+    "title": "string", "id": "string", "track-offset": "number"},
+  "track": {"id": "string", "number": "string", "position": "number", "title": "string", "length": "number|null", "recording": "object"},
+  "recording": {"id": "string", "title": "string", "length": "number|null", "disambiguation": "string", "first-release-date": "string",
+    "video": "bool"}
+}

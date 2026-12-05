@@ -1,0 +1,538 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>StayArrwhile D2 — First-run setup</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=Instrument+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0A0F0E}
+a{color:#E8B04B}a:hover{color:#F6D089}
+</style>
+</helmet>
+<div style="width: 100%; min-height: 1220px; background: #0A0F0E; color: #ECE7DA; font-family: 'Instrument Sans', system-ui, sans-serif; display: flex; flex-direction: column">
+  <header style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding: 14px 32px; background: #070B0A; border-bottom: 1px solid #26332D">
+    <span style="display: flex; align-items: center; gap: 10px; min-height: 40px">
+      <svg aria-hidden="true" width="34" height="34" viewBox="0 0 34 34" fill="none" stroke="#E8B04B" stroke-width="1.5" stroke-linecap="round"><circle cx="17" cy="17" r="15"></circle><path d="M17 4v3M4 17h3M27 17h3M7.8 7.8l2.1 2.1M26.2 7.8l-2.1 2.1"></path><path d="M17 17l6-7" stroke="#6FD6C8" stroke-width="2"></path><circle cx="17" cy="17" r="1.8" fill="#E8B04B"></circle></svg>
+      <span style="font-family: 'Archivo', sans-serif; font-stretch: 125%; font-weight: 800; font-size: 16px; letter-spacing: 0.04em; text-transform: uppercase">Stay<span style="color: #E8B04B">Arr</span>while</span>
+    </span>
+    <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: #8C9A90">First-run setup</span>
+    <div style="flex: 1"></div>
+    <span role="status" style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #B9C2B8">FRI 20 NOV 10:58 · <span style="color: #6FD6C8">{{stepReadout}}</span></span>
+  </header>
+
+  <div style="flex: 1; display: flex; flex-wrap: wrap">
+    <aside style="flex: 1 0 312px; max-width: 100%; display: flex; flex-direction: column; gap: 24px; padding: 24px 16px 28px; box-sizing: border-box; background: #070B0A; border-right: 1px solid #26332D">
+      <nav aria-label="Setup steps" style="display: flex; flex-direction: column; gap: 2px">
+        <span style="padding: 0 10px 6px; font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: #8C9A90">Steps</span>
+        <sc-for list="{{steps}}" as="s" hint-placeholder-count="6">
+          <button type="button" aria-current="{{s.cur}}" onClick="{{s.go}}" style="{{s.style}}">
+            <span aria-hidden="true" style="{{s.badge}}">{{s.mark}}</span>
+            <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px"><span style="font-size: 14px; font-weight: 600; line-height: 1.25">{{s.label}}</span><span style="{{s.stateStyle}}">{{s.state}}</span></span>
+          </button>
+        </sc-for>
+      </nav>
+
+      <div style="display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 16px; border: 1px solid #26332D; border-radius: 4px; background: #111815">
+        <span style="align-self: stretch; display: flex; justify-content: space-between; gap: 8px; font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: #8C9A90"><span>Setup pressure</span><span style="{{dialWordStyle}}">{{dialWord}}</span></span>
+        <div aria-hidden="true" style="{{dial.wrap}}">
+          <div style="{{dial.face}}"></div>
+          <sc-for list="{{dial.ticks}}" as="t" hint-placeholder-count="21"><span style="{{t}}"></span></sc-for>
+          <span style="{{dial.needle}}"></span><span style="{{dial.hub}}"></span>
+          <span style="position: absolute; left: 0; right: 0; bottom: 18px; text-align: center; font-family: 'IBM Plex Mono', monospace; font-size: 26px; font-weight: 600; color: #6FD6C8">{{doneN}}<span style="font-size: 12px; color: #8C9A90"> / 5</span></span>
+        </div>
+        <span style="align-self: stretch; font-family: 'IBM Plex Mono', monospace; font-size: 12px; line-height: 1.6; color: #B9C2B8">{{dialNote}}</span>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 1px; background: #26332D; border: 1px solid #26332D; border-radius: 4px; overflow: hidden">
+        <span style="padding: 10px 12px; background: #070B0A; font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: #8C9A90">Instruments online</span>
+        <sc-for list="{{instruments}}" as="m" hint-placeholder-count="5">
+          <div style="{{m.style}}">
+            <span style="display: flex; justify-content: space-between; gap: 8px; font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #8C9A90"><span>{{m.label}}</span></span>
+            <span aria-hidden="true" style="display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 2px"><sc-for list="{{m.segs}}" as="g" hint-placeholder-count="12"><span style="{{g}}"></span></sc-for></span>
+            <span style="{{m.valStyle}}">{{m.val}}</span>
+          </div>
+        </sc-for>
+      </div>
+    </aside>
+
+    <main style="flex: 999 1 640px; min-width: 0; display: flex; flex-direction: column">
+      <section aria-labelledby="step-h" style="{{heroStyle}}">
+        <div aria-hidden="true" style="{{sun}}"></div>
+        <div aria-hidden="true" style="{{ring1}}"></div>
+        <div aria-hidden="true" style="{{ring2}}"></div>
+        <div aria-hidden="true" style="position: absolute; left: -15%; right: -5%; bottom: -430px; height: 600px; border-radius: 50%; background: #0A1F25"></div>
+        <div aria-hidden="true" style="position: absolute; left: -5%; right: -25%; bottom: -500px; height: 600px; border-radius: 50%; background: #08171B"></div>
+
+        <sc-if value="{{is1}}" hint-placeholder-val="{{true}}">
+          <div style="position: relative; flex: 1; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 32px; padding: 64px 32px 40px">
+            <div style="flex: 1 1 480px; min-width: 0; max-width: 640px; display: flex; flex-direction: column; gap: 18px">
+              <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; font-weight: 500; letter-spacing: 0.16em; text-transform: uppercase; color: #6FD6C8">Step 1 of 6 · Welcome</span>
+              <h1 id="step-h" style="margin: 0; font-family: 'Archivo', sans-serif; font-stretch: 125%; font-weight: 800; font-size: clamp(48px, 6.2vw, 92px); line-height: 0.92; letter-spacing: -0.01em; text-transform: uppercase">Stay<span style="color: #E8B04B">Arr</span>while</h1>
+              <p style="margin: 0; font-size: 18px; line-height: 1.5; color: #ECE7DA">One station for films, series and music. It finds, grabs, renames and files everything, then hands playback to your media server. Setup takes about five minutes.</p>
+              <ul style="list-style: none; margin: 0; padding: 16px; display: flex; flex-direction: column; gap: 10px; border-radius: 4px; background: rgba(10,15,14,0.86); border: 1px solid rgba(236,231,218,0.18); font-size: 14px; line-height: 1.45">
+                <sc-for list="{{promises}}" as="p" hint-placeholder-count="4">
+                  <li style="display: flex; gap: 10px"><span aria-hidden="true" style="flex: 0 0 auto; font-family: 'IBM Plex Mono', monospace; color: #6FD6C8">●</span><span><span style="font-weight: 700">{{p.k}}</span> <span style="color: #B9C2B8">{{p.v}}</span></span></li>
+                </sc-for>
+              </ul>
+            </div>
+
+            <form aria-label="Owner account" style="flex: 0 1 400px; min-width: 280px; display: flex; flex-direction: column; gap: 14px; padding: 20px; border-radius: 4px; background: rgba(10,15,14,0.86); border: 1px solid rgba(236,231,218,0.18)">
+              <span style="display: flex; justify-content: space-between; gap: 8px; font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: #8C9A90"><span>Owner account</span><span style="color: #E8B04B">◆ Admin</span></span>
+              <div style="display: flex; flex-direction: column; gap: 6px">
+                <label for="su-name" style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #8C9A90">Display name</label>
+                <input id="su-name" type="text" value="H" autocomplete="name" style="height: 44px; padding: 0 12px; box-sizing: border-box; border-radius: 4px; border: 1px solid #3A4A42; background: #0C1211; color: #ECE7DA; font-family: 'Instrument Sans', sans-serif; font-size: 14px">
+              </div>
+              <div style="display: flex; flex-direction: column; gap: 6px">
+                <label for="su-user" style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #8C9A90">Username</label>
+                <input id="su-user" type="text" value="owner" autocomplete="username" style="height: 44px; padding: 0 12px; box-sizing: border-box; border-radius: 4px; border: 1px solid #3A4A42; background: #0C1211; color: #ECE7DA; font-family: 'IBM Plex Mono', monospace; font-size: 13px">
+              </div>
+              <div style="display: flex; flex-direction: column; gap: 6px">
+                <label for="su-mail" style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #8C9A90">Email for alerts (optional)</label>
+                <input id="su-mail" type="email" value="owner@home.lan" autocomplete="email" style="height: 44px; padding: 0 12px; box-sizing: border-box; border-radius: 4px; border: 1px solid #3A4A42; background: #0C1211; color: #ECE7DA; font-family: 'IBM Plex Mono', monospace; font-size: 13px">
+              </div>
+              <div style="display: flex; flex-wrap: wrap; gap: 12px">
+                <div style="flex: 1 1 150px; display: flex; flex-direction: column; gap: 6px">
+                  <label for="su-pass" style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #8C9A90">Password</label>
+                  <input id="su-pass" type="password" autocomplete="new-password" placeholder="12 characters or more" style="width: 100%; height: 44px; padding: 0 12px; box-sizing: border-box; border-radius: 4px; border: 1px solid #3A4A42; background: #0C1211; color: #ECE7DA; font-family: 'IBM Plex Mono', monospace; font-size: 13px">
+                </div>
+                <div style="flex: 1 1 150px; display: flex; flex-direction: column; gap: 6px">
+                  <label for="su-pass2" style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #8C9A90">Repeat password</label>
+                  <input id="su-pass2" type="password" autocomplete="new-password" placeholder="Once more" style="width: 100%; height: 44px; padding: 0 12px; box-sizing: border-box; border-radius: 4px; border: 1px solid #3A4A42; background: #0C1211; color: #ECE7DA; font-family: 'IBM Plex Mono', monospace; font-size: 13px">
+                </div>
+              </div>
+              <div style="display: flex; align-items: center; gap: 10px; font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #8C9A90"><span aria-hidden="true" style="flex: 1; height: 1px; background: #3A4A42"></span>or use an account you already have<span aria-hidden="true" style="flex: 1; height: 1px; background: #3A4A42"></span></div>
+              <div role="group" aria-label="Owner sign-in method" style="display: flex; flex-wrap: wrap; gap: 8px">
+                <sc-for list="{{signIns}}" as="m" hint-placeholder-count="2">
+                  <button type="button" aria-pressed="{{m.pressed}}" onClick="{{m.pick}}" style="{{m.style}}"><span aria-hidden="true" style="{{m.dot}}"></span>{{m.label}}</button>
+                </sc-for>
+              </div>
+              <p role="status" style="margin: 0; font-size: 13px; line-height: 1.5; color: #B9C2B8">{{ownerNote}}</p>
+            </form>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{notFirst}}" hint-placeholder-val="{{false}}">
+          <div style="position: relative; display: flex; flex-direction: column; gap: 12px; max-width: 760px; padding: 44px 32px 36px">
+            <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; font-weight: 500; letter-spacing: 0.16em; text-transform: uppercase; color: #6FD6C8">{{eyebrow}}</span>
+            <h1 id="step-h" style="margin: 0; font-family: 'Archivo', sans-serif; font-stretch: 125%; font-weight: 800; font-size: clamp(40px, 4.6vw, 64px); line-height: 0.94; text-transform: uppercase">{{title}}</h1>
+            <p style="margin: 0; font-size: 17px; line-height: 1.5; color: #ECE7DA">{{lead}}</p>
+          </div>
+        </sc-if>
+      </section>
+
+      <sc-if value="{{is2}}" hint-placeholder-val="{{false}}">
+        <div style="display: flex; flex-direction: column; gap: 28px; padding: 32px">
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1px; background: #26332D; border: 1px solid #26332D; border-radius: 4px; overflow: hidden">
+            <sc-for list="{{servers}}" as="o" hint-placeholder-count="3">
+              <div style="{{o.style}}">
+                <span style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px"><span style="font-family: 'Archivo', sans-serif; font-stretch: 118%; font-weight: 800; font-size: 20px; text-transform: uppercase">{{o.name}}</span><span role="status" style="{{o.pill}}">{{o.status}}</span></span>
+                <span style="font-size: 15px; font-weight: 700">{{o.title}}</span>
+                <span style="font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: #B9C2B8; overflow-wrap: anywhere">{{o.url}}</span>
+                <span style="{{o.noteStyle}}">{{o.note}}</span>
+                <div style="flex: 1"></div>
+                <button type="button" aria-label="{{o.aria}}" aria-pressed="{{o.pressed}}" onClick="{{o.toggle}}" style="{{o.btn}}">{{o.action}}</button>
+              </div>
+            </sc-for>
+          </div>
+          <p role="status" style="margin: -12px 0 0; font-family: 'IBM Plex Mono', monospace; font-size: 12px; line-height: 1.6; color: #B9C2B8">{{serverNote}}</p>
+
+          <section aria-labelledby="lib-h" style="display: flex; flex-direction: column; gap: 14px">
+            <h2 id="lib-h" style="margin: 0; font-family: 'Archivo', sans-serif; font-stretch: 112%; font-weight: 700; font-size: 20px; letter-spacing: 0.04em; text-transform: uppercase">Library mapping <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; font-weight: 400; letter-spacing: 0; color: #8C9A90">{{libMeta}}</span></h2>
+            <div style="overflow-x: auto; border: 1px solid #26332D; border-radius: 4px; background: #111815">
+              <table style="width: 100%; min-width: 900px; border-collapse: collapse; font-size: 14px">
+                <thead>
+                  <tr style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #8C9A90; text-align: left">
+                    <th scope="col" style="padding: 12px 14px; font-weight: 500; border-bottom: 1px solid #26332D">StayArrwhile section</th>
+                    <th scope="col" style="padding: 12px 14px; font-weight: 500; border-bottom: 1px solid #26332D">Jellyfin library</th>
+                    <th scope="col" style="padding: 12px 14px; font-weight: 500; border-bottom: 1px solid #26332D">Plex library</th>
+                    <th scope="col" style="padding: 12px 14px; font-weight: 500; border-bottom: 1px solid #26332D">Emby library</th>
+                    <th scope="col" style="padding: 12px 14px; font-weight: 500; border-bottom: 1px solid #26332D">Folder</th>
+                    <th scope="col" style="padding: 12px 14px; font-weight: 500; border-bottom: 1px solid #26332D">Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <sc-for list="{{libs}}" as="l" hint-placeholder-count="3">
+                    <tr>
+                      <td style="padding: 0 14px; height: 52px; border-bottom: 1px solid #26332D; font-weight: 600">{{l.dst}}</td>
+                      <td style="{{l.jfStyle}}">{{l.jf}}</td>
+                      <td style="{{l.plexStyle}}">{{l.plex}}</td>
+                      <td style="{{l.embyStyle}}">{{l.emby}}</td>
+                      <td style="padding: 0 14px; border-bottom: 1px solid #26332D; font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: #B9C2B8; white-space: nowrap">{{l.path}}</td>
+                      <td style="padding: 0 14px; border-bottom: 1px solid #26332D"><span style="{{l.stStyle}}">{{l.st}}</span></td>
+                    </tr>
+                  </sc-for>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; padding: 12px 16px; border-radius: 4px; border: 1px solid #26332D; background: #111815">
+            <span style="flex: 1 1 280px; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; font-weight: 700">Household signs in with their media server account</span><span style="font-size: 13px; line-height: 1.4; color: #B9C2B8">{{ssoNote}}</span></span>
+            <button type="button" aria-pressed="{{ssoPressed}}" aria-label="Household signs in with their media server account" onClick="{{toggleSso}}" style="display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 4px; border: 0; background: transparent; color: #ECE7DA; font-family: 'IBM Plex Mono', monospace; font-size: 13px; cursor: pointer"><span aria-hidden="true" style="{{ssoTrack}}"><span style="{{ssoKnob}}"></span></span>{{ssoText}}</button>
+          </div>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{is3}}" hint-placeholder-val="{{false}}">
+        <div style="display: flex; flex-direction: column; gap: 28px; padding: 32px">
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 1px; background: #26332D; border: 1px solid #26332D; border-radius: 4px; overflow: hidden">
+            <sc-for list="{{clients}}" as="c" hint-placeholder-count="2">
+              <div style="display: flex; flex-direction: column; gap: 14px; padding: 20px; background: #111815">
+                <span style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px"><span style="display: flex; flex-direction: column; gap: 2px"><span style="font-family: 'Archivo', sans-serif; font-stretch: 118%; font-weight: 800; font-size: 20px; text-transform: uppercase">{{c.name}}</span><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #B9C2B8">{{c.kind}}</span></span><span role="status" style="{{c.pill}}">{{c.status}}</span></span>
+                <dl style="margin: 0; display: flex; flex-direction: column; font-family: 'IBM Plex Mono', monospace; font-size: 13px">
+                  <div style="display: flex; justify-content: space-between; gap: 16px; padding: 9px 0; border-top: 1px solid #26332D"><dt style="color: #8C9A90">host</dt><dd style="margin: 0; font-weight: 600">{{c.host}}</dd></div>
+                  <div style="display: flex; justify-content: space-between; gap: 16px; padding: 9px 0; border-top: 1px solid #26332D"><dt style="color: #8C9A90">categories</dt><dd style="margin: 0; text-align: right">stayarr-tv · stayarr-films · stayarr-music</dd></div>
+                  <div style="display: flex; justify-content: space-between; gap: 16px; padding: 9px 0; border-top: 1px solid #26332D"><dt style="color: #8C9A90">used for</dt><dd style="margin: 0; text-align: right">{{c.use}}</dd></div>
+                </dl>
+                <div style="display: flex; flex-wrap: wrap; gap: 8px">
+                  <button type="button" aria-label="{{c.testAria}}" onClick="{{c.test}}" style="height: 40px; padding: 0 14px; border-radius: 4px; border: 1px solid #3A4A42; background: transparent; color: #ECE7DA; font-family: 'Instrument Sans', sans-serif; font-size: 14px; font-weight: 600; cursor: pointer">Test connection</button>
+                  <button type="button" aria-label="{{c.editAria}}" style="height: 40px; padding: 0 14px; border-radius: 4px; border: 1px solid #3A4A42; background: transparent; color: #ECE7DA; font-family: 'Instrument Sans', sans-serif; font-size: 14px; font-weight: 600; cursor: pointer">Edit</button>
+                </div>
+              </div>
+            </sc-for>
+          </div>
+
+          <section aria-labelledby="rpm-h" style="display: flex; flex-direction: column; gap: 14px">
+            <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px">
+              <h2 id="rpm-h" style="margin: 0; font-family: 'Archivo', sans-serif; font-stretch: 112%; font-weight: 700; font-size: 20px; letter-spacing: 0.04em; text-transform: uppercase">Remote path mapping <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; font-weight: 400; letter-spacing: 0; color: #8C9A90">1 rule · both clients</span></h2>
+              <button type="button" style="display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 14px; border-radius: 4px; border: 1px solid #3A4A42; background: #111815; color: #ECE7DA; font-family: 'Instrument Sans', sans-serif; font-size: 14px; font-weight: 600; cursor: pointer">
+                <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg>
+                Add client
+              </button>
+            </div>
+            <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding: 16px 20px; border-radius: 4px; border: 1px solid #26332D; background: #111815; font-family: 'IBM Plex Mono', monospace">
+              <span style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #8C9A90">The clients see</span><span style="font-size: 18px; font-weight: 600">/downloads</span></span>
+              <span aria-hidden="true" style="font-size: 20px; color: #E8B04B">→</span>
+              <span style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #8C9A90">StayArrwhile sees</span><span style="font-size: 18px; font-weight: 600; color: #6FD6C8">/media/downloads</span></span>
+              <div style="flex: 1"></div>
+              <span style="font-size: 12px; font-weight: 600; color: #8FD99B">✓ Same disk as /media · hardlinks will work</span>
+            </div>
+            <p style="margin: 0; font-size: 14px; line-height: 1.5; color: #B9C2B8">Needed because the clients run in their own containers on 192.0.2.20 and name the folder differently.</p>
+          </section>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{is4}}" hint-placeholder-val="{{false}}">
+        <div style="display: flex; flex-direction: column; gap: 20px; padding: 32px">
+          <div style="display: flex; flex-wrap: wrap; gap: 16px">
+            <a href="D2Import.dc.html" style="flex: 3 1 440px; min-width: 0; display: flex; flex-direction: column; gap: 14px; padding: 24px; border-radius: 4px; border: 1px solid #E8B04B; background: #18211D; color: #ECE7DA; text-decoration: none">
+              <span style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: #6FD6C8">● Scan found 6 apps on 192.0.2.20</span><span style="padding: 4px 8px; border-radius: 2px; background: #E8B04B; color: #1A1204; font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 600; letter-spacing: 0.08em">◆ RECOMMENDED</span></span>
+              <span style="font-family: 'Archivo', sans-serif; font-stretch: 125%; font-weight: 800; font-size: 32px; line-height: 1; text-transform: uppercase">Import from my *arr apps</span>
+              <span style="font-size: 15px; line-height: 1.5; color: #ECE7DA">Bring over your library, profiles, indexers, users and requests in one pass. You review everything before anything is written.</span>
+              <span style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1px; background: #26332D; border: 1px solid #26332D; border-radius: 4px; overflow: hidden">
+                <sc-for list="{{found}}" as="f" hint-placeholder-count="6">
+                  <span style="display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; background: #111815"><span style="font-size: 14px; font-weight: 700">{{f.app}}</span><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #B9C2B8">{{f.holds}}</span></span>
+                </sc-for>
+              </span>
+              <span style="display: flex; gap: 10px; font-size: 14px; line-height: 1.5; color: #B9C2B8"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6FD6C8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: 0 0 auto; margin-top: 2px"><rect x="5" y="11" width="14" height="9" rx="1"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg><span>Read-only. Your old apps keep running untouched, and nothing is deleted.</span></span>
+              <span style="align-self: flex-start; display: flex; align-items: center; height: 48px; padding: 0 22px; border-radius: 4px; background: #E8B04B; color: #1A1204; font-weight: 700; font-size: 15px">Review the import</span>
+            </a>
+            <a href="D2Empty.dc.html" style="flex: 2 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 14px; padding: 24px; border-radius: 4px; border: 1px solid #3A4A42; background: #111815; color: #ECE7DA; text-decoration: none">
+              <span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: #8C9A90">○ Empty library</span>
+              <span style="font-family: 'Archivo', sans-serif; font-stretch: 125%; font-weight: 800; font-size: 32px; line-height: 1; text-transform: uppercase">Start fresh</span>
+              <span style="font-size: 15px; line-height: 1.5; color: #ECE7DA">Open StayArrwhile with nothing in it and add titles one at a time. You will need to add indexers yourself.</span>
+              <span style="font-size: 14px; line-height: 1.5; color: #B9C2B8">You can still import later; the scan results are kept.</span>
+              <div style="flex: 1"></div>
+              <span style="align-self: flex-start; display: flex; align-items: center; height: 48px; padding: 0 22px; border-radius: 4px; border: 1px solid #3A4A42; color: #ECE7DA; font-weight: 600; font-size: 15px">Start with an empty library</span>
+            </a>
+          </div>
+          <p style="margin: 0; font-family: 'IBM Plex Mono', monospace; font-size: 12px; line-height: 1.6; color: #B9C2B8">Not sure yet? “Decide later” below carries on with setup. Both choices stay available on the last step.</p>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{is5}}" hint-placeholder-val="{{false}}">
+        <div style="display: flex; flex-direction: column; gap: 28px; padding: 32px">
+          <section aria-labelledby="root-h" style="display: flex; flex-direction: column; gap: 14px">
+            <h2 id="root-h" style="margin: 0; font-family: 'Archivo', sans-serif; font-stretch: 112%; font-weight: 700; font-size: 20px; letter-spacing: 0.04em; text-transform: uppercase">Root folders <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; font-weight: 400; letter-spacing: 0; color: #8C9A90">/media · 1.8 TB free of 8.0</span></h2>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1px; background: #26332D; border: 1px solid #26332D; border-radius: 4px; overflow: hidden">
+              <sc-for list="{{roots}}" as="r" hint-placeholder-count="3">
+                <div style="display: flex; flex-direction: column; gap: 6px; padding: 16px 18px; background: #111815">
+                  <span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #8C9A90">{{r.kind}}</span>
+                  <span style="font-family: 'IBM Plex Mono', monospace; font-size: 18px; font-weight: 600">{{r.path}}</span>
+                  <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; font-weight: 600; color: #8FD99B">✓ Writable</span>
+                </div>
+              </sc-for>
+            </div>
+          </section>
+
+          <section aria-labelledby="name-h" style="display: flex; flex-direction: column; gap: 14px">
+            <h2 id="name-h" style="margin: 0; font-family: 'Archivo', sans-serif; font-stretch: 112%; font-weight: 700; font-size: 20px; letter-spacing: 0.04em; text-transform: uppercase">Naming</h2>
+            <sc-for list="{{patterns}}" as="p" hint-placeholder-count="2">
+              <div style="display: flex; flex-direction: column; gap: 10px; padding: 16px 20px; border-radius: 4px; border: 1px solid #26332D; background: #111815">
+                <label for="{{p.id}}" style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #8C9A90">{{p.label}}</label>
+                <input id="{{p.id}}" type="text" value="{{p.pattern}}" spellcheck="false" style="width: 100%; height: 44px; padding: 0 12px; box-sizing: border-box; border-radius: 4px; border: 1px solid #3A4A42; background: #0C1211; color: #ECE7DA; font-family: 'IBM Plex Mono', monospace; font-size: 13px">
+                <span style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; font-family: 'IBM Plex Mono', monospace; font-size: 13px; line-height: 1.6"><span style="font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #8C9A90">Preview</span><span style="color: #6FD6C8; overflow-wrap: anywhere">{{p.preview}}</span></span>
+              </div>
+            </sc-for>
+          </section>
+
+          <section aria-labelledby="file-h" style="display: flex; flex-direction: column; gap: 14px">
+            <h2 id="file-h" style="margin: 0; font-family: 'Archivo', sans-serif; font-stretch: 112%; font-weight: 700; font-size: 20px; letter-spacing: 0.04em; text-transform: uppercase">File handling</h2>
+            <div style="display: flex; flex-direction: column; gap: 1px; background: #26332D; border: 1px solid #26332D; border-radius: 4px; overflow: hidden">
+              <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; padding: 12px 16px; background: #111815">
+                <span style="flex: 1 1 280px; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; font-weight: 700">Hardlinks instead of copies</span><span style="font-size: 13px; line-height: 1.4; color: #B9C2B8">{{hardNote}}</span></span>
+                <button type="button" aria-pressed="{{hardPressed}}" aria-label="Hardlinks instead of copies" onClick="{{toggleHard}}" style="display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 4px; border: 0; background: transparent; color: #ECE7DA; font-family: 'IBM Plex Mono', monospace; font-size: 13px; cursor: pointer"><span aria-hidden="true" style="{{hardTrack}}"><span style="{{hardKnob}}"></span></span>{{hardText}}</button>
+              </div>
+              <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; padding: 12px 16px; min-height: 68px; box-sizing: border-box; background: #111815">
+                <span style="flex: 1 1 280px; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; font-weight: 700">Recycle bin</span><span style="font-size: 13px; line-height: 1.4; color: #B9C2B8">Replaced and removed files wait here before they are gone for good.</span></span>
+                <span style="font-family: 'IBM Plex Mono', monospace; font-size: 13px; text-align: right"><span style="font-weight: 600">/media/.recycle</span><br><span style="color: #B9C2B8">emptied after 7 days</span></span>
+              </div>
+            </div>
+          </section>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{is6}}" hint-placeholder-val="{{false}}">
+        <div style="display: flex; flex-direction: column; gap: 28px; padding: 32px">
+          <section aria-label="Instruments" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1px; background: #26332D; border: 1px solid #26332D; border-radius: 4px; overflow: hidden">
+            <sc-for list="{{gauges}}" as="m" hint-placeholder-count="4">
+              <div style="display: flex; align-items: center; gap: 18px; padding: 20px; background: #111815">
+                <div aria-hidden="true" style="{{m.g.wrap}}"><div style="{{m.g.face}}"></div><sc-for list="{{m.g.ticks}}" as="t" hint-placeholder-count="11"><span style="{{t}}"></span></sc-for><span style="{{m.g.needle}}"></span><span style="{{m.g.hub}}"></span></div>
+                <div style="display: flex; flex-direction: column; gap: 4px; min-width: 0">
+                  <span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: #8C9A90">{{m.label}}</span>
+                  <span style="font-family: 'IBM Plex Mono', monospace; font-size: 24px; font-weight: 600; line-height: 1.1; color: #6FD6C8">{{m.value}}</span>
+                  <span style="{{m.subStyle}}">{{m.sub}}</span>
+                </div>
+              </div>
+            </sc-for>
+          </section>
+
+          <section aria-labelledby="sum-h" style="display: flex; flex-direction: column; gap: 14px">
+            <h2 id="sum-h" style="margin: 0; font-family: 'Archivo', sans-serif; font-stretch: 112%; font-weight: 700; font-size: 20px; letter-spacing: 0.04em; text-transform: uppercase">What you set up</h2>
+            <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 1px; background: #26332D; border: 1px solid #26332D; border-radius: 4px; overflow: hidden">
+              <sc-for list="{{summary}}" as="r" hint-placeholder-count="5">
+                <li style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; padding: 10px 12px 10px 16px; min-height: 60px; box-sizing: border-box; background: #111815">
+                  <span style="{{r.markStyle}}">{{r.mark}}</span>
+                  <span style="flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; font-weight: 700">{{r.k}}</span><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; line-height: 1.5; color: #B9C2B8; overflow-wrap: anywhere">{{r.v}}</span></span>
+                  <button type="button" aria-label="{{r.aria}}" onClick="{{r.go}}" style="height: 40px; padding: 0 14px; border-radius: 4px; border: 1px solid #3A4A42; background: transparent; color: #ECE7DA; font-family: 'Instrument Sans', sans-serif; font-size: 13px; font-weight: 600; cursor: pointer">Change</button>
+                </li>
+              </sc-for>
+            </ul>
+          </section>
+
+          <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding: 20px; border-radius: 4px; border: 1px solid #3A4A42; background: #18211D">
+            <span style="flex: 1 1 320px; display: flex; flex-direction: column; gap: 4px"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: #E8B04B">◐ One thing left · your library</span><span style="font-size: 15px; line-height: 1.5">Bring over 412 films, 86 series and 57 artists from your *arr apps, or open an empty library and import later.</span></span>
+            <span style="display: flex; flex-wrap: wrap; gap: 10px">
+              <a href="D2Import.dc.html" style="display: flex; align-items: center; height: 48px; padding: 0 22px; border-radius: 4px; background: #E8B04B; color: #1A1204; text-decoration: none; font-weight: 700; font-size: 15px">Review the import</a>
+              <a href="D2Empty.dc.html" style="display: flex; align-items: center; height: 48px; padding: 0 22px; border-radius: 4px; border: 1px solid #3A4A42; background: #111815; color: #ECE7DA; text-decoration: none; font-weight: 600; font-size: 15px">Open an empty library</a>
+            </span>
+          </div>
+        </div>
+      </sc-if>
+
+      <div style="flex: 1"></div>
+      <footer style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding: 16px 32px 20px; border-top: 1px solid #26332D; background: #070B0A">
+        <button type="button" aria-disabled="{{backDis}}" onClick="{{back}}" style="{{backStyle}}">
+          <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"></path></svg>
+          Back
+        </button>
+        <span style="flex: 1 1 240px; display: flex; flex-direction: column; gap: 6px">
+          <span aria-hidden="true" style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 3px"><sc-for list="{{footSegs}}" as="g" hint-placeholder-count="6"><span style="{{g}}"></span></sc-for></span>
+          <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #B9C2B8">{{footNote}}</span>
+        </span>
+        <sc-if value="{{hasNext}}" hint-placeholder-val="{{true}}">
+          <button type="button" onClick="{{next}}" style="display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 22px; border-radius: 4px; border: 0; background: #E8B04B; color: #1A1204; font-family: 'Instrument Sans', sans-serif; font-weight: 700; font-size: 15px; cursor: pointer">
+            {{nextLabel}}
+            <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"></path></svg>
+          </button>
+        </sc-if>
+        <sc-if value="{{is6}}" hint-placeholder-val="{{false}}">
+          <a href="D2Empty.dc.html" style="display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 22px; border-radius: 4px; border: 1px solid #E8B04B; color: #F6D089; text-decoration: none; font-weight: 700; font-size: 15px">Finish &amp; open StayArrwhile</a>
+        </sc-if>
+      </footer>
+    </main>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1220}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const st = this.state || {};
+    const step = st.step || 0;
+    const sso = st.sso === undefined ? true : st.sso;
+    const hard = st.hard === undefined ? true : st.hard;
+    const tested = st.tested || {};
+    const owner = st.owner || 'local';
+    const srv = Object.assign({ jf: true, plex: true, emby: false }, st.srv || {});
+    const C = { line: '#26332D', line2: '#3A4A42', text: '#ECE7DA', text2: '#B9C2B8', mute: '#8C9A90', brass: '#E8B04B', teal: '#6FD6C8', ok: '#8FD99B', warn: '#FF9B54', err: '#FF7A6B' };
+    const MONO = "font-family:'IBM Plex Mono', monospace;";
+    const segs = (n, on, col, h) => Array.from({ length: n }, (_, i) => `height:${h || 8}px; border-radius:1px; background:${i < on ? col : '#26332D'}`);
+    const gauge = (pct, col, d, n) => {
+      const r = d / 2, stepDeg = 270 / (n - 1), big150 = d > 150;
+      return {
+        wrap: `position:relative; flex:0 0 auto; width:${d}px; height:${d}px; border-radius:50%; background:conic-gradient(from 225deg, ${col} 0deg ${2.7 * pct}deg, #26332D ${2.7 * pct}deg 270deg, transparent 270deg)`,
+        face: `position:absolute; inset:${big150 ? 7 : 5}px; border-radius:50%; background:#0C1211; border:1px solid #26332D`,
+        ticks: Array.from({ length: n }, (_, i) => { const big = i % 5 === 0; return `position:absolute; left:50%; top:50%; width:${big ? 2 : 1}px; height:${big ? 9 : 5}px; margin:${big ? '-4.5px 0 0 -1px' : '-2.5px 0 0 -0.5px'}; background:${big ? C.text : C.mute}; transform:rotate(${-135 + i * stepDeg}deg) translateY(-${r - (big150 ? 20 : 14)}px)`; }),
+        needle: `position:absolute; left:50%; bottom:50%; width:2px; height:${r - (big150 ? 30 : 16)}px; margin-left:-1px; border-radius:1px; background:${C.brass}; transform-origin:50% 100%; transform:rotate(${-135 + 2.7 * pct}deg); transition:transform 0.4s`,
+        hub: `position:absolute; left:50%; top:50%; width:10px; height:10px; margin:-5px 0 0 -5px; border-radius:50%; background:${C.brass}; border:2px solid #0C1211; box-sizing:border-box`
+      };
+    };
+    const sw = (on) => ({
+      track: `position:relative; display:inline-block; width:36px; height:20px; border-radius:2px; border:1px solid ${on ? C.brass : C.line2}; background:${on ? C.brass : '#0C1211'}; box-sizing:border-box`,
+      knob: `position:absolute; top:2px; left:${on ? 18 : 2}px; width:14px; height:14px; border-radius:1px; background:${on ? '#1A1204' : C.text}; transition:left 0.2s`
+    });
+    const go = (i) => () => this.setState({ step: Math.max(0, Math.min(5, i)) });
+
+    const LABELS = ['Welcome & owner account', 'Media server', 'Download clients', 'Bring your library', 'Paths & naming', 'Ready'];
+    const steps = LABELS.map((label, i) => {
+      const cur = i === step, done = i < step;
+      return {
+        label, cur: cur ? 'step' : 'false', go: go(i),
+        mark: done ? '✓' : String(i + 1),
+        state: done ? '✓ Done' : cur ? '● In progress' : '○ To do',
+        style: `display:flex; align-items:center; gap:12px; min-height:56px; padding:6px 10px; border:0; border-radius:4px; background:${cur ? '#18211D' : 'transparent'}; color:${cur || done ? C.text : C.text2}; font-family:'Instrument Sans', sans-serif; text-align:left; cursor:pointer`,
+        badge: `flex:0 0 auto; display:flex; align-items:center; justify-content:center; width:28px; height:28px; border-radius:50%; border:1px solid ${cur ? C.brass : done ? C.teal : C.line2}; background:${cur ? C.brass : 'transparent'}; color:${cur ? '#1A1204' : done ? C.teal : C.text2}; ${MONO} font-size:13px; font-weight:600; box-sizing:border-box`,
+        stateStyle: `${MONO} font-size:11px; letter-spacing:0.06em; color:${done ? C.teal : cur ? C.brass : C.mute}`
+      };
+    });
+
+    const SRV = [
+      { id: 'jf', name: 'Jellyfin', title: '“Harbour House”', url: 'http://192.0.2.10:8096', off: 'Connect with a server address and an API key.', connect: 'Connect Jellyfin' },
+      { id: 'plex', name: 'Plex', title: '“Harbour House (Plex)”', url: 'http://192.0.2.10:32400', off: 'Sign in with plex.tv and pick a server. No token to copy.', connect: 'Sign in with plex.tv' },
+      { id: 'emby', name: 'Emby', title: '“Harbour House (Emby)”', url: 'http://192.0.2.10:8920', off: 'Not found on your network. Connect with a server address and an API key.', connect: 'Connect Emby' }
+    ];
+    const onSrv = SRV.filter((x) => srv[x.id]);
+    const srvN = onSrv.length;
+    const srvNames = onSrv.map((x) => x.name).join(' + ');
+    const ownerVia = owner === 'local' ? 'local account' : owner === 'jf' ? 'Jellyfin sign-in' : 'Plex sign-in';
+    const doneN = step;
+    const pct = doneN * 20;
+    const dialWord = doneN === 5 ? '✓ Fair' : doneN >= 2 ? '◐ Rising' : '○ Low';
+    const dialWordStyle = `color:${doneN === 5 ? C.ok : doneN >= 2 ? C.brass : C.text2}`;
+    const dialNote = doneN === 5 ? 'All five stations report in. Ready to open.' : doneN === 0 ? 'The needle climbs as each step is completed.' : `${doneN} of 5 steps complete. ${5 - doneN} to go.`;
+
+    const INS = [
+      ['Owner', `● H · admin · ${ownerVia}`, C.ok],
+      ['Media server', srvN ? `● ${srvNames} · 3 libraries` : '▲ No server connected', srvN ? C.ok : C.warn],
+      ['Download clients', '● qBittorrent · SABnzbd', C.ok],
+      ['Library', '◐ Empty until you import', C.brass],
+      ['Paths & naming', hard ? '● 3 roots · hardlinks on' : '● 3 roots · copies', C.ok]
+    ];
+    const instruments = INS.map((m, i) => {
+      const on = i < step;
+      return { label: m[0], val: on ? m[1] : '○ Waiting for step ' + (i + 1),
+        segs: segs(12, on ? (i === 3 ? 6 : 12) : 0, i === 3 ? C.brass : C.teal, 6),
+        style: `display:flex; flex-direction:column; gap:6px; padding:10px 12px; background:${on ? '#111815' : '#0C1211'}`,
+        valStyle: `${MONO} font-size:12px; font-weight:${on ? 600 : 400}; color:${on ? m[2] : C.mute}` };
+    });
+
+    const HERO = [
+      null,
+      ['Step 2 of 6 · Media server', 'Where it plays', 'StayArrwhile manages the library; your media servers play it. Jellyfin, Plex and Emby are equal choices, and you can connect more than one.'],
+      ['Step 3 of 6 · Download clients', 'How it arrives', 'Both clients on 192.0.2.20 answered. StayArrwhile adds its own categories so it never touches your other downloads.'],
+      ['Step 4 of 6 · Bring your library', 'What comes with you', 'Six *arr apps are running on 192.0.2.20. Bring everything over, or start with a clear sky.'],
+      ['Step 5 of 6 · Paths & naming', 'Where it lives', 'One set of folders and one naming scheme for everything. These defaults match what your current apps already use.'],
+      ['Step 6 of 6 · Ready', 'Fair weather ahead', 'Every station is reporting. Check the readings, then open StayArrwhile.']
+    ][step];
+    const sunTop = [-60, -250, -220, -190, -160, -110][step];
+    const first = step === 0;
+    const sunD = first ? 440 : 380;
+
+    const pillInline = (col) => `display:inline-block; padding:3px 7px; border-radius:2px; border:1px solid ${col}; color:${col}; ${MONO} font-size:11px; font-weight:600; letter-spacing:0.06em; white-space:nowrap`;
+    const CL = [
+      { id: 'qb', name: 'qBittorrent', kind: 'Torrent client', host: '192.0.2.20:8080', use: 'Torznab indexers' },
+      { id: 'sab', name: 'SABnzbd', kind: 'Usenet client', host: '192.0.2.20:8085', use: 'Newznab indexers' }
+    ];
+    const clients = CL.map((c) => {
+      const t = !!tested[c.id];
+      return { name: c.name, kind: c.kind, host: c.host, use: c.use,
+        status: t ? '✓ TEST PASSED' : '● CONNECTED', pill: pillInline(t ? C.teal : C.ok),
+        testAria: 'Test connection to ' + c.name, editAria: 'Edit ' + c.name,
+        test: () => this.setState({ tested: Object.assign({}, tested, { [c.id]: true }) }) };
+    });
+
+    const G = (label, value, sub, p, col, idle) => ({ label, value, sub, g: gauge(p, col, 96, 11), subStyle: `${MONO} font-size:12px; color:${idle ? C.brass : C.text2}` });
+    const gauges = [
+      G('Media servers', `${srvN} of 3`, srvN ? `● ${srvNames}` : '▲ none connected', srvN ? 100 : 0, C.ok, !srvN),
+      G('Download clients', '2 of 2', '● qBittorrent · SABnzbd', 100, C.teal),
+      G('Disk /media', '1.8 TB', 'free · 6.2 of 8.0 used', 77.5, C.brass),
+      G('Library', '0 titles', '◐ import or start fresh', 0, C.teal, true)
+    ];
+    const S = (i, k, v, part) => ({ k, v, go: go(i), aria: 'Change ' + k.toLowerCase(), mark: part ? '◐' : '✓',
+      markStyle: `flex:0 0 auto; display:flex; align-items:center; justify-content:center; width:28px; height:28px; border-radius:50%; border:1px solid ${part ? C.brass : C.teal}; color:${part ? C.brass : C.teal}; ${MONO} font-size:13px; font-weight:600; box-sizing:border-box` });
+    const summary = [
+      S(0, 'Owner account', `H · ${ownerVia} · alerts to owner@home.lan`),
+      S(1, 'Media servers', srvN ? `${onSrv.map((x) => x.name + ' ' + x.url.replace('http://192.0.2.10', '')).join(' · ')} · TV, Films, Music mapped · household sign-in ${sso ? 'on' : 'off'}` : 'None connected · Play buttons stay hidden until one is', !srvN),
+      S(2, 'Download clients', 'qBittorrent :8080 · SABnzbd :8085 · /downloads → /media/downloads'),
+      S(3, 'Library', 'Not decided yet · 6 *arr apps found on 192.0.2.20', true),
+      S(4, 'Paths & naming', `/media/tv · /media/films · /media/music · ${hard ? 'hardlinks on' : 'copies'} · recycle bin 7 days`)
+    ];
+
+    const s1 = sw(sso), s2 = sw(hard);
+    return {
+      stepReadout: `STEP ${step + 1} OF 6`,
+      steps, doneN: String(doneN), dial: gauge(pct, doneN === 5 ? C.ok : C.brass, 180, 21), dialWord, dialWordStyle, dialNote, instruments,
+      is1: step === 0, is2: step === 1, is3: step === 2, is4: step === 3, is5: step === 4, is6: step === 5, notFirst: !first,
+      heroStyle: `position:relative; overflow:hidden; display:flex; flex-direction:column; min-height:${first ? 840 : 250}px; background:#0E2B33; border-bottom:1px solid #26332D`,
+      sun: `position:absolute; width:${sunD}px; height:${sunD}px; border-radius:50%; background:${C.brass}; right:${first ? 22 : -2}%; top:${sunTop}px; transition:top 0.5s`,
+      ring1: `position:absolute; width:${sunD + 240}px; height:${sunD + 240}px; border-radius:50%; border:1px solid rgba(236,231,218,0.28); right:calc(${first ? 22 : -2}% - 120px); top:${sunTop - 120}px; box-sizing:border-box; transition:top 0.5s`,
+      ring2: `position:absolute; width:${sunD + 480}px; height:${sunD + 480}px; border-radius:50%; border:1px solid rgba(236,231,218,0.14); right:calc(${first ? 22 : -2}% - 240px); top:${sunTop - 240}px; box-sizing:border-box; transition:top 0.5s`,
+      eyebrow: HERO ? HERO[0] : '', title: HERO ? HERO[1] : '', lead: HERO ? HERO[2] : '',
+      promises: [
+        { k: 'It manages, it does not play.', v: '“Play” hands off to Jellyfin, Plex or Emby.' },
+        { k: 'It replaces six apps.', v: 'Radarr, Sonarr, Lidarr, Prowlarr, Bazarr and Seerr in one place.' },
+        { k: 'It works with what you have.', v: 'Jellyfin, Plex and Emby are all first-class. Connect one or several.' },
+        { k: 'It stays on your network.', v: 'Only indexer searches and metadata lookups leave the homelab.' }
+      ],
+      servers: SRV.map((x) => {
+        const on = !!srv[x.id];
+        return { name: x.name, title: on ? x.title : 'Not connected', url: on ? x.url : '—', pressed: on ? 'true' : 'false',
+          status: on ? '● CONNECTED' : '○ NOT CONNECTED', pill: pillInline(on ? C.ok : C.text2),
+          note: on ? '3 libraries mapped · TV, Films, Music' : x.off,
+          noteStyle: on ? `${MONO} font-size:12px; color:${C.teal}` : `font-size:14px; line-height:1.5; color:${C.text2}`,
+          action: on ? 'Disconnect' : x.connect, aria: (on ? 'Disconnect ' : 'Connect ') + x.name,
+          toggle: () => this.setState({ srv: Object.assign({}, srv, { [x.id]: !on }) }),
+          style: `display:flex; flex-direction:column; gap:10px; padding:20px; min-height:212px; box-sizing:border-box; background:${on ? '#18211D' : '#111815'}`,
+          btn: `align-self:flex-start; height:44px; padding:0 16px; border-radius:4px; border:1px solid ${on ? C.line2 : C.brass}; background:${on ? 'transparent' : C.brass}; color:${on ? C.text : '#1A1204'}; font-family:'Instrument Sans', sans-serif; font-size:14px; font-weight:${on ? 600 : 700}; cursor:pointer` };
+      }),
+      serverNote: srvN > 1 ? `${srvN} servers connected. “Play” offers each one, and new files are announced to all of them.` : srvN === 1 ? `1 server connected. “Play” hands off to ${srvNames}. Connect another at any time.` : '▲ No server connected. StayArrwhile still manages the library, but “Play” has nowhere to hand off.',
+      libMeta: srvN ? `3 sections · ${srvN} ${srvN === 1 ? 'server' : 'servers'} · matched by folder` : '3 sections · no server connected',
+      libs: [['Series', 'TV', '/media/tv'], ['Films', 'Films', '/media/films'], ['Music', 'Music', '/media/music']].map((l) => {
+        const cell = (on) => `padding:0 14px; border-bottom:1px solid #26332D; ${MONO} font-size:13px; white-space:nowrap; color:${on ? C.text : C.mute}`;
+        return { dst: l[0], path: l[2], jf: srv.jf ? l[1] : '—', plex: srv.plex ? l[1] : '—', emby: srv.emby ? l[1] : '—',
+          jfStyle: cell(srv.jf), plexStyle: cell(srv.plex), embyStyle: cell(srv.emby),
+          st: srvN ? `● Mapped · ${srvN} of ${srvN}` : '○ Not mapped',
+          stStyle: `${MONO} font-size:12px; font-weight:600; white-space:nowrap; color:${srvN ? C.ok : C.text2}` };
+      }),
+      signIns: [['local', 'Local account'], ['jf', 'Sign in with Jellyfin'], ['plex', 'Sign in with Plex']].map((m) => {
+        const on = owner === m[0];
+        return { label: m[1], pressed: on ? 'true' : 'false', pick: () => this.setState({ owner: m[0] }),
+          style: `flex:1 1 auto; display:flex; align-items:center; justify-content:center; gap:8px; min-height:44px; padding:0 12px; border-radius:4px; border:1px solid ${on ? C.brass : C.line2}; background:${on ? C.brass : 'transparent'}; color:${on ? '#1A1204' : C.text}; font-family:'Instrument Sans', sans-serif; font-size:13px; font-weight:${on ? 700 : 600}; cursor:pointer`,
+          dot: `flex:0 0 auto; width:8px; height:8px; border-radius:50%; background:${on ? '#1A1204' : 'transparent'}; border:1px solid ${on ? '#1A1204' : C.mute}` };
+      }),
+      ownerNote: owner === 'local' ? 'Local account: the password above is kept on this machine only. The owner is the only account that can change settings.' : owner === 'jf' ? 'Jellyfin sign-in: your “Harbour House” admin account becomes the owner. The password fields above are a fallback if Jellyfin is down.' : 'Plex sign-in: your plex.tv account becomes the owner. The password fields above are a fallback if plex.tv cannot be reached.',
+      ssoPressed: sso ? 'true' : 'false', ssoText: sso ? 'on' : 'off', ssoTrack: s1.track, ssoKnob: s1.knob,
+      ssoNote: sso ? `Anyone with an account on ${srvN ? srvNames.replace(' + ', ' or ') : 'a connected server'} can sign in and ask for titles. You approve requests.` : 'Only the owner can sign in. You can invite people later from Requests.',
+      toggleSso: () => this.setState({ sso: !sso }),
+      clients,
+      found: [
+        { app: 'Radarr v5', holds: '412 films' }, { app: 'Sonarr v4', holds: '86 series' }, { app: 'Lidarr v2', holds: '57 artists' },
+        { app: 'Prowlarr v1', holds: '5 indexers' }, { app: 'Bazarr', holds: '1 language profile' }, { app: 'Seerr', holds: '3 users · 41 requests' }
+      ],
+      roots: [{ kind: 'Series', path: '/media/tv' }, { kind: 'Films', path: '/media/films' }, { kind: 'Music', path: '/media/music' }],
+      patterns: [
+        { id: 'pt-series', label: 'Series pattern', pattern: '{Series Title} ({Year})/Season {season:00}/{Series Title} - S{season:00}E{episode:00} - {Episode Title} [{Quality Full}]', preview: 'Undertow (2025)/Season 02/Undertow - S02E04 - Harbour Lights [WEBDL-1080p].mkv' },
+        { id: 'pt-film', label: 'Film pattern', pattern: '{Movie Title} ({Release Year})/{Movie Title} ({Release Year}) [{Quality Full}]', preview: 'Glass Harbour (2025)/Glass Harbour (2025) [Bluray-1080p].mkv' }
+      ],
+      hardPressed: hard ? 'true' : 'false', hardText: hard ? 'on' : 'off', hardTrack: s2.track, hardKnob: s2.knob,
+      hardNote: hard ? 'Imports are instant and take no extra space. Torrents keep seeding from /media/downloads.' : 'Every import is copied. It takes longer, and a file uses its space twice while it seeds.',
+      toggleHard: () => this.setState({ hard: !hard }),
+      gauges, summary,
+      back: go(step - 1), next: go(step + 1),
+      backDis: first ? 'true' : 'false',
+      backStyle: `display:flex; align-items:center; gap:8px; height:48px; padding:0 18px; border-radius:4px; border:1px solid ${first ? C.line : C.line2}; background:#111815; color:${first ? C.mute : C.text}; font-family:'Instrument Sans', sans-serif; font-weight:600; font-size:15px; cursor:${first ? 'default' : 'pointer'}`,
+      hasNext: step < 5,
+      nextLabel: ['Create account & continue', 'Continue', 'Continue', 'Decide later', 'Continue', ''][step],
+      footSegs: segs(6, step + 1, C.brass, 6),
+      footNote: step < 5 ? `Step ${step + 1} of 6 · next: ${LABELS[step + 1]}` : 'Step 6 of 6 · everything can be changed later in Settings'
+    };
+  }
+}
+</script>
+</body>
+</html>

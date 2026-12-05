@@ -1,0 +1,44 @@
+# Phase 6 — Requests, users, media servers and notifications
+
+**Goal:** the household side. Jellyfin and Plex are first-class. This replaces Seerr.
+
+**Reference screens:** D2Requests, D2User, D2Connections (media servers), D2Notifications, D2Phone, D2Overview (viewer mode), D2Setup steps 2–3.
+
+## Scope
+- **Media servers**
+  - **Jellyfin:** API-key or user auth, libraries, map libraries to root folders, refresh after import (path-scoped), deep links for "Play", user sign-in.
+  - **Plex:** plex.tv PIN sign-in flow, server discovery and connection choice (local first), libraries + mapping, partial refresh after import, deep links (app.plex.tv), **watchlist sync** (Plex watchlist → requests, per linked user), user sign-in with Plex accounts on the server.
+  - Emby: interface stub only. Connector later.
+- **Users:** sign-in with local / Jellyfin / Plex; linked accounts; roles; permissions; allowed profiles; certification filter for kids.
+- **Requests:** create from ⌘K, phone or watchlist; quotas per kind and period; auto-approve; approve/decline with an optional note; per-season TV requests; states pending → approved → searching → available / failed. Duplicates merge with "Me too".
+- **Notifications:**
+  - Channels: Discord (webhook), ntfy (topic, server, token), email (SMTP + STARTTLS), generic webhook (JSON body).
+  - Event × channel matrix, quiet hours with exceptions, weekly digest, per-user notifications (request approved/available) via email and Jellyfin/Plex.
+  - "Send test" button.
+- **Viewer mode:** role-based default, the toggle on Overview hides instruments, and members never see admin routes (the server enforces it).
+- **Phone:** PWA manifest, installable, bottom tabs, requests flow, push via ntfy or web push (optional).
+- **Setup wizard:** steps 2 (media servers: Jellyfin, Plex and Emby as equal choices, multiple allowed) and 3 (download clients) are fully working.
+
+## Checklist
+- [x] Plex PIN sign-in works end to end against a recorded fake. With a real Plex server, the owner links it and maps 3 libraries.
+  — Fake half done: `TestPlexPinSignInEndToEnd` (start, poll, approve, servers with connections local first, connect, three libraries mapped by folder, tokens never logged), `TestPlexPinSignInAgainstTheFake` (the API: connect, remap, a member signs in with Plex, a stranger is refused) and the e2e "media servers" test (the PIN approved on the fake plex.tv page in a new window). The fake answers with at least the field names in `testdata/mediaserver/plex-shapes.json` (`TestFakesMatchRecordedShapes`). Real half (21 Nov 2026, with the owner's yes: read-only, no refresh): on a scratch install (.dev/p6-real, empty root folders, no download client, so nothing could be imported or refreshed) the owner signed in on plex.tv with the PIN, picked their server (Plex 1.43.5 on 192.0.2.50; the local connection was chosen first, https on 32400) and mapped its libraries: Movies (530 items, `M:\Media\Movies`) to films and TV Shows (39, `M:\Media\TV`) to series. The server has two libraries, not three; the owner agreed that both mapped completes the item. Refresh-on-import was switched off and no refresh was sent. The token is stored encrypted (only its last four characters in the clear) and is in no log, row or tracked file. The owner's watchlist was read once (one film, matched to TMDB); that found a bug, fixed in d15c034. Commits: f9b6e35, fa2309c, 72c36d1, e573647, 1e5b973, d15c034.
+- [x] Jellyfin and Plex both refresh only the affected path after an import (verified via fakes).
+  — `TestRefreshOnlyTheAffectedPath`: a film and a two-episode import send Jellyfin `Library/Media/Updated` and Plex a partial scan of exactly the film folder and the season folder, in each server's own view of the files (`/data/...` for `/media/...`); no full refresh, nothing for unmapped paths or with refresh-on-import off. `TestApprovingSaltmarshNotifiesSam` checks it after a real grab and import. Commits: f9b6e35, fa2309c.
+- [x] An item added to a linked user's Plex watchlist becomes a request within one sync interval, respecting quotas and approval rules.
+  — `TestWatchlistBecomesRequests`: Sam links Plex with the PIN flow; one run of the `request_sync` schedule (Watchlist sync, every 15 min) turns his watchlist into three pending requests and holds the fourth for quota; a second run changes nothing; raising the quota and switching auto-approve on brings the fourth in, approved and searching; the owner's own watchlist adds straight to the library. Commit: fa2309c.
+- [x] Sam (member) can request, sees his quota, and cannot open admin pages (API returns 403; UI hides them).
+  — `TestMemberRequestsWithinQuotaAndNoAdmin` (quota 0 → 1 of 3, "Me too" uses none, the fourth film answers 429 "ask again on Monday 23 November", 19 admin GETs and 5 admin writes answer 403, the compat API too, summary hides admin counts) and the e2e "requests" test (a member asks from /ask, sees her quota, the sidebar has no admin links, /settings/general sends her home, the API answers 403). Commits: fa2309c, 65cae25, 1e5b973.
+- [x] Theo (kids) only sees titles within the certification limit.
+  — `TestKidsSeeOnlyTitlesWithinTheLimit` (PG: films, series, details, episodes, ⌘K, Ask, the Overview, the Forecast and the sidebar counts all hide 12A/15 titles; unrated stay hidden; raising the limit shows them) and the e2e "kids" test. Commits: fa2309c, 1e5b973.
+- [x] Approving Saltmarsh queues a search. When imported, Sam is notified on his channels.
+  — `TestApprovingSaltmarshNotifiesSam`: Sam asks; the owner is told on Discord; approving with a note queues the search; the fake indexer's release is grabbed, downloaded and imported; the request turns available; Sam gets "approved" and "ready to watch" by email (STARTTLS) and in his two open Jellyfin apps; Play then links to Jellyfin. Commit: fa2309c.
+- [x] The notification matrix routes correctly. Quiet hours suppress everything except the configured exceptions. The digest renders.
+  — `TestMatrixRoutesCorrectly` (the 14 reference routes; each event reaches exactly its channels), `TestQuietHoursHoldAllButExceptions` (23:30: imports and storms held, failures go; storms made an exception go; held messages go at 07:00, not 06:59), `TestDigestRenders` (parts, HTML email, Sunday 09:00 once), `TestUserNotifications`, `TestSendTestAndSetupStates`; the e2e "notifications" test sets up Discord, ntfy and email and sends the test and the digest. Commits: 24bf05e, 1e5b973.
+- [x] The phone layout passes a 390 px Playwright run (request flow) and the PWA installs.
+  — e2e "phone (390 px)": bottom tabs, Ask → "Salt Flats Radio" → Requests with its steps, axe on each page, nothing wider than 390 px, 44 px tabs; the manifest and icons load, the service worker activates, and Chromium's installability check reports no errors from a real profile. Commits: 65cae25, 1e5b973.
+- [x] Requests, User, Connections, Notifications and Phone match the reference screens.
+  — Checked side by side in the browser at 1440 px and 390 px against D2Requests, D2User, D2Connections, D2Notifications, D2Phone, D2Overview (viewer) and D2Setup 2–3; differences are listed in DESIGN-DEVIATIONS.md, Phase 6. Commits: 65cae25, 1e5b973, 539700d.
+
+**Phase gate (21 Nov 2026):** `make ci` (`docker build -f deploy/ci.Dockerfile`) is green on 539700d with a clean tree: gen-check, lint (0 issues), `go test -race ./...`, the parser fuzz, the 10k budget, vitest 38/38, the build (27.5 MB binary), Playwright 22/22 (Chromium, axe at 1440 px and 390 px) and Storybook. Docker smoke: the image (54.0 MB, non-root, healthy) runs the e2e suite with 21 passing and 1 skipped (the 10k test seeds the database directly), on the fixture clock, against the fakes; `memory.current` was 63.5 MB afterwards; no ERROR log lines. **9 of 9 ticked** (item 1's real-Plex half was done with the owner afterwards, read-only; see its note). No real Jellyfin, Plex server, email, Discord, ntfy or webhook was contacted, and no notification was sent anywhere real. One slip, fixed in 1e5b973: two local e2e runs started before `web/playwright.config.ts` pointed the `STAYARR_PLEX_*` URLs at the fake, so the test server sent anonymous `POST https://plex.tv/api/v2/pins` requests and polled them, and the browser opened the real app.plex.tv sign-in page. No account, token or owner data was sent, and nothing was signed in. The config now uses the fake, the browser blocks plex.tv, and the test asserts it was never asked.
+
+**Re-check after the real-Plex check (21 Nov 2026):** the watchlist fix (d15c034) and item 1's tick (d23b154) were re-checked: `make ci` is green on d23b154 (lint 0 issues, `go test -race`, Playwright 22/22, 27.5 MB binary), and the Docker smoke passes again (image 54.0 MB, non-root, healthy, e2e 21 passed + 1 skipped, `memory.current` 61.8 MB, no ERROR lines). The scratch install used for the check, with its encrypted Plex token, was deleted afterwards.

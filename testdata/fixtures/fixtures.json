@@ -1,0 +1,94 @@
+{
+  "$comment": "Seed data from design/fixtures.md. All titles and people are invented. Used by `make seed` (Go) and by the Storybook stories (web). Tables that don't exist yet are skipped by the seeder until their phase.",
+  "now": "2026-11-20T10:58:00Z",
+  "timeZone": "Europe/London",
+  "users": [
+    { "username": "owner", "displayName": "H", "email": "owner@home.lan", "role": "owner", "authSource": "local" },
+    { "username": "sam", "displayName": "Sam", "email": "sam@home.lan", "role": "member", "authSource": "jellyfin", "joined": "2026-10-02" },
+    { "username": "mia", "displayName": "Mia", "email": "", "role": "member", "authSource": "plex" },
+    { "username": "theo", "displayName": "Theo", "email": "", "role": "kids", "authSource": "jellyfin" }
+  ],
+  "rootFolders": [
+    { "kind": "tv", "path": "/media/tv" },
+    { "kind": "film", "path": "/media/films" },
+    { "kind": "music", "path": "/media/music" }
+  ],
+  "mediaManagement": {
+    "seriesPattern": "{Series Title} ({Year})/Season {season:00}/{Series Title} - S{season:00}E{episode:00} - {Episode Title} [{Quality Full}]",
+    "filmPattern": "{Movie Title} ({Release Year})/{Movie Title} ({Release Year}) [{Quality Full}]",
+    "hardlinks": true,
+    "recycleBin": "/media/.recycle",
+    "recycleDays": 7
+  },
+  "general": {
+    "server": { "instanceName": "StayArrwhile", "bind": "0.0.0.0", "port": 6262, "publicUrl": "https://stayarr.home.lan" },
+    "security": { "signInMethods": "local+media", "requireSignInOnLan": true, "trustProxyHeaders": true },
+    "metadata": { "language": "en-GB", "certificationCountry": "GB", "musicBrainzUrl": "https://musicbrainz.org", "artworkCacheGb": 2 },
+    "interface": { "accent": "brass", "animate": true, "viewerDefaultForMembers": false, "clock24": true }
+  },
+  "disk": { "path": "/media", "totalBytes": 8000000000000, "freeBytes": 1800000000000 },
+  "library": { "films": 412, "series": 86, "artists": 57 },
+  "series": [
+    {
+      "title": "Undertow", "year": 2025, "genres": ["drama", "mystery"], "airs": "Fridays 21:00", "profile": "HD-1080p",
+      "path": "/media/tv/Undertow (2025)", "sizeBytes": 28600000000, "files": 9, "requestedBy": "Sam",
+      "episodes": [
+        { "s": 2, "e": 1, "title": "Spring Tide", "airDate": "2026-10-23", "status": "on_disk", "quality": "WEBDL-1080p", "subs": ["en", "cy"] },
+        { "s": 2, "e": 2, "title": "The Breakwater", "airDate": "2026-10-30", "status": "on_disk", "quality": "WEBDL-1080p", "subs": ["en"] },
+        { "s": 2, "e": 3, "title": "Salt in the Wiring", "airDate": "2026-11-06", "status": "on_disk", "quality": "WEBDL-1080p", "subs": ["en"] },
+        { "s": 2, "e": 4, "title": "Harbour Lights", "airDate": "2026-11-13", "status": "downloading", "progress": 0.62 },
+        { "s": 2, "e": 5, "title": "Low Water", "airDate": "2026-11-20", "status": "upcoming" },
+        { "s": 2, "e": 6, "title": "Fog Bell", "airDate": "2026-11-27", "status": "upcoming" },
+        { "s": 2, "e": 7, "title": "Dead Reckoning", "airDate": "2026-12-04", "status": "upcoming" },
+        { "s": 2, "e": 8, "title": "Slack Water", "airDate": "2026-12-11", "status": "upcoming" }
+      ]
+    }
+  ],
+  "downloading": [
+    { "title": "Undertow", "detail": "S2E4 · Harbour Lights", "kind": "series", "progress": 0.62, "client": "qBittorrent", "speed": "18.2 MB/s", "eta": "00:48", "size": "1.43 / 2.30 GB", "indexer": "Harbour", "score": 92 },
+    { "title": "Copper Moon", "detail": "Bluray-2160p · 31 GB", "kind": "film", "progress": 0.18, "client": "SABnzbd", "speed": "24 MB/s", "eta": "12:10" },
+    { "title": "Paper Planets", "detail": "S1E6–8", "kind": "series", "progress": 0.87, "client": "qBittorrent", "speed": "6.1 MB/s", "eta": "03:02" },
+    { "title": "Brightwater", "detail": "Album · FLAC 24/96", "kind": "music", "progress": 0.4, "client": "SABnzbd", "speed": "4 MB/s", "eta": "04:31" }
+  ],
+  "recentlyImported": [
+    { "title": "Glass Harbour", "kind": "film", "year": 2025, "quality": "Bluray-1080p", "size": "11.2 GB" },
+    { "title": "Eleven Bells", "kind": "series", "detail": "S3", "quality": "WEBDL-2160p", "size": "64 GB" },
+    { "title": "Kestrel", "kind": "film", "year": 2024, "quality": "Remux-2160p", "size": "58 GB" },
+    { "title": "Saltwater Kings", "kind": "series", "detail": "S1", "size": "22 GB" },
+    { "title": "Moth & Lantern", "kind": "music", "year": 2026, "quality": "FLAC 16/44", "size": "410 MB" },
+    { "title": "The Quiet Year", "kind": "film", "year": 2023, "size": "9.8 GB" }
+  ],
+  "wanted": [
+    { "title": "Northlight", "kind": "film", "year": 2024, "note": "wants 2160p · 0 accepted · retry 2h" },
+    { "title": "The Long Static", "kind": "film", "note": "has 720p · cutoff 1080p unmet · score 40/100" },
+    { "title": "Fathom", "kind": "film", "note": "not released digitally" },
+    { "title": "Low Orbit", "kind": "series", "detail": "S1E6", "note": "3 releases rejected · wrong language" },
+    { "title": "Wren", "kind": "film", "note": "0 found · retry 6h" }
+  ],
+  "requests": [
+    { "title": "Halcyon Road", "kind": "film", "user": "Mia", "status": "approved", "note": "4K profile · digital Tue 24 Nov" },
+    { "title": "Saltmarsh", "kind": "film", "user": "Sam", "status": "pending", "note": "quota 1 of 3" },
+    { "title": "Ferryman", "kind": "film", "user": "Sam", "status": "searching" },
+    { "title": "Little Thunder", "kind": "film", "user": "Theo", "status": "available", "note": "kids profile" },
+    { "title": "Kite Season", "kind": "film", "user": "Mia", "status": "approved", "note": "waiting for Blu-ray" }
+  ],
+  "indexers": [
+    { "name": "Harbour", "kind": "newznab", "latencyMs": 210, "state": "healthy" },
+    { "name": "Gull", "kind": "newznab", "latencyMs": 340, "state": "healthy" },
+    { "name": "Lighthouse", "kind": "torznab", "latencyMs": 2100, "state": "slow", "flaresolverr": true },
+    { "name": "Breakwater", "kind": "torznab", "state": "rate_limited", "retryAt": "14:20" },
+    { "name": "Pier", "kind": "torznab", "state": "disabled" }
+  ],
+  "clients": [
+    { "name": "qBittorrent", "kind": "Torrent client", "host": "192.0.2.20:8080", "active": 2, "speed": "24 MB/s" },
+    { "name": "SABnzbd", "kind": "Usenet client", "host": "192.0.2.20:8085", "active": 2, "queued": 1, "speed": "28 MB/s" }
+  ],
+  "schedules": [
+    { "kind": "rss_sync", "last": "10:52 · 4 new · 0 grabbed" },
+    { "kind": "missing_search", "last": "08:00 · 5 wanted · 1 grabbed" },
+    { "kind": "upgrade_search", "last": "03:30 · 0 upgrades" },
+    { "kind": "refresh_metadata", "last": "04:00 · 555 titles" },
+    { "kind": "disk_scan", "last": "06:00 · 3 missing files" },
+    { "kind": "backup", "last": "03:00 · 186 MB" }
+  ]
+}

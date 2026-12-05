@@ -1,0 +1,9 @@
+{
+ "artistFolderFormat": "{Artist Name}",
+ "colonReplacementFormat": 4,
+ "id": 1,
+ "multiDiscTrackFormat": "{Album Title} ({Release Year})/{Medium Format} {medium:00}/{track:00} - {Track Title}",
+ "renameTracks": true,
+ "replaceIllegalCharacters": true,
+ "standardTrackFormat": "{Album Title} ({Release Year})/{track:00} - {Track Title}"
+}

@@ -1,0 +1,80 @@
+{"title":"Northlight.2024.2160p.UHD.BluRay.REMUX.HDR.HEVC.TrueHD.Atmos.7.1-FraMeSToR","kind":"film","expected":{"title":"Northlight","year":2024,"quality":"Remux-2160p","releaseGroup":"FraMeSToR"},"src":"stayarr"}
+{"title":"Northlight.2024.2160p.WEB-DL.DDP5.1.Atmos.DV.HDR.H.265-FLUX","kind":"film","expected":{"title":"Northlight","year":2024,"quality":"WEBDL-2160p","releaseGroup":"FLUX"},"src":"stayarr"}
+{"title":"Northlight 2024 1080p BluRay x264-SPARKS","kind":"film","expected":{"title":"Northlight","year":2024,"quality":"Bluray-1080p","releaseGroup":"SPARKS"},"src":"stayarr"}
+{"title":"Northlight.2024.1080p.WEBRip.x264.AAC5.1-YTS","kind":"film","expected":{"title":"Northlight","year":2024,"quality":"WEBRip-1080p","releaseGroup":"YTS"},"src":"stayarr"}
+{"title":"Northlight.2024.German.DL.2160p.UHD.BluRay.HEVC-WeTeam","kind":"film","expected":{"title":"Northlight","year":2024,"languages":["german","original"]},"src":"stayarr"}
+{"title":"Northlight.2024.720p.HDTV.x264-KILLERS","kind":"film","expected":{"title":"Northlight","year":2024,"quality":"HDTV-720p","releaseGroup":"KILLERS"},"src":"stayarr"}
+{"title":"Northlight.2024.HDCAM.x264-NOGRP","kind":"film","expected":{"title":"Northlight","year":2024,"quality":"CAM"},"src":"stayarr"}
+{"title":"Northlight.2024.PROPER.1080p.BluRay.x264-SPARKS","kind":"film","expected":{"quality":"Bluray-1080p","version":2},"src":"stayarr"}
+{"title":"Northlight.2024.REPACK.2160p.WEB-DL.DDP5.1.H.265-FLUX","kind":"film","expected":{"quality":"WEBDL-2160p","version":2,"repack":true},"src":"stayarr"}
+{"title":"Glass.Harbour.2025.1080p.BluRay.x264-FLUX","kind":"film","expected":{"title":"Glass Harbour","year":2025,"quality":"Bluray-1080p","releaseGroup":"FLUX"},"src":"stayarr"}
+{"title":"Glass Harbour (2025) [1080p] [BluRay] [5.1] [YTS.MX]","kind":"film","expected":{"title":"Glass Harbour","year":2025,"quality":"Bluray-1080p"},"src":"stayarr"}
+{"title":"Kestrel.2024.2160p.BluRay.REMUX.HEVC.DTS-HD.MA.TrueHD.7.1.Atmos-FGT","kind":"film","expected":{"title":"Kestrel","year":2024,"quality":"Remux-2160p","releaseGroup":"FGT"},"src":"stayarr"}
+{"title":"The.Quiet.Year.2023.Directors.Cut.1080p.BluRay.x264-AMIABLE","kind":"film","expected":{"title":"The Quiet Year","year":2023,"edition":"Directors Cut","quality":"Bluray-1080p"},"src":"stayarr"}
+{"title":"The.Quiet.Year.2023.IMAX.2160p.WEB-DL.DDP5.1.H.265-NTb","kind":"film","expected":{"title":"The Quiet Year","year":2023,"edition":"IMAX","quality":"WEBDL-2160p","releaseGroup":"NTb"},"src":"stayarr"}
+{"title":"Copper.Moon.2026.2160p.BluRay.x265.10bit.HDR.TrueHD.7.1.Atmos-SWTYBLZ","kind":"film","expected":{"title":"Copper Moon","year":2026,"quality":"Bluray-2160p"},"src":"stayarr"}
+{"title":"Halcyon.Road.2026.MULTi.1080p.WEB.H264-FW","kind":"film","expected":{"title":"Halcyon Road","year":2026,"quality":"WEBDL-1080p"},"src":"stayarr"}
+{"title":"Wren.2025.TRUEFRENCH.720p.WEB.H264-FRATERNiTY","kind":"film","expected":{"title":"Wren","year":2025,"languages":["french"]},"src":"stayarr"}
+{"title":"Fathom.2026.TS.XviD-NOGRP","kind":"film","expected":{"title":"Fathom","year":2026,"quality":"TELESYNC"},"src":"stayarr"}
+{"title":"Fathom.2026.Sample.1080p.BluRay.x264-SPARKS","kind":"film","expected":{"title":"Fathom","year":2026},"src":"stayarr"}
+{"title":"Little.Thunder.2022.Italian.1080p.BluRay.x264-NOGRP","kind":"film","expected":{"title":"Little Thunder","year":2022,"languages":["italian"]},"src":"stayarr"}
+{"title":"Kite.Season.2025.BDRip.x264-VETO","kind":"film","expected":{"title":"Kite Season","year":2025,"quality":"Bluray-480p","releaseGroup":"VETO"},"src":"stayarr"}
+{"title":"Kite.Season.2025.DVDRip.XviD-VETO","kind":"film","expected":{"title":"Kite Season","year":2025,"quality":"DVD"},"src":"stayarr"}
+{"title":"Kite.Season.2025.COMPLETE.BLURAY-UNTOUCHED","kind":"film","expected":{"title":"Kite Season","year":2025},"src":"stayarr"}
+{"title":"Kite.Season.2025.1080p.BluRay.AVC.DTS-HD.MA.5.1-NOGRP","kind":"film","expected":{"title":"Kite Season","year":2025,"quality":"BR-DISK"},"src":"stayarr"}
+{"title":"2046.2004.1080p.BluRay.x264-NOGRP","kind":"film","expected":{"title":"2046","year":2004},"src":"stayarr"}
+{"title":"Low.Water.1999.REAL.PROPER.720p.BluRay.x264-NOGRP","kind":"film","expected":{"title":"Low Water","year":1999,"real":1,"version":2},"src":"stayarr"}
+{"title":"Undertow.S02E04.Harbour.Lights.1080p.WEB-DL.DDP5.1.H.264-NTb","kind":"tv","expected":{"title":"Undertow","season":2,"episodes":[4],"quality":"WEBDL-1080p","releaseGroup":"NTb"},"src":"stayarr"}
+{"title":"Undertow.S02E05.720p.HDTV.x264-KILLERS","kind":"tv","expected":{"title":"Undertow","season":2,"episodes":[5],"quality":"HDTV-720p"},"src":"stayarr"}
+{"title":"Undertow.2025.S01.1080p.BluRay.x264-ROVERS","kind":"tv","expected":{"title":"Undertow 2025","season":1,"fullSeason":true,"quality":"Bluray-1080p"},"src":"stayarr"}
+{"title":"Paper.Planets.S01E06E07E08.1080p.WEB.H264-GGEZ","kind":"tv","expected":{"title":"Paper Planets","season":1,"episodes":[6,7,8]},"src":"stayarr"}
+{"title":"Paper Planets - 1x06 - Orbit","kind":"tv","expected":{"title":"Paper Planets","season":1,"episodes":[6]},"src":"stayarr"}
+{"title":"Eleven.Bells.S03.2160p.WEB-DL.DDP5.1.HDR.H.265-NTb","kind":"tv","expected":{"title":"Eleven Bells","season":3,"fullSeason":true,"quality":"WEBDL-2160p"},"src":"stayarr"}
+{"title":"Eleven.Bells.S01-S03.1080p.BluRay.x264-NOGRP","kind":"tv","expected":{"title":"Eleven Bells","seasons":[1,2,3],"multiSeason":true},"src":"stayarr"}
+{"title":"Signal.Fires.2026.11.13.720p.HDTV.x264-NOGRP","kind":"tv","expected":{"title":"Signal Fires","airDate":"2026-11-13"},"src":"stayarr"}
+{"title":"[SubsPlease] Low Orbit - 07 (1080p) [ABCD1234].mkv","kind":"tv","expected":{"title":"Low Orbit","absoluteEpisodes":[7],"releaseGroup":"SubsPlease","hash":"ABCD1234"},"src":"stayarr"}
+{"title":"Saltwater.Kings.S02E01.GERMAN.1080p.WEB.x264-WvF","kind":"tv","expected":{"title":"Saltwater Kings","season":2,"episodes":[1],"languages":["german"]},"src":"stayarr"}
+{"title":"Low.Orbit.S01E06.NORDiC.1080p.WEB.h264-NORViNE","kind":"tv","expected":{"title":"Low Orbit","languages":["danish","finnish","norwegian","swedish"]},"src":"stayarr"}
+{"title":"Ferryman.2025.1080p.AMZN.WEB-DL.DDP5.1.H.264-NTb","kind":"any","expected":{"title":"Ferryman","year":2025,"quality":"WEBDL-1080p"},"src":"stayarr"}
+{"title":"Undertow.S02E04.1080p.WEB-DL.DDP5.1.H.264-NTb","kind":"any","expected":{"title":"Undertow","season":2,"episodes":[4]},"src":"stayarr"}
+{"title":"d41d8cd98f00b204e9800998ecf8427e","kind":"any","expected":{"parsed":false},"src":"stayarr"}
+{"title":"1080p","kind":"any","expected":{"parsed":false},"src":"stayarr"}
+{"title":"Northlight &ndash; The Long Night (2024) 1080p WEB-DL H264-FLUX","kind":"film","expected":{"title":"Northlight - The Long Night","year":2024,"quality":"WEBDL-1080p","releaseGroup":"FLUX"},"src":"stayarr"}
+{"title":"Harbour&rsquo;s Edge 2023 2160p BluRay x265-SPARKS","kind":"film","expected":{"title":"Harbour's Edge","year":2023,"quality":"Bluray-2160p","releaseGroup":"SPARKS"},"src":"stayarr"}
+{"title":"Glass &amp; Iron S02E05 1080p WEB h264-NTb","kind":"tv","expected":{"title":"Glass & Iron","season":2,"episodes":[5],"quality":"WEBDL-1080p","releaseGroup":"NTb"},"src":"stayarr"}
+{"title":"sparks-northlight-1080p.mkv","kind":"film","expected":{"quality":"WEBDL-1080p","sourceGuessed":true},"src":"stayarr"}
+{"title":"Northlight.2024.1080p.mkv","kind":"film","expected":{"title":"Northlight","year":2024,"quality":"WEBDL-1080p","sourceGuessed":true},"src":"stayarr"}
+{"title":"Northlight.2024.1080p.BluRay.x264-SPARKS.mkv","kind":"film","expected":{"title":"Northlight","year":2024,"quality":"Bluray-1080p","sourceGuessed":false},"src":"stayarr"}
+{"title":"Northlight.2024.1080p.BluRay.x264-SPARKS","kind":"film","expected":{"title":"Northlight","year":2024,"quality":"Bluray-1080p","sourceGuessed":false},"src":"stayarr"}
+{"title":"Northlight.2024.mkv","kind":"film","expected":{"sourceGuessed":false},"src":"stayarr"}
+{"title":"grp-undertow-s01e05-1080p.mkv","kind":"tv","expected":{"season":1,"episodes":[5],"quality":"HDTV-1080p","sourceGuessed":true},"src":"stayarr"}
+{"title":"Undertow.S01E05.1080p.WEB-DL.DDP5.1.H.264-NTb.mkv","kind":"tv","expected":{"season":1,"episodes":[5],"quality":"WEBDL-1080p","sourceGuessed":false},"src":"stayarr"}
+{"title":"Undertow.S02E11.The.Chinese.Restaurant.1080p.WEB.h264-GRP","kind":"tv","expected":{"title":"Undertow","season":2,"episodes":[11],"languages":["unknown"]},"src":"stayarr"}
+{"title":"Undertow.S01E05.Spit.and.Polish.1080p.WEB.h264-GRP","kind":"tv","expected":{"season":1,"episodes":[5],"languages":["unknown"]},"src":"stayarr"}
+{"title":"Undertow.S01E05.Going.Dutch.1080p.WEB.h264-GRP","kind":"tv","expected":{"season":1,"episodes":[5],"languages":["dutch"]},"src":"stayarr"}
+{"title":"Undertow.S01E05.Greek.Tragedy.1080p.WEB.h264-GRP","kind":"tv","expected":{"season":1,"episodes":[5],"languages":["unknown"]},"src":"stayarr"}
+{"title":"Undertow.S01E05.The.Italian.Job.1080p.WEB.h264-GRP","kind":"tv","expected":{"season":1,"episodes":[5],"languages":["unknown"]},"src":"stayarr"}
+{"title":"Undertow.S01E05.Polished.Brass.1080p.WEB.h264-GRP","kind":"tv","expected":{"season":1,"episodes":[5],"languages":["unknown"]},"src":"stayarr"}
+{"title":"Undertow.S01E05.GERMAN.1080p.WEB.h264-GRP","kind":"tv","expected":{"season":1,"episodes":[5],"languages":["german"]},"src":"stayarr"}
+{"title":"Undertow.S01E05.Going.Dutch.GERMAN.1080p.WEB.h264-GRP","kind":"tv","expected":{"season":1,"episodes":[5],"languages":["german"]},"src":"stayarr"}
+{"title":"Undertow.S01E05.German.1080p.WEB.h264-GRP","kind":"tv","expected":{"season":1,"episodes":[5],"languages":["german"]},"src":"stayarr"}
+{"title":"Undertow.S01E05.German.DL.1080p.WEB.h264-GRP","kind":"tv","expected":{"season":1,"episodes":[5],"languagesInclude":["german"]},"src":"stayarr"}
+{"title":"Undertow.S01E05.Pilot.German.DL.1080p.WEB.h264-GRP","kind":"tv","expected":{"season":1,"episodes":[5],"languagesInclude":["german"]},"src":"stayarr"}
+{"title":"Undertow.S01E05.iTALiAN.1080p.WEB.h264-GRP","kind":"tv","expected":{"season":1,"episodes":[5],"languages":["italian"]},"src":"stayarr"}
+{"title":"Undertow.S01E05.1080p.WEB.h264.Polish-GRP","kind":"tv","expected":{"season":1,"episodes":[5],"languages":["polish"]},"src":"stayarr"}
+{"title":"Pokémon the Movie 2000 (1999)","kind":"film","expected":{"title":"Pokémon the Movie 2000","year":1999},"src":"stayarr"}
+{"title":"Blade Runner 2049 (2017)","kind":"film","expected":{"title":"Blade Runner 2049","year":2017},"src":"stayarr"}
+{"title":"2001 A Space Odyssey (1968)","kind":"film","expected":{"title":"2001 A Space Odyssey","year":1968},"src":"stayarr"}
+{"title":"Movie 43 (2013)","kind":"film","expected":{"title":"Movie 43","year":2013},"src":"stayarr"}
+{"title":"Pokemon.The.Movie.2000.1999.1080p.BluRay.x264-GRP","kind":"film","expected":{"title":"Pokemon The Movie 2000","year":1999},"src":"stayarr"}
+{"title":"Blade.Runner.2049.2017.2160p.UHD.BluRay.x265-GRP","kind":"film","expected":{"title":"Blade Runner 2049","year":2017},"src":"stayarr"}
+{"title":"2001.A.Space.Odyssey.1968.1080p.BluRay.x264-GRP","kind":"film","expected":{"title":"2001 A Space Odyssey","year":1968},"src":"stayarr"}
+{"title":"Movie.43.2013.1080p.WEB-DL.x264-GRP","kind":"film","expected":{"title":"Movie 43","year":2013},"src":"stayarr"}
+{"title":"Undertow.S01E01.Pilot.German.720p.HDTV.x264-GRP","kind":"tv","expected":{"season":1,"episodes":[1],"languages":["german"]},"src":"stayarr"}
+{"title":"Undertow.S01E01.Der.Titel.German.1080p.WEB.h264-GRP","kind":"tv","expected":{"season":1,"episodes":[1],"languages":["german"]},"src":"stayarr"}
+{"title":"Undertow.S01E01.Pilot.Hindi.720p.HDTV.x264-GRP","kind":"tv","expected":{"season":1,"episodes":[1],"languages":["hindi"]},"src":"stayarr"}
+{"title":"Undertow.S01E01.La.Pilot.French.720p.HDTV.x264-GRP","kind":"tv","expected":{"season":1,"episodes":[1],"languages":["french"]},"src":"stayarr"}
+{"title":"Undertow.S01E01.Sein.oder.nicht.Sein.German.WS.720p.HDTV.x264-GRP","kind":"tv","expected":{"season":1,"episodes":[1],"languages":["german"]},"src":"stayarr"}
+{"title":"Undertow.S01E01.Erste.Begegnungen.German.DD51.720p.WEB.h264-GRP","kind":"tv","expected":{"season":1,"episodes":[1],"languages":["german"]},"src":"stayarr"}
+{"title":"Undertow.S01E01.The.Pilot.Italian.1080p.WEB.h264-GRP","kind":"tv","expected":{"season":1,"episodes":[1],"languages":["italian"]},"src":"stayarr"}
+{"title":"Undertow.S01E05.Spit.and.Polish.GERMAN.1080p.WEB.h264-GRP","kind":"tv","expected":{"season":1,"episodes":[5],"languages":["german"]},"src":"stayarr"}

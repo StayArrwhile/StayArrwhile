@@ -1,0 +1,148 @@
+[
+ {
+  "id": 1,
+  "name": "Standard",
+  "primaryAlbumTypes": [
+   {
+    "albumType": {
+     "id": 0,
+     "name": "Album"
+    },
+    "allowed": true,
+    "id": 1
+   },
+   {
+    "albumType": {
+     "id": 1,
+     "name": "EP"
+    },
+    "allowed": true,
+    "id": 2
+   },
+   {
+    "albumType": {
+     "id": 2,
+     "name": "Single"
+    },
+    "allowed": true,
+    "id": 3
+   },
+   {
+    "albumType": {
+     "id": 3,
+     "name": "Broadcast"
+    },
+    "allowed": false,
+    "id": 4
+   },
+   {
+    "albumType": {
+     "id": 4,
+     "name": "Other"
+    },
+    "allowed": false,
+    "id": 5
+   }
+  ],
+  "releaseStatuses": [
+   {
+    "allowed": true,
+    "id": 1,
+    "releaseStatus": {
+     "id": 0,
+     "name": "Official"
+    }
+   }
+  ],
+  "secondaryAlbumTypes": [
+   {
+    "albumType": {
+     "id": 0,
+     "name": "Studio"
+    },
+    "allowed": true,
+    "id": 1
+   },
+   {
+    "albumType": {
+     "id": 1,
+     "name": "Compilation"
+    },
+    "allowed": false,
+    "id": 2
+   },
+   {
+    "albumType": {
+     "id": 2,
+     "name": "Soundtrack"
+    },
+    "allowed": false,
+    "id": 3
+   },
+   {
+    "albumType": {
+     "id": 3,
+     "name": "Spokenword"
+    },
+    "allowed": false,
+    "id": 4
+   },
+   {
+    "albumType": {
+     "id": 4,
+     "name": "Interview"
+    },
+    "allowed": false,
+    "id": 5
+   },
+   {
+    "albumType": {
+     "id": 5,
+     "name": "Audiobook"
+    },
+    "allowed": false,
+    "id": 6
+   },
+   {
+    "albumType": {
+     "id": 6,
+     "name": "Live"
+    },
+    "allowed": true,
+    "id": 7
+   },
+   {
+    "albumType": {
+     "id": 7,
+     "name": "Remix"
+    },
+    "allowed": false,
+    "id": 8
+   },
+   {
+    "albumType": {
+     "id": 8,
+     "name": "DJ-mix"
+    },
+    "allowed": false,
+    "id": 9
+   },
+   {
+    "albumType": {
+     "id": 9,
+     "name": "Mixtape/Street"
+    },
+    "allowed": false,
+    "id": 10
+   },
+   {
+    "albumType": {
+     "id": 10,
+     "name": "Demo"
+    },
+    "allowed": false,
+    "id": 11
+   }
+  ]
+ }
+]

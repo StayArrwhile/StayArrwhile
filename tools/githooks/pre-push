@@ -1,0 +1,10 @@
+#!/bin/sh
+# git's pre-push hook (installed by `make hooks`): stops a push that would
+# send one of the owner's details (tools/githooks/pre-push.mjs; Node, so it
+# runs the same on Windows, where Git for Windows runs this with its own sh).
+# git passes the remote's name and URL as arguments and the refs on stdin.
+if ! command -v node >/dev/null 2>&1; then
+  echo "pre-push hook: node isn't on PATH, so the personal-details check didn't run." >&2
+  exit 0
+fi
+exec node "$(dirname "$0")/pre-push.mjs" "$@"

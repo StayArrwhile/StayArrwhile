@@ -1,0 +1,35 @@
+{
+  "about": "v0.3.3: one Flight shape. Each case is a download as the queue sends it (after internal/downloads/harbour.go set its state and reason) and the title it belongs to; `flight` is what both internal/api/flight.go (flightOf, for owners and admins) and web/src/components/v2/flight.ts (flightOfQueue) must make of it. Both tests read this file.",
+  "cases": [
+    {
+      "name": "at sea",
+      "item": { "id": 41, "itemKind": "film", "itemId": 12, "title": "Northlight.2024.2160p.UHD.BluRay.REMUX-GRP", "quality": "Remux-2160p", "score": 120, "indexer": "Jetty", "client": "qBittorrent", "protocol": "torrent", "status": "downloading", "state": "inflight", "progress": 0.62, "size": 60000000000, "sizeLeft": 22800000000, "etaS": 720, "speedBps": 52000000, "seeders": 40, "error": "", "grabbedAt": 1, "updatedAt": 2, "finishedAt": 0 },
+      "title": { "title": "Northlight", "poster": "/n.jpg", "href": "/title/film/812001", "tmdbId": 812001 },
+      "flight": { "state": "inflight", "kind": "film", "id": 12, "tmdbId": 812001, "title": "Northlight", "posterPath": "/n.jpg", "href": "/title/film/812001", "progress": 0.62, "etaS": 720, "speedBps": 52000000, "size": 60000000000, "sizeLeft": 22800000000, "quality": "Remux-2160p", "queueId": 41, "client": "qBittorrent", "indexer": "Jetty", "score": 120, "release": "Northlight.2024.2160p.UHD.BluRay.REMUX-GRP" }
+    },
+    {
+      "name": "paused part-way",
+      "item": { "id": 42, "itemKind": "series", "itemId": 7, "label": "S02E04", "title": "Undertow.S02E04.1080p.WEB-DL", "quality": "WEBDL-1080p", "score": 0, "indexer": "Jetty", "client": "qBittorrent", "protocol": "torrent", "status": "paused", "state": "inflight", "reason": "Paused", "progress": 0.3, "size": 2000000000, "sizeLeft": 1400000000, "etaS": 0, "speedBps": 0, "seeders": 9, "error": "", "grabbedAt": 1, "updatedAt": 2, "finishedAt": 0 },
+      "title": { "title": "Undertow", "poster": "", "href": "/title/series/91003", "tmdbId": 91003 },
+      "flight": { "state": "inflight", "kind": "series", "id": 7, "tmdbId": 91003, "title": "Undertow", "label": "S02E04", "href": "/title/series/91003", "progress": 0.3, "paused": true, "etaS": 0, "speedBps": 0, "size": 2000000000, "sizeLeft": 1400000000, "quality": "WEBDL-1080p", "reason": "Paused", "queueId": 42, "client": "qBittorrent", "indexer": "Jetty", "score": 0, "release": "Undertow.S02E04.1080p.WEB-DL" }
+    },
+    {
+      "name": "unloading, with the copy's progress",
+      "item": { "id": 43, "itemKind": "film", "itemId": 13, "title": "Fathom.2023.1080p", "quality": "Bluray-1080p", "score": 10, "indexer": "Pier", "client": "SABnzbd", "protocol": "usenet", "status": "importing", "state": "taxiing", "progress": 1, "size": 8000000000, "sizeLeft": 0, "etaS": 0, "speedBps": 0, "seeders": 0, "error": "", "grabbedAt": 1, "updatedAt": 2, "finishedAt": 3, "import": { "bytes": 2000000000, "total": 8000000000, "speedBps": 100000000, "etaS": 60, "method": "copy", "file": "Fathom.mkv", "files": 1, "fileNo": 1 } },
+      "title": { "title": "Fathom", "poster": "/f.jpg", "href": "/title/film/812004", "tmdbId": 812004 },
+      "flight": { "state": "taxiing", "kind": "film", "id": 13, "tmdbId": 812004, "title": "Fathom", "posterPath": "/f.jpg", "href": "/title/film/812004", "progress": 0.25, "etaS": 60, "speedBps": 100000000, "size": 8000000000, "sizeLeft": 0, "quality": "Bluray-1080p", "queueId": 43, "client": "SABnzbd", "indexer": "Pier", "score": 10, "release": "Fathom.2023.1080p" }
+    },
+    {
+      "name": "delayed: an import held up",
+      "item": { "id": 44, "itemKind": "album", "itemId": 301, "label": "The Northern Arc · Glass Weather (2022)", "title": "The Northern Arc - Discography [FLAC]", "quality": "FLAC", "score": 0, "indexer": "Jetty", "client": "qBittorrent", "protocol": "torrent", "status": "blocked", "state": "delayed", "reason": "No audio files", "progress": 1, "size": 2306867200, "sizeLeft": 0, "etaS": 0, "speedBps": 0, "seeders": 30, "error": "", "grabbedAt": 1, "updatedAt": 2, "finishedAt": 3 },
+      "title": { "title": "Glass Weather", "poster": "", "href": "/music/5?album=301", "tmdbId": 0 },
+      "flight": { "state": "delayed", "kind": "album", "id": 301, "title": "Glass Weather", "label": "The Northern Arc · Glass Weather (2022)", "href": "/music/5?album=301", "progress": 1, "etaS": 0, "speedBps": 0, "size": 2306867200, "sizeLeft": 0, "quality": "FLAC", "reason": "No audio files", "queueId": 44, "client": "qBittorrent", "indexer": "Jetty", "score": 0, "release": "The Northern Arc - Discography [FLAC]" }
+    },
+    {
+      "name": "waiting for a slot",
+      "item": { "id": 45, "itemKind": "film", "itemId": 14, "title": "Kestrel.2022.1080p", "quality": "Bluray-1080p", "score": 0, "indexer": "Jetty", "client": "qBittorrent", "protocol": "torrent", "status": "queued", "state": "waiting", "reason": "Waiting for a free slot in qBittorrent", "progress": 0, "size": 5000000000, "sizeLeft": 5000000000, "etaS": 0, "speedBps": 0, "seeders": 3, "error": "", "grabbedAt": 1, "updatedAt": 2, "finishedAt": 0 },
+      "title": { "title": "Kestrel", "poster": "/k.jpg", "href": "/title/film/812003", "tmdbId": 812003 },
+      "flight": { "state": "waiting", "kind": "film", "id": 14, "tmdbId": 812003, "title": "Kestrel", "posterPath": "/k.jpg", "href": "/title/film/812003", "size": 5000000000, "sizeLeft": 5000000000, "quality": "Bluray-1080p", "reason": "Waiting for a free slot in qBittorrent", "queueId": 45, "client": "qBittorrent", "indexer": "Jetty", "score": 0, "release": "Kestrel.2022.1080p" }
+    }
+  ]
+}

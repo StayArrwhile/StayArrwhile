@@ -1,0 +1,579 @@
+# CI in tiers (field notes F35, item 4).
+#
+#   Quick     every push: the toolchain versions, the commit standard over the
+#             pushed range, the hooks' tests, gen-check, lint (golangci-lint,
+#             eslint, tsc, prettier), the Go unit tests, vitest. On GitHub's
+#             hosted Linux (about 5 minutes), or on the build PC (below).
+#   Full      after Quick passes: the race suite, the browser lanes and the
+#             security checks: on the build PC in one job (deploy/ci.Dockerfile
+#             --target full), or split into parts that each fit one of
+#             GitHub's runners (below).
+#   Nightly   .github/workflows/nightly.yml: everything, plus the stress run.
+#   Release   tools/release.ps1, on the build PC (unchanged).
+#
+# Where Full runs: the repo variable FULL_RUNNER, or a manual run's choice:
+#   pc (or unset)  the build PC, one job (full), as before.
+#   hosted         GitHub's runners, split into parallel parts (full-part):
+#                  the race suite in six parts, the browser specs in four
+#                  shares (each after the foundation, in one lane), and the
+#                  security checks, each in deploy/ci.Dockerfile's base image
+#                  (tools/ci/full-part.mjs). The public repo runs this.
+#   split-pc       (manual runs, for trials) the same parts, one after another
+#                  on the build PC, each held to a hosted runner's 4 CPUs and
+#                  16 GB, which measures whether they fit.
+# A pull request's Full is always the hosted split: a fork never reaches the
+# build PC.
+#
+# Where Quick runs: the repo variable QUICK_RUNNER (Settings, Secrets and
+# variables, Actions, Variables):
+#   hosted (or unset)  GitHub's runners; if the job can't start there (no free
+#                      minutes left, a billing lock), the build PC runs it instead
+#                      (quick-pc), and Full follows either.
+#   pc                 the build PC, always.
+#   auto               as hosted, but Quick moves to the build PC once this repo's
+#                      hosted jobs used 1,700 minutes in 30 days
+#                      (tools/ci/hosted-minutes.mjs), before GitHub stops them.
+# A real failure in the hosted Quick never moves it to the PC: the job says it
+# started, and only a job that never started (or handed over) is rerun there.
+# A manual run (Actions, CI, Run workflow) can choose where Quick runs, the
+# auto threshold, and (for trials) simulate a hosted Quick that never started.
+#
+# The build PC is the self-hosted runner "stayarrwhile-build-pc" (label
+# "stayarrwhile"). It only ever runs trusted work, and every job that can
+# land on it says so in its own `if`:
+#   - the event is a push, a manual run or the schedule, which only someone
+#     with write access can start; a pull request, from a fork or not, never
+#     runs there;
+#   - the repository is this project's own (the dev repo, or the public repo
+#     after the cut), so a fork's copy of this file never queues for its label.
+# Pull requests from forks run on GitHub's runners only, with a read-only
+# token and no secrets (nothing in CI uses one). A pull request from a
+# branch of this repo is already checked by that branch's push run, so it
+# doesn't run twice. Dependabot's branches run with no secrets too, and on
+# the PC only inside Docker builds.
+#
+# On Dependabot's branches the build PC waits until asked (item 153): their
+# pushes run the hosted Quick only, and Full (or Quick on the PC) runs on a
+# manual run of CI on that branch (gh workflow run ci.yml --ref <branch>).
+# Four of them at once took the PC ahead of main's own Full; main goes first.
+name: CI
+
+on:
+  push:
+    # Work branches are work/<topic>.
+    branches:
+      - main
+      - 'work/**'
+      - 'dependabot/**'
+    # Docs-only pushes skip CI, except files a test or the build reads:
+    # docs/brand (web's Wordmark test reads its SVG), and Markdown under
+    # internal/ (go:embed) and deploy/ (the Windows bundle ships its README).
+    paths:
+      - '**'
+      - '!docs/**'
+      - '!**/*.md'
+      - 'docs/brand/**'
+      - 'internal/**'
+      - 'deploy/**'
+  # Pull requests into main. Only those from forks run (the jobs' `if`), and
+  # only on GitHub's runners. Never pull_request_target: it would hand a
+  # fork's code this repo's token.
+  pull_request:
+    branches: [main]
+    paths: # as push's
+      - '**'
+      - '!docs/**'
+      - '!**/*.md'
+      - 'docs/brand/**'
+      - 'internal/**'
+      - 'deploy/**'
+  workflow_dispatch:
+    inputs:
+      quick_runner:
+        description: 'Where Quick runs this time (default: the QUICK_RUNNER variable)'
+        type: choice
+        options: [default, hosted, pc, auto]
+        default: default
+      threshold:
+        description: 'auto: the hosted minutes in 30 days at which Quick moves to the build PC'
+        type: number
+        default: 1700
+      full_runner:
+        description: 'Where Full runs this time (default: the FULL_RUNNER variable)'
+        type: choice
+        options: [default, pc, hosted, split-pc]
+        default: default
+      rerun_full:
+        description: 'Run Full even if this commit is already green'
+        type: boolean
+        default: false
+      simulate:
+        description: 'Trial only: quick-not-started acts as if GitHub could not start the hosted Quick (the PC fallback runs)'
+        type: choice
+        options: [none, quick-not-started]
+        default: none
+
+# Least privilege: every job reads the code and nothing more, unless it
+# says otherwise. No job uses a secret.
+permissions:
+  contents: read
+
+# A newer push to a work/ or dependabot/ branch, or to a pull request,
+# cancels the older run. On main nothing is cancelled: every commit there
+# needs a verdict (a release needs green on the tagged commit), so each main
+# run is a group of its own (GitHub keeps only one pending run per group and
+# would drop the rest). There is no group across branches: the build PC's
+# single runner already takes one job at a time, and a shared group would
+# silently drop another branch's pending run.
+concurrency:
+  group: ${{ github.ref == 'refs/heads/main' && format('ci-main-{0}', github.run_id) || format('ci-{0}', github.ref) }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  quick:
+    # Main's required check is this job's name (tools/ci/go-public.mjs). A
+    # pull request from a branch of this repo skips it (its push run has it)
+    # under another name, so the skipped job can't stand in for the push
+    # run's verdict on the same commit.
+    name: ${{ (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) && 'Quick (checked by the push run)' || 'Quick (GitHub''s runners)' }}
+    # Pull requests: from forks only, and always here. Otherwise
+    # QUICK_RUNNER, or a manual run's choice.
+    if: >-
+      ${{ (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository)
+      || (github.event_name != 'pull_request'
+      && ((inputs.quick_runner && inputs.quick_runner != 'default') && inputs.quick_runner || vars.QUICK_RUNNER) != 'pc') }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read # the hosted-minutes count (QUICK_RUNNER=auto)
+    timeout-minutes: 20
+    # A failure here doesn't end the run by itself: "Quick failed" below does,
+    # when Quick started and didn't pass. A job GitHub couldn't start fails
+    # too, without having started, and then quick-pc takes over.
+    continue-on-error: true
+    outputs:
+      started: ${{ steps.route.outputs.here }}
+      passed: ${{ steps.passed.outputs.passed }}
+    env:
+      # A pull request's Quick always runs here (never on the build PC).
+      QUICK_RUNNER: ${{ github.event_name == 'pull_request' && 'hosted' || (inputs.quick_runner && inputs.quick_runner != 'default') && inputs.quick_runner || vars.QUICK_RUNNER }}
+      THRESHOLD: ${{ inputs.threshold || 1700 }}
+    steps:
+      - name: Trial only, act as if this job never started
+        if: inputs.simulate == 'quick-not-started'
+        run: |
+          echo "::warning::simulate=quick-not-started: stopping before Quick starts, as a job GitHub couldn't start would"
+          exit 1
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # the commit standard checks the pushed range
+          persist-credentials: false
+
+      # QUICK_RUNNER=auto: this repo's hosted minutes in the last 30 days.
+      - name: Hosted minutes, the memo
+        if: env.QUICK_RUNNER == 'auto'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .ci-minutes
+          key: ci-minutes-${{ github.run_id }}
+          restore-keys: ci-minutes-
+      - name: Hosted minutes, the count
+        id: minutes
+        if: env.QUICK_RUNNER == 'auto'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node tools/ci/hosted-minutes.mjs --memo .ci-minutes/memo.json --threshold "$THRESHOLD"
+      - name: Hosted minutes, keep the memo
+        if: env.QUICK_RUNNER == 'auto'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .ci-minutes
+          key: ci-minutes-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - name: Run Quick here?
+        id: route
+        env:
+          OVER: ${{ steps.minutes.outputs.over }}
+        run: |
+          if [ "$OVER" = true ]; then
+            echo "Over the minutes threshold: Quick runs on the build PC this time (quick-pc)."
+            echo "here=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "here=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Versions
+        id: v
+        if: steps.route.outputs.here == 'true'
+        run: |
+          echo "go=$(sed -n 's/^go \([0-9]*\.[0-9]*\).*/\1/p' go.mod)" >> "$GITHUB_OUTPUT"
+          echo "tools=$(grep -E '^[A-Z_]+_VERSION' Makefile | sha256sum | cut -c1-16)" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        if: steps.route.outputs.here == 'true'
+        with:
+          go-version: ${{ steps.v.outputs.go }} # go.mod's X.Y: the newest patch, as golang:X.Y in ci.Dockerfile
+          cache: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: steps.route.outputs.here == 'true'
+        id: node
+        with:
+          node-version-file: web/package.json # engines.node, the Playwright image's Node
+
+      # Caches. Branches restore main's; a branch only saves when it found
+      # nothing to start from, so main's stay the ones in use.
+      - name: Go caches, restore
+        id: gocache
+        if: steps.route.outputs.here == 'true'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cache/go-build
+            ~/go/pkg/mod
+            ~/.cache/golangci-lint
+          key: go-${{ runner.os }}-${{ steps.v.outputs.go }}-${{ hashFiles('go.sum') }}-${{ github.run_id }}
+          restore-keys: |
+            go-${{ runner.os }}-${{ steps.v.outputs.go }}-${{ hashFiles('go.sum') }}-
+            go-${{ runner.os }}-${{ steps.v.outputs.go }}-
+      # Saved as soon as they're built, so a failing check later doesn't
+      # lose them (actions/cache's own save only runs when the job passes).
+      - name: Go tools (sqlc, oapi-codegen, golangci-lint, air)
+        id: tools
+        if: steps.route.outputs.here == 'true'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/go/bin
+          key: go-tools-${{ runner.os }}-${{ steps.v.outputs.go }}-${{ steps.v.outputs.tools }}
+      - name: Go tools, build
+        if: steps.route.outputs.here == 'true' && steps.tools.outputs.cache-hit != 'true'
+        run: make tools
+      - name: Go tools, save
+        if: steps.route.outputs.here == 'true' && steps.tools.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/go/bin
+          key: go-tools-${{ runner.os }}-${{ steps.v.outputs.go }}-${{ steps.v.outputs.tools }}
+      - name: Web dependencies
+        id: modules
+        if: steps.route.outputs.here == 'true'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: web/node_modules
+          key: web-modules-${{ runner.os }}-node${{ steps.node.outputs.node-version }}-${{ hashFiles('web/package-lock.json') }}
+      - name: Web dependencies, install
+        if: steps.route.outputs.here == 'true' && steps.modules.outputs.cache-hit != 'true'
+        run: make web-deps
+      - name: Web dependencies, save
+        if: steps.route.outputs.here == 'true' && steps.modules.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: web/node_modules
+          key: web-modules-${{ runner.os }}-node${{ steps.node.outputs.node-version }}-${{ hashFiles('web/package-lock.json') }}
+
+      # The checks: each runs even when one before it failed, so one run
+      # shows every problem.
+      - name: Toolchain versions agree (deploy/ci-versions.sh)
+        id: ready
+        if: steps.route.outputs.here == 'true'
+        run: sh deploy/ci-versions.sh
+      # A pull request's range is its base to its head. The values reach the
+      # shell through env, never pasted into the script: a fork names its
+      # own branch.
+      - name: Commit standard over the pushed range
+        if: ${{ !cancelled() && steps.ready.conclusion != 'skipped' && steps.ready.conclusion != 'cancelled' }}
+        env:
+          BEFORE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+          BRANCH: ${{ github.event_name == 'pull_request' && github.head_ref || github.ref_name }}
+        run: node tools/ci/check-commits.mjs --before "$BEFORE" --sha "$HEAD_SHA" --branch "$BRANCH"
+      - name: The hooks' and CI scripts' tests (node --test)
+        if: ${{ !cancelled() && steps.ready.conclusion != 'skipped' && steps.ready.conclusion != 'cancelled' }}
+        run: make test-tools
+      - name: Generated code is current (make gen-check)
+        if: ${{ !cancelled() && steps.ready.conclusion != 'skipped' && steps.ready.conclusion != 'cancelled' }}
+        run: make gen-check
+      - name: Lint (golangci-lint; eslint, tsc, prettier)
+        if: ${{ !cancelled() && steps.ready.conclusion != 'skipped' && steps.ready.conclusion != 'cancelled' }}
+        run: make lint
+      # vitest runs beside the Go tests (which mostly wait), and its step
+      # below waits for it and shows its output.
+      - name: Web unit tests (vitest), started
+        if: ${{ !cancelled() && steps.ready.conclusion != 'skipped' && steps.ready.conclusion != 'cancelled' }}
+        run: ( make test-web > "$RUNNER_TEMP/vitest.log" 2>&1; echo $? > "$RUNNER_TEMP/vitest.code" ) &
+      - name: Go unit tests (go test -short; deploy/ci-unit.sh)
+        if: ${{ !cancelled() && steps.ready.conclusion != 'skipped' && steps.ready.conclusion != 'cancelled' }}
+        run: sh deploy/ci-unit.sh
+      - name: Web unit tests (vitest)
+        if: ${{ !cancelled() && steps.ready.conclusion != 'skipped' && steps.ready.conclusion != 'cancelled' }}
+        timeout-minutes: 10
+        run: |
+          while [ ! -f "$RUNNER_TEMP/vitest.code" ]; do sleep 1; done
+          cat "$RUNNER_TEMP/vitest.log"
+          exit "$(cat "$RUNNER_TEMP/vitest.code")"
+
+      - name: Go caches, save
+        if: ${{ !cancelled() && steps.gocache.conclusion == 'success' && (github.ref == 'refs/heads/main' || steps.gocache.outputs.cache-matched-key == '') }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cache/go-build
+            ~/go/pkg/mod
+            ~/.cache/golangci-lint
+          key: go-${{ runner.os }}-${{ steps.v.outputs.go }}-${{ hashFiles('go.sum') }}-${{ github.run_id }}
+
+      - name: Quick passed
+        id: passed
+        if: steps.route.outputs.here == 'true'
+        run: echo "passed=true" >> "$GITHUB_OUTPUT"
+
+  # The hosted Quick started and didn't pass: the run fails here, at once
+  # (Quick itself is continue-on-error), and neither quick-pc nor Full runs.
+  quick-failed:
+    name: Quick failed
+    needs: quick
+    if: ${{ !cancelled() && needs.quick.outputs.started == 'true' && needs.quick.outputs.passed != 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          echo "::error::Quick failed on GitHub's runners: see the Quick job's failed steps. Full doesn't run."
+          exit 1
+
+  # Quick on the build PC: QUICK_RUNNER=pc, the minutes threshold (auto), or
+  # a hosted Quick that never started (no minutes left, a billing lock).
+  quick-pc:
+    name: Quick (build PC)
+    needs: quick
+    # The build PC: trusted events in this project's own repos only (the top).
+    if: >-
+      ${{ !cancelled()
+      && contains(fromJSON('["GREMLINX/StayArrwhile", "StayArrwhile/StayArrwhile"]'), github.repository)
+      && contains(fromJSON('["push", "workflow_dispatch"]'), github.event_name)
+      && needs.quick.outputs.started != 'true'
+      && (!startsWith(github.ref, 'refs/heads/dependabot/') || github.event_name == 'workflow_dispatch') }}
+    runs-on: [self-hosted, stayarrwhile]
+    timeout-minutes: 105 # up to 60 waiting for the build-PC lock
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          clean: true
+          fetch-depth: 0 # the commit standard checks the pushed range
+          persist-credentials: false # the checkout goes into a Docker build
+      - uses: ./.github/actions/docker-up
+      - name: Build-PC lock, take (one heavy run at a time, item 166)
+        shell: cmd
+        run: node tools/ci/pc-lock.mjs take --owner "CI quick-pc run %GITHUB_RUN_ID%-%GITHUB_RUN_ATTEMPT% (job timeout 105 min)" --wait-min 60
+      - name: Quick (deploy/ci.Dockerfile --target quick)
+        shell: cmd
+        run: docker build -f deploy/ci.Dockerfile --target quick --progress=plain -t stayarrwhile-ci-quick:%GITHUB_SHA% . || exit /b 1
+      - name: Commit standard over the pushed range
+        shell: cmd
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: docker run --rm --entrypoint node stayarrwhile-ci-quick:%GITHUB_SHA% tools/ci/check-commits.mjs --before "%BEFORE%" --sha "%GITHUB_SHA%" --branch "%GITHUB_REF_NAME%"
+      - name: Tidy
+        if: always()
+        shell: cmd
+        run: docker image rm stayarrwhile-ci-quick:%GITHUB_SHA% >NUL 2>&1 & exit /b 0
+      - name: Build-PC lock, give back
+        if: always()
+        shell: cmd
+        run: node tools/ci/pc-lock.mjs give --if-owner "run %GITHUB_RUN_ID%-%GITHUB_RUN_ATTEMPT% " & exit /b 0
+
+  # Says so on a Dependabot push, so a skipped Full isn't read as a pass.
+  # (On GitHub's runners Full doesn't wait: nothing queues behind it.)
+  full-waits:
+    name: Full waits (Dependabot)
+    if: >-
+      ${{ startsWith(github.ref, 'refs/heads/dependabot/') && github.event_name == 'push'
+      && (vars.FULL_RUNNER || 'pc') != 'hosted' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: echo "::notice::Full waits on Dependabot's branches, so main's own Full goes first. To run it, run CI on this branch (gh workflow run ci.yml --ref ${GITHUB_REF_NAME})."
+
+  full:
+    name: Full (build PC)
+    needs: [quick, quick-pc]
+    # FULL_RUNNER=pc (or unset). The build PC: trusted events in this
+    # project's own repos only (the top). Dependabot's branches: only on a
+    # manual run.
+    if: >-
+      ${{ !cancelled()
+      && contains(fromJSON('["GREMLINX/StayArrwhile", "StayArrwhile/StayArrwhile"]'), github.repository)
+      && contains(fromJSON('["push", "workflow_dispatch"]'), github.event_name)
+      && ((inputs.full_runner && inputs.full_runner != 'default') && inputs.full_runner || vars.FULL_RUNNER || 'pc') == 'pc'
+      && (needs.quick.outputs.passed == 'true' || needs.quick-pc.result == 'success')
+      && (!startsWith(github.ref, 'refs/heads/dependabot/') || github.event_name == 'workflow_dispatch') }}
+    runs-on: [self-hosted, stayarrwhile]
+    timeout-minutes: 150 # up to 60 waiting for the build-PC lock
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          clean: true
+          persist-credentials: false # the checkout goes into a Docker build
+      - uses: ./.github/actions/docker-up
+
+      - name: Is this exact commit already green?
+        # A fast-forward of main pushes a commit its branch's run already
+        # passed: its image stayarrwhile-ci-full:<commit> (or a Nightly's or
+        # release's stayarrwhile-ci:<commit>, which covers more) is here, so
+        # Full stops at once, green, rather than running the same commit again.
+        id: green
+        shell: powershell -NoProfile -ExecutionPolicy Bypass -Command ". '{0}'"
+        env:
+          RERUN: ${{ inputs.rerun_full }}
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $skip = 'false'
+          $images = @("stayarrwhile-ci-full:$env:GITHUB_SHA", "stayarrwhile-ci:$env:GITHUB_SHA")
+          if ($env:RERUN -eq 'true') { Write-Host 'A manual run asked for Full again.'; $images = @() }
+          foreach ($image in $images) {
+            docker image inspect $image *> $null
+            if ($LASTEXITCODE -ne 0) { continue }
+            $green = (docker run --rm --entrypoint cat $image /ci-green | Out-String).Trim()
+            if ($green -eq $env:GITHUB_SHA) { Write-Host "already green on $env:GITHUB_SHA ($image): not run again"; $skip = 'true'; break }
+          }
+          [IO.File]::AppendAllText($env:GITHUB_OUTPUT, "skip=$skip`n")  # no BOM: Out-File would write one
+          # The inspect's exit code (1 when there is no such image yet) would
+          # otherwise become this step's: the question was asked, that's all.
+          exit 0
+
+      - name: Build-PC lock, take (one heavy run at a time, item 166)
+        if: steps.green.outputs.skip != 'true'
+        shell: cmd
+        run: node tools/ci/pc-lock.mjs take --owner "CI full run %GITHUB_RUN_ID%-%GITHUB_RUN_ATTEMPT% (job timeout 150 min)" --wait-min 60
+
+      - name: Full (deploy/ci.Dockerfile --target full)
+        if: steps.green.outputs.skip != 'true'
+        shell: cmd
+        run: |
+          docker build -f deploy/ci.Dockerfile --target full --progress=plain -t stayarrwhile-ci-full:%GITHUB_SHA% . || exit /b 1
+          docker run --rm --entrypoint cat stayarrwhile-ci-full:%GITHUB_SHA% /ci-green
+
+      - name: Keep the Full image for this commit (the newest 6)
+        if: steps.green.outputs.skip != 'true'
+        shell: powershell -NoProfile -ExecutionPolicy Bypass -Command ". '{0}'"
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $green = (docker run --rm --entrypoint cat "stayarrwhile-ci-full:$env:GITHUB_SHA" /ci-green | Out-String).Trim()
+          if ($green -ne $env:GITHUB_SHA) { throw "The Full image says '$green', not $env:GITHUB_SHA." }
+          $old = docker images stayarrwhile-ci-full --format '{{.CreatedAt}}|{{.Tag}}' |
+            Where-Object { $_ -match '\|[0-9a-f]{40}$' } | Sort-Object -Descending | Select-Object -Skip 6
+          foreach ($line in $old) { docker image rm "stayarrwhile-ci-full:$(($line -split '\|')[1])" | Out-Null }
+          Write-Host "Kept stayarrwhile-ci-full:$env:GITHUB_SHA ($(@($old).Count) older removed)"
+          exit 0
+      - name: Build-PC lock, give back
+        if: always()
+        shell: cmd
+        run: node tools/ci/pc-lock.mjs give --if-owner "run %GITHUB_RUN_ID%-%GITHUB_RUN_ATTEMPT% " & exit /b 0
+
+  # Full in parts: FULL_RUNNER=hosted (the public repo), a fork's pull
+  # request, or split-pc (trials on the build PC). Each part fits one of
+  # GitHub's standard runners: 4 CPUs, 16 GB of memory, about 14 GB of disk.
+  # Together they run what the full target does (tools/ci/full-part.mjs).
+  # The build PC only on trusted events in this project's own repos (the
+  # top): its label is chosen in runs-on only then, so a pull request or a
+  # fork's copy of this file lands on GitHub's runners.
+  full-part:
+    name: Full, ${{ matrix.part }} ${{ matrix.args }}
+    needs: [quick, quick-pc]
+    if: >-
+      ${{ !cancelled()
+      && (needs.quick.outputs.passed == 'true' || needs.quick-pc.result == 'success')
+      && ((github.event_name == 'pull_request' && 'hosted' || (inputs.full_runner && inputs.full_runner != 'default') && inputs.full_runner || vars.FULL_RUNNER || 'pc') == 'hosted'
+      || (((inputs.full_runner && inputs.full_runner != 'default') && inputs.full_runner || vars.FULL_RUNNER) == 'split-pc'
+      && contains(fromJSON('["GREMLINX/StayArrwhile", "StayArrwhile/StayArrwhile"]'), github.repository)
+      && contains(fromJSON('["push", "workflow_dispatch"]'), github.event_name)
+      && (!startsWith(github.ref, 'refs/heads/dependabot/') || github.event_name == 'workflow_dispatch'))) }}
+    runs-on: >-
+      ${{ (((inputs.full_runner && inputs.full_runner != 'default') && inputs.full_runner || vars.FULL_RUNNER) == 'split-pc'
+      && contains(fromJSON('["GREMLINX/StayArrwhile", "StayArrwhile/StayArrwhile"]'), github.repository)
+      && contains(fromJSON('["push", "workflow_dispatch"]'), github.event_name))
+      && fromJSON('["self-hosted", "stayarrwhile"]') || 'ubuntu-latest' }}
+    timeout-minutes: 120 # on the build PC, up to 60 waiting for its lock
+    strategy:
+      fail-fast: false # every part's verdict, in one run
+      matrix:
+        include:
+          # deploy/ci-race.sh's parts: everything but internal/app, the
+          # second pass, and internal/app's eight shards two by two.
+          - { part: race, args: rest }
+          - { part: race, args: twice }
+          - { part: race, args: app0 app1 }
+          - { part: race, args: app2 app3 }
+          - { part: race, args: app4 app5 }
+          - { part: race, args: app6 app7 }
+          # The binary, then the browser specs in four shares (web/e2e/lanes.ts).
+          - { part: e2e, args: 1/4 }
+          - { part: e2e, args: 2/4 }
+          - { part: e2e, args: 3/4 }
+          - { part: e2e, args: 4/4 }
+          - { part: security, args: '' }
+    env:
+      PART_NAME: ${{ matrix.part }} ${{ matrix.args }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          clean: true
+          persist-credentials: false # the checkout goes into a Docker build
+      - uses: ./.github/actions/docker-up
+        if: runner.environment == 'self-hosted'
+      - name: Build-PC lock, take (one heavy run at a time, item 166)
+        if: runner.environment == 'self-hosted'
+        shell: cmd
+        run: node tools/ci/pc-lock.mjs take --owner "CI full-part %PART_NAME% run %GITHUB_RUN_ID%-%GITHUB_RUN_ATTEMPT% (job timeout 120 min)" --wait-min 60
+      # GitHub's runner comes with toolchains this job never uses; the base
+      # image, its build and the part's own files need the room.
+      - name: Room on the disk
+        if: runner.environment == 'github-hosted'
+        run: |
+          df -h /
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+          df -h /
+      # The same command in each runner's shell: Windows PowerShell's default
+      # on the build PC won't run a script file (its execution policy).
+      - name: The part (tools/ci/full-part.mjs)
+        if: runner.environment == 'github-hosted'
+        run: node tools/ci/full-part.mjs ${{ matrix.part }} "${{ matrix.args }}"
+      - name: The part (tools/ci/full-part.mjs), on the build PC
+        if: runner.environment == 'self-hosted'
+        shell: cmd
+        run: node tools/ci/full-part.mjs ${{ matrix.part }} "${{ matrix.args }}"
+      - name: Build-PC lock, give back
+        if: always() && runner.environment == 'self-hosted'
+        shell: cmd
+        run: node tools/ci/pc-lock.mjs give --if-owner "full-part %PART_NAME% run %GITHUB_RUN_ID%-%GITHUB_RUN_ATTEMPT% " & exit /b 0
+
+  # One verdict for Full in parts, where it ran. (Not a required check: if
+  # it becomes one, give it Quick's name trick, so a same-repo pull
+  # request's skipped copy can't stand in for the push run's.)
+  full-split:
+    name: Full (in parts)
+    needs: [quick, quick-pc, full-part]
+    if: >-
+      ${{ !cancelled()
+      && (needs.quick.outputs.passed == 'true' || needs.quick-pc.result == 'success')
+      && ((github.event_name == 'pull_request' && 'hosted' || (inputs.full_runner && inputs.full_runner != 'default') && inputs.full_runner || vars.FULL_RUNNER || 'pc') == 'hosted'
+      || (((inputs.full_runner && inputs.full_runner != 'default') && inputs.full_runner || vars.FULL_RUNNER) == 'split-pc'
+      && contains(fromJSON('["GREMLINX/StayArrwhile", "StayArrwhile/StayArrwhile"]'), github.repository)
+      && contains(fromJSON('["push", "workflow_dispatch"]'), github.event_name)
+      && (!startsWith(github.ref, 'refs/heads/dependabot/') || github.event_name == 'workflow_dispatch'))) }}
+    runs-on: >-
+      ${{ (((inputs.full_runner && inputs.full_runner != 'default') && inputs.full_runner || vars.FULL_RUNNER) == 'split-pc'
+      && contains(fromJSON('["GREMLINX/StayArrwhile", "StayArrwhile/StayArrwhile"]'), github.repository)
+      && contains(fromJSON('["push", "workflow_dispatch"]'), github.event_name))
+      && fromJSON('["self-hosted", "stayarrwhile"]') || 'ubuntu-latest' }}
+    timeout-minutes: 5
+    steps:
+      - name: Every part passed?
+        if: runner.environment == 'github-hosted'
+        run: |
+          echo "Full's parts: ${{ needs.full-part.result }}"
+          exit ${{ needs.full-part.result == 'success' && '0' || '1' }}
+      - name: Every part passed? (build PC)
+        if: runner.environment == 'self-hosted'
+        shell: cmd
+        run: |
+          echo Full's parts: ${{ needs.full-part.result }}
+          exit /b ${{ needs.full-part.result == 'success' && '0' || '1' }}

@@ -1,0 +1,26 @@
+[
+ {
+  "albumType": "Album",
+  "anyReleaseOk": true,
+  "artistId": 4,
+  "foreignAlbumId": "00000000-0000-4000-8000-000000000401",
+  "id": 401,
+  "monitored": true,
+  "profileId": 1,
+  "releaseDate": "2014-04-01T00:00:00Z",
+  "secondaryTypes": [],
+  "title": "Cinder Harbour I"
+ },
+ {
+  "albumType": "Album",
+  "anyReleaseOk": true,
+  "artistId": 4,
+  "foreignAlbumId": "00000000-0000-4000-8000-000000000402",
+  "id": 402,
+  "monitored": true,
+  "profileId": 1,
+  "releaseDate": "2016-04-01T00:00:00Z",
+  "secondaryTypes": [],
+  "title": "Cinder Harbour II"
+ }
+]

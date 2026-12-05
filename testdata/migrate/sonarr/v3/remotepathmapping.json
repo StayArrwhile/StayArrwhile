@@ -1,0 +1,8 @@
+[
+ {
+  "host": "192.0.2.20",
+  "id": 1,
+  "localPath": "/media/downloads/",
+  "remotePath": "/downloads/"
+ }
+]

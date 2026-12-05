@@ -1,0 +1,69 @@
+# The phase 9 soak: StayArrwhile runs for 7 days against the dev fakes, on
+# a network with no way out (internal: no LAN, no internet), while a
+# sampler reads it like a browser tab and records memory, goroutines and
+# timings every 5 minutes.
+#
+#   docker compose -f deploy/soak/docker-compose.yml -p stayarr-soak up -d
+#   docker compose -p stayarr-soak logs -f sampler          # one line per sample
+#   docker compose -p stayarr-soak run --rm sampler soak-report --dir /soak
+#   docker compose -p stayarr-soak down                      # stop (volumes stay)
+#
+# SOAK_IMAGE picks the image under test (default stayarrwhile:latest);
+# SOAK_RESULTS is the host folder for samples.csv (default ./results here).
+name: stayarr-soak
+
+x-image: &image ${SOAK_IMAGE:-stayarrwhile:latest}
+
+services:
+  fakes:
+    image: *image
+    container_name: stayarr-soak-fakes
+    command: ["fakes", "--host", "0.0.0.0", "--downloads", "/media/downloads", "--step", "0.05",
+              "--arr-skip", "radarr,sonarr,lidarr,prowlarr,bazarr,seerr"]
+    restart: unless-stopped
+    volumes:
+      - media:/media
+    networks: [soak]
+
+  stayarrwhile:
+    image: *image
+    container_name: stayarr-soak
+    restart: unless-stopped
+    depends_on: [fakes]
+    environment:
+      TZ: Europe/London
+      STAYARR_LOG_LEVEL: info
+      # Every outside service is a fake on the soak network.
+      STAYARR_TMDB_URL: http://fakes:7701/3
+      STAYARR_TMDB_IMAGE_URL: http://fakes:7702
+      STAYARR_MUSICBRAINZ_URL: http://fakes:7727
+      STAYARR_COVERART_URL: http://fakes:7728
+      STAYARR_OPENSUBTITLES_URL: http://fakes:7723/api/v1
+      STAYARR_PLEX_TV_URL: http://fakes:7721
+      STAYARR_PLEX_DISCOVER_URL: http://fakes:7721
+      STAYARR_PLEX_AUTH_URL: http://fakes:7721/auth
+      STAYARR_PLEX_WEB_URL: http://fakes:7721/web
+    volumes:
+      - config:/config
+      - media:/media
+    mem_limit: 512m
+    networks: [soak]
+
+  sampler:
+    image: *image
+    container_name: stayarr-soak-sampler
+    command: ["soak", "--url", "http://stayarrwhile:6262", "--fakes", "fakes", "--dir", "/soak", "--every", "5m", "--hours", "168"]
+    restart: "no"
+    depends_on: [stayarrwhile]
+    user: "1000:1000"
+    volumes:
+      - ${SOAK_RESULTS:-./results}:/soak
+    networks: [soak]
+
+volumes:
+  config:
+  media:
+
+networks:
+  soak:
+    internal: true

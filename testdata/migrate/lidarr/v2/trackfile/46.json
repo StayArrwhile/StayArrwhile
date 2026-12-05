@@ -1,0 +1,78 @@
+[
+ {
+  "albumId": 4601,
+  "artistId": 46,
+  "dateAdded": "2025-02-02T12:00:00Z",
+  "id": 460101,
+  "path": "/media/music/Low Current/Low Current I (2014)/01 - Track 1.flac",
+  "quality": {
+   "quality": {
+    "id": 6,
+    "name": "FLAC"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "size": 31000000
+ },
+ {
+  "albumId": 4601,
+  "artistId": 46,
+  "dateAdded": "2025-02-02T12:00:00Z",
+  "id": 460102,
+  "path": "/media/music/Low Current/Low Current I (2014)/02 - Track 2.flac",
+  "quality": {
+   "quality": {
+    "id": 6,
+    "name": "FLAC"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "size": 31000000
+ },
+ {
+  "albumId": 4602,
+  "artistId": 46,
+  "dateAdded": "2025-02-02T12:00:00Z",
+  "id": 460201,
+  "path": "/media/music/Low Current/Low Current II (2016)/01 - Track 1.flac",
+  "quality": {
+   "quality": {
+    "id": 6,
+    "name": "FLAC"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "size": 31000000
+ },
+ {
+  "albumId": 4602,
+  "artistId": 46,
+  "dateAdded": "2025-02-02T12:00:00Z",
+  "id": 460202,
+  "path": "/media/music/Low Current/Low Current II (2016)/02 - Track 2.flac",
+  "quality": {
+   "quality": {
+    "id": 6,
+    "name": "FLAC"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "size": 31000000
+ }
+]

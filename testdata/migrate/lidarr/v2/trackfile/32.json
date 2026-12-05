@@ -1,0 +1,78 @@
+[
+ {
+  "albumId": 3201,
+  "artistId": 32,
+  "dateAdded": "2025-02-02T12:00:00Z",
+  "id": 320101,
+  "path": "/media/music/The Ashen Swell/The Ashen Swell I (2014)/01 - Track 1.flac",
+  "quality": {
+   "quality": {
+    "id": 6,
+    "name": "FLAC"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "size": 31000000
+ },
+ {
+  "albumId": 3201,
+  "artistId": 32,
+  "dateAdded": "2025-02-02T12:00:00Z",
+  "id": 320102,
+  "path": "/media/music/The Ashen Swell/The Ashen Swell I (2014)/02 - Track 2.flac",
+  "quality": {
+   "quality": {
+    "id": 6,
+    "name": "FLAC"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "size": 31000000
+ },
+ {
+  "albumId": 3202,
+  "artistId": 32,
+  "dateAdded": "2025-02-02T12:00:00Z",
+  "id": 320201,
+  "path": "/media/music/The Ashen Swell/The Ashen Swell II (2016)/01 - Track 1.flac",
+  "quality": {
+   "quality": {
+    "id": 6,
+    "name": "FLAC"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "size": 31000000
+ },
+ {
+  "albumId": 3202,
+  "artistId": 32,
+  "dateAdded": "2025-02-02T12:00:00Z",
+  "id": 320202,
+  "path": "/media/music/The Ashen Swell/The Ashen Swell II (2016)/02 - Track 2.flac",
+  "quality": {
+   "quality": {
+    "id": 6,
+    "name": "FLAC"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "size": 31000000
+ }
+]

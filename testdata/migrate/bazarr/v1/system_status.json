@@ -1,0 +1,13 @@
+{
+ "data": {
+  "bazarr_config_directory": "/config",
+  "bazarr_directory": "/app/bin",
+  "bazarr_version": "v1.4.5",
+  "operating_system": "Linux",
+  "python_version": "3.12.7",
+  "radarr_version": "5.14.0.9383",
+  "sonarr_version": "4.0.11.2680",
+  "start_time": 1763449200,
+  "timezone": "Europe/London"
+ }
+}

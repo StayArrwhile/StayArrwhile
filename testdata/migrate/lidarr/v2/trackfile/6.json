@@ -1,0 +1,78 @@
+[
+ {
+  "albumId": 601,
+  "artistId": 6,
+  "dateAdded": "2025-02-02T12:00:00Z",
+  "id": 60101,
+  "path": "/media/music/Drift Spire/Drift Spire I (2014)/01 - Track 1.flac",
+  "quality": {
+   "quality": {
+    "id": 6,
+    "name": "FLAC"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "size": 31000000
+ },
+ {
+  "albumId": 601,
+  "artistId": 6,
+  "dateAdded": "2025-02-02T12:00:00Z",
+  "id": 60102,
+  "path": "/media/music/Drift Spire/Drift Spire I (2014)/02 - Track 2.flac",
+  "quality": {
+   "quality": {
+    "id": 6,
+    "name": "FLAC"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "size": 31000000
+ },
+ {
+  "albumId": 602,
+  "artistId": 6,
+  "dateAdded": "2025-02-02T12:00:00Z",
+  "id": 60201,
+  "path": "/media/music/Drift Spire/Drift Spire II (2016)/01 - Track 1.flac",
+  "quality": {
+   "quality": {
+    "id": 6,
+    "name": "FLAC"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "size": 31000000
+ },
+ {
+  "albumId": 602,
+  "artistId": 6,
+  "dateAdded": "2025-02-02T12:00:00Z",
+  "id": 60202,
+  "path": "/media/music/Drift Spire/Drift Spire II (2016)/02 - Track 2.flac",
+  "quality": {
+   "quality": {
+    "id": 6,
+    "name": "FLAC"
+   },
+   "revision": {
+    "isRepack": false,
+    "real": 0,
+    "version": 1
+   }
+  },
+  "size": 31000000
+ }
+]

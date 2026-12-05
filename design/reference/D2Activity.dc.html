@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>StayArrwhile D2 — Activity</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=Instrument+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0A0F0E}
+a{color:#E8B04B}a:hover{color:#F6D089}
+</style>
+</helmet>
+<div style="width: 100%; min-height: 1720px; background: #0A0F0E; color: #ECE7DA; font-family: 'Instrument Sans', system-ui, sans-serif; display: flex; flex-wrap: wrap">
+  <aside style="flex: 1 0 232px; max-width: 100%; display: flex; flex-direction: column; gap: 20px; padding: 22px 16px; box-sizing: border-box; background: #070B0A; border-right: 1px solid #26332D">
+    <a href="D2Overview.dc.html" aria-label="StayArrwhile overview" style="display: flex; align-items: center; gap: 10px; min-height: 40px; text-decoration: none; color: #ECE7DA">
+      <svg aria-hidden="true" width="34" height="34" viewBox="0 0 34 34" fill="none" stroke="#E8B04B" stroke-width="1.5" stroke-linecap="round"><circle cx="17" cy="17" r="15"></circle><path d="M17 4v3M4 17h3M27 17h3M7.8 7.8l2.1 2.1M26.2 7.8l-2.1 2.1"></path><path d="M17 17l6-7" stroke="#6FD6C8" stroke-width="2"></path><circle cx="17" cy="17" r="1.8" fill="#E8B04B"></circle></svg>
+      <span style="font-family: 'Archivo', sans-serif; font-stretch: 125%; font-weight: 800; font-size: 16px; letter-spacing: 0.04em; text-transform: uppercase">Stay<span style="color: #E8B04B">Arr</span>while</span>
+    </a>
+    <sc-for list="{{nav}}" as="g" hint-placeholder-count="3">
+      <nav aria-label="{{g.name}}" style="display: flex; flex-direction: column; gap: 2px">
+        <span style="padding: 0 10px 6px; font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: #8C9A90">{{g.name}}</span>
+        <sc-for list="{{g.links}}" as="l" hint-placeholder-count="4">
+          <a href="{{l.href}}" aria-current="{{l.cur}}" style="{{l.style}}"><span aria-hidden="true" style="{{l.dot}}"></span><span style="flex: 1">{{l.label}}</span><span style="{{l.countStyle}}">{{l.count}}</span></a>
+        </sc-for>
+      </nav>
+    </sc-for>
+    <div style="flex: 1"></div>
+    <div style="display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid #26332D; border-radius: 4px">
+      <span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: #8C9A90">Disk /media</span>
+      <span aria-hidden="true" style="display: grid; grid-template-columns: repeat(16, minmax(0, 1fr)); gap: 2px"><sc-for list="{{diskSegs}}" as="s" hint-placeholder-count="16"><span style="{{s}}"></span></sc-for></span>
+      <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #B9C2B8">6.2 / 8.0 TB · 1.8 free</span>
+    </div>
+  </aside>
+
+  <main style="flex: 999 1 640px; min-width: 0; display: flex; flex-direction: column">
+    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 14px 32px; border-bottom: 1px solid #26332D">
+      <a href="D2Search.dc.html" style="flex: 1 1 300px; max-width: 480px; display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 12px; box-sizing: border-box; border: 1px solid #3A4A42; border-radius: 4px; background: #111815; color: #B9C2B8; text-decoration: none; font-size: 14px">
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+        <span style="flex: 1">Search, add or run a command</span>
+        <kbd style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; padding: 2px 6px; border: 1px solid #3A4A42; border-radius: 2px; color: #ECE7DA">⌘K</kbd>
+      </a>
+      <div style="flex: 1"></div>
+      <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #B9C2B8">FRI 20 NOV 10:58 · RSS 04:12 · <span style="color: #6FD6C8">↓ 52.0 MB/s</span></span>
+      <span aria-label="Signed in as H, owner" style="display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 50%; border: 1px solid #E8B04B; font-family: 'IBM Plex Mono', monospace; font-size: 14px; font-weight: 600; color: #E8B04B">H</span>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 32px; padding: 36px 32px 72px">
+      <header style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 20px">
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; font-weight: 500; letter-spacing: 0.16em; text-transform: uppercase; color: #6FD6C8">● Live · updated 10:58:04</span>
+          <h1 style="margin: 0; font-family: 'Archivo', sans-serif; font-stretch: 125%; font-weight: 800; font-size: 64px; line-height: 0.92; text-transform: uppercase">Activity</h1>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; gap: 1px; background: #26332D; border: 1px solid #26332D; border-radius: 4px; overflow: hidden">
+          <sc-for list="{{gauges}}" as="m" hint-placeholder-count="3">
+            <div style="display: flex; align-items: center; gap: 14px; padding: 14px 18px; background: #111815">
+              <div aria-hidden="true" style="{{m.g.wrap}}"><div style="{{m.g.face}}"></div><sc-for list="{{m.g.ticks}}" as="t" hint-placeholder-count="11"><span style="{{t}}"></span></sc-for><span style="{{m.g.needle}}"></span><span style="{{m.g.hub}}"></span></div>
+              <div style="display: flex; flex-direction: column; gap: 3px">
+                <span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: #8C9A90">{{m.label}}</span>
+                <span style="font-family: 'IBM Plex Mono', monospace; font-size: 22px; font-weight: 600; line-height: 1.1; color: #6FD6C8">{{m.value}}</span>
+                <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #B9C2B8">{{m.sub}}</span>
+              </div>
+            </div>
+          </sc-for>
+        </div>
+      </header>
+
+      <section aria-label="Pipeline" style="overflow-x: auto">
+        <ol style="list-style: none; margin: 0; padding: 0; min-width: 900px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1px; background: #26332D; border: 1px solid #26332D; border-radius: 4px; overflow: hidden">
+          <sc-for list="{{stages}}" as="st" hint-placeholder-count="5">
+            <li style="{{st.style}}">
+              <span style="display: flex; align-items: center; justify-content: space-between; gap: 8px; font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: #8C9A90"><span>{{st.step}} {{st.name}}</span><span aria-hidden="true">→</span></span>
+              <span style="{{st.numStyle}}">{{st.n}}</span>
+              <span style="font-size: 13px; line-height: 1.4; color: #B9C2B8">{{st.note}}</span>
+            </li>
+          </sc-for>
+        </ol>
+      </section>
+
+      <div style="display: flex; flex-wrap: wrap; gap: 32px">
+        <section aria-labelledby="q-h" style="flex: 3 1 620px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+          <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px">
+            <h2 id="q-h" style="margin: 0; font-family: 'Archivo', sans-serif; font-stretch: 112%; font-weight: 700; font-size: 20px; letter-spacing: 0.04em; text-transform: uppercase">Queue <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; font-weight: 400; letter-spacing: 0; color: #8C9A90">{{queueMeta}}</span></h2>
+            <button type="button" aria-pressed="{{allPressed}}" onClick="{{toggleAll}}" style="height: 40px; padding: 0 14px; border-radius: 4px; border: 1px solid #3A4A42; background: #111815; color: #ECE7DA; font-family: 'Instrument Sans', sans-serif; font-size: 14px; font-weight: 600; cursor: pointer">{{allLabel}}</button>
+          </div>
+          <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 1px; background: #26332D; border: 1px solid #26332D; border-radius: 4px; overflow: hidden">
+            <sc-for list="{{queue}}" as="q" hint-placeholder-count="5">
+              <li style="display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 16px; background: #111815">
+                <span aria-hidden="true" style="{{q.thumb}}"></span>
+                <div style="flex: 1 1 360px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+                  <div style="display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px">
+                    <a href="{{q.href}}" style="font-family: 'Archivo', sans-serif; font-stretch: 118%; font-weight: 800; font-size: 17px; text-transform: uppercase; color: #ECE7DA; text-decoration: none">{{q.title}}</a>
+                    <span style="{{q.stateStyle}}">{{q.state}}</span>
+                  </div>
+                  <span style="font-size: 13px; color: #B9C2B8">{{q.sub}}</span>
+                  <span aria-hidden="true" style="display: grid; grid-template-columns: repeat(40, minmax(0, 1fr)); gap: 2px"><sc-for list="{{q.segs}}" as="s" hint-placeholder-count="40"><span style="{{s}}"></span></sc-for></span>
+                  <dl style="margin: 0; display: flex; flex-wrap: wrap; gap: 4px 20px; font-family: 'IBM Plex Mono', monospace; font-size: 12px">
+                    <sc-for list="{{q.stats}}" as="x" hint-placeholder-count="5"><div style="display: flex; gap: 6px"><dt style="color: #8C9A90">{{x.k}}</dt><dd style="margin: 0">{{x.v}}</dd></div></sc-for>
+                  </dl>
+                </div>
+                <div style="display: flex; gap: 6px">
+                  <button type="button" aria-label="{{q.pauseLabel}}" aria-pressed="{{q.pausedAttr}}" onClick="{{q.toggle}}" style="width: 40px; height: 40px; border-radius: 4px; border: 1px solid #3A4A42; background: transparent; color: #ECE7DA; cursor: pointer">
+                    <sc-if value="{{q.running}}" hint-placeholder-val="{{true}}"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="4" width="5" height="16"></rect><rect x="14" y="4" width="5" height="16"></rect></svg></sc-if>
+                    <sc-if value="{{q.paused}}" hint-placeholder-val="{{false}}"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l12-7.5z"></path></svg></sc-if>
+                  </button>
+                  <button type="button" aria-label="{{q.removeLabel}}" style="width: 40px; height: 40px; border-radius: 4px; border: 1px solid #3A4A42; background: transparent; color: #ECE7DA; cursor: pointer"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+                </div>
+              </li>
+            </sc-for>
+          </ul>
+        </section>
+
+        <section aria-labelledby="need-h" style="flex: 1 1 340px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+          <h2 id="need-h" style="margin: 0; font-family: 'Archivo', sans-serif; font-stretch: 112%; font-weight: 700; font-size: 20px; letter-spacing: 0.04em; text-transform: uppercase">Needs you <span style="{{needCountStyle}}">{{needCount}}</span></h2>
+          <sc-for list="{{needs}}" as="nd" hint-placeholder-count="3">
+            <article style="{{nd.style}}">
+              <span style="{{nd.tagStyle}}">{{nd.tag}}</span>
+              <h3 style="margin: 0; font-size: 16px; font-weight: 700; line-height: 1.3">{{nd.title}}</h3>
+              <p style="margin: 0; font-size: 14px; line-height: 1.5; color: #B9C2B8">{{nd.body}}</p>
+              <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #B9C2B8; overflow-wrap: anywhere">{{nd.mono}}</span>
+              <div style="display: flex; flex-wrap: wrap; gap: 8px">
+                <button type="button" onClick="{{nd.resolve}}" style="height: 44px; padding: 0 14px; border-radius: 4px; border: 0; background: #E8B04B; color: #1A1204; font-family: 'Instrument Sans', sans-serif; font-weight: 700; font-size: 14px; cursor: pointer">{{nd.primary}}</button>
+                <button type="button" onClick="{{nd.resolve}}" style="height: 44px; padding: 0 14px; border-radius: 4px; border: 1px solid #3A4A42; background: transparent; color: #ECE7DA; font-family: 'Instrument Sans', sans-serif; font-weight: 600; font-size: 14px; cursor: pointer">{{nd.secondary}}</button>
+              </div>
+            </article>
+          </sc-for>
+          <sc-if value="{{allClear}}" hint-placeholder-val="{{false}}">
+            <div role="status" style="display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 40px 20px; border: 1px dashed #3A4A42; border-radius: 4px; text-align: center">
+              <svg aria-hidden="true" width="48" height="48" viewBox="0 0 56 56" fill="none" stroke="#8FD99B" stroke-width="1.5" stroke-linecap="round"><circle cx="28" cy="28" r="24"></circle><path d="M28 8v5M8 28h5M43 28h5M28 28l10-8"></path></svg>
+              <span style="font-family: 'Archivo', sans-serif; font-stretch: 125%; font-weight: 800; font-size: 20px; text-transform: uppercase">Clear skies</span>
+              <span style="font-size: 14px; line-height: 1.5; color: #B9C2B8">Nothing needs a decision. Everything else is handled automatically.</span>
+              <button type="button" onClick="{{resetNeeds}}" style="height: 40px; padding: 0 14px; border-radius: 4px; border: 1px solid #3A4A42; background: transparent; color: #ECE7DA; font-family: 'Instrument Sans', sans-serif; font-weight: 600; font-size: 14px; cursor: pointer">Undo last three</button>
+            </div>
+          </sc-if>
+        </section>
+      </div>
+
+      <section aria-labelledby="h-h" style="display: flex; flex-direction: column; gap: 14px">
+        <div style="display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 12px">
+          <h2 id="h-h" style="margin: 0; font-family: 'Archivo', sans-serif; font-stretch: 112%; font-weight: 700; font-size: 20px; letter-spacing: 0.04em; text-transform: uppercase">Recent history <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; font-weight: 400; letter-spacing: 0; color: #8C9A90">last 6 imports</span></h2>
+          <a href="D2Films.dc.html" style="display: flex; align-items: center; min-height: 40px; font-size: 14px; font-weight: 600">Full history</a>
+        </div>
+        <div style="overflow-x: auto; border: 1px solid #26332D; border-radius: 4px; background: #111815">
+          <table style="width: 100%; min-width: 860px; border-collapse: collapse; font-size: 14px">
+            <thead>
+              <tr style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #8C9A90; text-align: left">
+                <th scope="col" style="padding: 12px 14px; font-weight: 500; border-bottom: 1px solid #26332D">Time</th>
+                <th scope="col" style="padding: 12px 14px; font-weight: 500; border-bottom: 1px solid #26332D">Title</th>
+                <th scope="col" style="padding: 12px 14px; font-weight: 500; border-bottom: 1px solid #26332D">Event</th>
+                <th scope="col" style="padding: 12px 14px; font-weight: 500; border-bottom: 1px solid #26332D">Quality</th>
+                <th scope="col" style="padding: 12px 14px; font-weight: 500; border-bottom: 1px solid #26332D; text-align: right">Size</th>
+                <th scope="col" style="padding: 12px 14px; font-weight: 500; border-bottom: 1px solid #26332D">Source</th>
+              </tr>
+            </thead>
+            <tbody>
+              <sc-for list="{{history}}" as="h" hint-placeholder-count="6">
+                <tr>
+                  <td style="padding: 0 14px; height: 48px; border-bottom: 1px solid #26332D; font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: #B9C2B8; white-space: nowrap">{{h.time}}</td>
+                  <td style="padding: 0 14px; border-bottom: 1px solid #26332D; font-weight: 600">{{h.title}}</td>
+                  <td style="padding: 0 14px; border-bottom: 1px solid #26332D"><span style="padding: 3px 7px; border-radius: 2px; border: 1px solid #8FD99B; color: #8FD99B; font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 600; letter-spacing: 0.06em; white-space: nowrap">✓ IMPORTED</span></td>
+                  <td style="padding: 0 14px; border-bottom: 1px solid #26332D; font-family: 'IBM Plex Mono', monospace; font-size: 13px">{{h.quality}}</td>
+                  <td style="padding: 0 14px; border-bottom: 1px solid #26332D; font-family: 'IBM Plex Mono', monospace; font-size: 13px; text-align: right">{{h.size}}</td>
+                  <td style="padding: 0 14px; border-bottom: 1px solid #26332D; font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: #B9C2B8">{{h.src}}</td>
+                </tr>
+              </sc-for>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1720}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const paused = (this.state && this.state.paused) || {};
+    const done = (this.state && this.state.done) || {};
+    const C = { line: '#26332D', line2: '#3A4A42', text: '#ECE7DA', text2: '#B9C2B8', mute: '#8C9A90', brass: '#E8B04B', teal: '#6FD6C8', ok: '#8FD99B', warn: '#FF9B54', err: '#FF7A6B' };
+    const MONO = "font-family:'IBM Plex Mono', monospace;";
+    const navOf = (cur) => {
+      const L = (label, href, count, hot) => ({ label, href, count: count || '', cur: label === cur ? 'page' : 'false',
+        style: `display:flex; align-items:center; gap:10px; min-height:40px; padding:0 10px; border-radius:4px; text-decoration:none; font-size:14px; font-weight:${label === cur ? 600 : 500}; color:${label === cur ? C.text : C.text2}; background:${label === cur ? '#18211D' : 'transparent'}`,
+        dot: `flex:0 0 auto; width:6px; height:6px; border-radius:50%; background:${label === cur ? C.brass : 'transparent'}; border:1px solid ${label === cur ? C.brass : C.line2}`,
+        countStyle: `${MONO} font-size:12px; color:${hot ? C.brass : C.mute}` });
+      return [
+        { name: 'Library', links: [L('Films', 'D2Films.dc.html', '412'), L('Series', 'D2Series.dc.html', '86'), L('Music', 'D2Artist.dc.html', '57')] },
+        { name: 'Automation', links: [L('Overview', 'D2Overview.dc.html'), L('Forecast', 'D2Forecast.dc.html', '11'), L('Activity', 'D2Activity.dc.html', '4'), L('Requests', 'D2Requests.dc.html', '1', true)] },
+        { name: 'System', links: [L('Indexers', 'D2Indexers.dc.html', '4/5', true), L('Profiles', 'D2Profiles.dc.html'), L('Phone view', 'D2Phone.dc.html')] }
+      ];
+    };
+    const segs = (n, on, col, h) => Array.from({ length: n }, (_, i) => `height:${h || 8}px; border-radius:1px; background:${i < on ? col : '#26332D'}`);
+    const gauge = (pct, col, d, n) => {
+      const r = d / 2, step = 270 / (n - 1);
+      return {
+        wrap: `position:relative; flex:0 0 auto; width:${d}px; height:${d}px; border-radius:50%; background:conic-gradient(from 225deg, ${col} 0deg ${2.7 * pct}deg, #26332D ${2.7 * pct}deg 270deg, transparent 270deg)`,
+        face: `position:absolute; inset:5px; border-radius:50%; background:#0C1211; border:1px solid #26332D`,
+        ticks: Array.from({ length: n }, (_, i) => { const big = i % 5 === 0; return `position:absolute; left:50%; top:50%; width:${big ? 2 : 1}px; height:${big ? 8 : 5}px; margin:${big ? '-4px 0 0 -1px' : '-2.5px 0 0 -0.5px'}; background:${big ? C.text : C.mute}; transform:rotate(${-135 + i * step}deg) translateY(-${r - 13}px)`; }),
+        needle: `position:absolute; left:50%; bottom:50%; width:2px; height:${r - 15}px; margin-left:-1px; border-radius:1px; background:${C.brass}; transform-origin:50% 100%; transform:rotate(${-135 + 2.7 * pct}deg)`,
+        hub: `position:absolute; left:50%; top:50%; width:10px; height:10px; margin:-5px 0 0 -5px; border-radius:50%; background:${C.brass}; border:2px solid #0C1211; box-sizing:border-box`
+      };
+    };
+    const defs = [
+      { id: 'undertow', title: 'Undertow', sub: 'S2E4 “Harbour Lights” · WEBDL-1080p', pct: 62, size: '1.43 / 2.30 GB', mbs: 18.2, eta: '00:48', client: 'qBittorrent', indexer: 'Harbour', score: '92', bg: '#123A44', fg: '#E8B04B', href: 'D2Series.dc.html' },
+      { id: 'copper', title: 'Copper Moon', sub: 'film · Bluray-2160p', pct: 18, size: '5.6 / 31 GB', mbs: 24, eta: '12:10', client: 'SABnzbd', indexer: 'Gull', score: '110', bg: '#5A1F2B', fg: '#F0C9A0', href: 'D2Films.dc.html' },
+      { id: 'paper', title: 'Paper Planets', sub: 'S1E6–8 · 3 episodes · WEBDL-1080p', pct: 87, size: '7.5 / 8.6 GB', mbs: 6.1, eta: '03:02', client: 'qBittorrent', indexer: 'Lighthouse', score: '75', bg: '#1F3A2C', fg: '#C9D27A', href: 'D2Series.dc.html' },
+      { id: 'bright', title: 'Brightwater', sub: 'album · Brightwater (2026) · FLAC 24/96', pct: 40, size: '0.7 / 1.8 GB', mbs: 4, eta: '04:31', client: 'SABnzbd', indexer: 'Harbour', score: '60', bg: '#0F3B3A', fg: '#6FD6C8', href: 'D2Artist.dc.html', sq: true },
+      { id: 'ferry', title: 'Ferryman', sub: 'film · requested by Sam · WEBDL-1080p', pct: 0, size: '0 / 7.9 GB', mbs: 0, eta: '—', client: 'SABnzbd', indexer: 'Gull', score: '70', bg: '#1D2550', fg: '#E37B5B', href: 'D2Requests.dc.html', queued: true }
+    ];
+    const active = defs.filter((d) => !d.queued && !paused[d.id]);
+    const total = active.reduce((a, d) => a + d.mbs, 0);
+    const allPaused = active.length === 0;
+    const queue = defs.map((d) => {
+      const isP = !!paused[d.id], col = d.queued ? C.text2 : isP ? C.warn : C.teal;
+      return {
+        title: d.title, sub: d.sub, href: d.href,
+        state: d.queued ? '… QUEUED · WAITING FOR A SLOT' : isP ? '‖ PAUSED · ' + d.pct + '%' : '↓ ' + d.pct + '%',
+        stateStyle: `${MONO} font-size:13px; font-weight:600; color:${col}`,
+        thumb: `flex:0 0 auto; width:${d.sq ? 56 : 48}px; height:${d.sq ? 56 : 72}px; border-radius:2px; background:${d.bg}; border-bottom:16px solid ${d.fg}; box-sizing:border-box`,
+        segs: segs(40, Math.round(d.pct * 0.4), isP ? C.mute : C.teal, 10),
+        stats: [['size', d.size], ['speed', d.queued || isP ? '0 MB/s' : d.mbs.toFixed(1) + ' MB/s'], ['eta', isP ? 'paused' : d.eta], ['client', d.client], ['indexer', d.indexer], ['score', d.score]].map((x) => ({ k: x[0], v: x[1] })),
+        running: !isP, paused: isP, pausedAttr: isP ? 'true' : 'false',
+        pauseLabel: (isP ? 'Resume ' : 'Pause ') + d.title, removeLabel: 'Remove ' + d.title + ' from queue',
+        toggle: () => this.setState({ paused: Object.assign({}, paused, { [d.id]: !isP }) })
+      };
+    });
+    const G = (label, value, sub, pct, col) => ({ label, value, sub, g: gauge(pct, col, 88, 11) });
+    const stage = (step, name, n, note, hot) => ({ step, name, n, note,
+      style: `display:flex; flex-direction:column; gap:6px; padding:16px; background:${hot ? '#18211D' : '#111815'}`,
+      numStyle: `${MONO} font-size:34px; font-weight:600; line-height:1; color:${hot ? C.teal : n === '0' ? C.mute : C.text}` });
+    const needDefs = [
+      { id: 'sample', tag: '✕ IMPORT BLOCKED', col: C.err, title: 'Low Orbit S1E6 looks like a sample', body: 'The file is 48 MB; episodes for this series are usually 1–3 GB. Three other releases were rejected for the wrong language.', mono: 'Low.Orbit.S01E06.1080p.WEB.h264-sample.mkv', primary: 'Blocklist and search again', secondary: 'Import anyway' },
+      { id: 'stalled', tag: '▲ STALLED 6H', col: C.warn, title: 'The Long Static upgrade has no seeders', body: 'You have 720p; the cutoff is 1080p. The torrent from Lighthouse stalled and the current file scores 40 of 100.', mono: 'Lighthouse · 0 seeders · 12% · cutoff unmet', primary: 'Remove and search again', secondary: 'Keep waiting' },
+      { id: 'saltmarsh', tag: '? APPROVAL', col: C.brass, title: 'Sam asked for Saltmarsh', body: 'Request 1 of 3 this week. Nothing is grabbed until you decide.', mono: 'film · profile HD-1080p', primary: 'Approve', secondary: 'Decline' }
+    ];
+    const needs = needDefs.filter((n) => !done[n.id]).map((n) => ({
+      tag: n.tag, title: n.title, body: n.body, mono: n.mono, primary: n.primary, secondary: n.secondary,
+      tagStyle: `align-self:flex-start; ${MONO} font-size:12px; font-weight:600; letter-spacing:0.1em; color:${n.col}`,
+      style: `display:flex; flex-direction:column; gap:10px; padding:18px; border-radius:4px; background:#111815; border:1px solid ${n.col}`,
+      resolve: () => this.setState({ done: Object.assign({}, done, { [n.id]: true }) })
+    }));
+    const hist = (time, title, quality, size, src) => ({ time, title, quality, size, src });
+    return {
+      nav: navOf('Activity'), diskSegs: segs(16, 12, C.brass, 8),
+      gauges: [
+        G('Throughput', total.toFixed(1) + ' MB/s', active.length + ' active · 1 queued', Math.min(100, total), C.teal),
+        G('qBittorrent', '2 active', '24 MB/s · torrents', 48, C.teal),
+        G('SABnzbd', '2 + 1', '28 MB/s · usenet', 56, C.teal)
+      ],
+      stages: [
+        stage('01', 'Grabbed', '1', 'Ferryman, waiting for a SABnzbd slot'),
+        stage('02', 'Downloading', String(active.length), allPaused ? 'everything is paused' : 'Undertow, Copper Moon, Paper Planets, Brightwater', !allPaused),
+        stage('03', 'Importing', '0', 'hardlink to /media, then rename'),
+        stage('04', 'Subtitles', '1', 'Glass Harbour · fetching en'),
+        stage('05', 'Done today', '6', '0 failed · 176 GB imported')
+      ],
+      queue,
+      queueMeta: `${active.length} downloading · ${total.toFixed(1)} MB/s · 1 queued`,
+      allPressed: allPaused ? 'true' : 'false', allLabel: allPaused ? 'Resume all' : 'Pause all',
+      toggleAll: () => this.setState({ paused: allPaused ? {} : { undertow: true, copper: true, paper: true, bright: true } }),
+      needs, allClear: needs.length === 0,
+      needCount: String(needs.length), needCountStyle: `${MONO} font-size:14px; font-weight:600; letter-spacing:0; color:${needs.length ? C.brass : C.ok}`,
+      resetNeeds: () => this.setState({ done: {} }),
+      history: [
+        hist('Today 10:12', 'Glass Harbour (2025)', 'Bluray-1080p', '11.2 GB', 'Harbour · SABnzbd'),
+        hist('Today 08:47', 'Eleven Bells · Season 3', 'WEBDL-2160p', '64 GB', 'Gull · SABnzbd'),
+        hist('Today 06:30', 'Kestrel (2024)', 'Remux-2160p', '58 GB', 'Harbour · SABnzbd'),
+        hist('Today 03:18', 'Saltwater Kings · Season 1', 'WEBDL-1080p', '22 GB', 'Lighthouse · qBittorrent'),
+        hist('Today 02:05', 'Moth & Lantern · Moth & Lantern (2026)', 'FLAC 16/44', '410 MB', 'Harbour · SABnzbd'),
+        hist('Today 01:40', 'The Quiet Year (2023)', 'Bluray-1080p', '9.8 GB', 'Gull · SABnzbd')
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,31 @@
+[
+  {
+    "title": "Undertow.S02E04.FRENCH.1080p.WEB.H264-TÉLÉ",
+    "link": "{site}/dl/31.torrent",
+    "infoUrl": "{site}/fiche/31",
+    "size": 2254857830,
+    "published": "2026-11-19T21:30:00Z",
+    "categories": [
+      5040
+    ],
+    "seeders": 18,
+    "peers": 20,
+    "tvdb": 401001,
+    "downloadVolumeFactor": 1,
+    "uploadVolumeFactor": 1
+  },
+  {
+    "title": "Undertow.S02E04.VOSTFR.720p.HDTV.x264-ÉQUIPE",
+    "link": "{site}/dl/32.torrent",
+    "infoUrl": "{site}/fiche/32",
+    "size": 891289600,
+    "published": "2026-11-20T01:05:00Z",
+    "categories": [
+      5030
+    ],
+    "seeders": 6,
+    "peers": 6,
+    "downloadVolumeFactor": 1,
+    "uploadVolumeFactor": 1
+  }
+]

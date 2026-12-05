@@ -1,0 +1,24 @@
+# StayArrwhile on a homelab. Start with:  docker compose -f deploy/docker-compose.yml up -d
+# Then open http://<host>:6262 — a fresh install goes straight to first-run setup.
+services:
+  stayarrwhile:
+    image: stayarrwhile:latest
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    container_name: stayarrwhile
+    restart: unless-stopped
+    # Match the user that owns your media so imports and hardlinks work.
+    user: "1000:1000"
+    ports:
+      - "6262:6262"
+    environment:
+      TZ: Europe/London
+      STAYARR_LOG_LEVEL: info
+      # STAYARR_URL_BASE: /stayarr   # when served under a sub-path
+    volumes:
+      - ./config:/config
+      # Mount the parent of your library and downloads as one volume so
+      # imports can hardlink (same filesystem).
+      - /srv/media:/media
+    mem_limit: ${STAYARR_MEM_LIMIT:-512m} # 512m is plenty (item 123)

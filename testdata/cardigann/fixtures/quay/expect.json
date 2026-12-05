@@ -1,0 +1,30 @@
+[
+  {
+    "title": "Undertow.S02E04.720p.HDTV.x264-FGT",
+    "link": "{site}/r/88/get",
+    "infoUrl": "{site}/r/88",
+    "size": 943718400,
+    "published": "2026-11-13T10:58:00Z",
+    "categories": [
+      5000
+    ],
+    "seeders": 30,
+    "peers": 34,
+    "downloadVolumeFactor": 1,
+    "uploadVolumeFactor": 1
+  },
+  {
+    "title": "Undertow.S01.1080p.BluRay.x264-GROUP",
+    "link": "{site}/r/89/get",
+    "infoUrl": "{site}/r/89",
+    "size": 23300197581,
+    "published": "2026-01-24T10:58:00Z",
+    "categories": [
+      5000
+    ],
+    "seeders": 50,
+    "peers": 51,
+    "downloadVolumeFactor": 1,
+    "uploadVolumeFactor": 1
+  }
+]

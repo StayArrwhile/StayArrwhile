@@ -1,0 +1,54 @@
+[
+ {
+  "createdAt": "2026-10-01T09:00:00.000Z",
+  "id": 1,
+  "is4k": true,
+  "isAutoRequest": false,
+  "media": {
+   "createdAt": "2026-10-03T09:00:00.000Z",
+   "id": 500,
+   "mediaType": "movie",
+   "status": 5,
+   "tmdbId": 800013
+  },
+  "modifiedBy": null,
+  "profileId": 4,
+  "requestedBy": {
+   "displayName": "Sam",
+   "id": 2
+  },
+  "rootFolder": "/media/films",
+  "seasonCount": 0,
+  "seasons": [],
+  "serverId": 0,
+  "status": 5,
+  "type": "movie",
+  "updatedAt": "2026-11-01T09:00:00.000Z"
+ },
+ {
+  "createdAt": "2026-10-02T09:00:00.000Z",
+  "id": 2,
+  "is4k": false,
+  "isAutoRequest": false,
+  "media": {
+   "createdAt": "2026-10-03T09:00:00.000Z",
+   "id": 501,
+   "mediaType": "movie",
+   "status": 5,
+   "tmdbId": 800026
+  },
+  "modifiedBy": null,
+  "profileId": 4,
+  "requestedBy": {
+   "displayName": "Sam",
+   "id": 2
+  },
+  "rootFolder": "/media/films",
+  "seasonCount": 0,
+  "seasons": [],
+  "serverId": 0,
+  "status": 5,
+  "type": "movie",
+  "updatedAt": "2026-11-01T09:00:00.000Z"
+ }
+]

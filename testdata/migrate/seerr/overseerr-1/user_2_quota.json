@@ -1,0 +1,16 @@
+{
+ "movie": {
+  "days": 7,
+  "limit": 3,
+  "remaining": 2,
+  "restricted": true,
+  "used": 1
+ },
+ "tv": {
+  "days": 7,
+  "limit": 2,
+  "remaining": 2,
+  "restricted": true,
+  "used": 0
+ }
+}

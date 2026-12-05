@@ -1,0 +1,167 @@
+[
+ {
+  "configContract": "QBittorrentSettings",
+  "enable": true,
+  "fields": [
+   {
+    "advanced": false,
+    "label": "host",
+    "name": "host",
+    "order": 0,
+    "privacy": "normal",
+    "type": "textbox",
+    "value": "192.0.2.20"
+   },
+   {
+    "advanced": false,
+    "label": "port",
+    "name": "port",
+    "order": 0,
+    "privacy": "normal",
+    "type": "textbox",
+    "value": 8080
+   },
+   {
+    "advanced": false,
+    "label": "useSsl",
+    "name": "useSsl",
+    "order": 0,
+    "privacy": "normal",
+    "type": "textbox",
+    "value": false
+   },
+   {
+    "advanced": false,
+    "label": "urlBase",
+    "name": "urlBase",
+    "order": 0,
+    "privacy": "normal",
+    "type": "textbox",
+    "value": ""
+   },
+   {
+    "advanced": false,
+    "label": "username",
+    "name": "username",
+    "order": 0,
+    "privacy": "userName",
+    "type": "textbox",
+    "value": "harbour"
+   },
+   {
+    "advanced": false,
+    "label": "password",
+    "name": "password",
+    "order": 0,
+    "privacy": "password",
+    "type": "textbox",
+    "value": "qbit-fixture-password-4417"
+   },
+   {
+    "advanced": false,
+    "label": "movieCategory",
+    "name": "movieCategory",
+    "order": 0,
+    "privacy": "normal",
+    "type": "textbox",
+    "value": "radarr"
+   }
+  ],
+  "id": 1,
+  "implementation": "QBittorrent",
+  "implementationName": "qBittorrent",
+  "name": "qBittorrent",
+  "priority": 1,
+  "protocol": "torrent",
+  "removeCompletedDownloads": true,
+  "removeFailedDownloads": true,
+  "tags": []
+ },
+ {
+  "configContract": "SabnzbdSettings",
+  "enable": true,
+  "fields": [
+   {
+    "advanced": false,
+    "label": "host",
+    "name": "host",
+    "order": 0,
+    "privacy": "normal",
+    "type": "textbox",
+    "value": "192.0.2.20"
+   },
+   {
+    "advanced": false,
+    "label": "port",
+    "name": "port",
+    "order": 0,
+    "privacy": "normal",
+    "type": "textbox",
+    "value": 8085
+   },
+   {
+    "advanced": false,
+    "label": "useSsl",
+    "name": "useSsl",
+    "order": 0,
+    "privacy": "normal",
+    "type": "textbox",
+    "value": false
+   },
+   {
+    "advanced": false,
+    "label": "urlBase",
+    "name": "urlBase",
+    "order": 0,
+    "privacy": "normal",
+    "type": "textbox",
+    "value": ""
+   },
+   {
+    "advanced": false,
+    "label": "apiKey",
+    "name": "apiKey",
+    "order": 0,
+    "privacy": "apiKey",
+    "type": "textbox",
+    "value": "sabfixturekey00000000000000000a1"
+   },
+   {
+    "advanced": false,
+    "label": "username",
+    "name": "username",
+    "order": 0,
+    "privacy": "userName",
+    "type": "textbox",
+    "value": ""
+   },
+   {
+    "advanced": false,
+    "label": "password",
+    "name": "password",
+    "order": 0,
+    "privacy": "password",
+    "type": "textbox",
+    "value": ""
+   },
+   {
+    "advanced": false,
+    "label": "movieCategory",
+    "name": "movieCategory",
+    "order": 0,
+    "privacy": "normal",
+    "type": "textbox",
+    "value": "radarr"
+   }
+  ],
+  "id": 2,
+  "implementation": "Sabnzbd",
+  "implementationName": "SABnzbd",
+  "name": "SABnzbd",
+  "priority": 1,
+  "protocol": "usenet",
+  "removeCompletedDownloads": true,
+  "removeFailedDownloads": true,
+  "tags": []
+ }
+]

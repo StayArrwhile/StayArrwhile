@@ -1,0 +1,409 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>StayArrwhile D2 — Settings · Notifications</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=Instrument+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0A0F0E}
+a{color:#E8B04B}a:hover{color:#F6D089}
+</style>
+</helmet>
+<div style="width: 100%; min-height: 2240px; background: #0A0F0E; color: #ECE7DA; font-family: 'Instrument Sans', system-ui, sans-serif; display: flex; flex-wrap: wrap">
+  <aside style="flex: 1 0 232px; max-width: 100%; display: flex; flex-direction: column; gap: 20px; padding: 22px 16px; box-sizing: border-box; background: #070B0A; border-right: 1px solid #26332D">
+    <a href="D2Overview.dc.html" aria-label="StayArrwhile overview" style="display: flex; align-items: center; gap: 10px; min-height: 40px; text-decoration: none; color: #ECE7DA">
+      <svg aria-hidden="true" width="34" height="34" viewBox="0 0 34 34" fill="none" stroke="#E8B04B" stroke-width="1.5" stroke-linecap="round"><circle cx="17" cy="17" r="15"></circle><path d="M17 4v3M4 17h3M27 17h3M7.8 7.8l2.1 2.1M26.2 7.8l-2.1 2.1"></path><path d="M17 17l6-7" stroke="#6FD6C8" stroke-width="2"></path><circle cx="17" cy="17" r="1.8" fill="#E8B04B"></circle></svg>
+      <span style="font-family: 'Archivo', sans-serif; font-stretch: 125%; font-weight: 800; font-size: 16px; letter-spacing: 0.04em; text-transform: uppercase">Stay<span style="color: #E8B04B">Arr</span>while</span>
+    </a>
+    <sc-for list="{{nav}}" as="g" hint-placeholder-count="3">
+      <nav aria-label="{{g.name}}" style="display: flex; flex-direction: column; gap: 2px">
+        <span style="padding: 0 10px 6px; font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: #8C9A90">{{g.name}}</span>
+        <sc-for list="{{g.links}}" as="l" hint-placeholder-count="4">
+          <a href="{{l.href}}" aria-current="{{l.cur}}" style="{{l.style}}"><span aria-hidden="true" style="{{l.dot}}"></span><span style="flex: 1">{{l.label}}</span><span style="{{l.countStyle}}">{{l.count}}</span></a>
+        </sc-for>
+      </nav>
+    </sc-for>
+    <div style="flex: 1"></div>
+    <div style="display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid #26332D; border-radius: 4px">
+      <span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: #8C9A90">Disk /media</span>
+      <span aria-hidden="true" style="display: grid; grid-template-columns: repeat(16, minmax(0, 1fr)); gap: 2px"><sc-for list="{{diskSegs}}" as="s" hint-placeholder-count="16"><span style="{{s}}"></span></sc-for></span>
+      <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #B9C2B8">6.2 / 8.0 TB · 1.8 free</span>
+    </div>
+  </aside>
+
+  <main style="flex: 999 1 640px; min-width: 0; display: flex; flex-direction: column">
+    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 14px 32px; border-bottom: 1px solid #26332D">
+      <a href="D2Search.dc.html" style="flex: 1 1 300px; max-width: 480px; display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 12px; box-sizing: border-box; border: 1px solid #3A4A42; border-radius: 4px; background: #111815; color: #B9C2B8; text-decoration: none; font-size: 14px">
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+        <span style="flex: 1">Search, add or run a command</span>
+        <kbd style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; padding: 2px 6px; border: 1px solid #3A4A42; border-radius: 2px; color: #ECE7DA">⌘K</kbd>
+      </a>
+      <div style="flex: 1"></div>
+      <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #B9C2B8">FRI 20 NOV 10:58 · RSS 04:12 · <span style="color: #6FD6C8">↓ 52.0 MB/s</span></span>
+      <span aria-label="Signed in as H, owner" style="display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 50%; border: 1px solid #E8B04B; font-family: 'IBM Plex Mono', monospace; font-size: 14px; font-weight: 600; color: #E8B04B">H</span>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 32px; padding: 36px 32px 40px">
+      <header style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 20px">
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; font-weight: 500; letter-spacing: 0.16em; text-transform: uppercase; color: #FF9B54">▲ 2 of 4 channels live · email needs SMTP</span>
+          <h1 style="margin: 0; font-family: 'Archivo', sans-serif; font-stretch: 125%; font-weight: 800; font-size: 64px; line-height: 0.92; text-transform: uppercase">Notifications</h1>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px 14px">
+          <span role="status" style="{{testStyle}}">{{testText}}</span>
+          <button type="button" onClick="{{sendTest}}" style="display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 20px; border-radius: 4px; border: 1px solid #3A4A42; background: #111815; color: #ECE7DA; font-family: 'Instrument Sans', sans-serif; font-weight: 600; font-size: 15px; cursor: pointer">
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l16-8-6 16-3-7z"></path></svg>
+            {{testLabel}}
+          </button>
+          <button type="button" style="height: 48px; padding: 0 22px; border-radius: 4px; border: 0; background: #E8B04B; color: #1A1204; font-family: 'Instrument Sans', sans-serif; font-weight: 700; font-size: 15px; cursor: pointer">Save settings</button>
+        </div>
+      </header>
+
+      <nav aria-label="Settings sections" style="display: flex; flex-wrap: wrap; gap: 1px; background: #26332D; border: 1px solid #26332D; border-radius: 4px; overflow: hidden">
+        <sc-for list="{{subnav}}" as="s" hint-placeholder-count="7"><a href="{{s.href}}" aria-current="{{s.cur}}" style="{{s.style}}"><span aria-hidden="true" style="{{s.dot}}"></span>{{s.label}}</a></sc-for>
+      </nav>
+
+      <section aria-labelledby="ch-h" style="display: flex; flex-direction: column; gap: 14px">
+        <div style="display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 12px">
+          <h2 id="ch-h" style="margin: 0; font-family: 'Archivo', sans-serif; font-stretch: 112%; font-weight: 700; font-size: 20px; letter-spacing: 0.04em; text-transform: uppercase">Channels <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; font-weight: 400; letter-spacing: 0; color: #8C9A90">4 · where the owner is told</span></h2>
+          <span style="font-size: 14px; color: #B9C2B8">Household members are told through Jellyfin or Plex and email. <a href="D2User.dc.html" style="font-weight: 600">Set per user</a></span>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1px; background: #26332D; border: 1px solid #26332D; border-radius: 4px; overflow: hidden">
+          <sc-for list="{{channels}}" as="c" hint-placeholder-count="4">
+            <article aria-label="{{c.name}}" style="display: flex; flex-direction: column; gap: 10px; padding: 20px; min-height: 216px; box-sizing: border-box; background: #111815">
+              <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px">
+                <h3 style="margin: 0; font-family: 'Archivo', sans-serif; font-stretch: 118%; font-weight: 800; font-size: 20px; text-transform: uppercase">{{c.name}}</h3>
+                <span style="{{c.pill}}">{{c.status}}</span>
+              </div>
+              <span style="font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: #ECE7DA; overflow-wrap: anywhere">{{c.target}}</span>
+              <p style="{{c.noteStyle}}">{{c.note}}</p>
+              <div style="flex: 1"></div>
+              <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px">
+                <span style="display: flex; flex-direction: column; gap: 1px"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 22px; font-weight: 600; line-height: 1.1; color: #6FD6C8">{{c.count}}</span><span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #8C9A90">of 9 events</span></span>
+                <button type="button" aria-label="{{c.btnAria}}" onClick="{{c.act}}" style="{{c.btnStyle}}">{{c.btn}}</button>
+              </div>
+            </article>
+          </sc-for>
+        </div>
+      </section>
+
+      <section aria-labelledby="mx-h" style="display: flex; flex-direction: column; gap: 14px">
+        <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px">
+          <h2 id="mx-h" style="margin: 0; font-family: 'Archivo', sans-serif; font-stretch: 112%; font-weight: 700; font-size: 20px; letter-spacing: 0.04em; text-transform: uppercase">What goes where <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; font-weight: 400; letter-spacing: 0; color: #8C9A90">9 events × 4 channels</span></h2>
+          <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+            <span role="status" style="display: flex; align-items: baseline; gap: 8px; padding: 8px 12px; border-radius: 4px; border: 1px solid #26332D; background: #111815; font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #B9C2B8"><span style="font-size: 20px; font-weight: 600; color: #6FD6C8">{{routeCount}}</span><span>of 36 routes on</span><span style="{{heldStyle}}">{{heldText}}</span></span>
+            <button type="button" onClick="{{resetMatrix}}" style="height: 40px; padding: 0 14px; border-radius: 4px; border: 1px solid #3A4A42; background: #111815; color: #ECE7DA; font-family: 'Instrument Sans', sans-serif; font-size: 14px; font-weight: 600; cursor: pointer">Reset to defaults</button>
+          </div>
+        </div>
+        <div style="overflow-x: auto; border: 1px solid #26332D; border-radius: 4px; background: #111815">
+          <table style="width: 100%; min-width: 960px; border-collapse: collapse; font-size: 14px">
+            <thead>
+              <tr style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #8C9A90; text-align: left">
+                <th scope="col" style="padding: 12px 16px; font-weight: 500; border-bottom: 1px solid #26332D">Event</th>
+                <th scope="col" style="padding: 12px 14px; font-weight: 500; border-bottom: 1px solid #26332D">Discord<br><span style="color: #8FD99B; letter-spacing: 0.06em">● live</span></th>
+                <th scope="col" style="padding: 12px 14px; font-weight: 500; border-bottom: 1px solid #26332D">ntfy<br><span style="color: #8FD99B; letter-spacing: 0.06em">● live</span></th>
+                <th scope="col" style="padding: 12px 14px; font-weight: 500; border-bottom: 1px solid #26332D">Email<br><span style="color: #FF9B54; letter-spacing: 0.06em">▲ held · no SMTP</span></th>
+                <th scope="col" style="padding: 12px 14px; font-weight: 500; border-bottom: 1px solid #26332D">Webhook<br><span style="{{hookHeadStyle}}">{{hookHead}}</span></th>
+                <th scope="col" style="padding: 12px 14px; font-weight: 500; border-bottom: 1px solid #26332D">In quiet hours</th>
+              </tr>
+            </thead>
+            <tbody>
+              <sc-for list="{{rows}}" as="r" hint-placeholder-count="9">
+                <tr>
+                  <th scope="row" style="padding: 8px 16px; height: 60px; box-sizing: border-box; border-bottom: 1px solid #26332D; text-align: left; font-weight: 400">
+                    <span style="display: flex; flex-direction: column; gap: 1px"><span style="font-size: 15px; font-weight: 700">{{r.name}}</span><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #B9C2B8">{{r.eg}}</span></span>
+                  </th>
+                  <td style="padding: 0 10px; border-bottom: 1px solid #26332D"><button type="button" role="switch" aria-checked="{{r.discord.checked}}" aria-label="{{r.discord.aria}}" onClick="{{r.discord.toggle}}" style="display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 4px; border: 0; background: transparent; cursor: pointer"><span aria-hidden="true" style="{{r.discord.track}}"><span style="{{r.discord.knob}}"></span></span><span style="{{r.discord.textStyle}}">{{r.discord.text}}</span></button></td>
+                  <td style="padding: 0 10px; border-bottom: 1px solid #26332D"><button type="button" role="switch" aria-checked="{{r.ntfy.checked}}" aria-label="{{r.ntfy.aria}}" onClick="{{r.ntfy.toggle}}" style="display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 4px; border: 0; background: transparent; cursor: pointer"><span aria-hidden="true" style="{{r.ntfy.track}}"><span style="{{r.ntfy.knob}}"></span></span><span style="{{r.ntfy.textStyle}}">{{r.ntfy.text}}</span></button></td>
+                  <td style="padding: 0 10px; border-bottom: 1px solid #26332D"><button type="button" role="switch" aria-checked="{{r.email.checked}}" aria-label="{{r.email.aria}}" onClick="{{r.email.toggle}}" style="display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 4px; border: 0; background: transparent; cursor: pointer"><span aria-hidden="true" style="{{r.email.track}}"><span style="{{r.email.knob}}"></span></span><span style="{{r.email.textStyle}}">{{r.email.text}}</span></button></td>
+                  <td style="padding: 0 10px; border-bottom: 1px solid #26332D"><button type="button" role="switch" aria-checked="{{r.hook.checked}}" aria-label="{{r.hook.aria}}" onClick="{{r.hook.toggle}}" style="display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 4px; border: 0; background: transparent; cursor: pointer"><span aria-hidden="true" style="{{r.hook.track}}"><span style="{{r.hook.knob}}"></span></span><span style="{{r.hook.textStyle}}">{{r.hook.text}}</span></button></td>
+                  <td style="padding: 0 14px; border-bottom: 1px solid #26332D"><span style="{{r.quietStyle}}">{{r.quiet}}</span></td>
+                </tr>
+              </sc-for>
+            </tbody>
+            <tfoot>
+              <tr style="font-family: 'IBM Plex Mono', monospace; font-size: 13px">
+                <th scope="row" style="padding: 14px 16px; text-align: left; font-size: 11px; font-weight: 500; letter-spacing: 0.12em; text-transform: uppercase; color: #8C9A90">Events per channel</th>
+                <td style="padding: 14px; font-weight: 600; color: #6FD6C8">{{tot.discord}}</td>
+                <td style="padding: 14px; font-weight: 600; color: #6FD6C8">{{tot.ntfy}}</td>
+                <td style="padding: 14px; font-weight: 600; color: #FF9B54">{{tot.email}}</td>
+                <td style="padding: 14px; font-weight: 600; color: #B9C2B8">{{tot.hook}}</td>
+                <td style="padding: 14px; color: #B9C2B8">{{tot.quiet}}</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <section aria-label="Quiet hours and weekly digest" style="position: relative; overflow: hidden; flex: 1; display: flex; flex-direction: column; gap: 18px; padding: 40px 32px 72px; background: #0E2B33; border-top: 1px solid #26332D">
+      <div aria-hidden="true" style="position: absolute; width: 380px; height: 380px; border-radius: 50%; background: #E8B04B; right: -4%; top: -250px"></div>
+      <div aria-hidden="true" style="position: absolute; width: 620px; height: 620px; border-radius: 50%; border: 1px solid rgba(236,231,218,0.28); right: calc(-4% - 120px); top: -370px; box-sizing: border-box"></div>
+      <div aria-hidden="true" style="position: absolute; width: 860px; height: 860px; border-radius: 50%; border: 1px solid rgba(236,231,218,0.14); right: calc(-4% - 240px); top: -490px; box-sizing: border-box"></div>
+      <div aria-hidden="true" style="position: absolute; left: -15%; right: -5%; bottom: -470px; height: 600px; border-radius: 50%; background: #0A1F25"></div>
+      <div aria-hidden="true" style="position: absolute; left: -5%; right: -25%; bottom: -530px; height: 600px; border-radius: 50%; background: #08171B"></div>
+
+      <div style="position: relative; display: flex; flex-wrap: wrap; align-items: stretch; gap: 16px">
+        <div style="flex: 1.4 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 18px; padding: 20px; border-radius: 4px; background: rgba(10,15,14,0.86); border: 1px solid rgba(236,231,218,0.18)">
+          <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px">
+            <h2 id="qh-h" style="margin: 0; font-family: 'Archivo', sans-serif; font-stretch: 125%; font-weight: 800; font-size: 32px; line-height: 1; text-transform: uppercase">Quiet hours</h2>
+            <button type="button" aria-pressed="{{quiet.sw.pressed}}" aria-label="Quiet hours" onClick="{{quiet.toggle}}" style="display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 4px; border: 0; background: transparent; color: #ECE7DA; font-family: 'IBM Plex Mono', monospace; font-size: 13px; cursor: pointer"><span aria-hidden="true" style="{{quiet.sw.track}}"><span style="{{quiet.sw.knob}}"></span></span>{{quiet.sw.text}}</button>
+          </div>
+          <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 24px 32px">
+            <div role="img" aria-label="{{quiet.dialAria}}" style="{{quiet.dial.wrap}}">
+              <div style="{{quiet.dial.face}}"></div>
+              <sc-for list="{{quiet.dial.ticks}}" as="t" hint-placeholder-count="24"><span style="{{t}}"></span></sc-for>
+              <span style="position: absolute; left: 0; right: 0; top: 40px; text-align: center; font-family: 'IBM Plex Mono', monospace; font-size: 12px; font-weight: 600; color: #ECE7DA">00</span>
+              <span style="position: absolute; right: 42px; top: 50%; margin-top: -9px; font-family: 'IBM Plex Mono', monospace; font-size: 12px; font-weight: 600; color: #ECE7DA">06</span>
+              <span style="position: absolute; left: 0; right: 0; bottom: 40px; text-align: center; font-family: 'IBM Plex Mono', monospace; font-size: 12px; font-weight: 600; color: #ECE7DA">12</span>
+              <span style="position: absolute; left: 42px; top: 50%; margin-top: -9px; font-family: 'IBM Plex Mono', monospace; font-size: 12px; font-weight: 600; color: #ECE7DA">18</span>
+              <span style="position: absolute; left: 0; right: 0; top: 78px; display: flex; flex-direction: column; align-items: center; gap: 2px"><span style="{{quiet.bigStyle}}">{{quiet.big}}</span><span style="font-family: 'IBM Plex Mono', monospace; font-size: 10px; letter-spacing: 0.14em; color: #8C9A90">{{quiet.bigSub}}</span></span>
+              <span style="{{quiet.dial.needle}}"></span><span style="{{quiet.dial.hub}}"></span>
+            </div>
+            <div style="flex: 1 1 260px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+              <div style="display: flex; flex-wrap: wrap; gap: 14px 24px">
+                <div style="display: flex; flex-direction: column; gap: 4px">
+                  <span id="qs-l" style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #8C9A90">Starts</span>
+                  <span role="group" aria-labelledby="qs-l" style="display: flex; align-items: center; gap: 4px">
+                    <button type="button" aria-label="Start one hour earlier" onClick="{{quiet.startDec}}" style="width: 44px; height: 44px; border-radius: 4px; border: 1px solid rgba(236,231,218,0.3); background: transparent; color: #ECE7DA; cursor: pointer"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M5 12h14"></path></svg></button>
+                    <span style="display: inline-block; width: 72px; text-align: center; font-family: 'IBM Plex Mono', monospace; font-size: 22px; font-weight: 600; color: #E8B04B">{{quiet.start}}</span>
+                    <button type="button" aria-label="Start one hour later" onClick="{{quiet.startInc}}" style="width: 44px; height: 44px; border-radius: 4px; border: 1px solid rgba(236,231,218,0.3); background: transparent; color: #ECE7DA; cursor: pointer"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg></button>
+                  </span>
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 4px">
+                  <span id="qe-l" style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #8C9A90">Ends</span>
+                  <span role="group" aria-labelledby="qe-l" style="display: flex; align-items: center; gap: 4px">
+                    <button type="button" aria-label="End one hour earlier" onClick="{{quiet.endDec}}" style="width: 44px; height: 44px; border-radius: 4px; border: 1px solid rgba(236,231,218,0.3); background: transparent; color: #ECE7DA; cursor: pointer"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M5 12h14"></path></svg></button>
+                    <span style="display: inline-block; width: 72px; text-align: center; font-family: 'IBM Plex Mono', monospace; font-size: 22px; font-weight: 600; color: #E8B04B">{{quiet.end}}</span>
+                    <button type="button" aria-label="End one hour later" onClick="{{quiet.endInc}}" style="width: 44px; height: 44px; border-radius: 4px; border: 1px solid rgba(236,231,218,0.3); background: transparent; color: #ECE7DA; cursor: pointer"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg></button>
+                  </span>
+                </div>
+              </div>
+              <p role="status" style="margin: 0; font-size: 14px; line-height: 1.5; color: #ECE7DA">{{quiet.note}}</p>
+              <span style="display: flex; flex-wrap: wrap; gap: 6px 14px; font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #B9C2B8">
+                <span style="display: flex; align-items: center; gap: 6px"><span aria-hidden="true" style="width: 14px; height: 6px; border-radius: 1px; background: #E8B04B"></span>quiet band</span>
+                <span style="display: flex; align-items: center; gap: 6px"><span aria-hidden="true" style="width: 2px; height: 14px; border-radius: 1px; background: #6FD6C8"></span>now 10:58</span>
+              </span>
+            </div>
+          </div>
+          <div style="display: flex; flex-direction: column">
+            <span style="padding-bottom: 8px; font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: #8C9A90">Exceptions · {{quiet.exCount}} break through</span>
+            <ul style="list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 0 24px">
+              <sc-for list="{{quiet.ex}}" as="x" hint-placeholder-count="4">
+                <li style="display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; border-top: 1px solid rgba(236,231,218,0.16)">
+                  <span style="display: flex; flex-direction: column; gap: 1px"><span style="font-size: 15px; font-weight: 700">{{x.label}}</span><span style="{{x.stateStyle}}">{{x.state}}</span></span>
+                  <button type="button" aria-pressed="{{x.sw.pressed}}" aria-label="{{x.aria}}" onClick="{{x.toggle}}" style="flex: 0 0 auto; display: flex; align-items: center; height: 44px; padding: 0 4px; border: 0; background: transparent; cursor: pointer"><span aria-hidden="true" style="{{x.sw.track}}"><span style="{{x.sw.knob}}"></span></span></button>
+                </li>
+              </sc-for>
+            </ul>
+          </div>
+        </div>
+
+        <div style="flex: 1 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 16px; padding: 20px; border-radius: 4px; background: rgba(10,15,14,0.86); border: 1px solid rgba(236,231,218,0.18)">
+          <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px">
+            <h2 id="dg-h" style="margin: 0; font-family: 'Archivo', sans-serif; font-stretch: 125%; font-weight: 800; font-size: 32px; line-height: 1; text-transform: uppercase">Weekly digest</h2>
+            <button type="button" aria-pressed="{{digest.sw.pressed}}" aria-label="Weekly digest" onClick="{{digest.toggle}}" style="display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 4px; border: 0; background: transparent; color: #ECE7DA; font-family: 'IBM Plex Mono', monospace; font-size: 13px; cursor: pointer"><span aria-hidden="true" style="{{digest.sw.track}}"><span style="{{digest.sw.knob}}"></span></span>{{digest.sw.text}}</button>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 6px">
+            <span id="dd-l" style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #8C9A90">Day</span>
+            <div role="group" aria-labelledby="dd-l" style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px">
+              <sc-for list="{{digest.days}}" as="d" hint-placeholder-count="7">
+                <button type="button" aria-pressed="{{d.pressed}}" aria-label="{{d.full}}" onClick="{{d.pick}}" style="{{d.style}}">{{d.short}}</button>
+              </sc-for>
+            </div>
+          </div>
+          <div style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px">
+            <div style="display: flex; flex-direction: column; gap: 4px">
+              <span id="dt-l" style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #8C9A90">Time</span>
+              <span role="group" aria-labelledby="dt-l" style="display: flex; align-items: center; gap: 4px">
+                <button type="button" aria-label="One hour earlier" onClick="{{digest.dec}}" style="width: 44px; height: 44px; border-radius: 4px; border: 1px solid rgba(236,231,218,0.3); background: transparent; color: #ECE7DA; cursor: pointer"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M5 12h14"></path></svg></button>
+                <span style="display: inline-block; width: 72px; text-align: center; font-family: 'IBM Plex Mono', monospace; font-size: 22px; font-weight: 600; color: #6FD6C8">{{digest.time}}</span>
+                <button type="button" aria-label="One hour later" onClick="{{digest.inc}}" style="width: 44px; height: 44px; border-radius: 4px; border: 1px solid rgba(236,231,218,0.3); background: transparent; color: #ECE7DA; cursor: pointer"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg></button>
+              </span>
+            </div>
+            <span style="display: flex; flex-direction: column; align-items: flex-end; gap: 2px; font-family: 'IBM Plex Mono', monospace"><span style="font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #8C9A90">Next</span><span style="{{digest.nextStyle}}">{{digest.next}}</span></span>
+          </div>
+          <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column">
+            <sc-for list="{{digest.parts}}" as="p" hint-placeholder-count="4">
+              <li style="display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; border-top: 1px solid rgba(236,231,218,0.16)">
+                <span style="display: flex; flex-direction: column; gap: 1px"><span style="font-size: 15px; font-weight: 700">{{p.label}}</span><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #B9C2B8">{{p.eg}}</span></span>
+                <button type="button" aria-pressed="{{p.sw.pressed}}" aria-label="{{p.aria}}" onClick="{{p.toggle}}" style="flex: 0 0 auto; display: flex; align-items: center; height: 44px; padding: 0 4px; border: 0; background: transparent; cursor: pointer"><span aria-hidden="true" style="{{p.sw.track}}"><span style="{{p.sw.knob}}"></span></span></button>
+              </li>
+            </sc-for>
+          </ul>
+          <div style="flex: 1"></div>
+          <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding-top: 14px; border-top: 1px solid rgba(236,231,218,0.16)">
+            <span role="status" style="{{digest.sentStyle}}">{{digest.sentText}}</span>
+            <button type="button" onClick="{{digest.send}}" style="height: 44px; padding: 0 18px; border-radius: 4px; border: 1px solid rgba(236,231,218,0.3); background: transparent; color: #ECE7DA; font-family: 'Instrument Sans', sans-serif; font-weight: 600; font-size: 14px; cursor: pointer">Send test digest</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2240}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const st = this.state || {};
+    const mx = st.mx || {};
+    const exSt = st.ex || {};
+    const hookOn = !!st.hookOn;
+    const qOn = st.qOn === undefined ? true : st.qOn;
+    const qStart = st.qStart === undefined ? 23 : st.qStart;
+    const qEnd = st.qEnd === undefined ? 7 : st.qEnd;
+    const dOn = st.dOn === undefined ? true : st.dOn;
+    const dDay = st.dDay === undefined ? 6 : st.dDay;
+    const dHour = st.dHour === undefined ? 9 : st.dHour;
+    const dParts = st.dParts || {};
+    const C = { line: '#26332D', line2: '#3A4A42', text: '#ECE7DA', text2: '#B9C2B8', mute: '#8C9A90', brass: '#E8B04B', teal: '#6FD6C8', ok: '#8FD99B', warn: '#FF9B54', err: '#FF7A6B' };
+    const MONO = "font-family:'IBM Plex Mono', monospace;";
+    const navOf = (cur) => {
+      const L = (label, href, count, hot) => ({ label, href, count: count || '', cur: label === cur ? 'page' : 'false',
+        style: `display:flex; align-items:center; gap:10px; min-height:40px; padding:0 10px; border-radius:4px; text-decoration:none; font-size:14px; font-weight:${label === cur ? 600 : 500}; color:${label === cur ? C.text : C.text2}; background:${label === cur ? '#18211D' : 'transparent'}`,
+        dot: `flex:0 0 auto; width:6px; height:6px; border-radius:50%; background:${label === cur ? C.brass : 'transparent'}; border:1px solid ${label === cur ? C.brass : C.line2}`,
+        countStyle: `${MONO} font-size:12px; color:${hot ? C.brass : C.mute}` });
+      return [
+        { name: 'Library', links: [L('Films', 'D2Films.dc.html', '412'), L('Series', 'D2Series.dc.html', '86'), L('Music', 'D2Artist.dc.html', '57')] },
+        { name: 'Automation', links: [L('Overview', 'D2Overview.dc.html'), L('Forecast', 'D2Forecast.dc.html', '11'), L('Activity', 'D2Activity.dc.html', '4'), L('Requests', 'D2Requests.dc.html', '1', true)] },
+        { name: 'System', links: [L('Indexers', 'D2Indexers.dc.html', '4/5', true), L('Profiles', 'D2Profiles.dc.html'), L('Settings', 'D2Settings.dc.html'), L('Phone view', 'D2Phone.dc.html')] }
+      ];
+    };
+    const subnavOf = (cur) => [['Media management', 'D2Settings.dc.html'], ['Connections', 'D2Connections.dc.html'], ['Notifications', 'D2Notifications.dc.html'], ['Profiles', 'D2Profiles.dc.html'], ['Indexers', 'D2Indexers.dc.html'], ['Users', 'D2User.dc.html'], ['General', '#']].map((x) => {
+      const on = x[0] === cur;
+      return { label: x[0], href: x[1], cur: on ? 'page' : 'false',
+        style: `flex:1 1 auto; display:flex; align-items:center; justify-content:center; gap:8px; min-height:44px; padding:0 16px; background:${on ? '#18211D' : '#111815'}; color:${on ? C.text : C.text2}; text-decoration:none; font-size:14px; font-weight:${on ? 700 : 500}; white-space:nowrap`,
+        dot: `width:6px; height:6px; border-radius:50%; background:${on ? C.brass : 'transparent'}; border:1px solid ${on ? C.brass : C.line2}` };
+    });
+    const segs = (n, on, col, h) => Array.from({ length: n }, (_, i) => `height:${h || 8}px; border-radius:1px; background:${i < on ? col : '#26332D'}`);
+    const sw = (on, col) => ({ pressed: on ? 'true' : 'false', text: on ? 'on' : 'off',
+      track: `position:relative; display:inline-block; width:36px; height:20px; border-radius:2px; border:1px solid ${on ? (col || C.brass) : C.line2}; background:${on ? (col || C.brass) : '#0C1211'}; box-sizing:border-box`,
+      knob: `position:absolute; top:2px; left:${on ? 18 : 2}px; width:14px; height:14px; border-radius:1px; background:${on ? '#1A1204' : C.text}; transition:left 0.2s` });
+    const hh = (h) => String(h).padStart(2, '0') + ':00';
+
+    // Event × channel matrix
+    const CH = ['discord', 'ntfy', 'email', 'hook'];
+    const CHN = { discord: 'Discord', ntfy: 'ntfy', email: 'email', hook: 'webhook' };
+    const EV = [
+      ['grab', 'Grabbed', 'Undertow S2E4 sent to qBittorrent', '0000'],
+      ['imp', 'Imported', 'Glass Harbour is ready to play', '1000'],
+      ['upg', 'Upgraded', 'a file replaced by a better one', '1000'],
+      ['fail', 'Failed / import blocked', 'Low Orbit S1E6 blocked as a sample', '1110'],
+      ['rsub', 'Request submitted', 'Sam asked for Saltmarsh', '1100'],
+      ['rapp', 'Request approved', 'Ferryman approved', '0000'],
+      ['health', 'Health warning', 'Breakwater rate-limited', '1110'],
+      ['storm', 'Storm warning', 'Halcyon Road: 4K unlikely day one', '1100'],
+      ['digest', 'Weekly digest', 'summary of the week', '1010']
+    ];
+    const EXDEF = { fail: true, health: true };
+    const isEx = (id) => (id in exSt) ? exSt[id] : !!EXDEF[id];
+    const isOn = (e, ci) => { const k = e[0] + ':' + CH[ci]; return (k in mx) ? mx[k] : e[3].charAt(ci) === '1'; };
+    const held = (ch) => ch === 'email' || (ch === 'hook' && !hookOn);
+    const rows = EV.map((e) => {
+      const r = { name: e[1], eg: e[2] };
+      CH.forEach((ch, ci) => {
+        const on = isOn(e, ci), blocked = held(ch);
+        const col = blocked ? C.warn : C.brass;
+        const s = sw(on, col);
+        r[ch] = { checked: on ? 'true' : 'false', aria: `${e[1]} to ${CHN[ch]}`, track: s.track, knob: s.knob,
+          text: on ? (blocked ? 'held' : 'on') : 'off',
+          textStyle: `display:inline-block; width:34px; text-align:left; ${MONO} font-size:12px; color:${on ? (blocked ? C.warn : C.text) : C.mute}`,
+          toggle: () => this.setState({ mx: Object.assign({}, mx, { [e[0] + ':' + CH[ci]]: !on }) }) };
+      });
+      const dig = e[0] === 'digest';
+      r.quiet = dig ? 'sent on schedule' : !qOn ? 'sent at once' : isEx(e[0]) ? '▲ breaks through' : `○ held until ${hh(qEnd)}`;
+      r.quietStyle = `${MONO} font-size:12px; white-space:nowrap; color:${!dig && qOn && isEx(e[0]) ? C.warn : C.text2}`;
+      return r;
+    });
+    const count = (ch) => EV.filter((e) => isOn(e, CH.indexOf(ch))).length;
+    const tot = { discord: count('discord'), ntfy: count('ntfy'), email: count('email'), hook: count('hook') };
+    const routeCount = tot.discord + tot.ntfy + tot.email + tot.hook;
+    const heldN = tot.email + (hookOn ? 0 : tot.hook);
+    const exN = EV.filter((e) => e[0] !== 'digest' && isEx(e[0])).length;
+
+    // Channel cards
+    const pill = (col) => `padding:4px 8px; border-radius:2px; border:1px solid ${col}; color:${col}; ${MONO} font-size:11px; font-weight:600; letter-spacing:0.08em; white-space:nowrap`;
+    const btn = (col, solid) => `height:44px; padding:0 16px; border-radius:4px; border:${solid ? '0' : '1px solid ' + col}; background:${solid ? col : 'transparent'}; color:${solid ? '#1A1204' : col === C.line2 ? C.text : col}; font-family:'Instrument Sans', sans-serif; font-weight:${solid ? 700 : 600}; font-size:14px; cursor:pointer; white-space:nowrap`;
+    const note = (col) => `margin:0; font-size:13px; line-height:1.5; color:${col}`;
+    const channels = [
+      { name: 'Discord', status: '● CONNECTED', pill: pill(C.ok), target: '#media · webhook', note: 'Posts a card with poster, quality and who asked.', noteStyle: note(C.text2), count: String(tot.discord), btn: 'Edit', btnAria: 'Edit Discord', act: () => {}, btnStyle: btn(C.line2) },
+      { name: 'ntfy', status: '● CONNECTED', pill: pill(C.ok), target: 'topic stayarrwhile-h', note: 'Push to the phone. Best kept to things that need you.', noteStyle: note(C.text2), count: String(tot.ntfy), btn: 'Edit', btnAria: 'Edit ntfy', act: () => {}, btnStyle: btn(C.line2) },
+      { name: 'Email', status: '▲ NEEDS SMTP', pill: pill(C.warn), target: 'owner@home.lan', note: tot.email ? `${tot.email} ${tot.email === 1 ? 'event is' : 'events are'} routed here but nothing can be sent until a mail server is set.` : 'No mail server set. Nothing is routed here yet.', noteStyle: note(C.warn), count: String(tot.email), btn: 'Add SMTP server', btnAria: 'Add SMTP server for email', act: () => {}, btnStyle: btn(C.warn) },
+      { name: 'Webhook', status: hookOn ? '▲ NEEDS URL' : '○ OFF', pill: pill(hookOn ? C.warn : C.text2), target: hookOn ? 'POST · JSON · no URL yet' : 'generic · POST JSON', note: hookOn ? 'Switched on. Add a URL and it starts receiving the routed events.' : 'For Home Assistant or your own scripts. Off until you need it.', noteStyle: note(hookOn ? C.warn : C.text2), count: String(tot.hook), btn: hookOn ? 'Turn off' : 'Turn on', btnAria: hookOn ? 'Turn webhook off' : 'Turn webhook on', btnStyle: btn(hookOn ? C.line2 : C.brass), act: () => this.setState({ hookOn: !hookOn }) }
+    ];
+
+    // Quiet hours: 24-hour dial, midnight at the top, 15 degrees per hour.
+    const dur = (qEnd - qStart + 24) % 24;
+    const D = 260, R = D / 2;
+    const nowDeg = (10 + 58 / 60) * 15;
+    const nowH = 10 + 58 / 60;
+    const inQuiet = qOn && dur > 0 && (qStart < qEnd ? (nowH >= qStart && nowH < qEnd) : (nowH >= qStart || nowH < qEnd));
+    const band = qOn && dur > 0 ? `conic-gradient(from ${qStart * 15}deg, ${C.brass} 0deg ${dur * 15}deg, #26332D ${dur * 15}deg 360deg)` : '#26332D';
+    const dial = {
+      wrap: `position:relative; flex:0 0 auto; width:${D}px; height:${D}px; border-radius:50%; background:${band}`,
+      face: `position:absolute; inset:16px; border-radius:50%; background:#0C1211; border:1px solid #26332D`,
+      ticks: Array.from({ length: 24 }, (_, i) => { const big = i % 6 === 0; return `position:absolute; left:50%; top:50%; width:${big ? 2 : 1}px; height:${big ? 10 : 6}px; margin:${big ? '-5px 0 0 -1px' : '-3px 0 0 -0.5px'}; background:${big ? C.text : C.mute}; transform:rotate(${i * 15}deg) translateY(-${R - 28}px)`; }),
+      needle: `position:absolute; left:50%; bottom:50%; width:2px; height:${R - 36}px; margin-left:-1px; border-radius:1px; background:${C.teal}; transform-origin:50% 100%; transform:rotate(${nowDeg}deg)`,
+      hub: `position:absolute; left:50%; top:50%; width:10px; height:10px; margin:-5px 0 0 -5px; border-radius:50%; background:${C.teal}; border:2px solid #0C1211; box-sizing:border-box`
+    };
+    const setQ = (k, v) => this.setState({ [k]: (v + 24) % 24 });
+    const EXL = [['fail', 'Failed / import blocked'], ['health', 'Health warning'], ['storm', 'Storm warning'], ['rsub', 'Request submitted']];
+    const quiet = {
+      sw: sw(qOn), toggle: () => this.setState({ qOn: !qOn }), dial,
+      dialAria: qOn ? `24-hour dial. Quiet from ${hh(qStart)} to ${hh(qEnd)}, ${dur} hours. Now 10:58.` : '24-hour dial. Quiet hours are off. Now 10:58.',
+      big: qOn ? dur + ' h' : 'off', bigSub: qOn ? 'QUIET' : 'NO QUIET BAND',
+      bigStyle: `${MONO} font-size:30px; font-weight:600; line-height:1; color:${qOn ? C.brass : C.text2}`,
+      start: hh(qStart), end: hh(qEnd),
+      startDec: () => setQ('qStart', qStart - 1), startInc: () => setQ('qStart', qStart + 1),
+      endDec: () => setQ('qEnd', qEnd - 1), endInc: () => setQ('qEnd', qEnd + 1),
+      note: !qOn ? 'Quiet hours are off. Everything is delivered the moment it happens.'
+        : inQuiet ? `It is 10:58, inside quiet hours. Ordinary notifications are being held and arrive together at ${hh(qEnd)}.`
+        : `It is 10:58, outside quiet hours, so everything is delivered straight away. Anything that happens after ${hh(qStart)} waits until ${hh(qEnd)}, apart from the exceptions below.`,
+      exCount: exN,
+      ex: EXL.map((x) => { const on = isEx(x[0]); return { label: x[1], aria: x[1] + ' breaks through quiet hours', sw: sw(on, C.warn),
+        state: on ? '▲ breaks through' : '○ held until ' + hh(qEnd), stateStyle: `${MONO} font-size:12px; color:${on ? C.warn : C.text2}`,
+        toggle: () => this.setState({ ex: Object.assign({}, exSt, { [x[0]]: !on }) }) }; })
+    };
+
+    // Weekly digest. Today is Friday 20 November (index 4 with Monday = 0).
+    const DAYS = [['M', 'Monday', 'Mon'], ['T', 'Tuesday', 'Tue'], ['W', 'Wednesday', 'Wed'], ['T', 'Thursday', 'Thu'], ['F', 'Friday', 'Fri'], ['S', 'Saturday', 'Sat'], ['S', 'Sunday', 'Sun']];
+    let ahead = (dDay - 4 + 7) % 7; if (ahead === 0 && dHour <= 10) ahead = 7;
+    const digOn = (id, def) => (id in dParts) ? dParts[id] : def;
+    const DP = [['new', 'New arrivals', '6 imported this week', true], ['next', 'Coming this week', 'the next 7 days of the forecast', true], ['want', 'Still wanted', '5 missing or below cutoff', true], ['sys', 'Disk and health', '1.8 TB free · indexers 4 of 5', false]];
+    const dTargets = ['discord', 'ntfy', 'email', 'hook'].filter((ch) => isOn(EV[8], CH.indexOf(ch))).map((ch) => CHN[ch] + (held(ch) ? ' (held)' : ''));
+    const digest = {
+      sw: sw(dOn), toggle: () => this.setState({ dOn: !dOn }),
+      days: DAYS.map((d, i) => ({ short: d[0], full: d[1], pressed: i === dDay ? 'true' : 'false', pick: () => this.setState({ dDay: i }),
+        style: `height:44px; border-radius:4px; border:1px solid ${i === dDay ? C.brass : 'rgba(236,231,218,0.3)'}; background:${i === dDay ? C.brass : 'transparent'}; color:${i === dDay ? '#1A1204' : C.text}; ${MONO} font-size:14px; font-weight:600; cursor:pointer` })),
+      time: hh(dHour), dec: () => this.setState({ dHour: (dHour + 23) % 24 }), inc: () => this.setState({ dHour: (dHour + 1) % 24 }),
+      next: dOn ? `${DAYS[(4 + ahead) % 7][2]} ${20 + ahead} Nov ${hh(dHour)}` : 'not scheduled',
+      nextStyle: `font-size:15px; font-weight:600; color:${dOn ? C.text : C.text2}`,
+      parts: DP.map((p) => { const on = digOn(p[0], p[3]); return { label: p[1], eg: p[2], aria: 'Include ' + p[1], sw: sw(on), toggle: () => this.setState({ dParts: Object.assign({}, dParts, { [p[0]]: !on }) }) }; }),
+      send: () => this.setState({ dSent: true }),
+      sentText: st.dSent ? '✓ Test digest posted to Discord #media at 10:58' : dTargets.length ? 'Goes to ' + dTargets.join(' · ') : '▲ Not routed to any channel',
+      sentStyle: `flex:1 1 200px; ${MONO} font-size:12px; line-height:1.5; color:${st.dSent ? C.ok : dTargets.length ? C.text2 : C.warn}`
+    };
+
+    return {
+      nav: navOf('Settings'), subnav: subnavOf('Notifications'), diskSegs: segs(16, 12, C.brass, 8),
+      channels, rows, tot: { discord: tot.discord, ntfy: tot.ntfy, email: tot.email + ' held', hook: String(tot.hook) + (hookOn ? '' : ' · off'), quiet: qOn ? exN + ' break through' : 'quiet hours off' },
+      routeCount: String(routeCount),
+      heldText: heldN ? `▲ ${heldN} held` : '✓ all deliverable', heldStyle: `font-weight:600; color:${heldN ? C.warn : C.ok}`,
+      hookHead: hookOn ? '▲ needs URL' : '○ off', hookHeadStyle: `letter-spacing:0.06em; color:${hookOn ? C.warn : C.text2}`,
+      resetMatrix: () => this.setState({ mx: {} }),
+      sendTest: () => this.setState({ tested: true }),
+      testLabel: st.tested ? 'Send test again' : 'Send test',
+      testText: st.tested ? '✓ 10:58 · Discord delivered · ntfy delivered · email skipped, no SMTP' : '',
+      testStyle: `${MONO} font-size:12px; color:${C.ok}`,
+      quiet, digest
+    };
+  }
+}
+</script>
+</body>
+</html>

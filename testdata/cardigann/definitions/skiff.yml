@@ -1,0 +1,48 @@
+# Fixture definition (synthetic site). Pattern: a list page whose rows link
+# to a details page, and the real .torrent link is read from that page by
+# the download block. Sizes like "1,4 GB" use a decimal comma.
+id: skiff
+name: Skiff
+description: Public tracker with download links on the details page (fixture)
+language: en-US
+type: public
+links:
+  - https://skiff.example/
+caps:
+  categorymappings:
+    - {id: movies, cat: Movies, desc: Films}
+    - {id: series, cat: TV, desc: Series}
+  modes:
+    search: [q]
+    tv-search: [q, season, ep]
+    movie-search: [q]
+search:
+  paths:
+    - path: browse.php
+  inputs:
+    search: "{{ .Keywords }}"
+    cat: "{{ range .Categories }}{{ . }};{{ end }}"
+  rows:
+    selector: "div.list > div.item:not(.sponsored)"
+  fields:
+    title:
+      selector: h3 a
+    details:
+      selector: h3 a
+      attribute: href
+    category:
+      selector: span.kind
+      attribute: data-cat
+    size:
+      selector: "li:contains('Size') b"
+    seeders:
+      selector: "li:contains('Seeds') b"
+    leechers:
+      selector: "li:contains('Leechers') b"
+    date:
+      selector: time
+      attribute: datetime
+download:
+  selectors:
+    - selector: a.dl-torrent
+      attribute: href

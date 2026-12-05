@@ -1,0 +1,36 @@
+# Docker Desktop is running on the build PC (the self-hosted runner
+# "stayarrwhile"), started if it isn't. Used by every job there.
+name: Docker Desktop running
+description: Starts Docker Desktop on the build PC if it isn't running, and waits for it.
+runs:
+  using: composite
+  steps:
+    - name: Make sure Docker Desktop is running
+      # Windows' default execution policy blocks script files for a runner started
+      # normally; bypass it for this step only (no machine-wide change).
+      shell: powershell -NoProfile -ExecutionPolicy Bypass -Command ". '{0}'"
+      run: |
+        # Windows PowerShell 5.1 turns a native tool's stderr into errors, and
+        # Actions runs with ErrorActionPreference 'stop'; Docker writes progress
+        # to stderr, so let exit codes decide instead.
+        $ErrorActionPreference = 'Continue'
+        docker info *> $null
+        if ($LASTEXITCODE -ne 0) {
+          Write-Host 'Starting Docker Desktop'
+          # The runner kills every process that inherits this job's
+          # RUNNER_TRACKING_ID when the job ends ("Terminate orphan process"),
+          # so a Docker Desktop started here was shut down after every job and
+          # the next job, and anyone else on the build PC, found it stopped.
+          # Start it without the tracking id so it outlives the job.
+          $env:RUNNER_TRACKING_ID = ''
+          Start-Process 'C:\Program Files\Docker\Docker\Docker Desktop.exe'
+          $deadline = (Get-Date).AddMinutes(4)
+          do { Start-Sleep -Seconds 5; docker info *> $null } until ($LASTEXITCODE -eq 0 -or (Get-Date) -gt $deadline)
+          if ($LASTEXITCODE -ne 0) { throw 'Docker Desktop did not start within 4 minutes.' }
+        }
+        docker version --format 'Docker {{.Server.Version}}'
+        # Resource Saver stops Docker's VM after 5 quiet minutes, in the
+        # middle of a long build stage (field notes, item 164): refuse to
+        # start a build with it on, and say how to turn it off.
+        node tools/ci/docker-saver.mjs
+        if ($LASTEXITCODE -ne 0) { throw 'Docker Desktop''s Resource Saver is on (see above).' }

@@ -1,0 +1,278 @@
+[
+ {
+  "added": "2024-01-01T10:00:00Z",
+  "alternateTitles": [],
+  "certification": "12A",
+  "cleanTitle": "glassharbour",
+  "digitalRelease": "2025-06-10T00:00:00Z",
+  "folderName": "/media/films/Glass Harbour (2025)",
+  "genres": [
+   "Drama",
+   "Mystery"
+  ],
+  "hasFile": true,
+  "id": 1,
+  "images": [
+   {
+    "coverType": "poster",
+    "remoteUrl": "https://image.tmdb.org/t/p/original/p0800013.jpg",
+    "url": "/MediaCover/poster.jpg"
+   },
+   {
+    "coverType": "fanart",
+    "remoteUrl": "https://image.tmdb.org/t/p/original/b0800013.jpg",
+    "url": "/MediaCover/fanart.jpg"
+   }
+  ],
+  "imdbId": "tt9000001",
+  "inCinemas": "2025-03-14T00:00:00Z",
+  "isAvailable": true,
+  "minimumAvailability": "released",
+  "monitored": true,
+  "movieFile": {
+   "dateAdded": "2025-01-01T20:00:00Z",
+   "edition": "",
+   "id": 1,
+   "languages": [
+    {
+     "id": 1,
+     "name": "English"
+    }
+   ],
+   "mediaInfo": {
+    "audioChannels": 5.1,
+    "audioCodec": "EAC3",
+    "resolution": "1920x1080",
+    "runTime": "1:52:10",
+    "videoCodec": "x264"
+   },
+   "movieId": 1,
+   "path": "/media/films/Glass Harbour (2025)/Glass Harbour (2025) [Bluray-1080p].mkv",
+   "quality": {
+    "quality": {
+     "id": 7,
+     "modifier": "none",
+     "name": "Bluray-1080p",
+     "resolution": 1080,
+     "source": "bluray"
+    },
+    "revision": {
+     "isRepack": false,
+     "real": 0,
+     "version": 1
+    }
+   },
+   "relativePath": "Glass Harbour (2025) [Bluray-1080p].mkv",
+   "releaseGroup": "CtrlHD",
+   "sceneName": "",
+   "size": 8000000000
+  },
+  "movieFileId": 1,
+  "originalTitle": "Glass Harbour",
+  "overview": "An invented film from the StayArrwhile fixture.",
+  "path": "/media/films/Glass Harbour (2025)",
+  "physicalRelease": "2025-07-01T00:00:00Z",
+  "popularity": 12.5,
+  "qualityProfileId": 4,
+  "ratings": {
+   "value": 6.5,
+   "votes": 120
+  },
+  "rootFolderPath": "/media/films",
+  "runtime": 112,
+  "sizeOnDisk": 8000000000,
+  "sortTitle": "glass harbour",
+  "status": "released",
+  "studio": "Pier Hall Pictures",
+  "tags": [],
+  "title": "Glass Harbour",
+  "titleSlug": "800013",
+  "tmdbId": 800013,
+  "website": "",
+  "year": 2025
+ },
+ {
+  "added": "2024-02-02T10:00:00Z",
+  "alternateTitles": [],
+  "certification": "12A",
+  "cleanTitle": "kestrel",
+  "digitalRelease": "2024-06-10T00:00:00Z",
+  "folderName": "/media/films/Kestrel (2024)",
+  "genres": [
+   "Drama",
+   "Mystery"
+  ],
+  "hasFile": true,
+  "id": 2,
+  "images": [
+   {
+    "coverType": "poster",
+    "remoteUrl": "https://image.tmdb.org/t/p/original/p0800026.jpg",
+    "url": "/MediaCover/poster.jpg"
+   },
+   {
+    "coverType": "fanart",
+    "remoteUrl": "https://image.tmdb.org/t/p/original/b0800026.jpg",
+    "url": "/MediaCover/fanart.jpg"
+   }
+  ],
+  "imdbId": "tt9000002",
+  "inCinemas": "2024-03-14T00:00:00Z",
+  "isAvailable": true,
+  "minimumAvailability": "released",
+  "monitored": true,
+  "movieFile": {
+   "dateAdded": "2025-02-02T20:01:00Z",
+   "edition": "",
+   "id": 2,
+   "languages": [
+    {
+     "id": 1,
+     "name": "English"
+    }
+   ],
+   "mediaInfo": {
+    "audioChannels": 5.1,
+    "audioCodec": "EAC3",
+    "resolution": "1920x1080",
+    "runTime": "1:52:10",
+    "videoCodec": "x264"
+   },
+   "movieId": 2,
+   "path": "/media/films/Kestrel (2024)/Kestrel (2024) [Bluray-1080p].mkv",
+   "quality": {
+    "quality": {
+     "id": 7,
+     "modifier": "none",
+     "name": "Bluray-1080p",
+     "resolution": 1080,
+     "source": "bluray"
+    },
+    "revision": {
+     "isRepack": false,
+     "real": 0,
+     "version": 1
+    }
+   },
+   "relativePath": "Kestrel (2024) [Bluray-1080p].mkv",
+   "releaseGroup": "NTb",
+   "sceneName": "",
+   "size": 8700000000
+  },
+  "movieFileId": 2,
+  "originalTitle": "Kestrel",
+  "overview": "An invented film from the StayArrwhile fixture.",
+  "path": "/media/films/Kestrel (2024)",
+  "physicalRelease": "2024-07-01T00:00:00Z",
+  "popularity": 13.5,
+  "qualityProfileId": 4,
+  "ratings": {
+   "value": 6.6,
+   "votes": 121
+  },
+  "rootFolderPath": "/media/films",
+  "runtime": 112,
+  "sizeOnDisk": 8700000000,
+  "sortTitle": "kestrel",
+  "status": "released",
+  "studio": "Pier Hall Pictures",
+  "tags": [],
+  "title": "Kestrel",
+  "titleSlug": "800026",
+  "tmdbId": 800026,
+  "website": "",
+  "year": 2024
+ },
+ {
+  "added": "2024-03-03T10:00:00Z",
+  "alternateTitles": [],
+  "certification": "12A",
+  "cleanTitle": "northlight",
+  "digitalRelease": "2024-06-10T00:00:00Z",
+  "folderName": "/media/films/Northlight (2024)",
+  "genres": [
+   "Drama",
+   "Mystery"
+  ],
+  "hasFile": true,
+  "id": 3,
+  "images": [
+   {
+    "coverType": "poster",
+    "remoteUrl": "https://image.tmdb.org/t/p/original/p0800039.jpg",
+    "url": "/MediaCover/poster.jpg"
+   },
+   {
+    "coverType": "fanart",
+    "remoteUrl": "https://image.tmdb.org/t/p/original/b0800039.jpg",
+    "url": "/MediaCover/fanart.jpg"
+   }
+  ],
+  "imdbId": "tt9000003",
+  "inCinemas": "2024-03-14T00:00:00Z",
+  "isAvailable": true,
+  "minimumAvailability": "released",
+  "monitored": true,
+  "movieFile": {
+   "dateAdded": "2025-03-03T20:02:00Z",
+   "edition": "",
+   "id": 3,
+   "languages": [
+    {
+     "id": 1,
+     "name": "English"
+    }
+   ],
+   "mediaInfo": {
+    "audioChannels": 5.1,
+    "audioCodec": "EAC3",
+    "resolution": "1920x1080",
+    "runTime": "1:52:10",
+    "videoCodec": "x264"
+   },
+   "movieId": 3,
+   "path": "/media/films/Northlight (2024)/Northlight (2024) [WEBDL-2160p].mkv",
+   "quality": {
+    "quality": {
+     "id": 18,
+     "modifier": "none",
+     "name": "WEBDL-2160p",
+     "resolution": 2160,
+     "source": "webdl"
+    },
+    "revision": {
+     "isRepack": false,
+     "real": 0,
+     "version": 1
+    }
+   },
+   "relativePath": "Northlight (2024) [WEBDL-2160p].mkv",
+   "releaseGroup": "PAXA",
+   "sceneName": "",
+   "size": 9400000000
+  },
+  "movieFileId": 3,
+  "originalTitle": "Northlight",
+  "overview": "An invented film from the StayArrwhile fixture.",
+  "path": "/media/films/Northlight (2024)",
+  "physicalRelease": "2024-07-01T00:00:00Z",
+  "popularity": 14.5,
+  "qualityProfileId": 5,
+  "ratings": {
+   "value": 6.7,
+   "votes": 122
+  },
+  "rootFolderPath": "/media/films",
+  "runtime": 112,
+  "sizeOnDisk": 9400000000,
+  "sortTitle": "northlight",
+  "status": "released",
+  "studio": "Pier Hall Pictures",
+  "tags": [],
+  "title": "Northlight",
+  "titleSlug": "800039",
+  "tmdbId": 800039,
+  "website": "",
+  "year": 2024
+ }
+]

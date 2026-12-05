@@ -1,0 +1,47 @@
+{
+  "_about": "What SABnzbd answers, from its API documentation (wiki configuration/5.1/api and 4.5/api) and sabnzbd/api.py on the develop branch (3 Dec 2026): field names and JSON types, no values. internal/testfakes' SAB may leave fields out, but every field it sends must be here with this type, every status it reports must be listed, and every field StayArrwhile reads (reads) must be in its answer: a fake kinder than the real thing hides bugs (F35 stage 2, audit C1). SABnzbd sends most numbers as strings (mb, mbleft, percentage, kbpersec, timeleft); history's bytes is a number.",
+  "_source": [
+    "https://sabnzbd.org/wiki/configuration/5.1/api: queue, history, addurl/addfile, get_cats, errors",
+    "sabnzbd/api.py (develop): report() ({status, error}), _api_version, kbpersec as \"%.2f\", unknown mode"
+  ],
+  "wrong key": {"status": "bool", "error": "string", "_error": "API Key Incorrect"},
+  "mode=version": {"version": "string"},
+  "mode=get_cats": {"categories": "array"},
+  "mode=addfile": {"status": "bool", "nzo_ids": "array"},
+  "mode=queue": {"queue": "object"},
+  "mode=queue queue": {
+    "status": "string", "speedlimit": "string", "speedlimit_abs": "string", "paused": "bool", "noofslots_total": "number",
+    "noofslots": "number", "limit": "number", "start": "number", "timeleft": "string", "speed": "string", "kbpersec": "string",
+    "size": "string", "sizeleft": "string", "mb": "string", "mbleft": "string", "slots": "array", "diskspace1": "string",
+    "diskspace2": "string", "diskspacetotal1": "string", "diskspacetotal2": "string", "diskspace1_norm": "string",
+    "diskspace2_norm": "string", "have_warnings": "string", "pause_int": "string", "left_quota": "string", "version": "string",
+    "finish": "number", "cache_art": "string", "cache_size": "string", "finishaction": "string|null", "paused_all": "bool",
+    "quota": "string", "have_quota": "bool"
+  },
+  "mode=queue queue reads": ["paused", "kbpersec", "slots"],
+  "mode=queue slots[]": {
+    "status": "string", "index": "number", "password": "string", "avg_age": "string", "time_added": "number", "script": "string",
+    "direct_unpack": "string|null", "mb": "string", "mbleft": "string", "mbmissing": "string", "size": "string", "sizeleft": "string",
+    "filename": "string", "labels": "array", "priority": "string", "cat": "string", "timeleft": "string", "percentage": "string",
+    "nzo_id": "string", "unpackopts": "string"
+  },
+  "mode=queue slots[] reads": ["nzo_id", "filename", "cat", "mb", "mbleft", "percentage", "status", "timeleft"],
+  "queue statuses": ["Downloading", "Queued", "Paused", "Propagating", "Fetching"],
+  "mode=history": {"history": "object"},
+  "mode=history history": {
+    "noofslots": "number", "ppslots": "number", "day_size": "string", "week_size": "string", "month_size": "string",
+    "total_size": "string", "last_history_update": "number", "slots": "array"
+  },
+  "mode=history slots[]": {
+    "nzo_id": "string", "name": "string", "category": "string", "status": "string", "storage": "string", "path": "string",
+    "bytes": "number", "fail_message": "string", "size": "string", "action_line": "string", "duplicate_key": "string",
+    "meta": "object|null", "loaded": "bool", "pp": "string", "retry": "number", "script": "string", "nzb_name": "string",
+    "download_time": "number", "has_rating": "bool", "script_line": "string", "completed": "number", "time_added": "number",
+    "downloaded": "number", "report": "string", "password": "string", "postproc_time": "number", "url": "string",
+    "md5sum": "string", "archive": "bool", "url_info": "string", "stage_log": "array"
+  },
+  "mode=history slots[] reads": ["nzo_id", "name", "category", "status", "storage", "bytes", "fail_message"],
+  "history statuses": ["Completed", "Failed", "Queued", "QuickCheck", "Verifying", "Repairing", "Fetching", "Extracting", "Moving", "Running"],
+  "name=delete|pause|resume": {"status": "bool", "nzo_ids": "array|bool"},
+  "unknown mode": {"status": "bool", "error": "string", "_error": "not implemented"}
+}

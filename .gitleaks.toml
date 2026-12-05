@@ -1,0 +1,22 @@
+# gitleaks: the default rules, plus one allowlist for the test suite's
+# invented credentials (F26 gate 2; F27). Each value below is made up and
+# appears only in Go tests: the fake SABnzbd's key
+# (internal/app/*partial_test.go, films_test.go, sharelimit_test.go,
+# usenetcleanup_test.go), the fake TMDB key (films_test.go), and the values
+# the log-redaction test proves never reach a log
+# (internal/logging/logging_test.go). Only these exact values are allowed, so
+# any other value, in a test or anywhere else, still fails. Never add a real
+# or production value here.
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Invented credentials in the Go tests"
+regexTarget = "secret"
+regexes = [
+  '''^sab-api-key-1234$''',
+  '''^0123456789abcdef0123456789abcdef$''',
+  '''^7f3c9a21e4b84d0c9b6e52a1d8f04c77$''',
+  '''^abcdefghijklmnop1234$''',
+]

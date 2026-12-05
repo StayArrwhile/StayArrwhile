@@ -1,0 +1,18 @@
+.git
+.dev
+.docker
+bin
+tmp
+web/node_modules
+web/storybook-static
+web/test-results
+web/playwright-report
+internal/webui/dist
+**/*.db
+**/*.db-wal
+**/*.db-shm
+**/secret.key
+
+# Owner-provided API keys (never in an image)
+secrets.txt
+.stress

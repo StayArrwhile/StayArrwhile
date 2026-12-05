@@ -1,0 +1,67 @@
+# Fixture definition (synthetic site). Pattern: a public HTML table with no
+# <tbody>, a header row, magnet links, relative ages and categories in a
+# query string.
+id: lantern
+name: Lantern
+description: Public general tracker (fixture)
+language: en-US
+type: public
+encoding: UTF-8
+links:
+  - https://lantern.example/
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies, desc: Movies}
+    - {id: 2, cat: Movies/HD, desc: "Movies HD"}
+    - {id: 3, cat: TV, desc: TV}
+    - {id: 4, cat: TV/HD, desc: "TV HD"}
+    - {id: 5, cat: Audio, desc: Music}
+  modes:
+    search: [q]
+    tv-search: [q, season, ep]
+    movie-search: [q]
+settings:
+  - name: sort
+    type: select
+    label: Sort by
+    default: added
+    options:
+      added: Date added
+      seeders: Seeders
+search:
+  paths:
+    - path: "{{ if .Keywords }}search/{{ .Keywords }}/1/{{ else }}latest/{{ end }}"
+  inputs:
+    sort: "{{ .Config.sort }}"
+  rows:
+    selector: table.results tr
+    after: 1
+  fields:
+    category:
+      selector: td.cat a
+      attribute: href
+      filters:
+        - name: querystring
+          args: c
+    title:
+      selector: td.name a.title
+    details:
+      selector: td.name a.title
+      attribute: href
+    download:
+      selector: td.name a[href^="magnet:"]
+      attribute: href
+    date:
+      selector: td.age
+      filters:
+        - name: timeago
+    size:
+      selector: td.size
+    seeders:
+      selector: td.seed
+    leechers:
+      selector: td.leech
+    downloadvolumefactor:
+      text: 0
+    uploadvolumefactor:
+      text: 1

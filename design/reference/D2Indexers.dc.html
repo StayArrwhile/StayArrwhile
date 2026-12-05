@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>StayArrwhile D2 — Indexers</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=Instrument+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0A0F0E}
+a{color:#E8B04B}a:hover{color:#F6D089}
+</style>
+</helmet>
+<div style="width: 100%; min-height: 1500px; background: #0A0F0E; color: #ECE7DA; font-family: 'Instrument Sans', system-ui, sans-serif; display: flex; flex-wrap: wrap">
+  <aside style="flex: 1 0 232px; max-width: 100%; display: flex; flex-direction: column; gap: 20px; padding: 22px 16px; box-sizing: border-box; background: #070B0A; border-right: 1px solid #26332D">
+    <a href="D2Overview.dc.html" aria-label="StayArrwhile overview" style="display: flex; align-items: center; gap: 10px; min-height: 40px; text-decoration: none; color: #ECE7DA">
+      <svg aria-hidden="true" width="34" height="34" viewBox="0 0 34 34" fill="none" stroke="#E8B04B" stroke-width="1.5" stroke-linecap="round"><circle cx="17" cy="17" r="15"></circle><path d="M17 4v3M4 17h3M27 17h3M7.8 7.8l2.1 2.1M26.2 7.8l-2.1 2.1"></path><path d="M17 17l6-7" stroke="#6FD6C8" stroke-width="2"></path><circle cx="17" cy="17" r="1.8" fill="#E8B04B"></circle></svg>
+      <span style="font-family: 'Archivo', sans-serif; font-stretch: 125%; font-weight: 800; font-size: 16px; letter-spacing: 0.04em; text-transform: uppercase">Stay<span style="color: #E8B04B">Arr</span>while</span>
+    </a>
+    <sc-for list="{{nav}}" as="g" hint-placeholder-count="3">
+      <nav aria-label="{{g.name}}" style="display: flex; flex-direction: column; gap: 2px">
+        <span style="padding: 0 10px 6px; font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: #8C9A90">{{g.name}}</span>
+        <sc-for list="{{g.links}}" as="l" hint-placeholder-count="4">
+          <a href="{{l.href}}" aria-current="{{l.cur}}" style="{{l.style}}"><span aria-hidden="true" style="{{l.dot}}"></span><span style="flex: 1">{{l.label}}</span><span style="{{l.countStyle}}">{{l.count}}</span></a>
+        </sc-for>
+      </nav>
+    </sc-for>
+    <div style="flex: 1"></div>
+    <div style="display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid #26332D; border-radius: 4px">
+      <span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: #8C9A90">Disk /media</span>
+      <span aria-hidden="true" style="display: grid; grid-template-columns: repeat(16, minmax(0, 1fr)); gap: 2px"><sc-for list="{{diskSegs}}" as="s" hint-placeholder-count="16"><span style="{{s}}"></span></sc-for></span>
+      <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #B9C2B8">6.2 / 8.0 TB · 1.8 free</span>
+    </div>
+  </aside>
+
+  <main style="flex: 999 1 640px; min-width: 0; display: flex; flex-direction: column">
+    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 14px 32px; border-bottom: 1px solid #26332D">
+      <a href="D2Search.dc.html" style="flex: 1 1 300px; max-width: 480px; display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 12px; box-sizing: border-box; border: 1px solid #3A4A42; border-radius: 4px; background: #111815; color: #B9C2B8; text-decoration: none; font-size: 14px">
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+        <span style="flex: 1">Search, add or run a command</span>
+        <kbd style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; padding: 2px 6px; border: 1px solid #3A4A42; border-radius: 2px; color: #ECE7DA">⌘K</kbd>
+      </a>
+      <div style="flex: 1"></div>
+      <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #B9C2B8">FRI 20 NOV 10:58 · RSS 04:12 · <span style="color: #6FD6C8">↓ 52.0 MB/s</span></span>
+      <span aria-label="Signed in as H, owner" style="display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 50%; border: 1px solid #E8B04B; font-family: 'IBM Plex Mono', monospace; font-size: 14px; font-weight: 600; color: #E8B04B">H</span>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 32px; padding: 36px 32px 72px">
+      <header style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 20px">
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; font-weight: 500; letter-spacing: 0.16em; text-transform: uppercase; color: #FF9B54">{{eyebrow}}</span>
+          <h1 style="margin: 0; font-family: 'Archivo', sans-serif; font-stretch: 125%; font-weight: 800; font-size: 64px; line-height: 0.92; text-transform: uppercase">Indexers</h1>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; gap: 10px">
+          <button type="button" onClick="{{testAll}}" style="display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 20px; border-radius: 4px; border: 1px solid #3A4A42; background: #111815; color: #ECE7DA; font-family: 'Instrument Sans', sans-serif; font-weight: 600; font-size: 15px; cursor: pointer">
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-8 4 16 3-8h4"></path></svg>
+            {{testAllLabel}}
+          </button>
+          <button type="button" aria-expanded="{{addExpanded}}" onClick="{{toggleAdd}}" style="display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 20px; border-radius: 4px; border: 0; background: #E8B04B; color: #1A1204; font-family: 'Instrument Sans', sans-serif; font-weight: 700; font-size: 15px; cursor: pointer">
+            <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg>
+            Add indexer
+          </button>
+        </div>
+      </header>
+
+      <sc-if value="{{addOpen}}" hint-placeholder-val="{{false}}">
+        <section aria-labelledby="add-h" style="display: flex; flex-direction: column; gap: 16px; padding: 20px; border-radius: 4px; border: 1px solid #E8B04B; background: #111815">
+          <h2 id="add-h" style="margin: 0; font-family: 'Archivo', sans-serif; font-stretch: 112%; font-weight: 700; font-size: 20px; letter-spacing: 0.04em; text-transform: uppercase">Add indexer</h2>
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px">
+            <div style="display: flex; flex-direction: column; gap: 4px">
+              <label for="ix-type" style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #8C9A90">Type</label>
+              <select id="ix-type" style="height: 44px; padding: 0 12px; border-radius: 4px; border: 1px solid #3A4A42; background: #0C1211; color: #ECE7DA; font-family: 'Instrument Sans', sans-serif; font-size: 14px">
+                <option>Newznab (usenet)</option>
+                <option>Torznab (torrents)</option>
+                <option>Cardigann definition</option>
+              </select>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 4px">
+              <label for="ix-name" style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #8C9A90">Name</label>
+              <input id="ix-name" type="text" placeholder="e.g. Jetty" style="height: 44px; padding: 0 12px; box-sizing: border-box; border-radius: 4px; border: 1px solid #3A4A42; background: #0C1211; color: #ECE7DA; font-family: 'Instrument Sans', sans-serif; font-size: 14px">
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 4px">
+              <label for="ix-url" style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #8C9A90">API URL</label>
+              <input id="ix-url" type="url" placeholder="https://indexer.example/api" style="height: 44px; padding: 0 12px; box-sizing: border-box; border-radius: 4px; border: 1px solid #3A4A42; background: #0C1211; color: #ECE7DA; font-family: 'IBM Plex Mono', monospace; font-size: 13px">
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 4px">
+              <label for="ix-key" style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #8C9A90">API key</label>
+              <input id="ix-key" type="password" autocomplete="off" placeholder="Paste key" style="height: 44px; padding: 0 12px; box-sizing: border-box; border-radius: 4px; border: 1px solid #3A4A42; background: #0C1211; color: #ECE7DA; font-family: 'IBM Plex Mono', monospace; font-size: 13px">
+            </div>
+          </div>
+          <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px">
+            <label style="flex: 1 1 280px; display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 14px; color: #ECE7DA"><input type="checkbox" style="width: 18px; height: 18px; accent-color: #E8B04B"> Route through FlareSolverr (sites behind a browser challenge)</label>
+            <button type="button" onClick="{{toggleAdd}}" style="height: 44px; padding: 0 16px; border-radius: 4px; border: 1px solid #3A4A42; background: transparent; color: #ECE7DA; font-family: 'Instrument Sans', sans-serif; font-weight: 600; font-size: 14px; cursor: pointer">Cancel</button>
+            <button type="button" style="height: 44px; padding: 0 16px; border-radius: 4px; border: 0; background: #E8B04B; color: #1A1204; font-family: 'Instrument Sans', sans-serif; font-weight: 700; font-size: 14px; cursor: pointer">Test and save</button>
+          </div>
+        </section>
+      </sc-if>
+
+      <section aria-label="Indexer instruments" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1px; background: #26332D; border: 1px solid #26332D; border-radius: 4px; overflow: hidden">
+        <sc-for list="{{gauges}}" as="m" hint-placeholder-count="4">
+          <div style="display: flex; align-items: center; gap: 18px; padding: 20px; background: #111815">
+            <div aria-hidden="true" style="{{m.g.wrap}}"><div style="{{m.g.face}}"></div><sc-for list="{{m.g.ticks}}" as="t" hint-placeholder-count="11"><span style="{{t}}"></span></sc-for><span style="{{m.g.needle}}"></span><span style="{{m.g.hub}}"></span></div>
+            <div style="display: flex; flex-direction: column; gap: 4px; min-width: 0">
+              <span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: #8C9A90">{{m.label}}</span>
+              <span style="font-family: 'IBM Plex Mono', monospace; font-size: 24px; font-weight: 600; line-height: 1.1; color: #6FD6C8">{{m.value}}</span>
+              <span style="{{m.subStyle}}">{{m.sub}}</span>
+            </div>
+          </div>
+        </sc-for>
+      </section>
+
+      <section aria-labelledby="health-h" style="display: flex; flex-direction: column; gap: 14px">
+        <div style="display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 12px">
+          <h2 id="health-h" style="margin: 0; font-family: 'Archivo', sans-serif; font-stretch: 112%; font-weight: 700; font-size: 20px; letter-spacing: 0.04em; text-transform: uppercase">Health <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; font-weight: 400; letter-spacing: 0; color: #8C9A90">{{healthMeta}}</span></h2>
+          <span style="display: flex; flex-wrap: wrap; gap: 14px; font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #B9C2B8">
+            <span style="display: flex; align-items: center; gap: 6px"><span aria-hidden="true" style="width: 6px; height: 14px; border-radius: 1px; background: #6FD6C8"></span>response time</span>
+            <span style="display: flex; align-items: center; gap: 6px"><span aria-hidden="true" style="width: 6px; height: 20px; border-radius: 1px; background: #FF9B54"></span>slow</span>
+            <span style="display: flex; align-items: center; gap: 6px"><span aria-hidden="true" style="width: 6px; height: 5px; border-radius: 1px; background: #FF7A6B"></span>failed</span>
+          </span>
+        </div>
+        <div style="overflow-x: auto; border: 1px solid #26332D; border-radius: 4px; background: #111815">
+          <table style="width: 100%; min-width: 1080px; border-collapse: collapse; font-size: 14px">
+            <thead>
+              <tr style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #8C9A90; text-align: left">
+                <th scope="col" style="padding: 12px 14px; font-weight: 500; border-bottom: 1px solid #26332D">Indexer</th>
+                <th scope="col" style="padding: 12px 14px; font-weight: 500; border-bottom: 1px solid #26332D">Status</th>
+                <th scope="col" style="padding: 12px 14px; font-weight: 500; border-bottom: 1px solid #26332D; text-align: right">Response</th>
+                <th scope="col" style="padding: 12px 14px; font-weight: 500; border-bottom: 1px solid #26332D; text-align: right">Success</th>
+                <th scope="col" style="padding: 12px 14px; font-weight: 500; border-bottom: 1px solid #26332D">Last 24 h</th>
+                <th scope="col" style="padding: 12px 14px; font-weight: 500; border-bottom: 1px solid #26332D; text-align: right">Grabs</th>
+                <th scope="col" style="padding: 12px 14px; font-weight: 500; border-bottom: 1px solid #26332D">Last error</th>
+                <th scope="col" style="padding: 12px 14px; font-weight: 500; border-bottom: 1px solid #26332D">Test · enabled</th>
+              </tr>
+            </thead>
+            <tbody>
+              <sc-for list="{{rows}}" as="r" hint-placeholder-count="5">
+                <tr style="{{r.rowStyle}}">
+                  <td style="padding: 12px 14px; height: 76px; box-sizing: border-box; border-bottom: 1px solid #26332D">
+                    <span style="display: flex; flex-direction: column; gap: 3px"><span style="font-family: 'Archivo', sans-serif; font-stretch: 118%; font-weight: 800; font-size: 17px; text-transform: uppercase">{{r.name}}</span><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #B9C2B8; white-space: nowrap">{{r.proto}}</span></span>
+                  </td>
+                  <td style="padding: 0 14px; border-bottom: 1px solid #26332D"><span style="{{r.pill}}">{{r.status}}</span></td>
+                  <td style="{{r.respStyle}}">{{r.resp}}</td>
+                  <td style="padding: 0 14px; border-bottom: 1px solid #26332D; font-family: 'IBM Plex Mono', monospace; font-size: 14px; font-weight: 600; text-align: right; white-space: nowrap">{{r.success}}</td>
+                  <td style="padding: 0 14px; border-bottom: 1px solid #26332D">
+                    <span aria-hidden="true" style="display: flex; align-items: flex-end; gap: 2px; height: 32px; width: 190px; border-bottom: 1px solid #3A4A42"><sc-for list="{{r.bars}}" as="b" hint-placeholder-count="24"><span style="{{b}}"></span></sc-for></span>
+                  </td>
+                  <td style="padding: 0 14px; border-bottom: 1px solid #26332D; font-family: 'IBM Plex Mono', monospace; font-size: 13px; text-align: right; white-space: nowrap">{{r.grabs}}<br><span style="color: #B9C2B8">{{r.grabs7}}</span></td>
+                  <td style="padding: 0 14px; border-bottom: 1px solid #26332D; font-family: 'IBM Plex Mono', monospace; font-size: 12px; line-height: 1.5; color: #B9C2B8; min-width: 180px">{{r.err}}</td>
+                  <td style="padding: 0 14px; border-bottom: 1px solid #26332D">
+                    <span style="display: flex; align-items: center; gap: 12px">
+                      <button type="button" aria-label="{{r.testLabel}}" onClick="{{r.test}}" style="{{r.testStyle}}">{{r.testText}}</button>
+                      <button type="button" aria-pressed="{{r.onPressed}}" aria-label="{{r.onLabel}}" onClick="{{r.toggle}}" style="display: flex; align-items: center; justify-content: center; width: 52px; height: 40px; border: 0; background: transparent; cursor: pointer"><span aria-hidden="true" style="{{r.track}}"><span style="{{r.knob}}"></span></span></button>
+                    </span>
+                  </td>
+                </tr>
+              </sc-for>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 24px">
+        <section aria-labelledby="fs-h" style="display: flex; flex-direction: column; gap: 14px; padding: 20px; border-radius: 4px; border: 1px solid #26332D; background: #111815">
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px">
+            <h2 id="fs-h" style="margin: 0; font-family: 'Archivo', sans-serif; font-stretch: 112%; font-weight: 700; font-size: 20px; letter-spacing: 0.04em; text-transform: uppercase">FlareSolverr</h2>
+            <span style="padding: 3px 7px; border-radius: 2px; border: 1px solid #8FD99B; color: #8FD99B; font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 600; letter-spacing: 0.06em">✓ RUNNING</span>
+          </div>
+          <div style="display: flex; align-items: center; gap: 18px">
+            <div aria-hidden="true" style="{{fs.g.wrap}}"><div style="{{fs.g.face}}"></div><sc-for list="{{fs.g.ticks}}" as="t" hint-placeholder-count="11"><span style="{{t}}"></span></sc-for><span style="{{fs.g.needle}}"></span><span style="{{fs.g.hub}}"></span></div>
+            <div style="display: flex; flex-direction: column; gap: 4px">
+              <span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: #8C9A90">Average solve</span>
+              <span style="font-family: 'IBM Plex Mono', monospace; font-size: 24px; font-weight: 600; line-height: 1.1; color: #6FD6C8">1.6 s</span>
+              <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #FF9B54">▲ adds most of Lighthouse’s 2.1 s</span>
+            </div>
+          </div>
+          <dl style="margin: 0; display: flex; flex-direction: column; gap: 8px; font-family: 'IBM Plex Mono', monospace; font-size: 13px">
+            <div style="display: flex; justify-content: space-between; gap: 12px"><dt style="color: #8C9A90">endpoint</dt><dd style="margin: 0; overflow-wrap: anywhere; text-align: right">http://flaresolverr:8191</dd></div>
+            <div style="display: flex; justify-content: space-between; gap: 12px"><dt style="color: #8C9A90">used by</dt><dd style="margin: 0; text-align: right">Lighthouse</dd></div>
+            <div style="display: flex; justify-content: space-between; gap: 12px"><dt style="color: #8C9A90">last challenge</dt><dd style="margin: 0; text-align: right">{{fs.last}}</dd></div>
+            <div style="display: flex; justify-content: space-between; gap: 12px"><dt style="color: #8C9A90">session kept</dt><dd style="margin: 0; text-align: right">30 min</dd></div>
+          </dl>
+          <button type="button" onClick="{{fs.test}}" style="{{fs.btn}}">{{fs.btnText}}</button>
+        </section>
+
+        <section aria-labelledby="bw-h" style="{{bw.style}}">
+          <span style="{{bw.tagStyle}}">{{bw.tag}}</span>
+          <h2 id="bw-h" style="margin: 0; font-size: 18px; font-weight: 700; line-height: 1.3">{{bw.title}}</h2>
+          <p style="margin: 0; font-size: 14px; line-height: 1.5; color: #B9C2B8">{{bw.body}}</p>
+          <div style="display: flex; flex-direction: column; gap: 6px">
+            <span aria-hidden="true" style="display: grid; grid-template-columns: repeat(25, minmax(0, 1fr)); gap: 2px"><sc-for list="{{bw.segs}}" as="s" hint-placeholder-count="25"><span style="{{s}}"></span></sc-for></span>
+            <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #B9C2B8">{{bw.read}}</span>
+          </div>
+          <div style="flex: 1"></div>
+          <sc-if value="{{bw.open}}" hint-placeholder-val="{{true}}">
+            <div style="display: flex; flex-wrap: wrap; gap: 8px">
+              <button type="button" onClick="{{bw.fix}}" style="height: 44px; padding: 0 14px; border-radius: 4px; border: 0; background: #E8B04B; color: #1A1204; font-family: 'Instrument Sans', sans-serif; font-weight: 700; font-size: 14px; cursor: pointer">Sync every 30 min</button>
+              <a href="D2Forecast.dc.html" style="display: flex; align-items: center; height: 44px; padding: 0 14px; box-sizing: border-box; border-radius: 4px; border: 1px solid #3A4A42; color: #ECE7DA; text-decoration: none; font-weight: 600; font-size: 14px">See what it affects</a>
+            </div>
+          </sc-if>
+          <sc-if value="{{bw.fixed}}" hint-placeholder-val="{{false}}">
+            <button type="button" onClick="{{bw.undo}}" style="align-self: flex-start; height: 44px; padding: 0 14px; border-radius: 4px; border: 1px solid #3A4A42; background: transparent; color: #ECE7DA; font-family: 'Instrument Sans', sans-serif; font-weight: 600; font-size: 14px; cursor: pointer">Undo · back to 15 min</button>
+          </sc-if>
+        </section>
+
+        <section aria-labelledby="cl-h" style="display: flex; flex-direction: column; gap: 14px; padding: 20px; border-radius: 4px; border: 1px solid #26332D; background: #111815">
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px">
+            <h2 id="cl-h" style="margin: 0; font-family: 'Archivo', sans-serif; font-stretch: 112%; font-weight: 700; font-size: 20px; letter-spacing: 0.04em; text-transform: uppercase">Download clients</h2>
+            <a href="D2Activity.dc.html" style="display: flex; align-items: center; min-height: 40px; font-size: 14px; font-weight: 600">Open activity</a>
+          </div>
+          <sc-for list="{{clients}}" as="c" hint-placeholder-count="2">
+            <div style="display: flex; flex-direction: column; gap: 8px; padding: 14px; border-radius: 4px; border: 1px solid #26332D; background: #0C1211">
+              <span style="display: flex; align-items: baseline; justify-content: space-between; gap: 8px"><span style="font-size: 16px; font-weight: 700">{{c.name}}</span><span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 600; letter-spacing: 0.06em; color: #8FD99B">✓ CONNECTED</span></span>
+              <span aria-hidden="true" style="display: grid; grid-template-columns: repeat(20, minmax(0, 1fr)); gap: 2px"><sc-for list="{{c.segs}}" as="s" hint-placeholder-count="20"><span style="{{s}}"></span></sc-for></span>
+              <span style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #B9C2B8"><span>{{c.kind}}</span><span>{{c.load}}</span><span style="color: #6FD6C8; font-weight: 600">{{c.speed}}</span></span>
+            </div>
+          </sc-for>
+          <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; line-height: 1.6; color: #B9C2B8">Newznab results go to SABnzbd, Torznab to qBittorrent. Imports are hardlinked into /media.</span>
+        </section>
+      </div>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1500}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const st = this.state || {};
+    const tested = st.tested || {};
+    const enabledOv = st.enabled || {};
+    const C = { line: '#26332D', line2: '#3A4A42', text: '#ECE7DA', text2: '#B9C2B8', mute: '#8C9A90', brass: '#E8B04B', teal: '#6FD6C8', ok: '#8FD99B', warn: '#FF9B54', err: '#FF7A6B' };
+    const MONO = "font-family:'IBM Plex Mono', monospace;";
+    const navOf = (cur, count) => {
+      const L = (label, href, count, hot) => ({ label, href, count: count || '', cur: label === cur ? 'page' : 'false',
+        style: `display:flex; align-items:center; gap:10px; min-height:40px; padding:0 10px; border-radius:4px; text-decoration:none; font-size:14px; font-weight:${label === cur ? 600 : 500}; color:${label === cur ? C.text : C.text2}; background:${label === cur ? '#18211D' : 'transparent'}`,
+        dot: `flex:0 0 auto; width:6px; height:6px; border-radius:50%; background:${label === cur ? C.brass : 'transparent'}; border:1px solid ${label === cur ? C.brass : C.line2}`,
+        countStyle: `${MONO} font-size:12px; color:${hot ? C.brass : C.mute}` });
+      return [
+        { name: 'Library', links: [L('Films', 'D2Films.dc.html', '412'), L('Series', 'D2Series.dc.html', '86'), L('Music', 'D2Artist.dc.html', '57')] },
+        { name: 'Automation', links: [L('Overview', 'D2Overview.dc.html'), L('Forecast', 'D2Forecast.dc.html', '11'), L('Activity', 'D2Activity.dc.html', '4'), L('Requests', 'D2Requests.dc.html', '1', true)] },
+        { name: 'System', links: [L('Indexers', 'D2Indexers.dc.html', count, true), L('Profiles', 'D2Profiles.dc.html'), L('Phone view', 'D2Phone.dc.html')] }
+      ];
+    };
+    const segs = (n, on, col, h) => Array.from({ length: n }, (_, i) => `height:${h || 8}px; border-radius:1px; background:${i < on ? col : '#26332D'}`);
+    const gauge = (pct, col, d, n) => {
+      const r = d / 2, step = 270 / (n - 1);
+      return {
+        wrap: `position:relative; flex:0 0 auto; width:${d}px; height:${d}px; border-radius:50%; background:conic-gradient(from 225deg, ${col} 0deg ${2.7 * pct}deg, #26332D ${2.7 * pct}deg 270deg, transparent 270deg)`,
+        face: `position:absolute; inset:5px; border-radius:50%; background:#0C1211; border:1px solid #26332D`,
+        ticks: Array.from({ length: n }, (_, i) => { const big = i % 5 === 0; return `position:absolute; left:50%; top:50%; width:${big ? 2 : 1}px; height:${big ? 9 : 5}px; margin:${big ? '-4.5px 0 0 -1px' : '-2.5px 0 0 -0.5px'}; background:${big ? C.text : C.mute}; transform:rotate(${-135 + i * step}deg) translateY(-${r - 14}px)`; }),
+        needle: `position:absolute; left:50%; bottom:50%; width:2px; height:${r - 16}px; margin-left:-1px; border-radius:1px; background:${C.brass}; transform-origin:50% 100%; transform:rotate(${-135 + 2.7 * pct}deg)`,
+        hub: `position:absolute; left:50%; top:50%; width:10px; height:10px; margin:-5px 0 0 -5px; border-radius:50%; background:${C.brass}; border:2px solid #0C1211; box-sizing:border-box`
+      };
+    };
+    const pillInline = (col) => `display:inline-block; padding:3px 7px; border-radius:2px; border:1px solid ${col}; color:${col}; ${MONO} font-size:11px; font-weight:600; letter-spacing:0.06em; white-space:nowrap`;
+    const bars = (pattern) => pattern.split('').map((ch) => {
+      if (ch === '-') return `flex:1 1 0; height:2px; border-radius:1px; background:${C.line2}`;
+      if (ch === 'x') return `flex:1 1 0; height:5px; border-radius:1px; background:${C.err}`;
+      if (ch === 's') return `flex:1 1 0; height:30px; border-radius:1px; background:${C.warn}`;
+      return `flex:1 1 0; height:${3 + Number(ch) * 3}px; border-radius:1px; background:${C.teal}`;
+    });
+    const bwFixed = !!st.bwFixed;
+
+    const defs = [
+      { id: 'harbour', name: 'Harbour', proto: 'Newznab · usenet · priority 1', st: 'ok', resp: '210 ms', success: '99%', grabs: '5 today', grabs7: '31 this week', err: 'None in the last 7 days', pat: '434345434344543434454343', result: '✓ 208 ms', rcol: C.ok },
+      { id: 'gull', name: 'Gull', proto: 'Newznab · usenet · priority 2', st: 'ok', resp: '340 ms', success: '97%', grabs: '4 today', grabs7: '22 this week', err: 'Tue 17 Nov 23:10 · timed out after 10 s', pat: '55656556565655656x565656', result: '✓ 344 ms', rcol: C.ok },
+      { id: 'lighthouse', name: 'Lighthouse', proto: 'Torznab · via FlareSolverr', st: 'slow', resp: '2.1 s', success: '91%', grabs: '2 today', grabs7: '9 this week', err: 'Today 06:02 · challenge took 9.4 s, search skipped', pat: '88s98s889s88s89x98s8s898', result: '▲ 2.3 s', rcol: C.warn },
+      { id: 'breakwater', name: 'Breakwater', proto: 'Torznab · torrents', st: 'limit', resp: '—', success: '64%', grabs: '0 today', grabs7: '5 this week', err: 'Today 10:20 · HTTP 429, daily API limit reached', pat: '56x65x6x5x6xx5x6x5xx6xxx', result: '▲ 429', rcol: C.warn },
+      { id: 'pier', name: 'Pier', proto: 'Torznab · torrents', st: 'off', resp: '—', success: '—', grabs: '0 today', grabs7: '0 this week', err: 'Disabled by you 3 Nov · login cookie expired', pat: '------------------------', result: '✕ login', rcol: C.err, off: true }
+    ];
+    const isOn = (d) => (d.id in enabledOv) ? enabledOv[d.id] : !d.off;
+    const rows = defs.map((d) => {
+      const on = isOn(d);
+      let status, col;
+      if (!on) { status = '— DISABLED'; col = C.text2; }
+      else if (d.off) { status = '✕ LOGIN EXPIRED'; col = C.err; }
+      else if (d.st === 'ok') { status = '✓ HEALTHY'; col = C.ok; }
+      else if (d.st === 'slow') { status = '▲ SLOW'; col = C.warn; }
+      else { status = bwFixed ? '▲ LIMITED · 14:20' : '▲ RATE-LIMITED · 14:20'; col = C.warn; }
+      const t = !!tested[d.id];
+      return {
+        name: d.name, proto: d.proto, status, pill: pillInline(col),
+        rowStyle: on ? '' : 'color:#B9C2B8',
+        resp: on ? d.resp : '—',
+        respStyle: `padding:0 14px; border-bottom:1px solid #26332D; ${MONO} font-size:16px; font-weight:600; text-align:right; white-space:nowrap; color:${!on || d.resp === '—' ? C.text2 : d.st === 'slow' ? C.warn : C.teal}`,
+        success: d.success, bars: bars(on || d.off ? d.pat : '------------------------'),
+        grabs: d.grabs, grabs7: d.grabs7, err: d.err,
+        testLabel: 'Test ' + d.name, testText: t ? (on ? d.result : '— off') : 'Test',
+        testStyle: `min-width:92px; height:40px; padding:0 12px; border-radius:4px; border:1px solid ${t ? (on ? d.rcol : C.line2) : C.line2}; background:transparent; color:${t ? (on ? d.rcol : C.text2) : C.text}; ${t ? MONO + ' font-size:13px;' : "font-family:'Instrument Sans', sans-serif; font-size:14px;"} font-weight:600; cursor:pointer; white-space:nowrap`,
+        test: () => this.setState({ tested: Object.assign({}, tested, { [d.id]: !t }) }),
+        onPressed: on ? 'true' : 'false', onLabel: (on ? 'Disable ' : 'Enable ') + d.name,
+        toggle: () => this.setState({ enabled: Object.assign({}, enabledOv, { [d.id]: !on }) }),
+        track: `position:relative; display:inline-block; width:36px; height:20px; border-radius:2px; border:1px solid ${on ? C.brass : C.line2}; background:${on ? C.brass : '#0C1211'}; box-sizing:border-box`,
+        knob: `position:absolute; top:2px; left:${on ? 18 : 2}px; width:14px; height:14px; border-radius:1px; background:${on ? '#1A1204' : C.text}; transition:left 0.2s`
+      };
+    });
+    const enabledN = defs.filter(isOn).length;
+    const healthyN = defs.filter((d) => isOn(d) && !d.off).length;
+    const allTested = defs.every((d) => tested[d.id]);
+    const G = (label, value, sub, pct, col, hot) => ({ label, value, sub, g: gauge(pct, col, 96, 11), subStyle: `${MONO} font-size:12px; color:${hot ? C.warn : C.text2}` });
+    const fsT = !!st.fsTested;
+
+    return {
+      nav: navOf('Indexers', healthyN + '/5'), diskSegs: segs(16, 12, C.brass, 8),
+      eyebrow: `▲ ${healthyN} of 5 online · Breakwater rate-limited`,
+      testAll: () => this.setState({ tested: allTested ? {} : { harbour: true, gull: true, lighthouse: true, breakwater: true, pier: true } }),
+      testAllLabel: allTested ? 'Clear test results' : 'Test all',
+      addOpen: !!st.addOpen, addExpanded: st.addOpen ? 'true' : 'false', toggleAdd: () => this.setState({ addOpen: !st.addOpen }),
+      gauges: [
+        G('Online', healthyN + ' of 5', enabledN + ' enabled · ' + (5 - enabledN) + ' disabled', healthyN * 20, C.ok),
+        G('Median response', '340 ms', 'Harbour 210 · Lighthouse 2.1 s', 34, C.teal),
+        G('Success · 24 h', '88%', '▲ Breakwater 64%', 88, C.teal, true),
+        G('Grabs today', '11', 'Harbour 5 · Gull 4 · Lighthouse 2', 55, C.brass)
+      ],
+      healthMeta: '5 configured · checked every 15 min',
+      rows,
+      fs: { g: gauge(16, C.teal, 96, 11), last: fsT ? 'just now · solved in 1.4 s' : 'today 10:41 · solved in 1.6 s',
+        test: () => this.setState({ fsTested: !fsT }), btnText: fsT ? '✓ Test challenge solved in 1.4 s' : 'Send a test challenge',
+        btn: `height:44px; padding:0 14px; border-radius:4px; border:1px solid ${fsT ? C.ok : C.line2}; background:transparent; color:${fsT ? C.ok : C.text}; font-family:'Instrument Sans', sans-serif; font-weight:600; font-size:14px; cursor:pointer` },
+      bw: {
+        open: !bwFixed, fixed: bwFixed,
+        style: `display:flex; flex-direction:column; gap:12px; padding:20px; border-radius:4px; border:1px solid ${bwFixed ? C.line : C.warn}; background:#111815`,
+        tag: bwFixed ? '✓ FIX APPLIED · RESUMES 14:20' : '▲ STORM WARNING · RETRY 14:20',
+        tagStyle: `${MONO} font-size:12px; font-weight:600; letter-spacing:0.1em; color:${bwFixed ? C.ok : C.warn}`,
+        title: bwFixed ? 'Breakwater will sync every 30 minutes' : 'Breakwater ran out of API calls',
+        body: bwFixed ? 'At 48 RSS calls a day there is room for manual searches. The limit resets at 14:20; nothing else needs doing.' : 'It allows 100 calls a day. RSS sync every 15 minutes plus this morning’s searches for Northlight used them up by 10:20.',
+        segs: segs(25, 25, bwFixed ? C.mute : C.warn, 8),
+        read: '100 of 100 calls used · resets 14:20',
+        fix: () => this.setState({ bwFixed: true }), undo: () => this.setState({ bwFixed: false })
+      },
+      clients: [
+        { name: 'qBittorrent', kind: 'torrents', load: '2 active', speed: '↓ 24 MB/s', segs: segs(20, 10, C.teal, 8) },
+        { name: 'SABnzbd', kind: 'usenet', load: '2 active + 1 queued', speed: '↓ 28 MB/s', segs: segs(20, 11, C.teal, 8) }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

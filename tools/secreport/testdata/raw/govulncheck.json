@@ -1,0 +1,7 @@
+{"config":{"protocol_version":"v1.0.0","scanner_name":"govulncheck","scan_level":"symbol"}}
+{"progress":{"message":"Scanning your code and 312 packages across 24 dependent modules for known vulnerabilities..."}}
+{"osv":{"id":"GO-2026-0001","summary":"Header smuggling in example.org/web"}}
+{"osv":{"id":"GO-2026-0002","summary":"Panic on a crafted archive in example.org/zip"}}
+{"finding":{"osv":"GO-2026-0001","fixed_version":"v1.2.4","trace":[{"module":"example.org/web","version":"v1.2.3","package":"example.org/web","function":"ParseHeader"},{"module":"github.com/stayarrwhile/stayarrwhile","package":"github.com/stayarrwhile/stayarrwhile/internal/api","function":"handle"}]}}
+{"finding":{"osv":"GO-2026-0001","fixed_version":"v1.2.4","trace":[{"module":"example.org/web","version":"v1.2.3","package":"example.org/web","function":"ParseHeader"},{"module":"github.com/stayarrwhile/stayarrwhile","package":"github.com/stayarrwhile/stayarrwhile/internal/indexers","function":"fetch"}]}}
+{"finding":{"osv":"GO-2026-0002","fixed_version":"v0.9.1","trace":[{"module":"example.org/zip","version":"v0.9.0","package":"example.org/zip"}]}}

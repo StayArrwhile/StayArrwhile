@@ -1,0 +1,68 @@
+# Fixture definition (synthetic site). Pattern: an older site served in
+# Windows-1252, TV search by TVDB id or by name (template if/or/eq),
+# :has() and :nth-child() selectors, a "remove" of nested markup, and
+# HTML entities in titles.
+id: wharf
+name: Wharf
+description: Public TV tracker in Windows-1252 (fixture)
+language: fr-FR
+type: public
+encoding: windows-1252
+links:
+  - https://wharf.example/
+caps:
+  categorymappings:
+    - {id: "5", cat: TV/SD, desc: "Séries SD"}
+    - {id: "6", cat: TV/HD, desc: "Séries HD"}
+    - {id: "7", cat: TV/Anime, desc: "Animés"}
+  modes:
+    search: [q]
+    tv-search: [q, season, ep, tvdbid]
+settings:
+  - name: lang
+    type: select
+    label: Language
+    default: all
+    options:
+      all: All
+      vf: French
+search:
+  paths:
+    - path: "{{ if .Query.TVDBID }}show/{{ .Query.TVDBID }}{{ else }}find{{ end }}"
+  inputs:
+    q: "{{ if .Query.TVDBID }}{{ else }}{{ .Keywords }}{{ end }}"
+    s: "{{ .Query.Season }}"
+    e: "{{ .Query.Ep }}"
+    l: "{{ if eq .Config.lang \"vf\" }}vf{{ else }}{{ end }}"
+  rows:
+    selector: "table#r > tbody > tr:has(td.nom)"
+  fields:
+    title:
+      selector: td.nom a
+      remove: small
+    details:
+      selector: td.nom a
+      attribute: href
+    download:
+      selector: "td:nth-child(2) a"
+      attribute: href
+    category:
+      selector: td.nom a
+      attribute: rel
+    tvdbid:
+      selector: td.nom a
+      attribute: data-tvdb
+      optional: true
+    size:
+      selector: "td:nth-child(3)"
+    seeders:
+      selector: "td:nth-child(4)"
+    leechers:
+      selector: "td:nth-child(5)"
+    date:
+      selector: "td:nth-child(6)"
+      filters:
+        - name: replace
+          args: ["à", ""]
+        - name: dateparse
+          args: "dd/MM/yyyy  HH:mm"

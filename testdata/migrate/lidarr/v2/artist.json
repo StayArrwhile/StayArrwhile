@@ -1,0 +1,1598 @@
+[
+ {
+  "added": "2024-06-01T10:00:00Z",
+  "artistName": "The Northern Arc",
+  "artistType": "Group",
+  "cleanName": "thenorthernarc",
+  "ended": false,
+  "foreignArtistId": "00000000-0000-4000-9000-000000000001",
+  "genres": [
+   "Folk"
+  ],
+  "id": 1,
+  "metadataProfileId": 1,
+  "monitorNewItems": "all",
+  "monitored": true,
+  "overview": "An invented artist.",
+  "path": "/media/music/The Northern Arc",
+  "qualityProfileId": 1,
+  "rootFolderPath": "/media/music",
+  "sortName": "the northern arc",
+  "statistics": {
+   "albumCount": 6,
+   "sizeOnDisk": 310000000,
+   "trackCount": 10,
+   "trackFileCount": 10
+  },
+  "status": "continuing",
+  "tags": []
+ },
+ {
+  "added": "2024-06-01T10:00:00Z",
+  "artistName": "Brightwater",
+  "artistType": "Group",
+  "cleanName": "brightwater",
+  "ended": false,
+  "foreignArtistId": "00000000-0000-4000-9000-000000000002",
+  "genres": [
+   "Folk"
+  ],
+  "id": 2,
+  "metadataProfileId": 1,
+  "monitorNewItems": "all",
+  "monitored": true,
+  "overview": "An invented artist.",
+  "path": "/media/music/Brightwater",
+  "qualityProfileId": 1,
+  "rootFolderPath": "/media/music",
+  "sortName": "brightwater",
+  "statistics": {
+   "albumCount": 2,
+   "sizeOnDisk": 124000000,
+   "trackCount": 4,
+   "trackFileCount": 4
+  },
+  "status": "continuing",
+  "tags": []
+ },
+ {
+  "added": "2024-06-01T10:00:00Z",
+  "artistName": "Moth \u0026 Lantern",
+  "artistType": "Group",
+  "cleanName": "moth\u0026lantern",
+  "ended": false,
+  "foreignArtistId": "00000000-0000-4000-9000-000000000003",
+  "genres": [
+   "Folk"
+  ],
+  "id": 3,
+  "metadataProfileId": 1,
+  "monitorNewItems": "all",
+  "monitored": true,
+  "overview": "An invented artist.",
+  "path": "/media/music/Moth \u0026 Lantern",
+  "qualityProfileId": 1,
+  "rootFolderPath": "/media/music",
+  "sortName": "moth \u0026 lantern",
+  "statistics": {
+   "albumCount": 2,
+   "sizeOnDisk": 124000000,
+   "trackCount": 4,
+   "trackFileCount": 4
+  },
+  "status": "continuing",
+  "tags": []
+ },
+ {
+  "added": "2024-06-01T10:00:00Z",
+  "artistName": "Cinder Harbour",
+  "artistType": "Group",
+  "cleanName": "cinderharbour",
+  "ended": false,
+  "foreignArtistId": "00000000-0000-4000-9000-000000000004",
+  "genres": [
+   "Folk"
+  ],
+  "id": 4,
+  "metadataProfileId": 1,
+  "monitorNewItems": "all",
+  "monitored": true,
+  "overview": "An invented artist.",
+  "path": "/media/music/Cinder Harbour",
+  "qualityProfileId": 1,
+  "rootFolderPath": "/media/music",
+  "sortName": "cinder harbour",
+  "statistics": {
+   "albumCount": 2,
+   "sizeOnDisk": 124000000,
+   "trackCount": 4,
+   "trackFileCount": 4
+  },
+  "status": "continuing",
+  "tags": []
+ },
+ {
+  "added": "2024-06-01T10:00:00Z",
+  "artistName": "Copper Orchard",
+  "artistType": "Group",
+  "cleanName": "copperorchard",
+  "ended": false,
+  "foreignArtistId": "00000000-0000-4000-9000-000000000005",
+  "genres": [
+   "Folk"
+  ],
+  "id": 5,
+  "metadataProfileId": 1,
+  "monitorNewItems": "all",
+  "monitored": true,
+  "overview": "An invented artist.",
+  "path": "/media/music/Copper Orchard",
+  "qualityProfileId": 1,
+  "rootFolderPath": "/media/music",
+  "sortName": "copper orchard",
+  "statistics": {
+   "albumCount": 2,
+   "sizeOnDisk": 124000000,
+   "trackCount": 4,
+   "trackFileCount": 4
+  },
+  "status": "continuing",
+  "tags": []
+ },
+ {
+  "added": "2024-06-01T10:00:00Z",
+  "artistName": "Drift Spire",
+  "artistType": "Group",
+  "cleanName": "driftspire",
+  "ended": false,
+  "foreignArtistId": "00000000-0000-4000-9000-000000000006",
+  "genres": [
+   "Folk"
+  ],
+  "id": 6,
+  "metadataProfileId": 1,
+  "monitorNewItems": "all",
+  "monitored": true,
+  "overview": "An invented artist.",
+  "path": "/media/music/Drift Spire",
+  "qualityProfileId": 1,
+  "rootFolderPath": "/media/music",
+  "sortName": "drift spire",
+  "statistics": {
+   "albumCount": 2,
+   "sizeOnDisk": 124000000,
+   "trackCount": 4,
+   "trackFileCount": 4
+  },
+  "status": "continuing",
+  "tags": []
+ },
+ {
+  "added": "2024-06-01T10:00:00Z",
+  "artistName": "The Ember Anchor",
+  "artistType": "Group",
+  "cleanName": "theemberanchor",
+  "ended": false,
+  "foreignArtistId": "00000000-0000-4000-9000-000000000007",
+  "genres": [
+   "Folk"
+  ],
+  "id": 7,
+  "metadataProfileId": 1,
+  "monitorNewItems": "all",
+  "monitored": true,
+  "overview": "An invented artist.",
+  "path": "/media/music/The Ember Anchor",
+  "qualityProfileId": 1,
+  "rootFolderPath": "/media/music",
+  "sortName": "the ember anchor",
+  "statistics": {
+   "albumCount": 2,
+   "sizeOnDisk": 124000000,
+   "trackCount": 4,
+   "trackFileCount": 4
+  },
+  "status": "continuing",
+  "tags": []
+ },
+ {
+  "added": "2024-06-01T10:00:00Z",
+  "artistName": "Fallow Ferry",
+  "artistType": "Group",
+  "cleanName": "fallowferry",
+  "ended": false,
+  "foreignArtistId": "00000000-0000-4000-9000-000000000008",
+  "genres": [
+   "Folk"
+  ],
+  "id": 8,
+  "metadataProfileId": 1,
+  "monitorNewItems": "all",
+  "monitored": true,
+  "overview": "An invented artist.",
+  "path": "/media/music/Fallow Ferry",
+  "qualityProfileId": 1,
+  "rootFolderPath": "/media/music",
+  "sortName": "fallow ferry",
+  "statistics": {
+   "albumCount": 2,
+   "sizeOnDisk": 124000000,
+   "trackCount": 4,
+   "trackFileCount": 4
+  },
+  "status": "continuing",
+  "tags": []
+ },
+ {
+  "added": "2024-06-01T10:00:00Z",
+  "artistName": "Glass Lighthouse",
+  "artistType": "Group",
+  "cleanName": "glasslighthouse",
+  "ended": false,
+  "foreignArtistId": "00000000-0000-4000-9000-000000000009",
+  "genres": [
+   "Folk"
+  ],
+  "id": 9,
+  "metadataProfileId": 1,
+  "monitorNewItems": "all",
+  "monitored": true,
+  "overview": "An invented artist.",
+  "path": "/media/music/Glass Lighthouse",
+  "qualityProfileId": 1,
+  "rootFolderPath": "/media/music",
+  "sortName": "glass lighthouse",
+  "statistics": {
+   "albumCount": 2,
+   "sizeOnDisk": 124000000,
+   "trackCount": 4,
+   "trackFileCount": 4
+  },
+  "status": "continuing",
+  "tags": []
+ },
+ {
+  "added": "2024-06-01T10:00:00Z",
+  "artistName": "Gull Signal",
+  "artistType": "Group",
+  "cleanName": "gullsignal",
+  "ended": false,
+  "foreignArtistId": "00000000-0000-4000-9000-000000000010",
+  "genres": [
+   "Folk"
+  ],
+  "id": 10,
+  "metadataProfileId": 1,
+  "monitorNewItems": "all",
+  "monitored": true,
+  "overview": "An invented artist.",
+  "path": "/media/music/Gull Signal",
+  "qualityProfileId": 1,
+  "rootFolderPath": "/media/music",
+  "sortName": "gull signal",
+  "statistics": {
+   "albumCount": 2,
+   "sizeOnDisk": 124000000,
+   "trackCount": 4,
+   "trackFileCount": 4
+  },
+  "status": "continuing",
+  "tags": []
+ },
+ {
+  "added": "2024-06-01T10:00:00Z",
+  "artistName": "Harbour Weir",
+  "artistType": "Group",
+  "cleanName": "harbourweir",
+  "ended": false,
+  "foreignArtistId": "00000000-0000-4000-9000-000000000011",
+  "genres": [
+   "Folk"
+  ],
+  "id": 11,
+  "metadataProfileId": 1,
+  "monitorNewItems": "all",
+  "monitored": true,
+  "overview": "An invented artist.",
+  "path": "/media/music/Harbour Weir",
+  "qualityProfileId": 1,
+  "rootFolderPath": "/media/music",
+  "sortName": "harbour weir",
+  "statistics": {
+   "albumCount": 2,
+   "sizeOnDisk": 124000000,
+   "trackCount": 4,
+   "trackFileCount": 4
+  },
+  "status": "continuing",
+  "tags": []
+ },
+ {
+  "added": "2024-06-01T10:00:00Z",
+  "artistName": "The Hollow Dune",
+  "artistType": "Group",
+  "cleanName": "thehollowdune",
+  "ended": false,
+  "foreignArtistId": "00000000-0000-4000-9000-000000000012",
+  "genres": [
+   "Folk"
+  ],
+  "id": 12,
+  "metadataProfileId": 1,
+  "monitorNewItems": "all",
+  "monitored": true,
+  "overview": "An invented artist.",
+  "path": "/media/music/The Hollow Dune",
+  "qualityProfileId": 1,
+  "rootFolderPath": "/media/music",
+  "sortName": "the hollow dune",
+  "statistics": {
+   "albumCount": 2,
+   "sizeOnDisk": 124000000,
+   "trackCount": 4,
+   "trackFileCount": 4
+  },
+  "status": "continuing",
+  "tags": []
+ },
+ {
+  "added": "2024-06-01T10:00:00Z",
+  "artistName": "Iron Jetty",
+  "artistType": "Group",
+  "cleanName": "ironjetty",
+  "ended": false,
+  "foreignArtistId": "00000000-0000-4000-9000-000000000013",
+  "genres": [
+   "Folk"
+  ],
+  "id": 13,
+  "metadataProfileId": 1,
+  "monitorNewItems": "all",
+  "monitored": true,
+  "overview": "An invented artist.",
+  "path": "/media/music/Iron Jetty",
+  "qualityProfileId": 1,
+  "rootFolderPath": "/media/music",
+  "sortName": "iron jetty",
+  "statistics": {
+   "albumCount": 2,
+   "sizeOnDisk": 124000000,
+   "trackCount": 4,
+   "trackFileCount": 4
+  },
+  "status": "continuing",
+  "tags": []
+ },
+ {
+  "added": "2024-06-01T10:00:00Z",
+  "artistName": "Juniper Reef",
+  "artistType": "Group",
+  "cleanName": "juniperreef",
+  "ended": false,
+  "foreignArtistId": "00000000-0000-4000-9000-000000000014",
+  "genres": [
+   "Folk"
+  ],
+  "id": 14,
+  "metadataProfileId": 1,
+  "monitorNewItems": "all",
+  "monitored": true,
+  "overview": "An invented artist.",
+  "path": "/media/music/Juniper Reef",
+  "qualityProfileId": 1,
+  "rootFolderPath": "/media/music",
+  "sortName": "juniper reef",
+  "statistics": {
+   "albumCount": 2,
+   "sizeOnDisk": 124000000,
+   "trackCount": 4,
+   "trackFileCount": 4
+  },
+  "status": "continuing",
+  "tags": []
+ },
+ {
+  "added": "2024-06-01T10:00:00Z",
+  "artistName": "Lantern Tern",
+  "artistType": "Group",
+  "cleanName": "lanterntern",
+  "ended": false,
+  "foreignArtistId": "00000000-0000-4000-9000-000000000015",
+  "genres": [
+   "Folk"
+  ],
+  "id": 15,
+  "metadataProfileId": 1,
+  "monitorNewItems": "all",
+  "monitored": true,
+  "overview": "An invented artist.",
+  "path": "/media/music/Lantern Tern",
+  "qualityProfileId": 1,
+  "rootFolderPath": "/media/music",
+  "sortName": "lantern tern",
+  "statistics": {
+   "albumCount": 2,
+   "sizeOnDisk": 124000000,
+   "trackCount": 4,
+   "trackFileCount": 4
+  },
+  "status": "continuing",
+  "tags": []
+ },
+ {
+  "added": "2024-06-01T10:00:00Z",
+  "artistName": "Low Crossing",
+  "artistType": "Group",
+  "cleanName": "lowcrossing",
+  "ended": false,
+  "foreignArtistId": "00000000-0000-4000-9000-000000000016",
+  "genres": [
+   "Folk"
+  ],
+  "id": 16,
+  "metadataProfileId": 1,
+  "monitorNewItems": "all",
+  "monitored": true,
+  "overview": "An invented artist.",
+  "path": "/media/music/Low Crossing",
+  "qualityProfileId": 1,
+  "rootFolderPath": "/media/music",
+  "sortName": "low crossing",
+  "statistics": {
+   "albumCount": 2,
+   "sizeOnDisk": 124000000,
+   "trackCount": 4,
+   "trackFileCount": 4
+  },
+  "status": "continuing",
+  "tags": []
+ },
+ {
+  "added": "2024-06-01T10:00:00Z",
+  "artistName": "The Marsh Heron",
+  "artistType": "Group",
+  "cleanName": "themarshheron",
+  "ended": false,
+  "foreignArtistId": "00000000-0000-4000-9000-000000000017",
+  "genres": [
+   "Folk"
+  ],
+  "id": 17,
+  "metadataProfileId": 1,
+  "monitorNewItems": "all",
+  "monitored": true,
+  "overview": "An invented artist.",
+  "path": "/media/music/The Marsh Heron",
+  "qualityProfileId": 1,
+  "rootFolderPath": "/media/music",
+  "sortName": "the marsh heron",
+  "statistics": {
+   "albumCount": 2,
+   "sizeOnDisk": 124000000,
+   "trackCount": 4,
+   "trackFileCount": 4
+  },
+  "status": "continuing",
+  "tags": []
+ },
+ {
+  "added": "2024-06-01T10:00:00Z",
+  "artistName": "Moth Pier",
+  "artistType": "Group",
+  "cleanName": "mothpier",
+  "ended": false,
+  "foreignArtistId": "00000000-0000-4000-9000-000000000018",
+  "genres": [
+   "Folk"
+  ],
+  "id": 18,
+  "metadataProfileId": 1,
+  "monitorNewItems": "all",
+  "monitored": true,
+  "overview": "An invented artist.",
+  "path": "/media/music/Moth Pier",
+  "qualityProfileId": 1,
+  "rootFolderPath": "/media/music",
+  "sortName": "moth pier",
+  "statistics": {
+   "albumCount": 2,
+   "sizeOnDisk": 124000000,
+   "trackCount": 4,
+   "trackFileCount": 4
+  },
+  "status": "continuing",
+  "tags": []
+ },
+ {
+  "added": "2024-06-01T10:00:00Z",
+  "artistName": "North Strand",
+  "artistType": "Group",
+  "cleanName": "northstrand",
+  "ended": false,
+  "foreignArtistId": "00000000-0000-4000-9000-000000000019",
+  "genres": [
+   "Folk"
+  ],
+  "id": 19,
+  "metadataProfileId": 1,
+  "monitorNewItems": "all",
+  "monitored": true,
+  "overview": "An invented artist.",
+  "path": "/media/music/North Strand",
+  "qualityProfileId": 1,
+  "rootFolderPath": "/media/music",
+  "sortName": "north strand",
+  "statistics": {
+   "albumCount": 2,
+   "sizeOnDisk": 124000000,
+   "trackCount": 4,
+   "trackFileCount": 4
+  },
+  "status": "continuing",
+  "tags": []
+ },
+ {
+  "added": "2024-06-01T10:00:00Z",
+  "artistName": "Pale Bells",
+  "artistType": "Group",
+  "cleanName": "palebells",
+  "ended": false,
+  "foreignArtistId": "00000000-0000-4000-9000-000000000020",
+  "genres": [
+   "Folk"
+  ],
+  "id": 20,
+  "metadataProfileId": 1,
+  "monitorNewItems": "all",
+  "monitored": true,
+  "overview": "An invented artist.",
+  "path": "/media/music/Pale Bells",
+  "qualityProfileId": 1,
+  "rootFolderPath": "/media/music",
+  "sortName": "pale bells",
+  "statistics": {
+   "albumCount": 2,
+   "sizeOnDisk": 124000000,
+   "trackCount": 4,
+   "trackFileCount": 4
+  },
+  "status": "continuing",
+  "tags": []
+ },
+ {
+  "added": "2024-06-01T10:00:00Z",
+  "artistName": "Quiet Fog",
+  "artistType": "Group",
+  "cleanName": "quietfog",
+  "ended": false,
+  "foreignArtistId": "00000000-0000-4000-9000-000000000021",
+  "genres": [
+   "Folk"
+  ],
+  "id": 21,
+  "metadataProfileId": 1,
+  "monitorNewItems": "all",
+  "monitored": true,
+  "overview": "An invented artist.",
+  "path": "/media/music/Quiet Fog",
+  "qualityProfileId": 1,
+  "rootFolderPath": "/media/music",
+  "sortName": "quiet fog",
+  "statistics": {
+   "albumCount": 2,
+   "sizeOnDisk": 124000000,
+   "trackCount": 4,
+   "trackFileCount": 4
+  },
+  "status": "continuing",
+  "tags": []
+ },
+ {
+  "added": "2024-06-01T10:00:00Z",
+  "artistName": "The Rook Meridian",
+  "artistType": "Group",
+  "cleanName": "therookmeridian",
+  "ended": false,
+  "foreignArtistId": "00000000-0000-4000-9000-000000000022",
+  "genres": [
+   "Folk"
+  ],
+  "id": 22,
+  "metadataProfileId": 1,
+  "monitorNewItems": "all",
+  "monitored": true,
+  "overview": "An invented artist.",
+  "path": "/media/music/The Rook Meridian",
+  "qualityProfileId": 1,
+  "rootFolderPath": "/media/music",
+  "sortName": "the rook meridian",
+  "statistics": {
+   "albumCount": 2,
+   "sizeOnDisk": 124000000,
+   "trackCount": 4,
+   "trackFileCount": 4
+  },
+  "status": "continuing",
+  "tags": []
+ },
+ {
+  "added": "2024-06-01T10:00:00Z",
+  "artistName": "Salt Sound",
+  "artistType": "Group",
+  "cleanName": "saltsound",
+  "ended": false,
+  "foreignArtistId": "00000000-0000-4000-9000-000000000023",
+  "genres": [
+   "Folk"
+  ],
+  "id": 23,
+  "metadataProfileId": 1,
+  "monitorNewItems": "all",
+  "monitored": true,
+  "overview": "An invented artist.",
+  "path": "/media/music/Salt Sound",
+  "qualityProfileId": 1,
+  "rootFolderPath": "/media/music",
+  "sortName": "salt sound",
+  "statistics": {
+   "albumCount": 2,
+   "sizeOnDisk": 124000000,
+   "trackCount": 4,
+   "trackFileCount": 4
+  },
+  "status": "continuing",
+  "tags": []
+ },
+ {
+  "added": "2024-06-01T10:00:00Z",
+  "artistName": "Shale Wharf",
+  "artistType": "Group",
+  "cleanName": "shalewharf",
+  "ended": false,
+  "foreignArtistId": "00000000-0000-4000-9000-000000000024",
+  "genres": [
+   "Folk"
+  ],
+  "id": 24,
+  "metadataProfileId": 1,
+  "monitorNewItems": "all",
+  "monitored": true,
+  "overview": "An invented artist.",
+  "path": "/media/music/Shale Wharf",
+  "qualityProfileId": 1,
+  "rootFolderPath": "/media/music",
+  "sortName": "shale wharf",
+  "statistics": {
+   "albumCount": 2,
+   "sizeOnDisk": 124000000,
+   "trackCount": 4,
+   "trackFileCount": 4
+  },
+  "status": "continuing",
+  "tags": []
+ },
+ {
+  "added": "2024-06-01T10:00:00Z",
+  "artistName": "Silver Estuary",
+  "artistType": "Group",
+  "cleanName": "silverestuary",
+  "ended": false,
+  "foreignArtistId": "00000000-0000-4000-9000-000000000025",
+  "genres": [
+   "Folk"
+  ],
+  "id": 25,
+  "metadataProfileId": 1,
+  "monitorNewItems": "all",
+  "monitored": true,
+  "overview": "An invented artist.",
+  "path": "/media/music/Silver Estuary",
+  "qualityProfileId": 1,
+  "rootFolderPath": "/media/music",
+  "sortName": "silver estuary",
+  "statistics": {
+   "albumCount": 2,
+   "sizeOnDisk": 124000000,
+   "trackCount": 4,
+   "trackFileCount": 4
+  },
+  "status": "continuing",
+  "tags": []
+ },
+ {
+  "added": "2024-06-01T10:00:00Z",
+  "artistName": "Slate Kestrel",
+  "artistType": "Group",
+  "cleanName": "slatekestrel",
+  "ended": false,
+  "foreignArtistId": "00000000-0000-4000-9000-000000000026",
+  "genres": [
+   "Folk"
+  ],
+  "id": 26,
+  "metadataProfileId": 1,
+  "monitorNewItems": "all",
+  "monitored": true,
+  "overview": "An invented artist.",
+  "path": "/media/music/Slate Kestrel",
+  "qualityProfileId": 1,
+  "rootFolderPath": "/media/music",
+  "sortName": "slate kestrel",
+  "statistics": {
+   "albumCount": 2,
+   "sizeOnDisk": 124000000,
+   "trackCount": 4,
+   "trackFileCount": 4
+  },
+  "status": "continuing",
+  "tags": []
+ },
+ {
+  "added": "2024-06-01T10:00:00Z",
+  "artistName": "The Tide Shoal",
+  "artistType": "Group",
+  "cleanName": "thetideshoal",
+  "ended": false,
+  "foreignArtistId": "00000000-0000-4000-9000-000000000027",
+  "genres": [
+   "Folk"
+  ],
+  "id": 27,
+  "metadataProfileId": 1,
+  "monitorNewItems": "all",
+  "monitored": true,
+  "overview": "An invented artist.",
+  "path": "/media/music/The Tide Shoal",
+  "qualityProfileId": 1,
+  "rootFolderPath": "/media/music",
+  "sortName": "the tide shoal",
+  "statistics": {
+   "albumCount": 2,
+   "sizeOnDisk": 124000000,
+   "trackCount": 4,
+   "trackFileCount": 4
+  },
+  "status": "continuing",
+  "tags": []
+ },
+ {
+  "added": "2024-06-01T10:00:00Z",
+  "artistName": "Umber Wake",
+  "artistType": "Group",
+  "cleanName": "umberwake",
+  "ended": false,
+  "foreignArtistId": "00000000-0000-4000-9000-000000000028",
+  "genres": [
+   "Folk"
+  ],
+  "id": 28,
+  "metadataProfileId": 1,
+  "monitorNewItems": "all",
+  "monitored": true,
+  "overview": "An invented artist.",
+  "path": "/media/music/Umber Wake",
+  "qualityProfileId": 1,
+  "rootFolderPath": "/media/music",
+  "sortName": "umber wake",
+  "statistics": {
+   "albumCount": 2,
+   "sizeOnDisk": 124000000,
+   "trackCount": 4,
+   "trackFileCount": 4
+  },
+  "status": "continuing",
+  "tags": []
+ },
+ {
+  "added": "2024-06-01T10:00:00Z",
+  "artistName": "Velvet Current",
+  "artistType": "Group",
+  "cleanName": "velvetcurrent",
+  "ended": false,
+  "foreignArtistId": "00000000-0000-4000-9000-000000000029",
+  "genres": [
+   "Folk"
+  ],
+  "id": 29,
+  "metadataProfileId": 1,
+  "monitorNewItems": "all",
+  "monitored": true,
+  "overview": "An invented artist.",
+  "path": "/media/music/Velvet Current",
+  "qualityProfileId": 1,
+  "rootFolderPath": "/media/music",
+  "sortName": "velvet current",
+  "statistics": {
+   "albumCount": 2,
+   "sizeOnDisk": 124000000,
+   "trackCount": 4,
+   "trackFileCount": 4
+  },
+  "status": "continuing",
+  "tags": []
+ },
+ {
+  "added": "2024-06-01T10:00:00Z",
+  "artistName": "Winter Inlet",
+  "artistType": "Group",
+  "cleanName": "winterinlet",
+  "ended": false,
+  "foreignArtistId": "00000000-0000-4000-9000-000000000030",
+  "genres": [
+   "Folk"
+  ],
+  "id": 30,
+  "metadataProfileId": 1,
+  "monitorNewItems": "all",
+  "monitored": true,
+  "overview": "An invented artist.",
+  "path": "/media/music/Winter Inlet",
+  "qualityProfileId": 1,
+  "rootFolderPath": "/media/music",
+  "sortName": "winter inlet",
+  "statistics": {
+   "albumCount": 2,
+   "sizeOnDisk": 124000000,
+   "trackCount": 4,
+   "trackFileCount": 4
+  },
+  "status": "continuing",
+  "tags": []
+ },
+ {
+  "added": "2024-06-01T10:00:00Z",
+  "artistName": "Amber Quay",
+  "artistType": "Group",
+  "cleanName": "amberquay",
+  "ended": false,
+  "foreignArtistId": "00000000-0000-4000-9000-000000000031",
+  "genres": [
+   "Folk"
+  ],
+  "id": 31,
+  "metadataProfileId": 1,
+  "monitorNewItems": "all",
+  "monitored": true,
+  "overview": "An invented artist.",
+  "path": "/media/music/Amber Quay",
+  "qualityProfileId": 1,
+  "rootFolderPath": "/media/music",
+  "sortName": "amber quay",
+  "statistics": {
+   "albumCount": 2,
+   "sizeOnDisk": 124000000,
+   "trackCount": 4,
+   "trackFileCount": 4
+  },
+  "status": "continuing",
+  "tags": []
+ },
+ {
+  "added": "2024-06-01T10:00:00Z",
+  "artistName": "The Ashen Swell",
+  "artistType": "Group",
+  "cleanName": "theashenswell",
+  "ended": false,
+  "foreignArtistId": "00000000-0000-4000-9000-000000000032",
+  "genres": [
+   "Folk"
+  ],
+  "id": 32,
+  "metadataProfileId": 1,
+  "monitorNewItems": "all",
+  "monitored": true,
+  "overview": "An invented artist.",
+  "path": "/media/music/The Ashen Swell",
+  "qualityProfileId": 1,
+  "rootFolderPath": "/media/music",
+  "sortName": "the ashen swell",
+  "statistics": {
+   "albumCount": 2,
+   "sizeOnDisk": 124000000,
+   "trackCount": 4,
+   "trackFileCount": 4
+  },
+  "status": "continuing",
+  "tags": []
+ },
+ {
+  "added": "2024-06-01T10:00:00Z",
+  "artistName": "Brass Causeway",
+  "artistType": "Group",
+  "cleanName": "brasscauseway",
+  "ended": false,
+  "foreignArtistId": "00000000-0000-4000-9000-000000000033",
+  "genres": [
+   "Folk"
+  ],
+  "id": 33,
+  "metadataProfileId": 1,
+  "monitorNewItems": "all",
+  "monitored": true,
+  "overview": "An invented artist.",
+  "path": "/media/music/Brass Causeway",
+  "qualityProfileId": 1,
+  "rootFolderPath": "/media/music",
+  "sortName": "brass causeway",
+  "statistics": {
+   "albumCount": 2,
+   "sizeOnDisk": 124000000,
+   "trackCount": 4,
+   "trackFileCount": 4
+  },
+  "status": "continuing",
+  "tags": []
+ },
+ {
+  "added": "2024-06-01T10:00:00Z",
+  "artistName": "Cinder Heron",
+  "artistType": "Group",
+  "cleanName": "cinderheron",
+  "ended": false,
+  "foreignArtistId": "00000000-0000-4000-9000-000000000034",
+  "genres": [
+   "Folk"
+  ],
+  "id": 34,
+  "metadataProfileId": 1,
+  "monitorNewItems": "all",
+  "monitored": true,
+  "overview": "An invented artist.",
+  "path": "/media/music/Cinder Heron",
+  "qualityProfileId": 1,
+  "rootFolderPath": "/media/music",
+  "sortName": "cinder heron",
+  "statistics": {
+   "albumCount": 2,
+   "sizeOnDisk": 124000000,
+   "trackCount": 4,
+   "trackFileCount": 4
+  },
+  "status": "continuing",
+  "tags": []
+ },
+ {
+  "added": "2024-06-01T10:00:00Z",
+  "artistName": "Copper Pier",
+  "artistType": "Group",
+  "cleanName": "copperpier",
+  "ended": false,
+  "foreignArtistId": "00000000-0000-4000-9000-000000000035",
+  "genres": [
+   "Folk"
+  ],
+  "id": 35,
+  "metadataProfileId": 1,
+  "monitorNewItems": "all",
+  "monitored": true,
+  "overview": "An invented artist.",
+  "path": "/media/music/Copper Pier",
+  "qualityProfileId": 1,
+  "rootFolderPath": "/media/music",
+  "sortName": "copper pier",
+  "statistics": {
+   "albumCount": 2,
+   "sizeOnDisk": 124000000,
+   "trackCount": 4,
+   "trackFileCount": 4
+  },
+  "status": "continuing",
+  "tags": []
+ },
+ {
+  "added": "2024-06-01T10:00:00Z",
+  "artistName": "Drift Strand",
+  "artistType": "Group",
+  "cleanName": "driftstrand",
+  "ended": false,
+  "foreignArtistId": "00000000-0000-4000-9000-000000000036",
+  "genres": [
+   "Folk"
+  ],
+  "id": 36,
+  "metadataProfileId": 1,
+  "monitorNewItems": "all",
+  "monitored": true,
+  "overview": "An invented artist.",
+  "path": "/media/music/Drift Strand",
+  "qualityProfileId": 1,
+  "rootFolderPath": "/media/music",
+  "sortName": "drift strand",
+  "statistics": {
+   "albumCount": 2,
+   "sizeOnDisk": 124000000,
+   "trackCount": 4,
+   "trackFileCount": 4
+  },
+  "status": "continuing",
+  "tags": []
+ },
+ {
+  "added": "2024-06-01T10:00:00Z",
+  "artistName": "The Ember Bells",
+  "artistType": "Group",
+  "cleanName": "theemberbells",
+  "ended": false,
+  "foreignArtistId": "00000000-0000-4000-9000-000000000037",
+  "genres": [
+   "Folk"
+  ],
+  "id": 37,
+  "metadataProfileId": 1,
+  "monitorNewItems": "all",
+  "monitored": true,
+  "overview": "An invented artist.",
+  "path": "/media/music/The Ember Bells",
+  "qualityProfileId": 1,
+  "rootFolderPath": "/media/music",
+  "sortName": "the ember bells",
+  "statistics": {
+   "albumCount": 2,
+   "sizeOnDisk": 124000000,
+   "trackCount": 4,
+   "trackFileCount": 4
+  },
+  "status": "continuing",
+  "tags": []
+ },
+ {
+  "added": "2024-06-01T10:00:00Z",
+  "artistName": "Fallow Fog",
+  "artistType": "Group",
+  "cleanName": "fallowfog",
+  "ended": false,
+  "foreignArtistId": "00000000-0000-4000-9000-000000000038",
+  "genres": [
+   "Folk"
+  ],
+  "id": 38,
+  "metadataProfileId": 1,
+  "monitorNewItems": "all",
+  "monitored": true,
+  "overview": "An invented artist.",
+  "path": "/media/music/Fallow Fog",
+  "qualityProfileId": 1,
+  "rootFolderPath": "/media/music",
+  "sortName": "fallow fog",
+  "statistics": {
+   "albumCount": 2,
+   "sizeOnDisk": 124000000,
+   "trackCount": 4,
+   "trackFileCount": 4
+  },
+  "status": "continuing",
+  "tags": []
+ },
+ {
+  "added": "2024-06-01T10:00:00Z",
+  "artistName": "Glass Meridian",
+  "artistType": "Group",
+  "cleanName": "glassmeridian",
+  "ended": false,
+  "foreignArtistId": "00000000-0000-4000-9000-000000000039",
+  "genres": [
+   "Folk"
+  ],
+  "id": 39,
+  "metadataProfileId": 1,
+  "monitorNewItems": "all",
+  "monitored": true,
+  "overview": "An invented artist.",
+  "path": "/media/music/Glass Meridian",
+  "qualityProfileId": 1,
+  "rootFolderPath": "/media/music",
+  "sortName": "glass meridian",
+  "statistics": {
+   "albumCount": 2,
+   "sizeOnDisk": 124000000,
+   "trackCount": 4,
+   "trackFileCount": 4
+  },
+  "status": "continuing",
+  "tags": []
+ },
+ {
+  "added": "2024-06-01T10:00:00Z",
+  "artistName": "Gull Sound",
+  "artistType": "Group",
+  "cleanName": "gullsound",
+  "ended": false,
+  "foreignArtistId": "00000000-0000-4000-9000-000000000040",
+  "genres": [
+   "Folk"
+  ],
+  "id": 40,
+  "metadataProfileId": 1,
+  "monitorNewItems": "all",
+  "monitored": true,
+  "overview": "An invented artist.",
+  "path": "/media/music/Gull Sound",
+  "qualityProfileId": 1,
+  "rootFolderPath": "/media/music",
+  "sortName": "gull sound",
+  "statistics": {
+   "albumCount": 2,
+   "sizeOnDisk": 124000000,
+   "trackCount": 4,
+   "trackFileCount": 4
+  },
+  "status": "continuing",
+  "tags": []
+ },
+ {
+  "added": "2024-06-01T10:00:00Z",
+  "artistName": "Harbour Wharf",
+  "artistType": "Group",
+  "cleanName": "harbourwharf",
+  "ended": false,
+  "foreignArtistId": "00000000-0000-4000-9000-000000000041",
+  "genres": [
+   "Folk"
+  ],
+  "id": 41,
+  "metadataProfileId": 1,
+  "monitorNewItems": "all",
+  "monitored": true,
+  "overview": "An invented artist.",
+  "path": "/media/music/Harbour Wharf",
+  "qualityProfileId": 1,
+  "rootFolderPath": "/media/music",
+  "sortName": "harbour wharf",
+  "statistics": {
+   "albumCount": 2,
+   "sizeOnDisk": 124000000,
+   "trackCount": 4,
+   "trackFileCount": 4
+  },
+  "status": "continuing",
+  "tags": []
+ },
+ {
+  "added": "2024-06-01T10:00:00Z",
+  "artistName": "The Hollow Estuary",
+  "artistType": "Group",
+  "cleanName": "thehollowestuary",
+  "ended": false,
+  "foreignArtistId": "00000000-0000-4000-9000-000000000042",
+  "genres": [
+   "Folk"
+  ],
+  "id": 42,
+  "metadataProfileId": 1,
+  "monitorNewItems": "all",
+  "monitored": true,
+  "overview": "An invented artist.",
+  "path": "/media/music/The Hollow Estuary",
+  "qualityProfileId": 1,
+  "rootFolderPath": "/media/music",
+  "sortName": "the hollow estuary",
+  "statistics": {
+   "albumCount": 2,
+   "sizeOnDisk": 124000000,
+   "trackCount": 4,
+   "trackFileCount": 4
+  },
+  "status": "continuing",
+  "tags": []
+ },
+ {
+  "added": "2024-06-01T10:00:00Z",
+  "artistName": "Iron Kestrel",
+  "artistType": "Group",
+  "cleanName": "ironkestrel",
+  "ended": false,
+  "foreignArtistId": "00000000-0000-4000-9000-000000000043",
+  "genres": [
+   "Folk"
+  ],
+  "id": 43,
+  "metadataProfileId": 1,
+  "monitorNewItems": "all",
+  "monitored": true,
+  "overview": "An invented artist.",
+  "path": "/media/music/Iron Kestrel",
+  "qualityProfileId": 1,
+  "rootFolderPath": "/media/music",
+  "sortName": "iron kestrel",
+  "statistics": {
+   "albumCount": 2,
+   "sizeOnDisk": 124000000,
+   "trackCount": 4,
+   "trackFileCount": 4
+  },
+  "status": "continuing",
+  "tags": []
+ },
+ {
+  "added": "2024-06-01T10:00:00Z",
+  "artistName": "Juniper Shoal",
+  "artistType": "Group",
+  "cleanName": "junipershoal",
+  "ended": false,
+  "foreignArtistId": "00000000-0000-4000-9000-000000000044",
+  "genres": [
+   "Folk"
+  ],
+  "id": 44,
+  "metadataProfileId": 1,
+  "monitorNewItems": "all",
+  "monitored": true,
+  "overview": "An invented artist.",
+  "path": "/media/music/Juniper Shoal",
+  "qualityProfileId": 1,
+  "rootFolderPath": "/media/music",
+  "sortName": "juniper shoal",
+  "statistics": {
+   "albumCount": 2,
+   "sizeOnDisk": 124000000,
+   "trackCount": 4,
+   "trackFileCount": 4
+  },
+  "status": "continuing",
+  "tags": []
+ },
+ {
+  "added": "2024-06-01T10:00:00Z",
+  "artistName": "Lantern Wake",
+  "artistType": "Group",
+  "cleanName": "lanternwake",
+  "ended": false,
+  "foreignArtistId": "00000000-0000-4000-9000-000000000045",
+  "genres": [
+   "Folk"
+  ],
+  "id": 45,
+  "metadataProfileId": 1,
+  "monitorNewItems": "all",
+  "monitored": true,
+  "overview": "An invented artist.",
+  "path": "/media/music/Lantern Wake",
+  "qualityProfileId": 1,
+  "rootFolderPath": "/media/music",
+  "sortName": "lantern wake",
+  "statistics": {
+   "albumCount": 2,
+   "sizeOnDisk": 124000000,
+   "trackCount": 4,
+   "trackFileCount": 4
+  },
+  "status": "continuing",
+  "tags": []
+ },
+ {
+  "added": "2024-06-01T10:00:00Z",
+  "artistName": "Low Current",
+  "artistType": "Group",
+  "cleanName": "lowcurrent",
+  "ended": false,
+  "foreignArtistId": "00000000-0000-4000-9000-000000000046",
+  "genres": [
+   "Folk"
+  ],
+  "id": 46,
+  "metadataProfileId": 1,
+  "monitorNewItems": "all",
+  "monitored": true,
+  "overview": "An invented artist.",
+  "path": "/media/music/Low Current",
+  "qualityProfileId": 1,
+  "rootFolderPath": "/media/music",
+  "sortName": "low current",
+  "statistics": {
+   "albumCount": 2,
+   "sizeOnDisk": 124000000,
+   "trackCount": 4,
+   "trackFileCount": 4
+  },
+  "status": "continuing",
+  "tags": []
+ },
+ {
+  "added": "2024-06-01T10:00:00Z",
+  "artistName": "The Marsh Inlet",
+  "artistType": "Group",
+  "cleanName": "themarshinlet",
+  "ended": false,
+  "foreignArtistId": "00000000-0000-4000-9000-000000000047",
+  "genres": [
+   "Folk"
+  ],
+  "id": 47,
+  "metadataProfileId": 1,
+  "monitorNewItems": "all",
+  "monitored": true,
+  "overview": "An invented artist.",
+  "path": "/media/music/The Marsh Inlet",
+  "qualityProfileId": 1,
+  "rootFolderPath": "/media/music",
+  "sortName": "the marsh inlet",
+  "statistics": {
+   "albumCount": 2,
+   "sizeOnDisk": 124000000,
+   "trackCount": 4,
+   "trackFileCount": 4
+  },
+  "status": "continuing",
+  "tags": []
+ },
+ {
+  "added": "2024-06-01T10:00:00Z",
+  "artistName": "Moth Quay",
+  "artistType": "Group",
+  "cleanName": "mothquay",
+  "ended": false,
+  "foreignArtistId": "00000000-0000-4000-9000-000000000048",
+  "genres": [
+   "Folk"
+  ],
+  "id": 48,
+  "metadataProfileId": 1,
+  "monitorNewItems": "all",
+  "monitored": true,
+  "overview": "An invented artist.",
+  "path": "/media/music/Moth Quay",
+  "qualityProfileId": 1,
+  "rootFolderPath": "/media/music",
+  "sortName": "moth quay",
+  "statistics": {
+   "albumCount": 2,
+   "sizeOnDisk": 124000000,
+   "trackCount": 4,
+   "trackFileCount": 4
+  },
+  "status": "continuing",
+  "tags": []
+ },
+ {
+  "added": "2024-06-01T10:00:00Z",
+  "artistName": "North Swell",
+  "artistType": "Group",
+  "cleanName": "northswell",
+  "ended": false,
+  "foreignArtistId": "00000000-0000-4000-9000-000000000049",
+  "genres": [
+   "Folk"
+  ],
+  "id": 49,
+  "metadataProfileId": 1,
+  "monitorNewItems": "all",
+  "monitored": true,
+  "overview": "An invented artist.",
+  "path": "/media/music/North Swell",
+  "qualityProfileId": 1,
+  "rootFolderPath": "/media/music",
+  "sortName": "north swell",
+  "statistics": {
+   "albumCount": 2,
+   "sizeOnDisk": 124000000,
+   "trackCount": 4,
+   "trackFileCount": 4
+  },
+  "status": "continuing",
+  "tags": []
+ },
+ {
+  "added": "2024-06-01T10:00:00Z",
+  "artistName": "Pale Causeway",
+  "artistType": "Group",
+  "cleanName": "palecauseway",
+  "ended": false,
+  "foreignArtistId": "00000000-0000-4000-9000-000000000050",
+  "genres": [
+   "Folk"
+  ],
+  "id": 50,
+  "metadataProfileId": 1,
+  "monitorNewItems": "all",
+  "monitored": true,
+  "overview": "An invented artist.",
+  "path": "/media/music/Pale Causeway",
+  "qualityProfileId": 1,
+  "rootFolderPath": "/media/music",
+  "sortName": "pale causeway",
+  "statistics": {
+   "albumCount": 2,
+   "sizeOnDisk": 124000000,
+   "trackCount": 4,
+   "trackFileCount": 4
+  },
+  "status": "continuing",
+  "tags": []
+ },
+ {
+  "added": "2024-06-01T10:00:00Z",
+  "artistName": "Quiet Harbour",
+  "artistType": "Group",
+  "cleanName": "quietharbour",
+  "ended": false,
+  "foreignArtistId": "00000000-0000-4000-9000-000000000051",
+  "genres": [
+   "Folk"
+  ],
+  "id": 51,
+  "metadataProfileId": 1,
+  "monitorNewItems": "all",
+  "monitored": true,
+  "overview": "An invented artist.",
+  "path": "/media/music/Quiet Harbour",
+  "qualityProfileId": 1,
+  "rootFolderPath": "/media/music",
+  "sortName": "quiet harbour",
+  "statistics": {
+   "albumCount": 2,
+   "sizeOnDisk": 124000000,
+   "trackCount": 4,
+   "trackFileCount": 4
+  },
+  "status": "continuing",
+  "tags": []
+ },
+ {
+  "added": "2024-06-01T10:00:00Z",
+  "artistName": "The Rook Orchard",
+  "artistType": "Group",
+  "cleanName": "therookorchard",
+  "ended": false,
+  "foreignArtistId": "00000000-0000-4000-9000-000000000052",
+  "genres": [
+   "Folk"
+  ],
+  "id": 52,
+  "metadataProfileId": 1,
+  "monitorNewItems": "all",
+  "monitored": true,
+  "overview": "An invented artist.",
+  "path": "/media/music/The Rook Orchard",
+  "qualityProfileId": 1,
+  "rootFolderPath": "/media/music",
+  "sortName": "the rook orchard",
+  "statistics": {
+   "albumCount": 2,
+   "sizeOnDisk": 124000000,
+   "trackCount": 4,
+   "trackFileCount": 4
+  },
+  "status": "continuing",
+  "tags": []
+ },
+ {
+  "added": "2024-06-01T10:00:00Z",
+  "artistName": "Salt Spire",
+  "artistType": "Group",
+  "cleanName": "saltspire",
+  "ended": false,
+  "foreignArtistId": "00000000-0000-4000-9000-000000000053",
+  "genres": [
+   "Folk"
+  ],
+  "id": 53,
+  "metadataProfileId": 1,
+  "monitorNewItems": "all",
+  "monitored": true,
+  "overview": "An invented artist.",
+  "path": "/media/music/Salt Spire",
+  "qualityProfileId": 1,
+  "rootFolderPath": "/media/music",
+  "sortName": "salt spire",
+  "statistics": {
+   "albumCount": 2,
+   "sizeOnDisk": 124000000,
+   "trackCount": 4,
+   "trackFileCount": 4
+  },
+  "status": "continuing",
+  "tags": []
+ },
+ {
+  "added": "2024-06-01T10:00:00Z",
+  "artistName": "Shale Anchor",
+  "artistType": "Group",
+  "cleanName": "shaleanchor",
+  "ended": false,
+  "foreignArtistId": "00000000-0000-4000-9000-000000000054",
+  "genres": [
+   "Folk"
+  ],
+  "id": 54,
+  "metadataProfileId": 1,
+  "monitorNewItems": "all",
+  "monitored": true,
+  "overview": "An invented artist.",
+  "path": "/media/music/Shale Anchor",
+  "qualityProfileId": 1,
+  "rootFolderPath": "/media/music",
+  "sortName": "shale anchor",
+  "statistics": {
+   "albumCount": 2,
+   "sizeOnDisk": 124000000,
+   "trackCount": 4,
+   "trackFileCount": 4
+  },
+  "status": "continuing",
+  "tags": []
+ },
+ {
+  "added": "2024-06-01T10:00:00Z",
+  "artistName": "Silver Ferry",
+  "artistType": "Group",
+  "cleanName": "silverferry",
+  "ended": false,
+  "foreignArtistId": "00000000-0000-4000-9000-000000000055",
+  "genres": [
+   "Folk"
+  ],
+  "id": 55,
+  "metadataProfileId": 1,
+  "monitorNewItems": "all",
+  "monitored": true,
+  "overview": "An invented artist.",
+  "path": "/media/music/Silver Ferry",
+  "qualityProfileId": 1,
+  "rootFolderPath": "/media/music",
+  "sortName": "silver ferry",
+  "statistics": {
+   "albumCount": 2,
+   "sizeOnDisk": 124000000,
+   "trackCount": 4,
+   "trackFileCount": 4
+  },
+  "status": "continuing",
+  "tags": []
+ },
+ {
+  "added": "2024-06-01T10:00:00Z",
+  "artistName": "Slate Lighthouse",
+  "artistType": "Group",
+  "cleanName": "slatelighthouse",
+  "ended": false,
+  "foreignArtistId": "00000000-0000-4000-9000-000000000056",
+  "genres": [
+   "Folk"
+  ],
+  "id": 56,
+  "metadataProfileId": 1,
+  "monitorNewItems": "all",
+  "monitored": true,
+  "overview": "An invented artist.",
+  "path": "/media/music/Slate Lighthouse",
+  "qualityProfileId": 1,
+  "rootFolderPath": "/media/music",
+  "sortName": "slate lighthouse",
+  "statistics": {
+   "albumCount": 2,
+   "sizeOnDisk": 124000000,
+   "trackCount": 4,
+   "trackFileCount": 4
+  },
+  "status": "continuing",
+  "tags": []
+ },
+ {
+  "added": "2024-06-01T10:00:00Z",
+  "artistName": "The Tide Signal",
+  "artistType": "Group",
+  "cleanName": "thetidesignal",
+  "ended": false,
+  "foreignArtistId": "00000000-0000-4000-9000-000000000057",
+  "genres": [
+   "Folk"
+  ],
+  "id": 57,
+  "metadataProfileId": 1,
+  "monitorNewItems": "all",
+  "monitored": true,
+  "overview": "An invented artist.",
+  "path": "/media/music/The Tide Signal",
+  "qualityProfileId": 1,
+  "rootFolderPath": "/media/music",
+  "sortName": "the tide signal",
+  "statistics": {
+   "albumCount": 2,
+   "sizeOnDisk": 124000000,
+   "trackCount": 4,
+   "trackFileCount": 4
+  },
+  "status": "continuing",
+  "tags": []
+ }
+]

@@ -1,0 +1,710 @@
+{"title":"Anime Title - 2018 - (BD 1080p HEVC FLAC) [Dual Audio] [Group]","kind":"film","expected":{"version":1},"src":"radarr:AnimeVersionFixture.should_be_able_to_parse_repack"}
+{"title":"Anime Title - 2018v2 - (BD 1080p HEVC FLAC) [Dual Audio] [Group]","kind":"film","expected":{"version":2},"src":"radarr:AnimeVersionFixture.should_be_able_to_parse_repack"}
+{"title":"Anime Title - 2018 v2 - (BD 1080p HEVC FLAC) [Dual Audio] [Group]","kind":"film","expected":{"version":2},"src":"radarr:AnimeVersionFixture.should_be_able_to_parse_repack"}
+{"title":"[SubsPlease] Anime Title - 01 (1080p) [B1F227CF]","kind":"film","expected":{"version":1},"src":"radarr:AnimeVersionFixture.should_be_able_to_parse_repack"}
+{"title":"[SubsPlease] Anime Title - 01v2 (1080p) [B1F227CF]","kind":"film","expected":{"version":2},"src":"radarr:AnimeVersionFixture.should_be_able_to_parse_repack"}
+{"title":"[SubsPlease] Anime Title - 01 v2 (1080p) [B1F227CF]","kind":"film","expected":{"version":2},"src":"radarr:AnimeVersionFixture.should_be_able_to_parse_repack"}
+{"title":"76El6LcgLzqb426WoVFg1vVVVGx4uCYopQkfjmLe","kind":"film","expected":{"parsed":false},"src":"radarr:CrapParserFixture.should_not_parse_crap"}
+{"title":"Vrq6e1Aba3U amCjuEgV5R2QvdsLEGYF3YQAQkw8","kind":"film","expected":{"parsed":false},"src":"radarr:CrapParserFixture.should_not_parse_crap"}
+{"title":"TDAsqTea7k4o6iofVx3MQGuDK116FSjPobMuh8oB","kind":"film","expected":{"parsed":false},"src":"radarr:CrapParserFixture.should_not_parse_crap"}
+{"title":"yp4nFodAAzoeoRc467HRh1mzuT17qeekmuJ3zFnL","kind":"film","expected":{"parsed":false},"src":"radarr:CrapParserFixture.should_not_parse_crap"}
+{"title":"oxXo8S2272KE1 lfppvxo3iwEJBrBmhlQVK1gqGc","kind":"film","expected":{"parsed":false},"src":"radarr:CrapParserFixture.should_not_parse_crap"}
+{"title":"dPBAtu681Ycy3A4NpJDH6kNVQooLxqtnsW1Umfiv","kind":"film","expected":{"parsed":false},"src":"radarr:CrapParserFixture.should_not_parse_crap"}
+{"title":"password - \"bdc435cb-93c4-4902-97ea-ca00568c3887.337\" yEnc","kind":"film","expected":{"parsed":false},"src":"radarr:CrapParserFixture.should_not_parse_crap"}
+{"title":"185d86a343e39f3341e35c4dad3f9959","kind":"film","expected":{"parsed":false},"src":"radarr:CrapParserFixture.should_not_parse_crap"}
+{"title":"ba27283b17c00d01193eacc02a8ba98eeb523a76","kind":"film","expected":{"parsed":false},"src":"radarr:CrapParserFixture.should_not_parse_crap"}
+{"title":"45a55debe3856da318cc35882ad07e43cd32fd15","kind":"film","expected":{"parsed":false},"src":"radarr:CrapParserFixture.should_not_parse_crap"}
+{"title":"86420f8ee425340d8894bf3bc636b66404b95f18","kind":"film","expected":{"parsed":false},"src":"radarr:CrapParserFixture.should_not_parse_crap"}
+{"title":"ce39afb7da6cf7c04eba3090f0a309f609883862","kind":"film","expected":{"parsed":false},"src":"radarr:CrapParserFixture.should_not_parse_crap"}
+{"title":"THIS SHOULD NEVER PARSE","kind":"film","expected":{"parsed":false},"src":"radarr:CrapParserFixture.should_not_parse_crap"}
+{"title":"Vh1FvU3bJXw6zs8EEUX4bMo5vbbMdHghxHirc.mkv","kind":"film","expected":{"parsed":false},"src":"radarr:CrapParserFixture.should_not_parse_crap"}
+{"title":"0e895c37245186812cb08aab1529cf8ee389dd05.mkv","kind":"film","expected":{"parsed":false},"src":"radarr:CrapParserFixture.should_not_parse_crap"}
+{"title":"08bbc153931ce3ca5fcafe1b92d3297285feb061.mkv","kind":"film","expected":{"parsed":false},"src":"radarr:CrapParserFixture.should_not_parse_crap"}
+{"title":"185d86a343e39f3341e35c4dad3ff159","kind":"film","expected":{"parsed":false},"src":"radarr:CrapParserFixture.should_not_parse_crap"}
+{"title":"ah63jka93jf0jh26ahjas961.mkv","kind":"film","expected":{"parsed":false},"src":"radarr:CrapParserFixture.should_not_parse_crap"}
+{"title":"qrdSD3rYzWb7cPdVIGSn4E7","kind":"film","expected":{"parsed":false},"src":"radarr:CrapParserFixture.should_not_parse_crap"}
+{"title":"QZC4HDl7ncmzyUj9amucWe1ddKU1oFMZDd8r0dEDUsTd","kind":"film","expected":{"parsed":false},"src":"radarr:CrapParserFixture.should_not_parse_crap"}
+{"title":"abc.xyz.af6021c37f7852","kind":"film","expected":{"parsed":false},"src":"radarr:CrapParserFixture.should_not_parse_crap"}
+{"title":"Movie Title 2012 Directors Cut","kind":"film","expected":{"edition":"Directors Cut"},"src":"radarr:EditionParserFixture.should_parse_edition"}
+{"title":"Movie Title 1999 (Despecialized).mkv","kind":"film","expected":{"edition":"Despecialized"},"src":"radarr:EditionParserFixture.should_parse_edition"}
+{"title":"Movie Title.2012.(Special.Edition.Remastered).[Bluray-1080p].mkv","kind":"film","expected":{"edition":"Special Edition Remastered"},"src":"radarr:EditionParserFixture.should_parse_edition"}
+{"title":"Movie Title 2012 Extended","kind":"film","expected":{"edition":"Extended"},"src":"radarr:EditionParserFixture.should_parse_edition"}
+{"title":"Movie Title 2012 Extended Directors Cut Fan Edit","kind":"film","expected":{"edition":"Extended Directors Cut Fan Edit"},"src":"radarr:EditionParserFixture.should_parse_edition"}
+{"title":"Movie Title 2012 Director's Cut","kind":"film","expected":{"edition":"Director's Cut"},"src":"radarr:EditionParserFixture.should_parse_edition"}
+{"title":"Movie Title 2012 Directors Cut","kind":"film","expected":{"edition":"Directors Cut"},"src":"radarr:EditionParserFixture.should_parse_edition"}
+{"title":"Movie Title.2012.(Extended.Theatrical.Version.IMAX).BluRay.1080p.2012.asdf","kind":"film","expected":{"edition":"Extended Theatrical Version IMAX"},"src":"radarr:EditionParserFixture.should_parse_edition"}
+{"title":"2021 A Movie (1968) Director's Cut .mkv","kind":"film","expected":{"edition":"Director's Cut"},"src":"radarr:EditionParserFixture.should_parse_edition"}
+{"title":"2021 A Movie 1968 (Extended Directors Cut FanEdit)","kind":"film","expected":{"edition":"Extended Directors Cut FanEdit"},"src":"radarr:EditionParserFixture.should_parse_edition"}
+{"title":"A Fake Movie 2035 2012 Directors.mkv","kind":"film","expected":{"edition":"Directors"},"src":"radarr:EditionParserFixture.should_parse_edition"}
+{"title":"Movie 2049 Director's Cut.mkv","kind":"film","expected":{"edition":"Director's Cut"},"src":"radarr:EditionParserFixture.should_parse_edition"}
+{"title":"Movie Title 2012 50th Anniversary Edition.mkv","kind":"film","expected":{"edition":"50th Anniversary Edition"},"src":"radarr:EditionParserFixture.should_parse_edition"}
+{"title":"Movie 2012 2in1.mkv","kind":"film","expected":{"edition":"2in1"},"src":"radarr:EditionParserFixture.should_parse_edition"}
+{"title":"Movie 2012 IMAX.mkv","kind":"film","expected":{"edition":"IMAX"},"src":"radarr:EditionParserFixture.should_parse_edition"}
+{"title":"Movie 2012 Restored.mkv","kind":"film","expected":{"edition":"Restored"},"src":"radarr:EditionParserFixture.should_parse_edition"}
+{"title":"Movie Title.Special.Edition.Fan Edit.2012..BRRip.x264.AAC-m2g","kind":"film","expected":{"edition":"Special Edition Fan Edit"},"src":"radarr:EditionParserFixture.should_parse_edition"}
+{"title":"Movie Title (Despecialized) 1999.mkv","kind":"film","expected":{"edition":"Despecialized"},"src":"radarr:EditionParserFixture.should_parse_edition"}
+{"title":"Movie Title.(Special.Edition.Remastered).2012.[Bluray-1080p].mkv","kind":"film","expected":{"edition":"Special Edition Remastered"},"src":"radarr:EditionParserFixture.should_parse_edition"}
+{"title":"Movie Title Extended 2012","kind":"film","expected":{"edition":"Extended"},"src":"radarr:EditionParserFixture.should_parse_edition"}
+{"title":"Movie Title Extended Directors Cut Fan Edit 2012","kind":"film","expected":{"edition":"Extended Directors Cut Fan Edit"},"src":"radarr:EditionParserFixture.should_parse_edition"}
+{"title":"Movie Title Director's Cut 2012","kind":"film","expected":{"edition":"Director's Cut"},"src":"radarr:EditionParserFixture.should_parse_edition"}
+{"title":"Movie Title Directors Cut 2012","kind":"film","expected":{"edition":"Directors Cut"},"src":"radarr:EditionParserFixture.should_parse_edition"}
+{"title":"Movie Title.(Extended.Theatrical.Version.IMAX).2012.BluRay.1080p.asdf","kind":"film","expected":{"edition":"Extended Theatrical Version IMAX"},"src":"radarr:EditionParserFixture.should_parse_edition"}
+{"title":"Movie Director's Cut (1968).mkv","kind":"film","expected":{"edition":"Director's Cut"},"src":"radarr:EditionParserFixture.should_parse_edition"}
+{"title":"2021 A Movie (Extended Directors Cut FanEdit) 1968 Bluray 1080p","kind":"film","expected":{"edition":"Extended Directors Cut FanEdit"},"src":"radarr:EditionParserFixture.should_parse_edition"}
+{"title":"A Fake Movie 2035 Directors 2012.mkv","kind":"film","expected":{"edition":"Directors"},"src":"radarr:EditionParserFixture.should_parse_edition"}
+{"title":"Movie Director's Cut 2049.mkv","kind":"film","expected":{"edition":"Director's Cut"},"src":"radarr:EditionParserFixture.should_parse_edition"}
+{"title":"Movie Title 50th Anniversary Edition 2012.mkv","kind":"film","expected":{"edition":"50th Anniversary Edition"},"src":"radarr:EditionParserFixture.should_parse_edition"}
+{"title":"Movie 2in1 2012.mkv","kind":"film","expected":{"edition":"2in1"},"src":"radarr:EditionParserFixture.should_parse_edition"}
+{"title":"Movie IMAX 2012.mkv","kind":"film","expected":{"edition":"IMAX"},"src":"radarr:EditionParserFixture.should_parse_edition"}
+{"title":"Fake Movie Final Cut 2016","kind":"film","expected":{"edition":"Final Cut"},"src":"radarr:EditionParserFixture.should_parse_edition"}
+{"title":"Fake Movie 2016 Final Cut ","kind":"film","expected":{"edition":"Final Cut"},"src":"radarr:EditionParserFixture.should_parse_edition"}
+{"title":"My Movie GERMAN Extended Cut 2016","kind":"film","expected":{"edition":"Extended Cut"},"src":"radarr:EditionParserFixture.should_parse_edition"}
+{"title":"My.Movie.GERMAN.Extended.Cut.2016","kind":"film","expected":{"edition":"Extended Cut"},"src":"radarr:EditionParserFixture.should_parse_edition"}
+{"title":"My.Movie.GERMAN.Extended.Cut","kind":"film","expected":{"edition":"Extended Cut"},"src":"radarr:EditionParserFixture.should_parse_edition"}
+{"title":"My.Movie.Assembly.Cut.1992.REPACK.1080p.BluRay.DD5.1.x264-Group","kind":"film","expected":{"edition":"Assembly Cut"},"src":"radarr:EditionParserFixture.should_parse_edition"}
+{"title":"Movie.1987.Ultimate.Hunter.Edition.DTS-HD.DTS.MULTISUBS.1080p.BluRay.x264.HQ-TUSAHD","kind":"film","expected":{"edition":"Ultimate Hunter Edition"},"src":"radarr:EditionParserFixture.should_parse_edition"}
+{"title":"Movie.1950.Diamond.Edition.1080p.BluRay.x264-nikt0","kind":"film","expected":{"edition":"Diamond Edition"},"src":"radarr:EditionParserFixture.should_parse_edition"}
+{"title":"Movie.Title.1990.Ultimate.Rekall.Edition.NORDiC.REMUX.1080p.BluRay.AVC.DTS-HD.MA5.1-TWA","kind":"film","expected":{"edition":"Ultimate Rekall Edition"},"src":"radarr:EditionParserFixture.should_parse_edition"}
+{"title":"Movie.Title.1971.Signature.Edition.1080p.BluRay.FLAC.2.0.x264-TDD","kind":"film","expected":{"edition":"Signature Edition"},"src":"radarr:EditionParserFixture.should_parse_edition"}
+{"title":"Movie.1979.The.Imperial.Edition.BluRay.720p.DTS.x264-CtrlHD","kind":"film","expected":{"edition":"Imperial Edition"},"src":"radarr:EditionParserFixture.should_parse_edition"}
+{"title":"Movie.1997.Open.Matte.1080p.BluRay.x264.DTS-FGT","kind":"film","expected":{"edition":"Open Matte"},"src":"radarr:EditionParserFixture.should_parse_edition"}
+{"title":"Movie.Holiday.Special.1978.DVD.REMUX.DD.2.0-ViETNAM","kind":"film","expected":{"edition":""},"src":"radarr:EditionParserFixture.should_not_parse_edition"}
+{"title":"Directors.Cut.German.2006.COMPLETE.PAL.DVDR-LoD","kind":"film","expected":{"edition":""},"src":"radarr:EditionParserFixture.should_not_parse_edition"}
+{"title":"Movie Impossible: Rogue Movie 2012 Bluray","kind":"film","expected":{"edition":""},"src":"radarr:EditionParserFixture.should_not_parse_edition"}
+{"title":"Loving.Movie.2018.TS.FRENCH.MD.x264-DROGUERiE","kind":"film","expected":{"edition":""},"src":"radarr:EditionParserFixture.should_not_parse_edition"}
+{"title":"Uncut.Movie.2019.720p.BluRay.x264-YOL0W","kind":"film","expected":{"edition":""},"src":"radarr:EditionParserFixture.should_not_parse_edition"}
+{"title":"The.Christmas.Edition.1941.720p.HDTV.x264-CRiMSON","kind":"film","expected":{"edition":""},"src":"radarr:EditionParserFixture.should_not_parse_edition"}
+{"title":"Movie.Title.1994.English.1080p.XviD-LOL","kind":"film","expected":{"languagesInclude":["english"]},"src":"radarr:LanguageParserFixture.should_parse_language_english"}
+{"title":"Movie Title 1994 Eng 1080p XviD-GROUP","kind":"film","expected":{"languagesInclude":["english"]},"src":"radarr:LanguageParserFixture.should_parse_language_english"}
+{"title":"Movie Title 1994 EN 1080p XviD-GROUP","kind":"film","expected":{"languagesInclude":["english"]},"src":"radarr:LanguageParserFixture.should_parse_language_english"}
+{"title":"The Danish Movie 2015","kind":"film","expected":{"languagesInclude":["unknown"]},"src":"radarr:LanguageParserFixture.should_parse_language_unknown"}
+{"title":"Movie.Title.2018.2160p.WEBRip.x265.10bit.HDR.DD5.1-GASMASK","kind":"film","expected":{"languagesInclude":["unknown"]},"src":"radarr:LanguageParserFixture.should_parse_language_unknown"}
+{"title":"Movie.Title.2010.720p.BluRay.x264.-[YTS.LT]","kind":"film","expected":{"languagesInclude":["unknown"]},"src":"radarr:LanguageParserFixture.should_parse_language_unknown"}
+{"title":"Movie.Title.2010.SUBFRENCH.1080p.WEB.x264-GROUP","kind":"film","expected":{"languagesInclude":["unknown"]},"src":"radarr:LanguageParserFixture.should_parse_language_unknown"}
+{"title":"Movie.Title.2010.En.1080p.WEB.x264-GROUP","kind":"film","expected":{"languagesInclude":["unknown"]},"src":"radarr:LanguageParserFixture.should_parse_language_unknown"}
+{"title":"The.Irishman.2019.1080p.WEB.x264-GROUP","kind":"film","expected":{"languagesInclude":["unknown"]},"src":"radarr:LanguageParserFixture.should_parse_language_unknown"}
+{"title":"Movie.Title.1994.French.1080p.XviD-LOL","kind":"film","expected":{"languagesInclude":["french"]},"src":"radarr:LanguageParserFixture.should_parse_language_french"}
+{"title":"Movie Title : Other Title 2011 AVC.1080p.Blu-ray HD.VOSTFR.VFF","kind":"film","expected":{"languagesInclude":["french"]},"src":"radarr:LanguageParserFixture.should_parse_language_french"}
+{"title":"Movie Title - Other Title 2011 Bluray 4k HDR HEVC AC3 VFF","kind":"film","expected":{"languagesInclude":["french"]},"src":"radarr:LanguageParserFixture.should_parse_language_french"}
+{"title":"Movie Title  2019 AVC.1080p.Blu-ray Remux HD.VOSTFR.VFF","kind":"film","expected":{"languagesInclude":["french"]},"src":"radarr:LanguageParserFixture.should_parse_language_french"}
+{"title":"Movie Title  : Other Title 2010 x264.720p.Blu-ray Rip HD.VOSTFR.VFF. ONLY","kind":"film","expected":{"languagesInclude":["french"]},"src":"radarr:LanguageParserFixture.should_parse_language_french"}
+{"title":"Movie Title  2019 HEVC.2160p.Blu-ray 4K.VOSTFR.VFF. JATO","kind":"film","expected":{"languagesInclude":["french"]},"src":"radarr:LanguageParserFixture.should_parse_language_french"}
+{"title":"Movie.Title.1956.MULTi.VF.Bluray.1080p.REMUX.AC3.x264","kind":"film","expected":{"languagesInclude":["french"]},"src":"radarr:LanguageParserFixture.should_parse_language_french"}
+{"title":"Movie.Title.2016.ENG-ITA-FRA.AAC.1080p.WebDL.x264","kind":"film","expected":{"languagesInclude":["french"]},"src":"radarr:LanguageParserFixture.should_parse_language_french"}
+{"title":"Movie Title 2016 (BDrip 1080p ENG-ITA-FRA) Multisub x264","kind":"film","expected":{"languagesInclude":["french"]},"src":"radarr:LanguageParserFixture.should_parse_language_french"}
+{"title":"Movie.Title.2016.ENG-ITA-FRE.AAC.1080p.WebDL.x264","kind":"film","expected":{"languagesInclude":["french"]},"src":"radarr:LanguageParserFixture.should_parse_language_french"}
+{"title":"Movie Title 2016 (BDrip 1080p ENG-ITA-FRE) Multisub x264","kind":"film","expected":{"languagesInclude":["french"]},"src":"radarr:LanguageParserFixture.should_parse_language_french"}
+{"title":"Movie 1990 1080p Eng Fra [mkvonly]","kind":"film","expected":{"languagesInclude":["french","english"]},"src":"radarr:LanguageParserFixture.should_parse_language_french_english"}
+{"title":"Movie Directory 25 Anniversary 1990 Eng Fre Multi Subs 720p [H264 mp4]","kind":"film","expected":{"languagesInclude":["french","english"]},"src":"radarr:LanguageParserFixture.should_parse_language_french_english"}
+{"title":"Foreign-Words-Here-Movie-(1990)-[DVDRip]-H264-Fra-Ac3-2-0-Eng-5-1","kind":"film","expected":{"languagesInclude":["french","english"]},"src":"radarr:LanguageParserFixture.should_parse_language_french_english"}
+{"title":"Movie.Title.1994.Spanish.1080p.XviD-LOL","kind":"film","expected":{"languagesInclude":["spanish"]},"src":"radarr:LanguageParserFixture.should_parse_language_spanish"}
+{"title":"Movie Title (2020)[BDRemux AVC 1080p][E-AC3 DD Plus 5.1 Castellano-Inglés Subs]","kind":"film","expected":{"languagesInclude":["spanish"]},"src":"radarr:LanguageParserFixture.should_parse_language_spanish"}
+{"title":"Movie Title (2020) [UHDRemux2160p HDR][DTS-HD MA 5.1 AC3 5.1 Castellano - True-HD 7.1 Atmos Inglés Subs]","kind":"film","expected":{"languagesInclude":["spanish"]},"src":"radarr:LanguageParserFixture.should_parse_language_spanish"}
+{"title":"Movie Title (2016) [UHDRemux 2160p SDR] [Castellano DD 5.1 - Inglés DTS-HD MA 5.1 Subs]","kind":"film","expected":{"languagesInclude":["spanish"]},"src":"radarr:LanguageParserFixture.should_parse_language_spanish"}
+{"title":"Movie Title 2022 [HDTV 720p][Cap.101][AC3 5.1 Castellano][www.pctnew.ORG]","kind":"film","expected":{"languagesInclude":["spanish"]},"src":"radarr:LanguageParserFixture.should_parse_language_spanish"}
+{"title":"Movie Title 2022 [HDTV 720p][Cap.206][AC3 5.1 Español Castellano]","kind":"film","expected":{"languagesInclude":["spanish"]},"src":"radarr:LanguageParserFixture.should_parse_language_spanish"}
+{"title":"Movie Title 2022 [Remux-1080p 8-bit h264 DTS-HD MA 2.0][ES.EN]-HiFi","kind":"film","expected":{"languagesInclude":["spanish"]},"src":"radarr:LanguageParserFixture.should_parse_language_spanish"}
+{"title":"Movie Title 2022 [BDRemux 1080p AVC ES DTS-HD MA 5.1 Subs][HDO].mkv","kind":"film","expected":{"languagesInclude":["spanish"]},"src":"radarr:LanguageParserFixture.should_parse_language_spanish"}
+{"title":"Movie.Name.2022.BluRay.1080p.H264.DTS[EN+ES].[EN+ES+IT]","kind":"film","expected":{"languagesInclude":["spanish"]},"src":"radarr:LanguageParserFixture.should_parse_language_spanish"}
+{"title":"Movie.Title.1994.German.1080p.XviD-LOL","kind":"film","expected":{"languagesInclude":["german"]},"src":"radarr:LanguageParserFixture.should_parse_language_german"}
+{"title":"Movie.Title.2016.GERMAN.DUBBED.WS.WEBRiP.XviD.REPACK-TVP","kind":"film","expected":{"languagesInclude":["german"]},"src":"radarr:LanguageParserFixture.should_parse_language_german"}
+{"title":"Movie Title 2016 - Kampfhaehne - mkv - by Videomann","kind":"film","expected":{"languagesInclude":["german"]},"src":"radarr:LanguageParserFixture.should_parse_language_german"}
+{"title":"Movie.Title.2016.Ger.Dub.AAC.1080p.WebDL.x264-TKP21","kind":"film","expected":{"languagesInclude":["german"]},"src":"radarr:LanguageParserFixture.should_parse_language_german"}
+{"title":"Movie.Title.2016.Ger.AAC.1080p.WebDL.x264-TKP21","kind":"film","expected":{"languagesInclude":["german"]},"src":"radarr:LanguageParserFixture.should_parse_language_german"}
+{"title":"Movie.Title.2016.Hun/Ger/Ita.AAC.1080p.WebDL.x264-TKP21","kind":"film","expected":{"languagesInclude":["german"]},"src":"radarr:LanguageParserFixture.should_parse_language_german"}
+{"title":"Movie.Title.2016.1080p.10Bit.HEVC.WEBRip.HIN-ENG-GER.DD5.1.H.265","kind":"film","expected":{"languagesInclude":["german"]},"src":"radarr:LanguageParserFixture.should_parse_language_german"}
+{"title":"Movie.Title.2016.HU-IT-DE.AAC.1080p.WebDL.x264","kind":"film","expected":{"languagesInclude":["german"]},"src":"radarr:LanguageParserFixture.should_parse_language_german"}
+{"title":"Movie.Title.2016.SwissGerman.WEB-DL.h264-RlsGrp","kind":"film","expected":{"languagesInclude":["german"]},"src":"radarr:LanguageParserFixture.should_parse_language_german"}
+{"title":"Movie.Title.1994.Italian.1080p.XviD-LOL","kind":"film","expected":{"languagesInclude":["italian"]},"src":"radarr:LanguageParserFixture.should_parse_language_italian"}
+{"title":"Movie.Title.2016.ENG-FRE-ITA.AAC.1080p.WebDL.x264","kind":"film","expected":{"languagesInclude":["italian"]},"src":"radarr:LanguageParserFixture.should_parse_language_italian"}
+{"title":"Movie Title 2016 (BDrip 1080p ENG-FRE-ITA) Multisub x264","kind":"film","expected":{"languagesInclude":["italian"]},"src":"radarr:LanguageParserFixture.should_parse_language_italian"}
+{"title":"Movie.Title.1994.Danish.1080p.XviD-LOL","kind":"film","expected":{"languagesInclude":["danish"]},"src":"radarr:LanguageParserFixture.should_parse_language_danish"}
+{"title":"Movie.Title.1994.Dutch.1080p.XviD-LOL","kind":"film","expected":{"languagesInclude":["dutch"]},"src":"radarr:LanguageParserFixture.should_parse_language_dutch"}
+{"title":"Movie.Title.1994.Japanese.1080p.XviD-LOL","kind":"film","expected":{"languagesInclude":["japanese"]},"src":"radarr:LanguageParserFixture.should_parse_language_japanese"}
+{"title":"Movie.Title (1988) 2160p HDR 5.1 Eng - Jap x265 10bit","kind":"film","expected":{"languagesInclude":["japanese"]},"src":"radarr:LanguageParserFixture.should_parse_language_japanese"}
+{"title":"Movie Title (1985) (1080p.AC3 ITA-ENG-JAP)","kind":"film","expected":{"languagesInclude":["japanese"]},"src":"radarr:LanguageParserFixture.should_parse_language_japanese"}
+{"title":"Movie.Title.1994.Icelandic.1080p.XviD-LOL","kind":"film","expected":{"languagesInclude":["icelandic"]},"src":"radarr:LanguageParserFixture.should_parse_language_icelandic"}
+{"title":"Movie.Title.1994.Chinese.1080p.XviD-LOL","kind":"film","expected":{"languagesInclude":["chinese"]},"src":"radarr:LanguageParserFixture.should_parse_language_chinese"}
+{"title":"Movie.Title.1994.Russian.1080p.XviD-LOL","kind":"film","expected":{"languagesInclude":["russian"]},"src":"radarr:LanguageParserFixture.should_parse_language_russian"}
+{"title":"Movie.Title.2020.WEB-DLRip.AVC.AC3.EN.RU.ENSub.RUSub-LOL","kind":"film","expected":{"languagesInclude":["russian"]},"src":"radarr:LanguageParserFixture.should_parse_language_russian"}
+{"title":"Movie Title (2020) WEB-DL (720p) Rus-Eng","kind":"film","expected":{"languagesInclude":["russian"]},"src":"radarr:LanguageParserFixture.should_parse_language_russian"}
+{"title":"Movie.Title.1994.Romanian.1080p.XviD-LOL","kind":"film","expected":{"languagesInclude":["romanian"]},"src":"radarr:LanguageParserFixture.should_parse_language_romanian"}
+{"title":"Movie.Title.1994.1080p.XviD.RoDubbed-LOL","kind":"film","expected":{"languagesInclude":["romanian"]},"src":"radarr:LanguageParserFixture.should_parse_language_romanian"}
+{"title":"Movie.Title.1994.Hindi.1080p.XviD-LOL","kind":"film","expected":{"languagesInclude":["hindi"]},"src":"radarr:LanguageParserFixture.should_parse_language_hindi"}
+{"title":"Movie.Title.1994.Thai.1080p.XviD-LOL","kind":"film","expected":{"languagesInclude":["thai"]},"src":"radarr:LanguageParserFixture.should_parse_language_thai"}
+{"title":"Movie.Title.1994.Bulgarian.1080p.XviD-LOL","kind":"film","expected":{"languagesInclude":["bulgarian"]},"src":"radarr:LanguageParserFixture.should_parse_language_bulgarian"}
+{"title":"Movie.Title.1994.BGAUDIO.1080p.XviD-LOL","kind":"film","expected":{"languagesInclude":["bulgarian"]},"src":"radarr:LanguageParserFixture.should_parse_language_bulgarian"}
+{"title":"Movie.Title.1994.BG.AUDIO.1080p.XviD-LOL","kind":"film","expected":{"languagesInclude":["bulgarian"]},"src":"radarr:LanguageParserFixture.should_parse_language_bulgarian"}
+{"title":"Movie.Title.1994.Dublado.1080p.XviD-LOL","kind":"film","expected":{"languagesInclude":["portuguese (brazil)"]},"src":"radarr:LanguageParserFixture.should_parse_language_brazilian_portuguese"}
+{"title":"Movie.Title.2.2019.1080p.Bluray.Dublado.WWW.TPF.GRATIS","kind":"film","expected":{"languagesInclude":["portuguese (brazil)"]},"src":"radarr:LanguageParserFixture.should_parse_language_brazilian_portuguese"}
+{"title":"Movie.Title.2014.1080p.Bluray.Brazilian.WWW.TPF.GRATIS","kind":"film","expected":{"languagesInclude":["portuguese (brazil)"]},"src":"radarr:LanguageParserFixture.should_parse_language_brazilian_portuguese"}
+{"title":"Movie.Title.2014.1080p.AMZN.WEB-DL.DDP2.0.H.264.pt-BR.ENG-LCD","kind":"film","expected":{"languagesInclude":["portuguese (brazil)"]},"src":"radarr:LanguageParserFixture.should_parse_language_brazilian_portuguese"}
+{"title":"Movie.Title.1994.Polish.1080p.XviD-LOL","kind":"film","expected":{"languagesInclude":["polish"]},"src":"radarr:LanguageParserFixture.should_parse_language_polish"}
+{"title":"Movie.Title.1994.PL.1080p.XviD-LOL","kind":"film","expected":{"languagesInclude":["polish"]},"src":"radarr:LanguageParserFixture.should_parse_language_polish"}
+{"title":"Movie.Title.1994.PLDUB.1080p.XviD-LOL","kind":"film","expected":{"languagesInclude":["polish"]},"src":"radarr:LanguageParserFixture.should_parse_language_polish"}
+{"title":"Movie.Title.1994.DUBPL.1080p.XviD-LOL","kind":"film","expected":{"languagesInclude":["polish"]},"src":"radarr:LanguageParserFixture.should_parse_language_polish"}
+{"title":"Movie.Title.1994.PL-DUB.1080p.XviD-LOL","kind":"film","expected":{"languagesInclude":["polish"]},"src":"radarr:LanguageParserFixture.should_parse_language_polish"}
+{"title":"Movie.Title.1994.DUB-PL.1080p.XviD-LOL","kind":"film","expected":{"languagesInclude":["polish"]},"src":"radarr:LanguageParserFixture.should_parse_language_polish"}
+{"title":"Movie.Title.1994.PLLEK.1080p.XviD-LOL","kind":"film","expected":{"languagesInclude":["polish"]},"src":"radarr:LanguageParserFixture.should_parse_language_polish"}
+{"title":"Movie.Title.1994.LEKPL.1080p.XviD-LOL","kind":"film","expected":{"languagesInclude":["polish"]},"src":"radarr:LanguageParserFixture.should_parse_language_polish"}
+{"title":"Movie.Title.1994.PL-LEK.1080p.XviD-LOL","kind":"film","expected":{"languagesInclude":["polish"]},"src":"radarr:LanguageParserFixture.should_parse_language_polish"}
+{"title":"Movie.Title.1994.PL-SUB.1080p.XviD-LOL","kind":"film","expected":{"languagesInclude":["unknown"]},"src":"radarr:LanguageParserFixture.should_parse_language_polish_subbed"}
+{"title":"Movie.Title.1994.PLSUB.1080p.XviD-LOL","kind":"film","expected":{"languagesInclude":["unknown"]},"src":"radarr:LanguageParserFixture.should_parse_language_polish_subbed"}
+{"title":"Movie.Title.1994.SUB-PL.1080p.XviD-LOL","kind":"film","expected":{"languagesInclude":["unknown"]},"src":"radarr:LanguageParserFixture.should_parse_language_polish_subbed"}
+{"title":"Movie.Title.1994.Vietnamese.1080p.XviD-LOL","kind":"film","expected":{"languagesInclude":["vietnamese"]},"src":"radarr:LanguageParserFixture.should_parse_language_vietnamese"}
+{"title":"Movie.Title.1994.VIE.1080p.XviD-LOL","kind":"film","expected":{"languagesInclude":["vietnamese"]},"src":"radarr:LanguageParserFixture.should_parse_language_vietnamese"}
+{"title":"Movie.Title.1994.Swedish.1080p.XviD-LOL","kind":"film","expected":{"languagesInclude":["swedish"]},"src":"radarr:LanguageParserFixture.should_parse_language_swedish"}
+{"title":"Movie.Title.1994.Norwegian.1080p.XviD-LOL","kind":"film","expected":{"languagesInclude":["norwegian"]},"src":"radarr:LanguageParserFixture.should_parse_language_norwegian"}
+{"title":"Movie.Title.1994.Finnish.1080p.XviD-LOL","kind":"film","expected":{"languagesInclude":["finnish"]},"src":"radarr:LanguageParserFixture.should_parse_language_finnish"}
+{"title":"Movie.Title.1994.Turkish.1080p.XviD-LOL","kind":"film","expected":{"languagesInclude":["turkish"]},"src":"radarr:LanguageParserFixture.should_parse_language_turkish"}
+{"title":"Movie.Title.1994.Portuguese.1080p.XviD-LOL","kind":"film","expected":{"languagesInclude":["portuguese"]},"src":"radarr:LanguageParserFixture.should_parse_language_portuguese"}
+{"title":"Movie.Title.1994.Flemish.1080p.XviD-LOL","kind":"film","expected":{"languagesInclude":["flemish"]},"src":"radarr:LanguageParserFixture.should_parse_language_flemish"}
+{"title":"Movie.Title.1994.Greek.1080p.XviD-LOL","kind":"film","expected":{"languagesInclude":["greek"]},"src":"radarr:LanguageParserFixture.should_parse_language_greek"}
+{"title":"Movie.Title.1994.Korean.1080p.XviD-LOL","kind":"film","expected":{"languagesInclude":["korean"]},"src":"radarr:LanguageParserFixture.should_parse_language_korean"}
+{"title":"Movie Title [2006] BDRip 720p [Kor Rus] GROUP","kind":"film","expected":{"languagesInclude":["korean"]},"src":"radarr:LanguageParserFixture.should_parse_language_korean"}
+{"title":"Movie.Title.2019.KOR.1080p.HDRip.H264.AAC-GROUP","kind":"film","expected":{"languagesInclude":["korean"]},"src":"radarr:LanguageParserFixture.should_parse_language_korean"}
+{"title":"Movie.Title.1994.Hungarian.1080p.XviD-LOL","kind":"film","expected":{"languagesInclude":["hungarian"]},"src":"radarr:LanguageParserFixture.should_parse_language_hungarian"}
+{"title":"Movie.Title.1994.Hebrew.1080p.XviD-LOL","kind":"film","expected":{"languagesInclude":["hebrew"]},"src":"radarr:LanguageParserFixture.should_parse_language_hebrew"}
+{"title":"Movie.Title.1994.1080p.BluRay.HebDubbed.Also.English.x264-P2P","kind":"film","expected":{"languagesInclude":["hebrew"]},"src":"radarr:LanguageParserFixture.should_parse_language_hebrew"}
+{"title":"Movie.Title.1994.AC3.LT.EN-CNN","kind":"film","expected":{"languagesInclude":["lithuanian"]},"src":"radarr:LanguageParserFixture.should_parse_language_lithuanian"}
+{"title":"Movie.Title.1994.CZ.1080p.XviD-LOL","kind":"film","expected":{"languagesInclude":["czech"]},"src":"radarr:LanguageParserFixture.should_parse_language_czech"}
+{"title":"Movie.Title.2019.ARABIC.WEBRip.x264-VXT","kind":"film","expected":{"languagesInclude":["arabic"]},"src":"radarr:LanguageParserFixture.should_parse_language_arabic"}
+{"title":"Movie.Title [1989, BDRip] MVO + DVO + UKR (MVO) + Sub","kind":"film","expected":{"languagesInclude":["ukrainian"]},"src":"radarr:LanguageParserFixture.should_parse_language_ukrainian"}
+{"title":"Movie.Title (2006) BDRemux 1080p 2xUkr | Sub Ukr","kind":"film","expected":{"languagesInclude":["ukrainian"]},"src":"radarr:LanguageParserFixture.should_parse_language_ukrainian"}
+{"title":"Movie.Title [1984, BDRip 720p] MVO + MVO + Dub + AVO + 3xUkr","kind":"film","expected":{"languagesInclude":["ukrainian"]},"src":"radarr:LanguageParserFixture.should_parse_language_ukrainian"}
+{"title":"Movie.Title.2019.UKRAINIAN.WEBRip.x264-VXT","kind":"film","expected":{"languagesInclude":["ukrainian"]},"src":"radarr:LanguageParserFixture.should_parse_language_ukrainian"}
+{"title":"Movie.Title [1937, BDRip 1080p] Dub UKR/Eng + Sub rus","kind":"film","expected":{"languagesInclude":["ukrainian"]},"src":"radarr:LanguageParserFixture.should_parse_language_ukrainian_multi"}
+{"title":"Movie.Title.[2003.BDRemux.1080p].Dub.MVO.(2xUkr/Fra).Sub.(Rus/Fra)","kind":"film","expected":{"languagesInclude":["ukrainian"]},"src":"radarr:LanguageParserFixture.should_parse_language_ukrainian_multi"}
+{"title":"Movie.Title.2019.PERSIAN.WEBRip.x264-VXT","kind":"film","expected":{"languagesInclude":["persian"]},"src":"radarr:LanguageParserFixture.should_parse_language_persian"}
+{"title":"Movie.Title.2019.BENGALI.WEBRip.x264-VXT","kind":"film","expected":{"languagesInclude":["bengali"]},"src":"radarr:LanguageParserFixture.should_parse_language_bengali"}
+{"title":"Movie Title (2018) Telugu DVDScr X264 AAC 700 MB","kind":"film","expected":{"languagesInclude":["telugu"]},"src":"radarr:LanguageParserFixture.should_parse_language_telugu"}
+{"title":"Movie.Title.2022.Tel.WEBRip.x264-VXT","kind":"film","expected":{"languagesInclude":["telugu"]},"src":"radarr:LanguageParserFixture.should_parse_language_telugu"}
+{"title":"Movie Title (2019) Proper HDRip - 720p - x264 - HQ Line Auds - [Telugu + Tamil + Hindi + English] - 1.1GB","kind":"film","expected":{"languagesInclude":["telugu"]},"src":"radarr:LanguageParserFixture.should_parse_language_telugu"}
+{"title":"Movie.Title.1994.HDTV.x264.SK-iCZi","kind":"film","expected":{"languagesInclude":["slovak"]},"src":"radarr:LanguageParserFixture.should_parse_language_slovak"}
+{"title":"Movie.Title.2019.1080p.HDTV.x265.iNTERNAL.SK-iCZi","kind":"film","expected":{"languagesInclude":["slovak"]},"src":"radarr:LanguageParserFixture.should_parse_language_slovak"}
+{"title":"Movie.Title.2018.SLOVAK.DUAL.2160p.UHD.BluRay.x265-iCZi","kind":"film","expected":{"languagesInclude":["slovak"]},"src":"radarr:LanguageParserFixture.should_parse_language_slovak"}
+{"title":"Movie.Title.1990.SLOVAK.HDTV.x264-iCZi","kind":"film","expected":{"languagesInclude":["slovak"]},"src":"radarr:LanguageParserFixture.should_parse_language_slovak"}
+{"title":"Movie.Title.2022.LV.WEBRip.XviD-LOL","kind":"film","expected":{"languagesInclude":["latvian"]},"src":"radarr:LanguageParserFixture.should_parse_language_latvian"}
+{"title":"Movie.Title.2022.lv.WEBRip.XviD-LOL","kind":"film","expected":{"languagesInclude":["latvian"]},"src":"radarr:LanguageParserFixture.should_parse_language_latvian"}
+{"title":"Movie.Title.2022.LATVIAN.WEBRip.XviD-LOL","kind":"film","expected":{"languagesInclude":["latvian"]},"src":"radarr:LanguageParserFixture.should_parse_language_latvian"}
+{"title":"Movie.Title.2022.Latvian.WEBRip.XviD-LOL","kind":"film","expected":{"languagesInclude":["latvian"]},"src":"radarr:LanguageParserFixture.should_parse_language_latvian"}
+{"title":"Movie.Title.2022.1080p.WEB-DL.DDP5.1.Atmos.H.264.Lat.Eng","kind":"film","expected":{"languagesInclude":["latvian"]},"src":"radarr:LanguageParserFixture.should_parse_language_latvian"}
+{"title":"Movie.Title.2022.1080p.WEB-DL.LAV.RUS-NPPK","kind":"film","expected":{"languagesInclude":["latvian"]},"src":"radarr:LanguageParserFixture.should_parse_language_latvian"}
+{"title":"Movie.Title.1994.Catalan.1080p.XviD-LOL","kind":"film","expected":{"languagesInclude":["catalan"]},"src":"radarr:LanguageParserFixture.should_parse_language_catalan"}
+{"title":"Movie.Title.2024.Catalán.1080p.XviD-LOL","kind":"film","expected":{"languagesInclude":["catalan"]},"src":"radarr:LanguageParserFixture.should_parse_language_catalan"}
+{"title":"Movie.Title.(2024).(Catala.Spanish.Subs).WEBRip.1080p.x264-EAC3","kind":"film","expected":{"languagesInclude":["catalan"]},"src":"radarr:LanguageParserFixture.should_parse_language_catalan"}
+{"title":"Movie.Title.(2024).(Spanish.Catala.English.Subs).BDRip.1080p.x264-EAC3","kind":"film","expected":{"languagesInclude":["catalan"]},"src":"radarr:LanguageParserFixture.should_parse_language_catalan"}
+{"title":"Movie Title [2024] [BDrip 1080p-x264-AC3 5.1 català-español-english+sub]","kind":"film","expected":{"languagesInclude":["catalan"]},"src":"radarr:LanguageParserFixture.should_parse_language_catalan"}
+{"title":"Movie Title (2024) Malayalam BRRip 1080p x264 DTS 5.1 E-subs-MBRHDRG","kind":"film","expected":{"languagesInclude":["malayalam"]},"src":"radarr:LanguageParserFixture.should_parse_language_malayalam","fn":"languages"}
+{"title":"Movie.Title.2024.Malayalam.1080p.AMZN.WEB-DL.DD+5.1.H.264-Shadow.BonsaiHD","kind":"film","expected":{"languagesInclude":["malayalam"]},"src":"radarr:LanguageParserFixture.should_parse_language_malayalam","fn":"languages"}
+{"title":"Movie.Title.2024.2160p.Malayalam.WEB-DL.H.265.SDR.DDP5.1-NbT","kind":"film","expected":{"languagesInclude":["malayalam"]},"src":"radarr:LanguageParserFixture.should_parse_language_malayalam","fn":"languages"}
+{"title":"Movie Title (2024) Kannada 1080p HD AVC MP4 x264 .9.8GB TEAMTR","kind":"film","expected":{"languagesInclude":["kannada"]},"src":"radarr:LanguageParserFixture.should_parse_language_kannada","fn":"languages"}
+{"title":"Movie.Title.2024.Kannada.1080p.AMZN.WEB-DL.DD+2.0.x264-Telly","kind":"film","expected":{"languagesInclude":["kannada"]},"src":"radarr:LanguageParserFixture.should_parse_language_kannada","fn":"languages"}
+{"title":"Movie Title (2024) Albanian 1080p HD AVC MP4 x264 .9.8GB TEAMTR","kind":"film","expected":{"languagesInclude":["albanian"]},"src":"radarr:LanguageParserFixture.should_parse_language_albanian","fn":"languages"}
+{"title":"Movie.Title.2024.Albanian.1080p.AMZN.WEB-DL.DD+2.0.x264-Telly","kind":"film","expected":{"languagesInclude":["albanian"]},"src":"radarr:LanguageParserFixture.should_parse_language_albanian","fn":"languages"}
+{"title":"Movie Title (2024) Afrikaans 1080p HD AVC MP4 x264 .9.8GB TEAMTR","kind":"film","expected":{"languagesInclude":["afrikaans"]},"src":"radarr:LanguageParserFixture.should_parse_language_afrikaans","fn":"languages"}
+{"title":"Movie.Title.2024.Afrikaans.1080p.AMZN.WEB-DL.DD+2.0.x264-Telly","kind":"film","expected":{"languagesInclude":["afrikaans"]},"src":"radarr:LanguageParserFixture.should_parse_language_afrikaans","fn":"languages"}
+{"title":"Movie Title 2015 Marathi 1080p WebRip x264 AC3 5.1 ESubs [TMB]","kind":"film","expected":{"languagesInclude":["marathi"]},"src":"radarr:LanguageParserFixture.should_parse_language_marathi","fn":"languages"}
+{"title":"Movie.Title.(2018).720p.CensorRip.Marathi.x264.AAC.-.LHDm@Telly","kind":"film","expected":{"languagesInclude":["marathi"]},"src":"radarr:LanguageParserFixture.should_parse_language_marathi","fn":"languages"}
+{"title":"Movie Title 2024 1080p Tagalog WEB-DL HEVC x265 BONE","kind":"film","expected":{"languagesInclude":["tagalog"]},"src":"radarr:LanguageParserFixture.should_parse_language_tagalog","fn":"languages"}
+{"title":"Movie.Title.2022.720p.Tagalog.WEB-DL.AAC.x264-Mkvking","kind":"film","expected":{"languagesInclude":["tagalog"]},"src":"radarr:LanguageParserFixture.should_parse_language_tagalog","fn":"languages"}
+{"title":"Movie Title 2024 1080p Urdu WEB-DL HEVC x265 BONE","kind":"film","expected":{"languagesInclude":["urdu"]},"src":"radarr:LanguageParserFixture.should_parse_language_urdu","fn":"languages"}
+{"title":"Movie.Title.2022.720p.Urdu.WEB-DL.AAC.x264-Mkvking","kind":"film","expected":{"languagesInclude":["urdu"]},"src":"radarr:LanguageParserFixture.should_parse_language_urdu","fn":"languages"}
+{"title":"The.Movie.Name.2016.Romansh.WEB-DL.h264-RlsGrp","kind":"film","expected":{"languagesInclude":["romansh"]},"src":"radarr:LanguageParserFixture.should_parse_language_romansh","fn":"languages"}
+{"title":"The.Movie.Name.2016.Rumantsch.WEB.DL.h264-RlsGrp","kind":"film","expected":{"languagesInclude":["romansh"]},"src":"radarr:LanguageParserFixture.should_parse_language_romansh","fn":"languages"}
+{"title":"The Movie Name 2016 Romansch WEB DL h264-RlsGrp","kind":"film","expected":{"languagesInclude":["romansh"]},"src":"radarr:LanguageParserFixture.should_parse_language_romansh","fn":"languages"}
+{"title":"Movie.Title.2025.Mongolian.WEB-DL.h264","kind":"film","expected":{"languagesInclude":["mongolian"]},"src":"radarr:LanguageParserFixture.should_parse_language_mongolian","fn":"languages"}
+{"title":"Movie.Title.2025.Khalkha.WEB-DL.h264","kind":"film","expected":{"languagesInclude":["mongolian"]},"src":"radarr:LanguageParserFixture.should_parse_language_mongolian","fn":"languages"}
+{"title":"Movie.Title.1994.Georgian.WEB-DL.h264","kind":"film","expected":{"languagesInclude":["georgian"]},"src":"radarr:LanguageParserFixture.should_parse_language_georgian","fn":"languages"}
+{"title":"Movie.Title.2016.Geo.WEB-DL.h264","kind":"film","expected":{"languagesInclude":["georgian"]},"src":"radarr:LanguageParserFixture.should_parse_language_georgian","fn":"languages"}
+{"title":"Movie.Title.2016.KA.WEB-DL.h264","kind":"film","expected":{"languagesInclude":["georgian"]},"src":"radarr:LanguageParserFixture.should_parse_language_georgian","fn":"languages"}
+{"title":"Movie.Title.2016.RU-KA.WEB-DL.h264","kind":"film","expected":{"languagesInclude":["georgian"]},"src":"radarr:LanguageParserFixture.should_parse_language_georgian","fn":"languages"}
+{"title":"The.Movie.from.U.N.C.L.E.2015.1080p.BluRay.x264-SPARKS","kind":"film","expected":{"title":"The Movie from U.N.C.L.E."},"src":"radarr:ParserFixture.should_parse_movie_title"}
+{"title":"1776.1979.EXTENDED.720p.BluRay.X264-AMIABLE","kind":"film","expected":{"title":"1776"},"src":"radarr:ParserFixture.should_parse_movie_title"}
+{"title":"MY MOVIE (2016) [R][Action, Horror][720p.WEB-DL.AVC.8Bit.6ch.AC3].mkv","kind":"film","expected":{"title":"MY MOVIE"},"src":"radarr:ParserFixture.should_parse_movie_title"}
+{"title":"R.I.P.D.2013.720p.BluRay.x264-SPARKS","kind":"film","expected":{"title":"R.I.P.D."},"src":"radarr:ParserFixture.should_parse_movie_title"}
+{"title":"V.H.S.2.2013.LIMITED.720p.BluRay.x264-GECKOS","kind":"film","expected":{"title":"V.H.S. 2"},"src":"radarr:ParserFixture.should_parse_movie_title"}
+{"title":"This Is A Movie (1999) [IMDB #] <Genre, Genre, Genre> {ACTORS} !DIRECTOR +MORE_SILLY_STUFF_NO_ONE_NEEDS ?","kind":"film","expected":{"title":"This Is A Movie"},"src":"radarr:ParserFixture.should_parse_movie_title"}
+{"title":"We Are the Movie!.2013.720p.H264.mkv","kind":"film","expected":{"title":"We Are the Movie!"},"src":"radarr:ParserFixture.should_parse_movie_title"}
+{"title":"(500).Days.Of.Movie.(2009).DTS.1080p.BluRay.x264.NLsubs","kind":"film","expected":{"title":"(500) Days Of Movie"},"src":"radarr:ParserFixture.should_parse_movie_title"}
+{"title":"To.Live.and.Movie.in.L.A.1985.1080p.BluRay","kind":"film","expected":{"title":"To Live and Movie in L.A."},"src":"radarr:ParserFixture.should_parse_movie_title"}
+{"title":"A.I.Artificial.Movie.(2001)","kind":"film","expected":{"title":"A.I. Artificial Movie"},"src":"radarr:ParserFixture.should_parse_movie_title"}
+{"title":"A.Movie.Name.(1998)","kind":"film","expected":{"title":"A Movie Name"},"src":"radarr:ParserFixture.should_parse_movie_title"}
+{"title":"www.Torrenting.com - Movie.2008.720p.X264-DIMENSION","kind":"film","expected":{"title":"Movie"},"src":"radarr:ParserFixture.should_parse_movie_title"}
+{"title":"www.5MovieRulz.tc - Movie (2000) Malayalam HQ HDRip - x264 - AAC - 700MB.mkv","kind":"film","expected":{"title":"Movie"},"src":"radarr:ParserFixture.should_parse_movie_title"}
+{"title":"Movie: The Movie World 2013","kind":"film","expected":{"title":"Movie: The Movie World"},"src":"radarr:ParserFixture.should_parse_movie_title"}
+{"title":"Movie.The.Final.Chapter.2016","kind":"film","expected":{"title":"Movie The Final Chapter"},"src":"radarr:ParserFixture.should_parse_movie_title"}
+{"title":"Der.Movie.James.German.Bluray.FuckYou.Pso.Why.cant.you.follow.scene.rules.1998","kind":"film","expected":{"title":"Der Movie James"},"src":"radarr:ParserFixture.should_parse_movie_title"}
+{"title":"Movie.German.DL.AC3.Dubbed..BluRay.x264-PsO","kind":"film","expected":{"title":"Movie"},"src":"radarr:ParserFixture.should_parse_movie_title"}
+{"title":"Valana la Movie TRUEFRENCH BluRay 720p 2016 kjhlj","kind":"film","expected":{"title":"Valana la Movie"},"src":"radarr:ParserFixture.should_parse_movie_title"}
+{"title":"Mission Movie: Rogue Movie (2015)�[XviD - Ita Ac3 - SoftSub Ita]azione, spionaggio, thriller *Prima Visione* Team mulnic Tom Cruise","kind":"film","expected":{"title":"Mission Movie: Rogue Movie"},"src":"radarr:ParserFixture.should_parse_movie_title"}
+{"title":"Movie.Movie.2000.FRENCH..BluRay.-AiRLiNE","kind":"film","expected":{"title":"Movie Movie"},"src":"radarr:ParserFixture.should_parse_movie_title"}
+{"title":"My Movie 1999 German Bluray","kind":"film","expected":{"title":"My Movie"},"src":"radarr:ParserFixture.should_parse_movie_title"}
+{"title":"Leaving Movie by Movie (1897) [DVD].mp4","kind":"film","expected":{"title":"Leaving Movie by Movie"},"src":"radarr:ParserFixture.should_parse_movie_title"}
+{"title":"Movie.2018.1080p.AMZN.WEB-DL.DD5.1.H.264-NTG","kind":"film","expected":{"title":"Movie"},"src":"radarr:ParserFixture.should_parse_movie_title"}
+{"title":"Movie.Title.Imax.2018.1080p.AMZN.WEB-DL.DD5.1.H.264-NTG","kind":"film","expected":{"title":"Movie Title"},"src":"radarr:ParserFixture.should_parse_movie_title"}
+{"title":"World.Movie.Z.EXTENDED.2013.German.DL.1080p.BluRay.AVC-XANOR","kind":"film","expected":{"title":"World Movie Z"},"src":"radarr:ParserFixture.should_parse_movie_title"}
+{"title":"World.Movie.Z.2.EXTENDED.2013.German.DL.1080p.BluRay.AVC-XANOR","kind":"film","expected":{"title":"World Movie Z 2"},"src":"radarr:ParserFixture.should_parse_movie_title"}
+{"title":"G.I.Movie.Movie.2013.THEATRiCAL.COMPLETE.BLURAY-GLiMMER","kind":"film","expected":{"title":"G.I. Movie Movie"},"src":"radarr:ParserFixture.should_parse_movie_title"}
+{"title":"www.Torrenting.org - Movie.2008.720p.X264-DIMENSION","kind":"film","expected":{"title":"Movie"},"src":"radarr:ParserFixture.should_parse_movie_title"}
+{"title":"The.French.Movie.2013.720p.BluRay.x264 - ROUGH[PublicHD]","kind":"film","expected":{"title":"The French Movie"},"src":"radarr:ParserFixture.should_parse_movie_title"}
+{"title":"The.Good.German.2006.720p.BluRay.x264-RlsGrp","kind":"film","expected":{"title":"The Good German"},"src":"radarr:ParserFixture.should_parse_movie_title"}
+{"title":"[MTBB] Kimi no Na wa. (2016) v2 [97681524].mkv","kind":"film","expected":{"title":"Kimi no Na wa","releaseGroup":"MTBB","year":2016},"src":"radarr:ParserFixture.should_parse_anime_movie_title"}
+{"title":"[sam] Toward the Terra (1980) [BD 1080p TrueHD].mkv","kind":"film","expected":{"title":"Toward the Terra","releaseGroup":"sam","year":1980},"src":"radarr:ParserFixture.should_parse_anime_movie_title"}
+{"title":"[Inka-Subs] Rokudenashi Blues 1993 (1993) [VHS]","kind":"film","expected":{"title":"Rokudenashi Blues 1993","releaseGroup":"Inka-Subs","year":1993},"src":"radarr:ParserFixture.should_parse_anime_movie_title"}
+{"title":"[Arid] Cowboy Bebop - Knockin' on Heaven's Door v2 [00F4CDA0].mkv","kind":"film","expected":{"title":"Cowboy Bebop - Knockin' on Heaven's Door","releaseGroup":"Arid"},"src":"radarr:ParserFixture.should_parse_anime_movie_title_without_year"}
+{"title":"[Baws] Evangelion 1.11 - You Are (Not) Alone v2 (1080p BD HEVC FLAC) [BF42B1C8].mkv","kind":"film","expected":{"title":"Evangelion 1 11 - You Are (Not) Alone","releaseGroup":"Baws"},"src":"radarr:ParserFixture.should_parse_anime_movie_title_without_year"}
+{"title":"[Arid] 5 Centimeters per Second (BDRip 1920x1080 Hi10 FLAC) [FD8B6FF2].mkv","kind":"film","expected":{"title":"5 Centimeters per Second","releaseGroup":"Arid"},"src":"radarr:ParserFixture.should_parse_anime_movie_title_without_year"}
+{"title":"[Baws] Evangelion 2.22 - You Can (Not) Advance (1080p BD HEVC FLAC) [56E7A5B8].mkv","kind":"film","expected":{"title":"Evangelion 2 22 - You Can (Not) Advance","releaseGroup":"Baws"},"src":"radarr:ParserFixture.should_parse_anime_movie_title_without_year"}
+{"title":"[sam] Goblin Slayer - Goblin's Crown [BD 1080p FLAC] [CD298D48].mkv","kind":"film","expected":{"title":"Goblin Slayer - Goblin's Crown","releaseGroup":"sam"},"src":"radarr:ParserFixture.should_parse_anime_movie_title_without_year"}
+{"title":"[Kulot] Violet Evergarden Gaiden Eien to Jidou Shuki Ningyou [Dual-Audio][BDRip 1920x804 HEVC FLACx2] [91FC62A8].mkv","kind":"film","expected":{"title":"Violet Evergarden Gaiden Eien to Jidou Shuki Ningyou","releaseGroup":"Kulot"},"src":"radarr:ParserFixture.should_parse_anime_movie_title_without_year"}
+{"title":"Movie.Aufbruch.nach.Pandora.Extended.2009.German.DTS.720p.BluRay.x264-SoW","kind":"film","expected":{"title":"Movie Aufbruch nach Pandora","edition":"Extended","year":2009},"src":"radarr:ParserFixture.should_parse_german_movie"}
+{"title":"Drop.Movie.1994.German.AC3D.DL.720p.BluRay.x264-KLASSiGERHD","kind":"film","expected":{"title":"Drop Movie","edition":"","year":1994},"src":"radarr:ParserFixture.should_parse_german_movie"}
+{"title":"Kick.Movie.2.2013.German.DTS.DL.720p.BluRay.x264-Pate","kind":"film","expected":{"title":"Kick Movie 2","edition":"","year":2013},"src":"radarr:ParserFixture.should_parse_german_movie"}
+{"title":"Movie.Hills.2019.German.DL.AC3.Dubbed.1080p.BluRay.x264-muhHD","kind":"film","expected":{"title":"Movie Hills","edition":"","year":2019},"src":"radarr:ParserFixture.should_parse_german_movie"}
+{"title":"96.Hours.Movie.3.EXTENDED.2014.German.DL.1080p.BluRay.x264-ENCOUNTERS","kind":"film","expected":{"title":"96 Hours Movie 3","edition":"EXTENDED","year":2014},"src":"radarr:ParserFixture.should_parse_german_movie"}
+{"title":"Movie.War.Q.EXTENDED.CUT.2013.German.DL.1080p.BluRay.x264-HQX","kind":"film","expected":{"title":"Movie War Q","edition":"EXTENDED CUT","year":2013},"src":"radarr:ParserFixture.should_parse_german_movie"}
+{"title":"Sin.Movie.2005.RECUT.EXTENDED.German.DL.1080p.BluRay.x264-DETAiLS","kind":"film","expected":{"title":"Sin Movie","edition":"RECUT EXTENDED","year":2005},"src":"radarr:ParserFixture.should_parse_german_movie"}
+{"title":"2.Movie.in.L.A.1996.GERMAN.DL.720p.WEB.H264-SOV","kind":"film","expected":{"title":"2 Movie in L.A.","edition":"","year":1996},"src":"radarr:ParserFixture.should_parse_german_movie"}
+{"title":"8.2019.GERMAN.720p.BluRay.x264-UNiVERSUM","kind":"film","expected":{"title":"8","edition":"","year":2019},"src":"radarr:ParserFixture.should_parse_german_movie"}
+{"title":"Life.Movie.2014.German.DL.PAL.DVDR-ETM","kind":"film","expected":{"title":"Life Movie","edition":"","year":2014},"src":"radarr:ParserFixture.should_parse_german_movie"}
+{"title":"Joe.Movie.2.EXTENDED.EDITION.2015.German.DL.PAL.DVDR-ETM","kind":"film","expected":{"title":"Joe Movie 2","edition":"EXTENDED EDITION","year":2015},"src":"radarr:ParserFixture.should_parse_german_movie"}
+{"title":"Movie.EXTENDED.2011.HDRip.AC3.German.XviD-POE","kind":"film","expected":{"title":"Movie","edition":"EXTENDED","year":2011},"src":"radarr:ParserFixture.should_parse_german_movie"}
+{"title":"Movie.Klasse.von.1999.1990.German.720p.HDTV.x264-NORETAiL","kind":"film","expected":{"title":"Movie Klasse von 1999","edition":"","year":1990},"src":"radarr:ParserFixture.should_parse_german_movie"}
+{"title":"Movie.Squad.2016.EXTENDED.German.DL.AC3.BDRip.x264-hqc","kind":"film","expected":{"title":"Movie Squad","edition":"EXTENDED","year":2016},"src":"radarr:ParserFixture.should_parse_german_movie"}
+{"title":"Movie.and.Movie.2010.Extended.Cut.German.DTS.DL.720p.BluRay.x264-HDS","kind":"film","expected":{"title":"Movie and Movie","edition":"Extended Cut","year":2010},"src":"radarr:ParserFixture.should_parse_german_movie"}
+{"title":"Der.Movie.James.German.Bluray.FuckYou.Pso.Why.cant.you.follow.scene.rules.1998","kind":"film","expected":{"title":"Der Movie James","edition":"","year":1998},"src":"radarr:ParserFixture.should_parse_german_movie"}
+{"title":"Der.Movie.Eine.Unerwartete.Reise.Extended.German.720p.BluRay.x264-EXQUiSiTE","kind":"film","expected":{"title":"Der Movie Eine Unerwartete Reise","edition":"Extended","year":0},"src":"radarr:ParserFixture.should_parse_german_movie"}
+{"title":"Movie.Weg.des.Kriegers.EXTENDED.German.720p.BluRay.x264-EXQUiSiTE","kind":"film","expected":{"title":"Movie Weg des Kriegers","edition":"EXTENDED","year":0},"src":"radarr:ParserFixture.should_parse_german_movie"}
+{"title":"Die.Unfassbaren.Movie.Name.EXTENDED.German.DTS.720p.BluRay.x264-RHD","kind":"film","expected":{"title":"Die Unfassbaren Movie Name","edition":"EXTENDED","year":0},"src":"radarr:ParserFixture.should_parse_german_movie"}
+{"title":"Die Unfassbaren Movie Name EXTENDED German DTS 720p BluRay x264-RHD","kind":"film","expected":{"title":"Die Unfassbaren Movie Name","edition":"EXTENDED","year":0},"src":"radarr:ParserFixture.should_parse_german_movie"}
+{"title":"Passengers.German.DL.AC3.Dubbed..BluRay.x264-PsO","kind":"film","expected":{"title":"Passengers","edition":"","year":0},"src":"radarr:ParserFixture.should_parse_german_movie"}
+{"title":"Das.A.Team.Der.Film.Extended.Cut.German.720p.BluRay.x264-ANCIENT","kind":"film","expected":{"title":"Das A Team Der Film","edition":"Extended Cut","year":0},"src":"radarr:ParserFixture.should_parse_german_movie"}
+{"title":"Cars.2.German.DL.720p.BluRay.x264-EmpireHD","kind":"film","expected":{"title":"Cars 2","edition":"","year":0},"src":"radarr:ParserFixture.should_parse_german_movie"}
+{"title":"Die.fantastische.Reise.des.Dr.Dolittle.2020.German.DL.LD.1080p.WEBRip.x264-PRD","kind":"film","expected":{"title":"Die fantastische Reise des Dr. Dolittle","edition":"","year":2020},"src":"radarr:ParserFixture.should_parse_german_movie"}
+{"title":"Der.Film.deines.Lebens.German.2011.PAL.DVDR-ETM","kind":"film","expected":{"title":"Der Film deines Lebens","edition":"","year":2011},"src":"radarr:ParserFixture.should_parse_german_movie"}
+{"title":"Kick.Ass.2.2013.German.DTS.DL.720p.BluRay.x264-Pate_","kind":"film","expected":{"title":"Kick Ass 2","edition":"","year":2013},"src":"radarr:ParserFixture.should_parse_german_movie"}
+{"title":"The.Good.German.2006.GERMAN.720p.HDTV.x264-RLsGrp","kind":"film","expected":{"title":"The Good German","edition":"","year":2006},"src":"radarr:ParserFixture.should_parse_german_movie"}
+{"title":"L'hypothèse.du.movie.volé.AKA.The.Hypothesis.of.the.Movie.Title.1978.1080p.CINET.WEB-DL.AAC2.0.x264-Cinefeel.mkv","kind":"film","expected":{"title":"L'hypothèse du movie volé AKA The Hypothesis of the Movie Title"},"src":"radarr:ParserFixture.should_parse_movie_alternative_titles"}
+{"title":"Skjegg.AKA.Rox.Beard.1965.CD1.CRiTERiON.DVDRip.XviD-KG.avi","kind":"film","expected":{"title":"Skjegg AKA Rox Beard"},"src":"radarr:ParserFixture.should_parse_movie_alternative_titles"}
+{"title":"Kjeller.chitai.AKA.Basement.of.Shame.1956.1080p.BluRay.x264.FLAC.1.0.mkv","kind":"film","expected":{"title":"Kjeller chitai AKA Basement of Shame"},"src":"radarr:ParserFixture.should_parse_movie_alternative_titles"}
+{"title":"Radarr.Under.Water.(aka.Beneath.the.Code.Freeze).1997.DVDRip.x264.CG-Grzechsin.mkv","kind":"film","expected":{"title":"Radarr Under Water (aka Beneath the Code Freeze)"},"src":"radarr:ParserFixture.should_parse_movie_alternative_titles"}
+{"title":"Radarr.prodavet. AKA.Radarr.Shift.2005.DVDRip.x264-HANDJOB.mkv","kind":"film","expected":{"title":"Radarr prodavet  AKA Radarr Shift"},"src":"radarr:ParserFixture.should_parse_movie_alternative_titles"}
+{"title":"AKA.2002.DVDRip.x264-HANDJOB.mkv","kind":"film","expected":{"title":"AKA"},"src":"radarr:ParserFixture.should_parse_movie_alternative_titles"}
+{"title":"KillRoyWasHere.2000.BluRay.1080p.DTS.x264.dxva-EuReKA.mkv","kind":"film","expected":{"title":"KillRoyWasHere"},"src":"radarr:ParserFixture.should_parse_movie_alternative_titles"}
+{"title":"Aka Rox (2008).avi","kind":"film","expected":{"title":"Aka Rox"},"src":"radarr:ParserFixture.should_parse_movie_alternative_titles"}
+{"title":"Return Earth to Normal 'em High aka World 2 (2022) 1080p.mp4","kind":"film","expected":{"title":"Return Earth to Normal 'em High aka World 2"},"src":"radarr:ParserFixture.should_parse_movie_alternative_titles"}
+{"title":"Енола Голмс / Enola Holmes (2020) UHD WEB-DL 2160p 4K HDR H.265 Ukr/Eng | Sub Ukr/Eng","kind":"film","expected":{"title":"Енола Голмс / Enola Holmes"},"src":"radarr:ParserFixture.should_parse_movie_alternative_titles"}
+{"title":"Mon cousin a.k.a. My Cousin 2020 1080p Blu-ray DD 5.1 x264.mkv","kind":"film","expected":{"title":"Mon cousin AKA My Cousin"},"src":"radarr:ParserFixture.should_parse_movie_alternative_titles"}
+{"title":"Sydney A.K.A. Hard Eight 1996 1080p AMZN WEB-DL DD+ 2.0 H.264.mkv","kind":"film","expected":{"title":"Sydney AKA Hard Eight"},"src":"radarr:ParserFixture.should_parse_movie_alternative_titles"}
+{"title":"(1995) Movie Name","kind":"film","expected":{"title":"Movie Name"},"src":"radarr:ParserFixture.should_parse_movie_folder_name"}
+{"title":"1776.1979.EXTENDED.720p.BluRay.X264-AMIABLE","kind":"film","expected":{"year":1979},"src":"radarr:ParserFixture.should_parse_movie_year"}
+{"title":"Movie Name FRENCH BluRay 720p 2016 kjhlj","kind":"film","expected":{"year":2016},"src":"radarr:ParserFixture.should_parse_movie_year"}
+{"title":"Der.Movie.German.Bluray.FuckYou.Pso.Why.cant.you.follow.scene.rules.1998","kind":"film","expected":{"year":1998},"src":"radarr:ParserFixture.should_parse_movie_year"}
+{"title":"Movie Name (1897) [DVD].mp4","kind":"film","expected":{"year":1897},"src":"radarr:ParserFixture.should_parse_movie_year"}
+{"title":"World Movie Z Movie [2023]","kind":"film","expected":{"year":2023},"src":"radarr:ParserFixture.should_parse_movie_year"}
+{"title":"Movie.Title.3.2017.720p.TSRip.x264.AAC-Ozlem","kind":"film","expected":{"quality":"TELESYNC","version":1},"src":"radarr:QualityParserFixture.should_parse_ts"}
+{"title":"Movie: Title (2024) TeleSynch 720p | HEVC-FILVOVAN","kind":"film","expected":{"quality":"TELESYNC","version":1},"src":"radarr:QualityParserFixture.should_parse_ts"}
+{"title":"Movie Name 2018 NEW PROPER 720p HD-CAM X264 HQ-CPG","kind":"film","expected":{"quality":"CAM","version":2},"src":"radarr:QualityParserFixture.should_parse_cam"}
+{"title":"Movie Name (2022) 1080p HQCAM ENG x264 AAC - QRips","kind":"film","expected":{"quality":"CAM","version":1},"src":"radarr:QualityParserFixture.should_parse_cam"}
+{"title":"Movie Name (2018) 720p Hindi HQ CAMrip x264 AAC 1.4GB","kind":"film","expected":{"quality":"CAM","version":1},"src":"radarr:QualityParserFixture.should_parse_cam"}
+{"title":"Movie Name (2022) New HDCAMRip 1080p [Love Rulz]","kind":"film","expected":{"quality":"CAM","version":1},"src":"radarr:QualityParserFixture.should_parse_cam"}
+{"title":"Movie.Name.2024.NEWCAM.1080p.HEVC.AC3.English-RypS","kind":"film","expected":{"quality":"CAM","version":1},"src":"radarr:QualityParserFixture.should_parse_cam"}
+{"title":"S07E23 .avi ","kind":"film","expected":{"quality":"SDTV","version":1},"src":"radarr:QualityParserFixture.should_parse_sdtv_quality"}
+{"title":"Movie Name S02E01 HDTV XviD 2HD","kind":"film","expected":{"quality":"SDTV","version":1},"src":"radarr:QualityParserFixture.should_parse_sdtv_quality"}
+{"title":"Movie Name S05E11 PROPER HDTV XviD 2HD","kind":"film","expected":{"quality":"SDTV","version":2},"src":"radarr:QualityParserFixture.should_parse_sdtv_quality"}
+{"title":"Movie Name S02E08 HDTV x264 FTP","kind":"film","expected":{"quality":"SDTV","version":1},"src":"radarr:QualityParserFixture.should_parse_sdtv_quality"}
+{"title":"Movie.Name.2011.S02E01.WS.PDTV.x264-TLA","kind":"film","expected":{"quality":"SDTV","version":1},"src":"radarr:QualityParserFixture.should_parse_sdtv_quality"}
+{"title":"Movie Name.2011.S02E01.WS.PDTV.x264-REPACK-TLA","kind":"film","expected":{"quality":"SDTV","version":2},"src":"radarr:QualityParserFixture.should_parse_sdtv_quality"}
+{"title":"Movie Name S01E04 DSR x264 2HD","kind":"film","expected":{"quality":"SDTV","version":1},"src":"radarr:QualityParserFixture.should_parse_sdtv_quality"}
+{"title":"Movie Name S01E04 Mexicos Death Train DSR x264 MiNDTHEGAP","kind":"film","expected":{"quality":"SDTV","version":1},"src":"radarr:QualityParserFixture.should_parse_sdtv_quality"}
+{"title":"Movie Name S11E03 has no periods or extension HDTV","kind":"film","expected":{"quality":"SDTV","version":1},"src":"radarr:QualityParserFixture.should_parse_sdtv_quality"}
+{"title":"Movie Name.S04E05.HDTV.XviD-LOL","kind":"film","expected":{"quality":"SDTV","version":1},"src":"radarr:QualityParserFixture.should_parse_sdtv_quality"}
+{"title":"Some.Movie.S02E15.avi","kind":"film","expected":{"quality":"SDTV","version":1},"src":"radarr:QualityParserFixture.should_parse_sdtv_quality"}
+{"title":"Some.Movie.S02E15.xvid","kind":"film","expected":{"quality":"SDTV","version":1},"src":"radarr:QualityParserFixture.should_parse_sdtv_quality"}
+{"title":"Some.Movie.S02E15.divx","kind":"film","expected":{"quality":"SDTV","version":1},"src":"radarr:QualityParserFixture.should_parse_sdtv_quality"}
+{"title":"Some.Movie.S03E06.HDTV-WiDE","kind":"film","expected":{"quality":"SDTV","version":1},"src":"radarr:QualityParserFixture.should_parse_sdtv_quality"}
+{"title":"Movie Name.S10E27.WS.DSR.XviD-2HD","kind":"film","expected":{"quality":"SDTV","version":1},"src":"radarr:QualityParserFixture.should_parse_sdtv_quality"}
+{"title":"Movie Name.S03.TVRip.XviD-NOGRP","kind":"film","expected":{"quality":"SDTV","version":1},"src":"radarr:QualityParserFixture.should_parse_sdtv_quality"}
+{"title":"Some.Movie.S03E06.DVDRip.XviD-WiDE","kind":"film","expected":{"quality":"DVD","version":1},"src":"radarr:QualityParserFixture.should_parse_dvd_quality"}
+{"title":"Some.Movie.S03E06.DVD.Rip.XviD-WiDE","kind":"film","expected":{"quality":"DVD","version":1},"src":"radarr:QualityParserFixture.should_parse_dvd_quality"}
+{"title":"the.Movie Name.1x13.circles.ws.xvidvd-tns","kind":"film","expected":{"quality":"DVD","version":1},"src":"radarr:QualityParserFixture.should_parse_dvd_quality"}
+{"title":"the_movie.9x18.sunshine_days.ac3.ws_dvdrip_xvid-fov.avi","kind":"film","expected":{"quality":"DVD","version":1},"src":"radarr:QualityParserFixture.should_parse_dvd_quality"}
+{"title":"The.Third.Movie Name.2008.DVDRip.360p.H264 iPod -20-40","kind":"film","expected":{"quality":"DVD","version":1},"src":"radarr:QualityParserFixture.should_parse_dvd_quality"}
+{"title":"SomeMovie.2018.DVDRip.ts","kind":"film","expected":{"quality":"DVD","version":1},"src":"radarr:QualityParserFixture.should_parse_dvd_quality"}
+{"title":"Some.Movie.Magic.Rainbow.2007.DVD5.NTSC","kind":"film","expected":{"quality":"DVD-R","version":1},"src":"radarr:QualityParserFixture.should_parse_dvdr_quality"}
+{"title":"Some.Movie.Magic.Rainbow.2007.DVD9.NTSC","kind":"film","expected":{"quality":"DVD-R","version":1},"src":"radarr:QualityParserFixture.should_parse_dvdr_quality"}
+{"title":"Some.Movie.Magic.Rainbow.2007.DVDR.NTSC","kind":"film","expected":{"quality":"DVD-R","version":1},"src":"radarr:QualityParserFixture.should_parse_dvdr_quality"}
+{"title":"Some.Movie.Magic.Rainbow.2007.DVD-R.NTSC","kind":"film","expected":{"quality":"DVD-R","version":1},"src":"radarr:QualityParserFixture.should_parse_dvdr_quality"}
+{"title":"Some.Movie.2020.PAL.2xDVD9","kind":"film","expected":{"quality":"DVD-R","version":1},"src":"radarr:QualityParserFixture.should_parse_dvdr_quality"}
+{"title":"Some.Movie.2000.2DVD5","kind":"film","expected":{"quality":"DVD-R","version":1},"src":"radarr:QualityParserFixture.should_parse_dvdr_quality"}
+{"title":"Some.Movie.2005.PAL.MDVDR-SOMegRoUP","kind":"film","expected":{"quality":"DVD-R","version":1},"src":"radarr:QualityParserFixture.should_parse_dvdr_quality"}
+{"title":"Movie.Name.S01E10.The.Leviathan.480p.WEB-DL.x264-mSD","kind":"film","expected":{"quality":"WEBDL-480p","version":1},"src":"radarr:QualityParserFixture.should_parse_webdl480p_quality"}
+{"title":"Movie.Name.S04E10.Glee.Actually.480p.WEB-DL.x264-mSD","kind":"film","expected":{"quality":"WEBDL-480p","version":1},"src":"radarr:QualityParserFixture.should_parse_webdl480p_quality"}
+{"title":"Movie.Name.S06E11.The.Santa.Simulation.480p.WEB-DL.x264-mSD","kind":"film","expected":{"quality":"WEBDL-480p","version":1},"src":"radarr:QualityParserFixture.should_parse_webdl480p_quality"}
+{"title":"Movie.Name.S02E04.480p.WEB.DL.nSD.x264-NhaNc3","kind":"film","expected":{"quality":"WEBDL-480p","version":1},"src":"radarr:QualityParserFixture.should_parse_webdl480p_quality"}
+{"title":"[HorribleSubs] Movie Title! 2018 [Web][MKV][h264][480p][AAC 2.0][Softsubs (HorribleSubs)]","kind":"film","expected":{"quality":"WEBDL-480p","version":1},"src":"radarr:QualityParserFixture.should_parse_webdl480p_quality"}
+{"title":"[SubsPlease] Movie Title (540p) [AB649D32].mkv","kind":"film","expected":{"quality":"WEBDL-480p","version":1},"src":"radarr:QualityParserFixture.should_parse_webdl480p_quality"}
+{"title":"[Erai-raws] Movie Title [540p][Multiple Subtitle].mkv","kind":"film","expected":{"quality":"WEBDL-480p","version":1},"src":"radarr:QualityParserFixture.should_parse_webdl480p_quality"}
+{"title":"Movie.Name.1x04.ITA.WEBMux.x264-NovaRip","kind":"film","expected":{"quality":"WEBRip-480p","version":1},"src":"radarr:QualityParserFixture.should_parse_webrip480p_quality"}
+{"title":"Movie.Name (BD)(640x480(RAW) (BATCH 1) (1-13)","kind":"film","expected":{"quality":"Bluray-480p","version":1},"src":"radarr:QualityParserFixture.should_parse_bluray480p_quality"}
+{"title":"Movie.Name.S01E05.480p.BluRay.DD5.1.x264-HiSD","kind":"film","expected":{"quality":"Bluray-480p","version":1},"src":"radarr:QualityParserFixture.should_parse_bluray480p_quality"}
+{"title":"Movie.Name.S03E01-06.DUAL.BDRip.AC3.-HELLYWOOD","kind":"film","expected":{"quality":"Bluray-480p","version":1},"src":"radarr:QualityParserFixture.should_parse_bluray480p_quality"}
+{"title":"Movie.Name.2011.LIMITED.BluRay.360p.H264-20-40","kind":"film","expected":{"quality":"Bluray-480p","version":1},"src":"radarr:QualityParserFixture.should_parse_bluray480p_quality"}
+{"title":"Movie.Name.2011.BluRay.480i.DD.2.0.AVC.REMUX-FraMeSToR","kind":"film","expected":{"quality":"Bluray-480p","version":1},"src":"radarr:QualityParserFixture.should_parse_bluray480p_quality"}
+{"title":"Movie.Name.2011.480i.DD.2.0.AVC.REMUX-FraMeSToR","kind":"film","expected":{"quality":"Bluray-480p","version":1},"src":"radarr:QualityParserFixture.should_parse_bluray480p_quality"}
+{"title":"Movie Name - S01E01 - Title [HDTV]","kind":"film","expected":{"quality":"HDTV-720p","version":1},"src":"radarr:QualityParserFixture.should_parse_hdtv720p_quality"}
+{"title":"Movie Name - S01E01 - Title [HDTV-720p]","kind":"film","expected":{"quality":"HDTV-720p","version":1},"src":"radarr:QualityParserFixture.should_parse_hdtv720p_quality"}
+{"title":"Movie.Name S04E87 REPACK 720p HDTV x264 aAF","kind":"film","expected":{"quality":"HDTV-720p","version":2},"src":"radarr:QualityParserFixture.should_parse_hdtv720p_quality"}
+{"title":"S07E23 - [HDTV-720p].mkv ","kind":"film","expected":{"quality":"HDTV-720p","version":1},"src":"radarr:QualityParserFixture.should_parse_hdtv720p_quality"}
+{"title":"Movie.Name - S22E03 - MoneyBART - HD TV.mkv","kind":"film","expected":{"quality":"HDTV-720p","version":1},"src":"radarr:QualityParserFixture.should_parse_hdtv720p_quality"}
+{"title":"Movie.Name.S08E05.720p.HDTV.X264-DIMENSION","kind":"film","expected":{"quality":"HDTV-720p","version":1},"src":"radarr:QualityParserFixture.should_parse_hdtv720p_quality"}
+{"title":"E:\\Downloads\\tv\\Movie.Name.S01E01.720p.HDTV\\ajifajjjeaeaeqwer_eppj.avi","kind":"film","expected":{"quality":"HDTV-720p","version":1},"src":"radarr:QualityParserFixture.should_parse_hdtv720p_quality"}
+{"title":"Movie.Name.S01E08.Tourmaline.Nepal.720p.HDTV.x264-DHD","kind":"film","expected":{"quality":"HDTV-720p","version":1},"src":"radarr:QualityParserFixture.should_parse_hdtv720p_quality"}
+{"title":"Movie.Name.US.S12E17.HR.WS.PDTV.X264-DIMENSION","kind":"film","expected":{"quality":"HDTV-720p","version":1},"src":"radarr:QualityParserFixture.should_parse_hdtv720p_quality"}
+{"title":"Movie.Name.The.Lost.Pilots.Movie.HR.WS.PDTV.x264-DHD","kind":"film","expected":{"quality":"HDTV-720p","version":1},"src":"radarr:QualityParserFixture.should_parse_hdtv720p_quality"}
+{"title":"Movie.Name.The.Lost.Pilots.Movie.HR.WS.PDTV.x264-DHD-Remux.mkv","kind":"film","expected":{"quality":"HDTV-720p","version":1},"src":"radarr:QualityParserFixture.should_parse_hdtv720p_quality"}
+{"title":"Movie Name.S07E01.ARE.YOU.1080P.HDTV.X264-QCF","kind":"film","expected":{"quality":"HDTV-1080p","version":1},"src":"radarr:QualityParserFixture.should_parse_hdtv1080p_quality"}
+{"title":"Movie Name.S07E01.ARE.YOU.1080P.HDTV.x264-QCF","kind":"film","expected":{"quality":"HDTV-1080p","version":1},"src":"radarr:QualityParserFixture.should_parse_hdtv1080p_quality"}
+{"title":"Movie Name.S07E01.ARE.YOU.1080P.HDTV.proper.X264-QCF","kind":"film","expected":{"quality":"HDTV-1080p","version":2},"src":"radarr:QualityParserFixture.should_parse_hdtv1080p_quality"}
+{"title":"Movie Name - S01E01 - Title [HDTV-1080p]","kind":"film","expected":{"quality":"HDTV-1080p","version":1},"src":"radarr:QualityParserFixture.should_parse_hdtv1080p_quality"}
+{"title":"Movie.Name.2020.1080i.HDTV.DD5.1.H.264-NOGRP","kind":"film","expected":{"quality":"HDTV-1080p","version":1},"src":"radarr:QualityParserFixture.should_parse_hdtv1080p_quality"}
+{"title":"[NOGRP][国漫][诛仙][Movie Title 2022][19][HEVC][GB][4K]","kind":"film","expected":{"quality":"HDTV-2160p","version":1},"src":"radarr:QualityParserFixture.should_parse_hdtv2160p_quality"}
+{"title":"Movie Name S01E04 Mexicos Death Train 720p WEB DL","kind":"film","expected":{"quality":"WEBDL-720p","version":1},"src":"radarr:QualityParserFixture.should_parse_webdl720p_quality"}
+{"title":"Movie Name S02E21 720p WEB DL DD5 1 H 264","kind":"film","expected":{"quality":"WEBDL-720p","version":1},"src":"radarr:QualityParserFixture.should_parse_webdl720p_quality"}
+{"title":"Movie Name S04E22 720p WEB DL DD5 1 H 264 NFHD","kind":"film","expected":{"quality":"WEBDL-720p","version":1},"src":"radarr:QualityParserFixture.should_parse_webdl720p_quality"}
+{"title":"Movie Name - S11E06 - D-Yikes! - 720p WEB-DL.mkv","kind":"film","expected":{"quality":"WEBDL-720p","version":1},"src":"radarr:QualityParserFixture.should_parse_webdl720p_quality"}
+{"title":"Some.Movie.S02E15.720p.WEB-DL.DD5.1.H.264-SURFER","kind":"film","expected":{"quality":"WEBDL-720p","version":1},"src":"radarr:QualityParserFixture.should_parse_webdl720p_quality"}
+{"title":"S07E23 - [WEBDL].mkv ","kind":"film","expected":{"quality":"WEBDL-720p","version":1},"src":"radarr:QualityParserFixture.should_parse_webdl720p_quality"}
+{"title":"Movie Name S04E22 720p WEB-DL DD5.1 H264-EbP.mkv","kind":"film","expected":{"quality":"WEBDL-720p","version":1},"src":"radarr:QualityParserFixture.should_parse_webdl720p_quality"}
+{"title":"Movie Name.S04.720p.Web-Dl.Dd5.1.h264-P2PACK","kind":"film","expected":{"quality":"WEBDL-720p","version":1},"src":"radarr:QualityParserFixture.should_parse_webdl720p_quality"}
+{"title":"Movie Name.S02E04.720p.WEB.DL.nSD.x264-NhaNc3","kind":"film","expected":{"quality":"WEBDL-720p","version":1},"src":"radarr:QualityParserFixture.should_parse_webdl720p_quality"}
+{"title":"Movie Name.S04E25.720p.iTunesHD.AVC-TVS","kind":"film","expected":{"quality":"WEBDL-720p","version":1},"src":"radarr:QualityParserFixture.should_parse_webdl720p_quality"}
+{"title":"Movie Name.S06E23.720p.WebHD.h264-euHD","kind":"film","expected":{"quality":"WEBDL-720p","version":1},"src":"radarr:QualityParserFixture.should_parse_webdl720p_quality"}
+{"title":"Movie Name.2016.03.14.720p.WEB.x264-spamTV","kind":"film","expected":{"quality":"WEBDL-720p","version":1},"src":"radarr:QualityParserFixture.should_parse_webdl720p_quality"}
+{"title":"Movie Name.2016.03.14.720p.WEB.h264-spamTV","kind":"film","expected":{"quality":"WEBDL-720p","version":1},"src":"radarr:QualityParserFixture.should_parse_webdl720p_quality"}
+{"title":"Movie Name.S01E01.The.Insanity.Principle.720p.WEB-DL.DD5.1.H.264-BD","kind":"film","expected":{"quality":"WEBDL-720p","version":1},"src":"radarr:QualityParserFixture.should_parse_webdl720p_quality"}
+{"title":"[HorribleSubs] Movie Title! 2018 [Web][MKV][h264][720p][AAC 2.0][Softsubs (HorribleSubs)]","kind":"film","expected":{"quality":"WEBDL-720p","version":1},"src":"radarr:QualityParserFixture.should_parse_webdl720p_quality"}
+{"title":"[HorribleSubs] Movie Title! 2018 [Web][MKV][h264][AAC 2.0][Softsubs (HorribleSubs)]","kind":"film","expected":{"quality":"WEBDL-720p","version":1},"src":"radarr:QualityParserFixture.should_parse_webdl720p_quality"}
+{"title":"Movie.Title.2013.960p.WEB-DL.AAC2.0.H.264-squalor","kind":"film","expected":{"quality":"WEBDL-720p","version":1},"src":"radarr:QualityParserFixture.should_parse_webdl720p_quality"}
+{"title":"Movie.Title.2021.DP.WEB.720p.DDP.5.1.H.264.PLEX","kind":"film","expected":{"quality":"WEBDL-720p","version":1},"src":"radarr:QualityParserFixture.should_parse_webdl720p_quality"}
+{"title":"Movie.Title.ITA.720p.WEBMux.x264-NovaRip","kind":"film","expected":{"quality":"WEBRip-720p","version":1},"src":"radarr:QualityParserFixture.should_parse_webrip720p_quality"}
+{"title":"Movie Name.S04E01.720p.WEBRip.AAC2.0.x264-NFRiP","kind":"film","expected":{"quality":"WEBRip-720p","version":1},"src":"radarr:QualityParserFixture.should_parse_webrip720p_quality"}
+{"title":"Movie Name S09E03 1080p WEB DL DD5 1 H264 NFHD","kind":"film","expected":{"quality":"WEBDL-1080p","version":1},"src":"radarr:QualityParserFixture.should_parse_webdl1080p_quality"}
+{"title":"Movie Name S10E03 1080p WEB DL DD5 1 H 264 NFHD","kind":"film","expected":{"quality":"WEBDL-1080p","version":1},"src":"radarr:QualityParserFixture.should_parse_webdl1080p_quality"}
+{"title":"Movie.Name.S08E01.1080p.WEB-DL.DD5.1.H264-NFHD","kind":"film","expected":{"quality":"WEBDL-1080p","version":1},"src":"radarr:QualityParserFixture.should_parse_webdl1080p_quality"}
+{"title":"Movie.Name.S08E01.1080p.WEB-DL.proper.AAC2.0.H.264","kind":"film","expected":{"quality":"WEBDL-1080p","version":2},"src":"radarr:QualityParserFixture.should_parse_webdl1080p_quality"}
+{"title":"Movie Name S10E03 1080p WEB DL DD5 1 H 264 REPACK NFHD","kind":"film","expected":{"quality":"WEBDL-1080p","version":2},"src":"radarr:QualityParserFixture.should_parse_webdl1080p_quality"}
+{"title":"Movie.Name.S04E09.Swan.Song.1080p.WEB-DL.DD5.1.H.264-ECI","kind":"film","expected":{"quality":"WEBDL-1080p","version":1},"src":"radarr:QualityParserFixture.should_parse_webdl1080p_quality"}
+{"title":"Movie.Name.S06E11.The.Santa.Simulation.1080p.WEB-DL.DD5.1.H.264","kind":"film","expected":{"quality":"WEBDL-1080p","version":1},"src":"radarr:QualityParserFixture.should_parse_webdl1080p_quality"}
+{"title":"Movie.Name.Baby.S01E02.Night.2.[WEBDL-1080p].mkv","kind":"film","expected":{"quality":"WEBDL-1080p","version":1},"src":"radarr:QualityParserFixture.should_parse_webdl1080p_quality"}
+{"title":"Movie.Name.2016.03.14.1080p.WEB.x264-spamTV","kind":"film","expected":{"quality":"WEBDL-1080p","version":1},"src":"radarr:QualityParserFixture.should_parse_webdl1080p_quality"}
+{"title":"Movie.Name.2016.03.14.1080p.WEB.h264-spamTV","kind":"film","expected":{"quality":"WEBDL-1080p","version":1},"src":"radarr:QualityParserFixture.should_parse_webdl1080p_quality"}
+{"title":"Movie.Name.S01.1080p.WEB-DL.AAC2.0.AVC-TrollHD","kind":"film","expected":{"quality":"WEBDL-1080p","version":1},"src":"radarr:QualityParserFixture.should_parse_webdl1080p_quality"}
+{"title":"Series Title S06E08 1080p WEB h264-EXCLUSIVE","kind":"film","expected":{"quality":"WEBDL-1080p","version":1},"src":"radarr:QualityParserFixture.should_parse_webdl1080p_quality"}
+{"title":"Series Title S06E08 No One PROPER 1080p WEB DD5 1 H 264-EXCLUSIVE","kind":"film","expected":{"quality":"WEBDL-1080p","version":2},"src":"radarr:QualityParserFixture.should_parse_webdl1080p_quality"}
+{"title":"Series Title S06E08 No One PROPER 1080p WEB H 264-EXCLUSIVE","kind":"film","expected":{"quality":"WEBDL-1080p","version":2},"src":"radarr:QualityParserFixture.should_parse_webdl1080p_quality"}
+{"title":"The.Movie.Name.S25E21.Pay.Pal.1080p.WEB-DL.DD5.1.H.264-NTb","kind":"film","expected":{"quality":"WEBDL-1080p","version":1},"src":"radarr:QualityParserFixture.should_parse_webdl1080p_quality"}
+{"title":"The.Movie.Name.2017.1080p.WEB-DL.DD5.1.H.264.Remux.-NTb","kind":"film","expected":{"quality":"WEBDL-1080p","version":1},"src":"radarr:QualityParserFixture.should_parse_webdl1080p_quality"}
+{"title":"Movie.Name.2019.1080p.AMZN.WEB-DL.DDP5.1.H.264-NTG","kind":"film","expected":{"quality":"WEBDL-1080p","version":1},"src":"radarr:QualityParserFixture.should_parse_webdl1080p_quality"}
+{"title":"Movie.Name.2020.1080p.AMZN.WEB...","kind":"film","expected":{"quality":"WEBDL-1080p","version":1},"src":"radarr:QualityParserFixture.should_parse_webdl1080p_quality"}
+{"title":"Movie.Name.2020.1080p.AMZN.WEB.","kind":"film","expected":{"quality":"WEBDL-1080p","version":1},"src":"radarr:QualityParserFixture.should_parse_webdl1080p_quality"}
+{"title":"Movie Title - 2020 1080p Viva MKV WEB","kind":"film","expected":{"quality":"WEBDL-1080p","version":1},"src":"radarr:QualityParserFixture.should_parse_webdl1080p_quality"}
+{"title":"[HorribleSubs] Movie Title! 2018 [Web][MKV][h264][1080p][AAC 2.0][Softsubs (HorribleSubs)]","kind":"film","expected":{"quality":"WEBDL-1080p","version":1},"src":"radarr:QualityParserFixture.should_parse_webdl1080p_quality"}
+{"title":"Movie.Title.2020.MULTi.1080p.WEB.H264-ALLDAYiN (S:285/L:11)","kind":"film","expected":{"quality":"WEBDL-1080p","version":1},"src":"radarr:QualityParserFixture.should_parse_webdl1080p_quality"}
+{"title":"Movie Title (2020) MULTi WEB 1080p x264-JiHEFF (S:317/L:28)","kind":"film","expected":{"quality":"WEBDL-1080p","version":1},"src":"radarr:QualityParserFixture.should_parse_webdl1080p_quality"}
+{"title":"Movie.Titles.2020.1080p.NF.WEB.DD2.0.x264-SNEAkY","kind":"film","expected":{"quality":"WEBDL-1080p","version":1},"src":"radarr:QualityParserFixture.should_parse_webdl1080p_quality"}
+{"title":"The.Movie.2022.NORDiC.1080p.DV.HDR.WEB.H 265-NiDHUG","kind":"film","expected":{"quality":"WEBDL-1080p","version":1},"src":"radarr:QualityParserFixture.should_parse_webdl1080p_quality"}
+{"title":"Movie Title 2018 [WEB 1080p HEVC Opus] [Netaro]","kind":"film","expected":{"quality":"WEBDL-1080p","version":1},"src":"radarr:QualityParserFixture.should_parse_webdl1080p_quality"}
+{"title":"Movie Title 2018 (WEB 1080p HEVC Opus) [Netaro]","kind":"film","expected":{"quality":"WEBDL-1080p","version":1},"src":"radarr:QualityParserFixture.should_parse_webdl1080p_quality"}
+{"title":"Movie.Title.2024.German.Dubbed.DL.AAC.1080p.WEB.AVC-GROUP","kind":"film","expected":{"quality":"WEBDL-1080p","version":1},"src":"radarr:QualityParserFixture.should_parse_webdl1080p_quality"}
+{"title":"Movie.Name.S04E01.iNTERNAL.1080p.WEBRip.x264-QRUS","kind":"film","expected":{"quality":"WEBRip-1080p","version":1},"src":"radarr:QualityParserFixture.should_parse_webrip1080p_quality"}
+{"title":"Movie.Name.1x04.ITA.1080p.WEBMux.x264-NovaRip","kind":"film","expected":{"quality":"WEBRip-1080p","version":1},"src":"radarr:QualityParserFixture.should_parse_webrip1080p_quality"}
+{"title":"Movie.Name.2019.S02E07.Chapter.15.The.Believer.4Kto1080p.DSNYP.Webrip.x265.10bit.EAC3.5.1.Atmos.GokiTAoE","kind":"film","expected":{"quality":"WEBRip-1080p","version":1},"src":"radarr:QualityParserFixture.should_parse_webrip1080p_quality"}
+{"title":"Movie.Title.2019.1080p.AMZN.WEB-Rip.DDP.5.1.HEVC","kind":"film","expected":{"quality":"WEBRip-1080p","version":1},"src":"radarr:QualityParserFixture.should_parse_webrip1080p_quality"}
+{"title":"Movie.Name.2016.03.14.2160p.WEB.x264-spamTV","kind":"film","expected":{"quality":"WEBDL-2160p","version":1},"src":"radarr:QualityParserFixture.should_parse_webdl2160p_quality"}
+{"title":"Movie.Name.2016.03.14.2160p.WEB.h264-spamTV","kind":"film","expected":{"quality":"WEBDL-2160p","version":1},"src":"radarr:QualityParserFixture.should_parse_webdl2160p_quality"}
+{"title":"Movie.Name.2016.03.14.2160p.WEB.PROPER.h264-spamTV","kind":"film","expected":{"quality":"WEBDL-2160p","version":2},"src":"radarr:QualityParserFixture.should_parse_webdl2160p_quality"}
+{"title":"[HorribleSubs] Movie Title! 2018 [Web][MKV][h264][2160p][AAC 2.0][Softsubs (HorribleSubs)]","kind":"film","expected":{"quality":"WEBDL-2160p","version":1},"src":"radarr:QualityParserFixture.should_parse_webdl2160p_quality"}
+{"title":"Movie Name 2020 WEB-DL 4K H265 10bit HDR DDP5.1 Atmos-PTerWEB","kind":"film","expected":{"quality":"WEBDL-2160p","version":1},"src":"radarr:QualityParserFixture.should_parse_webdl2160p_quality"}
+{"title":"The.Movie.2022.NORDiC.2160p.DV.HDR.WEB.H.265-NiDHUG","kind":"film","expected":{"quality":"WEBDL-2160p","version":1},"src":"radarr:QualityParserFixture.should_parse_webdl2160p_quality"}
+{"title":"Movie.Name.2024.German.Dubbed.DL.AAC.2160p.DV.HDR.WEB.HEVC-GROUP","kind":"film","expected":{"quality":"WEBDL-2160p","version":1},"src":"radarr:QualityParserFixture.should_parse_webdl2160p_quality"}
+{"title":"Movie.Name.2024.German.AC3D.DL.2160p.Hybrid.WEB.DV.HDR10Plus.HEVC-GROUP","kind":"film","expected":{"quality":"WEBDL-2160p","version":1},"src":"radarr:QualityParserFixture.should_parse_webdl2160p_quality"}
+{"title":"Movie.Name.2024.German.Atmos.Dubbed.DL.2160p.Hybrid.WEB.DV.HDR10Plus.HEVC-GROUP","kind":"film","expected":{"quality":"WEBDL-2160p","version":1},"src":"radarr:QualityParserFixture.should_parse_webdl2160p_quality"}
+{"title":"Movie.Name.2024.German.EAC3D.DL.2160p.Hybrid.WEB.DV.HDR10Plus.HEVC-GROUP","kind":"film","expected":{"quality":"WEBDL-2160p","version":1},"src":"radarr:QualityParserFixture.should_parse_webdl2160p_quality"}
+{"title":"Movie Name S01E01.2160P AMZN WEBRIP DD2.0 HI10P X264-TROLLUHD","kind":"film","expected":{"quality":"WEBRip-2160p","version":1},"src":"radarr:QualityParserFixture.should_parse_webrip2160p_quality"}
+{"title":"Movie ADD Name S01E01.2160P AMZN WEBRIP DD2.0 X264-TROLLUHD","kind":"film","expected":{"quality":"WEBRip-2160p","version":1},"src":"radarr:QualityParserFixture.should_parse_webrip2160p_quality"}
+{"title":"Movie.Name.S01E01.2160p.AMZN.WEBRip.DD2.0.Hi10p.X264-TrollUHD","kind":"film","expected":{"quality":"WEBRip-2160p","version":1},"src":"radarr:QualityParserFixture.should_parse_webrip2160p_quality"}
+{"title":"Movie Name S01E01 2160p AMZN WEBRip DD2.0 Hi10P x264-TrollUHD","kind":"film","expected":{"quality":"WEBRip-2160p","version":1},"src":"radarr:QualityParserFixture.should_parse_webrip2160p_quality"}
+{"title":"Movie.Name.S03E01-06.DUAL.Bluray.AC3.-HELLYWOOD.avi","kind":"film","expected":{"quality":"Bluray-720p","version":1},"src":"radarr:QualityParserFixture.should_parse_bluray720p_quality"}
+{"title":"Movie Name - S01E03 - Come Fly With Me - 720p BluRay.mkv","kind":"film","expected":{"quality":"Bluray-720p","version":1},"src":"radarr:QualityParserFixture.should_parse_bluray720p_quality"}
+{"title":"Movie Name.S03E01.The Electric Can Opener Fluctuation.m2ts","kind":"film","expected":{"quality":"Bluray-720p","version":1},"src":"radarr:QualityParserFixture.should_parse_bluray720p_quality"}
+{"title":"Movie.Name.S01E02.Chained.Heat.[Bluray720p].mkv","kind":"film","expected":{"quality":"Bluray-720p","version":1},"src":"radarr:QualityParserFixture.should_parse_bluray720p_quality"}
+{"title":"[FFF] Movie Name - 01 [BD][720p-AAC][0601BED4]","kind":"film","expected":{"quality":"Bluray-720p","version":1},"src":"radarr:QualityParserFixture.should_parse_bluray720p_quality"}
+{"title":"[coldhell] Movie v3 [BD720p][03192D4C]","kind":"film","expected":{"quality":"Bluray-720p","version":1},"src":"radarr:QualityParserFixture.should_parse_bluray720p_quality"}
+{"title":"[RandomRemux] Movie - 01 [720p BD][043EA407].mkv","kind":"film","expected":{"quality":"Bluray-720p","version":1},"src":"radarr:QualityParserFixture.should_parse_bluray720p_quality"}
+{"title":"[Kaylith] Movie Friends Movies - 01 [BD 720p AAC][B7EEE164].mkv","kind":"film","expected":{"quality":"Bluray-720p","version":1},"src":"radarr:QualityParserFixture.should_parse_bluray720p_quality"}
+{"title":"Movie.Name.S03E01-06.DUAL.Blu-ray.AC3.-HELLYWOOD.avi","kind":"film","expected":{"quality":"Bluray-720p","version":1},"src":"radarr:QualityParserFixture.should_parse_bluray720p_quality"}
+{"title":"Movie.Name.S03E01-06.DUAL.720p.Blu-ray.AC3.-HELLYWOOD.avi","kind":"film","expected":{"quality":"Bluray-720p","version":1},"src":"radarr:QualityParserFixture.should_parse_bluray720p_quality"}
+{"title":"[Elysium]Movie.Name.01(BD.720p.AAC.DA)[0BB96AD8].mkv","kind":"film","expected":{"quality":"Bluray-720p","version":1},"src":"radarr:QualityParserFixture.should_parse_bluray720p_quality"}
+{"title":"Movie.Name.S01E01.33.720p.HDDVD.x264-SiNNERS.mkv","kind":"film","expected":{"quality":"Bluray-720p","version":1},"src":"radarr:QualityParserFixture.should_parse_bluray720p_quality"}
+{"title":"Movie.Name.S01E07.RERIP.720p.BluRay.x264-DEMAND","kind":"film","expected":{"quality":"Bluray-720p","version":2},"src":"radarr:QualityParserFixture.should_parse_bluray720p_quality"}
+{"title":"Movie.Name.2016.2018.720p.MBluRay.x264-CRUELTY.mkv","kind":"film","expected":{"quality":"Bluray-720p","version":1},"src":"radarr:QualityParserFixture.should_parse_bluray720p_quality"}
+{"title":"Movie.Name.2019.720p.MBLURAY.x264-MBLURAYFANS.mkv","kind":"film","expected":{"quality":"Bluray-720p","version":1},"src":"radarr:QualityParserFixture.should_parse_bluray720p_quality"}
+{"title":"Movie.Name2017.720p.MBluRay.x264-TREBLE.mkv","kind":"film","expected":{"quality":"Bluray-720p","version":1},"src":"radarr:QualityParserFixture.should_parse_bluray720p_quality"}
+{"title":"Movie.Name.2.Parte.2.ITA-ENG.720p.BDMux.DD5.1.x264-DarkSideMux","kind":"film","expected":{"quality":"Bluray-720p","version":1},"src":"radarr:QualityParserFixture.should_parse_bluray720p_quality"}
+{"title":"Movie.Hunter.2018.720p.Blu-ray.Remux.AVC.FLAC.2.0-SiCFoI","kind":"film","expected":{"quality":"Bluray-720p","version":1},"src":"radarr:QualityParserFixture.should_parse_bluray720p_quality"}
+{"title":"Movie.Name.2011.720p.DD.2.0.AVC.REMUX-FraMeSToR","kind":"film","expected":{"quality":"Bluray-720p","version":1},"src":"radarr:QualityParserFixture.should_parse_bluray720p_quality"}
+{"title":"Movie Title - S01E03 - Come Fly With Me - 1080p BluRay.mkv","kind":"film","expected":{"quality":"Bluray-1080p","version":1},"src":"radarr:QualityParserFixture.should_parse_bluray1080p_quality"}
+{"title":"Movie.Title.S02E13.1080p.BluRay.x264-AVCDVD","kind":"film","expected":{"quality":"Bluray-1080p","version":1},"src":"radarr:QualityParserFixture.should_parse_bluray1080p_quality"}
+{"title":"Movie.S01E02.Chained.Heat.[Bluray1080p].mkv","kind":"film","expected":{"quality":"Bluray-1080p","version":1},"src":"radarr:QualityParserFixture.should_parse_bluray1080p_quality"}
+{"title":"[FFF] Movie no Muromi-san - 10 [BD][1080p-FLAC][0C4091AF]","kind":"film","expected":{"quality":"Bluray-1080p","version":1},"src":"radarr:QualityParserFixture.should_parse_bluray1080p_quality"}
+{"title":"[coldhell] Movie v2 [BD1080p][5A45EABE].mkv","kind":"film","expected":{"quality":"Bluray-1080p","version":1},"src":"radarr:QualityParserFixture.should_parse_bluray1080p_quality"}
+{"title":"[Kaylith] Movie Friends Specials - 01 [BD 1080p FLAC][429FD8C7].mkv","kind":"film","expected":{"quality":"Bluray-1080p","version":1},"src":"radarr:QualityParserFixture.should_parse_bluray1080p_quality"}
+{"title":"[Zurako] Log Movie - 01 - The Movie (BD 1080p AAC) [7AE12174].mkv","kind":"film","expected":{"quality":"Bluray-1080p","version":1},"src":"radarr:QualityParserFixture.should_parse_bluray1080p_quality"}
+{"title":"Movie.S03E01-06.DUAL.1080p.Blu-ray.AC3.-HELLYWOOD.avi","kind":"film","expected":{"quality":"Bluray-1080p","version":1},"src":"radarr:QualityParserFixture.should_parse_bluray1080p_quality"}
+{"title":"[Coalgirls]_Movie!!_01_(1920x1080_Blu-ray_FLAC)_[8370CB8F].mkv","kind":"film","expected":{"quality":"Bluray-1080p","version":1},"src":"radarr:QualityParserFixture.should_parse_bluray1080p_quality"}
+{"title":"Movie.Name.2016.2018.1080p.MBluRay.x264-CRUELTY.mkv","kind":"film","expected":{"quality":"Bluray-1080p","version":1},"src":"radarr:QualityParserFixture.should_parse_bluray1080p_quality"}
+{"title":"Movie.Name.2019.1080p.MBLURAY.x264-MBLURAYFANS.mkv","kind":"film","expected":{"quality":"Bluray-1080p","version":1},"src":"radarr:QualityParserFixture.should_parse_bluray1080p_quality"}
+{"title":"Movie.Name2017.1080p.MBluRay.x264-TREBLE.mkv","kind":"film","expected":{"quality":"Bluray-1080p","version":1},"src":"radarr:QualityParserFixture.should_parse_bluray1080p_quality"}
+{"title":"Movie.Name.2011.UHD.BluRay.DD5.1.HDR.x265-CtrlHD/ctrlhd-rotpota-1080p.mkv","kind":"film","expected":{"quality":"Bluray-1080p","version":1},"src":"radarr:QualityParserFixture.should_parse_bluray1080p_quality"}
+{"title":"Movie Name 2005 1080p UHD BluRay DD+7.1 x264-LoRD.mkv","kind":"film","expected":{"quality":"Bluray-1080p","version":1},"src":"radarr:QualityParserFixture.should_parse_bluray1080p_quality"}
+{"title":"Movie.Name.2011.1080p.UHD.BluRay.DD5.1.HDR.x265-CtrlHD.mkv","kind":"film","expected":{"quality":"Bluray-1080p","version":1},"src":"radarr:QualityParserFixture.should_parse_bluray1080p_quality"}
+{"title":"Movie.Name.2016.German.DTS.DL.1080p.UHDBD.x265-TDO.mkv","kind":"film","expected":{"quality":"Bluray-1080p","version":1},"src":"radarr:QualityParserFixture.should_parse_bluray1080p_quality"}
+{"title":"Movie.Name.2021.1080p.BDLight.x265-AVCDVD","kind":"film","expected":{"quality":"Bluray-1080p","version":1},"src":"radarr:QualityParserFixture.should_parse_bluray1080p_quality"}
+{"title":"Movie.Title.2012.German.DL.1080p.UHD2BD.x264-QfG","kind":"film","expected":{"quality":"Bluray-1080p","version":1},"src":"radarr:QualityParserFixture.should_parse_bluray1080p_quality"}
+{"title":"Movie.Title.2005.1080p.HDDVDRip.x264","kind":"film","expected":{"quality":"Bluray-1080p","version":1},"src":"radarr:QualityParserFixture.should_parse_bluray1080p_quality"}
+{"title":"Movie.Title.2019.German.DL.1080p.HDR.UHDBDRip.AV1-GROUP","kind":"film","expected":{"quality":"Bluray-1080p","version":1},"src":"radarr:QualityParserFixture.should_parse_bluray1080p_quality"}
+{"title":"Movie.Title.2014.German.OPUS.DL.1080p.UHDBDRiP.HDR.AV1-GROUP","kind":"film","expected":{"quality":"Bluray-1080p","version":1},"src":"radarr:QualityParserFixture.should_parse_bluray1080p_quality"}
+{"title":"Movie.Title.1999.German.DL.1080p.HDR.UHDBDRip.AV1-GROUP","kind":"film","expected":{"quality":"Bluray-1080p","version":1},"src":"radarr:QualityParserFixture.should_parse_bluray1080p_quality"}
+{"title":"Movie.Title.1993.Uncut.German.DL.1080p.HDR.UHDBDRip.h265-GROUP","kind":"film","expected":{"quality":"Bluray-1080p","version":1},"src":"radarr:QualityParserFixture.should_parse_bluray1080p_quality"}
+{"title":"Movie.S01E02.Chained.Heat.[Bluray2160p].mkv","kind":"film","expected":{"quality":"Bluray-2160p","version":1},"src":"radarr:QualityParserFixture.should_parse_bluray2160p_quality"}
+{"title":"[FFF] Movie no Movie-san - 10 [BD][2160p-FLAC][0C4091AF]","kind":"film","expected":{"quality":"Bluray-2160p","version":1},"src":"radarr:QualityParserFixture.should_parse_bluray2160p_quality"}
+{"title":"[coldhell] Movie v2 [BD2160p][5A45EABE].mkv","kind":"film","expected":{"quality":"Bluray-2160p","version":1},"src":"radarr:QualityParserFixture.should_parse_bluray2160p_quality"}
+{"title":"[Kaylith] Movie Friends Specials - 01 [BD 2160p FLAC][429FD8C7].mkv","kind":"film","expected":{"quality":"Bluray-2160p","version":1},"src":"radarr:QualityParserFixture.should_parse_bluray2160p_quality"}
+{"title":"[Zurako] Log Movie - 01 - The Movie (BD 2160p AAC) [7AE12174].mkv","kind":"film","expected":{"quality":"Bluray-2160p","version":1},"src":"radarr:QualityParserFixture.should_parse_bluray2160p_quality"}
+{"title":"Movie.Title.S03E01-06.DUAL.2160p.Blu-ray.AC3.-HELLYWOOD.avi","kind":"film","expected":{"quality":"Bluray-2160p","version":1},"src":"radarr:QualityParserFixture.should_parse_bluray2160p_quality"}
+{"title":"[Coalgirls]_Movie!!_01_(3840x2160_Blu-ray_FLAC)_[8370CB8F].mkv","kind":"film","expected":{"quality":"Bluray-2160p","version":1},"src":"radarr:QualityParserFixture.should_parse_bluray2160p_quality"}
+{"title":"Movie.Title.2016.2018.2160p.MBluRay.x264-CRUELTY.mkv","kind":"film","expected":{"quality":"Bluray-2160p","version":1},"src":"radarr:QualityParserFixture.should_parse_bluray2160p_quality"}
+{"title":"Movie.Title.2019.2160p.MBLURAY.x264-MBLURAYFANS.mkv","kind":"film","expected":{"quality":"Bluray-2160p","version":1},"src":"radarr:QualityParserFixture.should_parse_bluray2160p_quality"}
+{"title":"Movie.Title.2017.2160p.MBluRay.x264-TREBLE.mkv","kind":"film","expected":{"quality":"Bluray-2160p","version":1},"src":"radarr:QualityParserFixture.should_parse_bluray2160p_quality"}
+{"title":"Movie.Name.2020.German.UHDBD.2160p.HDR10.HEVC.EAC3.DL-pmHD.mkv","kind":"film","expected":{"quality":"Bluray-2160p","version":1},"src":"radarr:QualityParserFixture.should_parse_bluray2160p_quality"}
+{"title":"Movie.Title.2014.2160p.UHD.BluRay.X265-IAMABLE.mkv","kind":"film","expected":{"quality":"Bluray-2160p","version":1},"src":"radarr:QualityParserFixture.should_parse_bluray2160p_quality"}
+{"title":"Movie.Title.2014.2160p.BDRip.AAC.7.1.HDR10.x265.10bit-Markll","kind":"film","expected":{"quality":"Bluray-2160p","version":1},"src":"radarr:QualityParserFixture.should_parse_bluray2160p_quality"}
+{"title":"Movie.Title.1956.German.DL.2160p.HDR.UHDBDRip.h266-GROUP","kind":"film","expected":{"quality":"Bluray-2160p","version":1},"src":"radarr:QualityParserFixture.should_parse_bluray2160p_quality"}
+{"title":"Movie.Title.2021.4K.HDR.2160P.UHDBDRip.HEVC-10bit.GROUP","kind":"film","expected":{"quality":"Bluray-2160p","version":1},"src":"radarr:QualityParserFixture.should_parse_bluray2160p_quality"}
+{"title":"Movie.Name.2004.576p.BDRip.x264-HANDJOB","kind":"film","expected":{"quality":"Bluray-576p","version":1},"src":"radarr:QualityParserFixture.should_parse_bluray576p_quality"}
+{"title":"Movie.Title.S01E05.576p.BluRay.DD5.1.x264-HiSD","kind":"film","expected":{"quality":"Bluray-576p","version":1},"src":"radarr:QualityParserFixture.should_parse_bluray576p_quality"}
+{"title":"Movie.1993.720p.BluRay.REMUX.AVC.FLAC.2.0-BLURANiUM","kind":"film","expected":{"quality":"Bluray-720p","version":1},"src":"radarr:QualityParserFixture.should_parse_remux720p_as_bluray720p_quality"}
+{"title":"Movie.Title.2016.REMUX.1080p.BluRay.AVC.DTS-HD.MA.5.1-iFT","kind":"film","expected":{"quality":"Remux-1080p","version":1},"src":"radarr:QualityParserFixture.should_parse_remux1080p_quality"}
+{"title":"Movie.Name.2008.REMUX.1080p.Bluray.AVC.DTS-HR.MA.5.1-LEGi0N","kind":"film","expected":{"quality":"Remux-1080p","version":1},"src":"radarr:QualityParserFixture.should_parse_remux1080p_quality"}
+{"title":"Movie.Name.2008.BDREMUX.1080p.Bluray.AVC.DTS-HR.MA.5.1-LEGi0N","kind":"film","expected":{"quality":"Remux-1080p","version":1},"src":"radarr:QualityParserFixture.should_parse_remux1080p_quality"}
+{"title":"Movie.Title.M.2008.USA.BluRay.Remux.1080p.MPEG-2.DD.5.1-TDD","kind":"film","expected":{"quality":"Remux-1080p","version":1},"src":"radarr:QualityParserFixture.should_parse_remux1080p_quality"}
+{"title":"Movie.Title.2018.1080p.BluRay.REMUX.MPEG-2.DTS-HD.MA.5.1-EPSiLON","kind":"film","expected":{"quality":"Remux-1080p","version":1},"src":"radarr:QualityParserFixture.should_parse_remux1080p_quality"}
+{"title":"Movie.Title.II.2003.4K.BluRay.Remux.1080p.AVC.DTS-HD.MA.5.1-BMF","kind":"film","expected":{"quality":"Remux-1080p","version":1},"src":"radarr:QualityParserFixture.should_parse_remux1080p_quality"}
+{"title":"Movie Title 2022 (BDRemux 1080p HEVC FLAC) [Netaro]","kind":"film","expected":{"quality":"Remux-1080p","version":1},"src":"radarr:QualityParserFixture.should_parse_remux1080p_quality"}
+{"title":"[Vodes] Movie Title - Other Title (2020) [BDRemux 1080p HEVC Dual-Audio]","kind":"film","expected":{"quality":"Remux-1080p","version":1},"src":"radarr:QualityParserFixture.should_parse_remux1080p_quality"}
+{"title":"This.Wonderful.Movie.1991.German.ML.1080p.BluRay.AVC-GeRMaNSCeNEGRoUP","kind":"film","expected":{"quality":"Remux-1080p","version":1},"src":"radarr:QualityParserFixture.should_parse_remux1080p_quality"}
+{"title":"Movie.Name.2011.1080p.DD.2.0.AVC.REMUX-FraMeSToR","kind":"film","expected":{"quality":"Remux-1080p","version":1},"src":"radarr:QualityParserFixture.should_parse_remux1080p_quality"}
+{"title":"Movie Name 2018 1080p BluRay Hybrid-REMUX AVC TRUEHD 5.1 Dual Audio-ZR-","kind":"film","expected":{"quality":"Remux-1080p","version":1},"src":"radarr:QualityParserFixture.should_parse_remux1080p_quality"}
+{"title":"Movie.Name.2018.1080p.BluRay.Hybrid-REMUX.AVC.TRUEHD.5.1.Dual.Audio-ZR-","kind":"film","expected":{"quality":"Remux-1080p","version":1},"src":"radarr:QualityParserFixture.should_parse_remux1080p_quality"}
+{"title":"Movie.Title.2016.REMUX.2160p.BluRay.AVC.DTS-HD.MA.5.1-iFT","kind":"film","expected":{"quality":"Remux-2160p","version":1},"src":"radarr:QualityParserFixture.should_parse_remux2160p_quality"}
+{"title":"Movie.Name.2008.REMUX.2160p.Bluray.AVC.DTS-HR.MA.5.1-LEGi0N","kind":"film","expected":{"quality":"Remux-2160p","version":1},"src":"radarr:QualityParserFixture.should_parse_remux2160p_quality"}
+{"title":"Movie.Title.1980.2160p.UHD.BluRay.Remux.HDR.HEVC.DTS-HD.MA.5.1-PmP.mkv","kind":"film","expected":{"quality":"Remux-2160p","version":1},"src":"radarr:QualityParserFixture.should_parse_remux2160p_quality"}
+{"title":"Movie.Title.2016.T1.UHDRemux.2160p.HEVC.Dual.AC3.5.1-TrueHD.5.1.Sub","kind":"film","expected":{"quality":"Remux-2160p","version":1},"src":"radarr:QualityParserFixture.should_parse_remux2160p_quality"}
+{"title":"[Dolby Vision] Movie.Title.S07.MULTi.UHD.BLURAY.REMUX.DV-NoTag","kind":"film","expected":{"quality":"Remux-2160p","version":1},"src":"radarr:QualityParserFixture.should_parse_remux2160p_quality"}
+{"title":"Movie.Name.2020.German.UHDBD.2160p.HDR10.HEVC.EAC3.DL.Remux-pmHD.mkv","kind":"film","expected":{"quality":"Remux-2160p","version":1},"src":"radarr:QualityParserFixture.should_parse_remux2160p_quality"}
+{"title":"Movie Name (2021) [Remux-2160p x265 HDR 10-BIT DTS-HD MA 7.1]-FraMeSToR.mkv","kind":"film","expected":{"quality":"Remux-2160p","version":1},"src":"radarr:QualityParserFixture.should_parse_remux2160p_quality"}
+{"title":"This.Wonderful.Movie.1991.German.ML.2160p.BluRay.HEVC-GeRMaNSCeNEGRoUP","kind":"film","expected":{"quality":"Remux-2160p","version":1},"src":"radarr:QualityParserFixture.should_parse_remux2160p_quality"}
+{"title":"Movie.Name.2011.2160p.DD.2.0.AVC.REMUX-FraMeSToR","kind":"film","expected":{"quality":"Remux-2160p","version":1},"src":"radarr:QualityParserFixture.should_parse_remux2160p_quality"}
+{"title":"Movie Name 2018 2160p BluRay Hybrid-REMUX AVC TRUEHD 5.1 Dual Audio-ZR-","kind":"film","expected":{"quality":"Remux-2160p","version":1},"src":"radarr:QualityParserFixture.should_parse_remux2160p_quality"}
+{"title":"Movie.Name.2018.2160p.BluRay.Hybrid-REMUX.AVC.TRUEHD.5.1.Dual.Audio-ZR-","kind":"film","expected":{"quality":"Remux-2160p","version":1},"src":"radarr:QualityParserFixture.should_parse_remux2160p_quality"}
+{"title":"Movie.Title.2013.BDISO","kind":"film","expected":{"quality":"BR-DISK","version":1},"src":"radarr:QualityParserFixture.should_parse_brdisk_1080p_quality"}
+{"title":"Movie.Title.2005.MULTi.COMPLETE.BLURAY-VLS","kind":"film","expected":{"quality":"BR-DISK","version":1},"src":"radarr:QualityParserFixture.should_parse_brdisk_1080p_quality"}
+{"title":"Movie Name (2012) Bluray ISO [USENET-TURK]","kind":"film","expected":{"quality":"BR-DISK","version":1},"src":"radarr:QualityParserFixture.should_parse_brdisk_1080p_quality"}
+{"title":"Movie Name.1993..BD25.ISO","kind":"film","expected":{"quality":"BR-DISK","version":1},"src":"radarr:QualityParserFixture.should_parse_brdisk_1080p_quality"}
+{"title":"Movie.Title.2012.Bluray.1080p.3D.AVC.DTS-HD.MA.5.1.iso","kind":"film","expected":{"quality":"BR-DISK","version":1},"src":"radarr:QualityParserFixture.should_parse_brdisk_1080p_quality"}
+{"title":"Movie.Title.1996.Bluray.ISO","kind":"film","expected":{"quality":"BR-DISK","version":1},"src":"radarr:QualityParserFixture.should_parse_brdisk_1080p_quality"}
+{"title":"Random.Title.2010.1080p.HD.DVD.AVC.DDP.5.1-GRouP","kind":"film","expected":{"quality":"BR-DISK","version":1},"src":"radarr:QualityParserFixture.should_parse_brdisk_1080p_quality"}
+{"title":"Movie Title 2005 1080p USA Blu-ray AVC DTS-HD MA 5.1-PTP","kind":"film","expected":{"quality":"BR-DISK","version":1},"src":"radarr:QualityParserFixture.should_parse_brdisk_1080p_quality"}
+{"title":"Movie Title 2014 1080p Blu-ray AVC DTS-HD MA 5.1-PTP","kind":"film","expected":{"quality":"BR-DISK","version":1},"src":"radarr:QualityParserFixture.should_parse_brdisk_1080p_quality"}
+{"title":"Movie Title 1976 2160p UHD Blu-ray DTS-HD MA 5.1 DV HDR HEVC-UNTOUCHED","kind":"film","expected":{"quality":"BR-DISK","version":1},"src":"radarr:QualityParserFixture.should_parse_brdisk_1080p_quality"}
+{"title":"Movie Title 2004 1080p FRA Blu-ray VC-1 TrueHD 5.1-HDBEE","kind":"film","expected":{"quality":"BR-DISK","version":1},"src":"radarr:QualityParserFixture.should_parse_brdisk_1080p_quality"}
+{"title":"BD25.Movie.Title.1994.1080p.DTS-HD","kind":"film","expected":{"quality":"BR-DISK","version":1},"src":"radarr:QualityParserFixture.should_parse_brdisk_1080p_quality"}
+{"title":"Movie.Title.1997.1080p.NL.BD-50","kind":"film","expected":{"quality":"BR-DISK","version":1},"src":"radarr:QualityParserFixture.should_parse_brdisk_1080p_quality"}
+{"title":"Movie Title 2009 3D BD 2009 UNTOUCHED","kind":"film","expected":{"quality":"BR-DISK","version":1},"src":"radarr:QualityParserFixture.should_parse_brdisk_1080p_quality"}
+{"title":"Movie.Title.1982.1080p.HD.DVD.VC-1.DD+.5.1","kind":"film","expected":{"quality":"BR-DISK","version":1},"src":"radarr:QualityParserFixture.should_parse_brdisk_1080p_quality"}
+{"title":"Movie.Title.2007.1080p.HD.DVD.DD+.AVC","kind":"film","expected":{"quality":"BR-DISK","version":1},"src":"radarr:QualityParserFixture.should_parse_brdisk_1080p_quality"}
+{"title":"Movie.Title.2008.1080i.XXX.Blu-ray.MPEG-2.LPCM2.0.ISO","kind":"film","expected":{"quality":"BR-DISK","version":1},"src":"radarr:QualityParserFixture.should_parse_brdisk_1080p_quality"}
+{"title":"Movie.Title.2008.BONUS.GERMAN.SUBBED.COMPLETE.BLURAY","kind":"film","expected":{"quality":"BR-DISK","version":1},"src":"radarr:QualityParserFixture.should_parse_brdisk_1080p_quality"}
+{"title":"The German 2021 Bluray AVC","kind":"film","expected":{"quality":"BR-DISK","version":1},"src":"radarr:QualityParserFixture.should_parse_brdisk_1080p_quality"}
+{"title":"German.Only.Movie.2021.French.1080p.BluRay.AVC-UNTAVC","kind":"film","expected":{"quality":"BR-DISK","version":1},"src":"radarr:QualityParserFixture.should_parse_brdisk_1080p_quality"}
+{"title":"Movie.Title.2008.US.Directors.Cut.UHD.BD66.Blu-ray","kind":"film","expected":{"quality":"BR-DISK","version":1},"src":"radarr:QualityParserFixture.should_parse_brdisk_1080p_quality"}
+{"title":"Movie.2009.Blu.ray.AVC.DTS.HD.MA.5.1","kind":"film","expected":{"quality":"BR-DISK","version":1},"src":"radarr:QualityParserFixture.should_parse_brdisk_1080p_quality"}
+{"title":"[BD]Movie.Title.2008.2023.1080p.COMPLETE.BLURAY-RlsGrp","kind":"film","expected":{"quality":"BR-DISK","version":1},"src":"radarr:QualityParserFixture.should_parse_brdisk_1080p_quality"}
+{"title":"Movie.Title.2015.Open.Matte.1080i.HDTV.DD5.1.MPEG2","kind":"film","expected":{"quality":"Raw-HD","version":1},"src":"radarr:QualityParserFixture.should_parse_raw_quality"}
+{"title":"Movie.Title.2009.1080i.HDTV.AAC2.0.MPEG2-PepelefuF","kind":"film","expected":{"quality":"Raw-HD","version":1},"src":"radarr:QualityParserFixture.should_parse_raw_quality"}
+{"title":"Some.Movie.S02E15","kind":"film","expected":{"quality":"Unknown","version":1},"src":"radarr:QualityParserFixture.quality_parse"}
+{"title":"Movie Name - 11x11 - Quickie","kind":"film","expected":{"quality":"Unknown","version":1},"src":"radarr:QualityParserFixture.quality_parse"}
+{"title":"Movie.Name.S01E01.webm","kind":"film","expected":{"quality":"Unknown","version":1},"src":"radarr:QualityParserFixture.quality_parse"}
+{"title":"Movie.Title.S01E01.The.Web.MT-dd","kind":"film","expected":{"quality":"Unknown","version":1},"src":"radarr:QualityParserFixture.quality_parse"}
+{"title":"Movie Title 2018 REPACK 720p HDTV x264 aAF","kind":"film","expected":{"repack":true,"version":2},"src":"radarr:QualityParserFixture.should_be_able_to_parse_repack"}
+{"title":"Movie.Title.2018.REPACK.720p.HDTV.x264-aAF","kind":"film","expected":{"repack":true,"version":2},"src":"radarr:QualityParserFixture.should_be_able_to_parse_repack"}
+{"title":"Movie.Title.2018.REPACK2.720p.HDTV.x264-aAF","kind":"film","expected":{"repack":true,"version":3},"src":"radarr:QualityParserFixture.should_be_able_to_parse_repack"}
+{"title":"Movie.Title.2018.PROPER.720p.HDTV.x264-aAF","kind":"film","expected":{"repack":false,"version":2},"src":"radarr:QualityParserFixture.should_be_able_to_parse_repack"}
+{"title":"Movie.Title.2018.RERIP.720p.BluRay.x264-DEMAND","kind":"film","expected":{"repack":true,"version":2},"src":"radarr:QualityParserFixture.should_be_able_to_parse_repack"}
+{"title":"Movie.Title.2018.RERIP2.720p.BluRay.x264-DEMAND","kind":"film","expected":{"repack":true,"version":3},"src":"radarr:QualityParserFixture.should_be_able_to_parse_repack"}
+{"title":"Movie.2009.S01E14.English.HDTV.XviD-LOL","kind":"film","expected":{"releaseGroup":"LOL"},"src":"radarr:ReleaseGroupParserFixture.should_parse_release_group"}
+{"title":"Movie 2009 S01E14 English HDTV XviD LOL","kind":"film","expected":{"releaseGroup":""},"src":"radarr:ReleaseGroupParserFixture.should_parse_release_group"}
+{"title":"Acropolis Now S05 EXTRAS DVDRip XviD RUNNER","kind":"film","expected":{"releaseGroup":""},"src":"radarr:ReleaseGroupParserFixture.should_parse_release_group"}
+{"title":"Punky.Brewster.S01.EXTRAS.DVDRip.XviD-RUNNER","kind":"film","expected":{"releaseGroup":"RUNNER"},"src":"radarr:ReleaseGroupParserFixture.should_parse_release_group"}
+{"title":"2020.NZ.2011.12.02.PDTV.XviD-C4TV","kind":"film","expected":{"releaseGroup":"C4TV"},"src":"radarr:ReleaseGroupParserFixture.should_parse_release_group"}
+{"title":"Some.Movie.S03E115.DVDRip.XviD-OSiTV","kind":"film","expected":{"releaseGroup":"OSiTV"},"src":"radarr:ReleaseGroupParserFixture.should_parse_release_group"}
+{"title":"Some Movie - S01E01 - Pilot [HTDV-480p]","kind":"film","expected":{"releaseGroup":""},"src":"radarr:ReleaseGroupParserFixture.should_parse_release_group"}
+{"title":"Some Movie - S01E01 - Pilot [HTDV-720p]","kind":"film","expected":{"releaseGroup":""},"src":"radarr:ReleaseGroupParserFixture.should_parse_release_group"}
+{"title":"Some Movie - S01E01 - Pilot [HTDV-1080p]","kind":"film","expected":{"releaseGroup":""},"src":"radarr:ReleaseGroupParserFixture.should_parse_release_group"}
+{"title":"Movie.Name.S04E13.720p.WEB-DL.AAC2.0.H.264-Cyphanix","kind":"film","expected":{"releaseGroup":"Cyphanix"},"src":"radarr:ReleaseGroupParserFixture.should_parse_release_group"}
+{"title":"Movie.Name.S02E01.720p.WEB-DL.DD5.1.H.264.mkv","kind":"film","expected":{"releaseGroup":""},"src":"radarr:ReleaseGroupParserFixture.should_parse_release_group"}
+{"title":"Series Title S01E01 Episode Title","kind":"film","expected":{"releaseGroup":""},"src":"radarr:ReleaseGroupParserFixture.should_parse_release_group"}
+{"title":"Movie.Name- 2014-06-02 - Some Movie.mkv","kind":"film","expected":{"releaseGroup":""},"src":"radarr:ReleaseGroupParserFixture.should_parse_release_group"}
+{"title":"Movie.Name S12E17 May 23, 2014.mp4","kind":"film","expected":{"releaseGroup":""},"src":"radarr:ReleaseGroupParserFixture.should_parse_release_group"}
+{"title":"Movie.Name - S01E08 - Transistrië, Zuid-Ossetië en Abchazië SDTV.avi","kind":"film","expected":{"releaseGroup":""},"src":"radarr:ReleaseGroupParserFixture.should_parse_release_group"}
+{"title":"Movie.Name 10x11 - Wild Movies Cant Be Broken [rl].avi","kind":"film","expected":{"releaseGroup":"rl"},"src":"radarr:ReleaseGroupParserFixture.should_parse_release_group"}
+{"title":"[ www.Torrenting.com ] - Movie.Name.S03E14.720p.HDTV.X264-DIMENSION","kind":"film","expected":{"releaseGroup":"DIMENSION"},"src":"radarr:ReleaseGroupParserFixture.should_parse_release_group"}
+{"title":"Movie.Name S02E09 HDTV x264-2HD [eztv]-[rarbg.com]","kind":"film","expected":{"releaseGroup":"2HD"},"src":"radarr:ReleaseGroupParserFixture.should_parse_release_group"}
+{"title":"7s-Movie.Name-s02e01-720p.mkv","kind":"film","expected":{"releaseGroup":""},"src":"radarr:ReleaseGroupParserFixture.should_parse_release_group"}
+{"title":"The.Movie.Name.720p.HEVC.x265-MeGusta-Pre","kind":"film","expected":{"releaseGroup":"MeGusta"},"src":"radarr:ReleaseGroupParserFixture.should_parse_release_group"}
+{"title":"Blue.Movie.Name.S08E05.The.Movie.1080p.AMZN.WEB-DL.DDP5.1.H.264-NTb-Rakuv","kind":"film","expected":{"releaseGroup":"NTb"},"src":"radarr:ReleaseGroupParserFixture.should_parse_release_group"}
+{"title":"Movie.Name.S01E13.720p.BluRay.x264-SiNNERS-Rakuvfinhel","kind":"film","expected":{"releaseGroup":"SiNNERS"},"src":"radarr:ReleaseGroupParserFixture.should_parse_release_group"}
+{"title":"Movie.Name.S01E01.INTERNAL.720p.HDTV.x264-aAF-RakuvUS-Obfuscated","kind":"film","expected":{"releaseGroup":"aAF"},"src":"radarr:ReleaseGroupParserFixture.should_parse_release_group"}
+{"title":"Movie.Name.2018.720p.WEBRip.DDP5.1.x264-NTb-postbot","kind":"film","expected":{"releaseGroup":"NTb"},"src":"radarr:ReleaseGroupParserFixture.should_parse_release_group"}
+{"title":"Movie.Name.2018.720p.WEBRip.DDP5.1.x264-NTb-xpost","kind":"film","expected":{"releaseGroup":"NTb"},"src":"radarr:ReleaseGroupParserFixture.should_parse_release_group"}
+{"title":"Movie.Name.S02E24.1080p.AMZN.WEBRip.DD5.1.x264-CasStudio-AsRequested","kind":"film","expected":{"releaseGroup":"CasStudio"},"src":"radarr:ReleaseGroupParserFixture.should_parse_release_group"}
+{"title":"Movie.Name.S04E11.Lamster.1080p.AMZN.WEB-DL.DDP5.1.H.264-NTb-AlternativeToRequested","kind":"film","expected":{"releaseGroup":"NTb"},"src":"radarr:ReleaseGroupParserFixture.should_parse_release_group"}
+{"title":"Movie.Name.S16E04.Third.Wheel.1080p.AMZN.WEB-DL.DDP5.1.H.264-NTb-GEROV","kind":"film","expected":{"releaseGroup":"NTb"},"src":"radarr:ReleaseGroupParserFixture.should_parse_release_group"}
+{"title":"Movie.NameS10E06.Kid.n.Play.1080p.AMZN.WEB-DL.DDP5.1.H.264-NTb-Z0iDS3N","kind":"film","expected":{"releaseGroup":"NTb"},"src":"radarr:ReleaseGroupParserFixture.should_parse_release_group"}
+{"title":"Movie.Name.S02E06.The.House.of.Lords.DVDRip.x264-MaG-Chamele0n","kind":"film","expected":{"releaseGroup":"MaG"},"src":"radarr:ReleaseGroupParserFixture.should_parse_release_group"}
+{"title":"Some.Movie.2013.1080p.BluRay.REMUX.AVC.DTS-X.MA.5.1","kind":"film","expected":{"releaseGroup":""},"src":"radarr:ReleaseGroupParserFixture.should_parse_release_group"}
+{"title":"Some.Movie.2013.1080p.BluRay.REMUX.AVC.DTS-MA.5.1","kind":"film","expected":{"releaseGroup":""},"src":"radarr:ReleaseGroupParserFixture.should_parse_release_group"}
+{"title":"Movie.Name.2013.1080p.BluRay.REMUX.AVC.DTS-ES.MA.5.1","kind":"film","expected":{"releaseGroup":""},"src":"radarr:ReleaseGroupParserFixture.should_parse_release_group"}
+{"title":"SomeMovie.1080p.BluRay.DTS-X.264.-D-Z0N3.mkv","kind":"film","expected":{"releaseGroup":"D-Z0N3"},"src":"radarr:ReleaseGroupParserFixture.should_parse_release_group"}
+{"title":"SomeMovie.1080p.BluRay.DTS.x264.-Blu-bits.mkv","kind":"film","expected":{"releaseGroup":"Blu-bits"},"src":"radarr:ReleaseGroupParserFixture.should_parse_release_group"}
+{"title":"SomeMovie.1080p.BluRay.DTS.x264.-DX-TV.mkv","kind":"film","expected":{"releaseGroup":"DX-TV"},"src":"radarr:ReleaseGroupParserFixture.should_parse_release_group"}
+{"title":"SomeMovie.1080p.BluRay.DTS.x264.-FTW-HS.mkv","kind":"film","expected":{"releaseGroup":"FTW-HS"},"src":"radarr:ReleaseGroupParserFixture.should_parse_release_group"}
+{"title":"SomeMovie.1080p.BluRay.DTS.x264.-VH-PROD.mkv","kind":"film","expected":{"releaseGroup":"VH-PROD"},"src":"radarr:ReleaseGroupParserFixture.should_parse_release_group"}
+{"title":"Some.Dead.Movie.2006.1080p.BluRay.DTS.x264.D-Z0N3","kind":"film","expected":{"releaseGroup":"D-Z0N3"},"src":"radarr:ReleaseGroupParserFixture.should_parse_release_group"}
+{"title":"Movie.Title.2010.720p.BluRay.x264.-[YTS.LT]","kind":"film","expected":{"releaseGroup":"YTS.LT"},"src":"radarr:ReleaseGroupParserFixture.should_parse_release_group"}
+{"title":"The.Movie.Title.2013.720p.BluRay.x264-ROUGH [PublicHD]","kind":"film","expected":{"releaseGroup":"ROUGH"},"src":"radarr:ReleaseGroupParserFixture.should_parse_release_group"}
+{"title":"Some.Really.Bad.Movie.Title.[2021].1080p.WEB-HDRip.Dual.Audio.[Hindi.[Clean]. .English].x264.AAC.DD.2.0.By.Full4Movies.mkv-xpost","kind":"film","expected":{"releaseGroup":""},"src":"radarr:ReleaseGroupParserFixture.should_parse_release_group"}
+{"title":"The.Movie.Title.2013.1080p.10bit.AMZN.WEB-DL.DDP5.1.HEVC-Vyndros","kind":"film","expected":{"releaseGroup":"Vyndros"},"src":"radarr:ReleaseGroupParserFixture.should_parse_release_group"}
+{"title":"Movie.Name.2022.1080p.BluRay.x264-[YTS.AG]","kind":"film","expected":{"releaseGroup":"YTS.AG"},"src":"radarr:ReleaseGroupParserFixture.should_parse_release_group"}
+{"title":"Movie.Name.2022.1080p.BluRay.x264-VARYG","kind":"film","expected":{"releaseGroup":"VARYG"},"src":"radarr:ReleaseGroupParserFixture.should_parse_release_group"}
+{"title":"Movie.Title.2019.1080p.AMZN.WEB-Rip.DDP.5.1.HEVC","kind":"film","expected":{"releaseGroup":""},"src":"radarr:ReleaseGroupParserFixture.should_parse_release_group"}
+{"title":"Movie Name (2017) [2160p REMUX] [HEVC DV HYBRID HDR10+ Dolby TrueHD Atmos 7 1 24-bit Audio English] [Data Lass]","kind":"film","expected":{"releaseGroup":""},"src":"radarr:ReleaseGroupParserFixture.should_parse_release_group"}
+{"title":"Movie Name (2017) [2160p REMUX] [HEVC DV HYBRID HDR10+ Dolby TrueHD Atmos 7 1 24-bit Audio English]-DataLass","kind":"film","expected":{"releaseGroup":"DataLass"},"src":"radarr:ReleaseGroupParserFixture.should_parse_release_group"}
+{"title":"Movie Name (2017) (Showtime) (1080p.BD.DD5.1.x265-TheSickle[TAoE])","kind":"film","expected":{"releaseGroup":"TAoE"},"src":"radarr:ReleaseGroupParserFixture.should_parse_release_group"}
+{"title":"Movie Name (2020) [2160p x265 10bit S82 Joy]","kind":"film","expected":{"releaseGroup":"Joy"},"src":"radarr:ReleaseGroupParserFixture.should_parse_exception_release_group"}
+{"title":"Movie Name (2003) (2160p BluRay X265 HEVC 10bit HDR AAC 7.1 Tigole) [QxR]","kind":"film","expected":{"releaseGroup":"QxR"},"src":"radarr:ReleaseGroupParserFixture.should_parse_exception_release_group"}
+{"title":"Ode To Joy (2009) (2160p BluRay x265 10bit HDR Joy)","kind":"film","expected":{"releaseGroup":"Joy"},"src":"radarr:ReleaseGroupParserFixture.should_parse_exception_release_group"}
+{"title":"Movie Name (2001) 1080p NF WEB-DL DDP2.0 x264-E.N.D","kind":"film","expected":{"releaseGroup":"E.N.D"},"src":"radarr:ReleaseGroupParserFixture.should_parse_exception_release_group"}
+{"title":"Movie Name (2020) [1080p] [WEBRip] [5.1] [YTS.MX]","kind":"film","expected":{"releaseGroup":"YTS.MX"},"src":"radarr:ReleaseGroupParserFixture.should_parse_exception_release_group"}
+{"title":"Movie Name.2018.1080p.Blu-ray.Remux.AVC.DTS-HD.MA.5.1.KRaLiMaRKo","kind":"film","expected":{"releaseGroup":"KRaLiMaRKo"},"src":"radarr:ReleaseGroupParserFixture.should_parse_exception_release_group"}
+{"title":"Ode To Joy (2009) (2160p BluRay x265 10bit HDR FreetheFish)","kind":"film","expected":{"releaseGroup":"FreetheFish"},"src":"radarr:ReleaseGroupParserFixture.should_parse_exception_release_group"}
+{"title":"Ode To Joy (2009) (2160p BluRay x265 10bit HDR afm72)","kind":"film","expected":{"releaseGroup":"afm72"},"src":"radarr:ReleaseGroupParserFixture.should_parse_exception_release_group"}
+{"title":"Ode To Joy (2009) (2160p BluRay x265 10bit HDR)","kind":"film","expected":{"releaseGroup":""},"src":"radarr:ReleaseGroupParserFixture.should_parse_exception_release_group"}
+{"title":"Movie Name (2012) (1080p BluRay x265 HEVC 10bit AC3 2.0 Anna)","kind":"film","expected":{"releaseGroup":"Anna"},"src":"radarr:ReleaseGroupParserFixture.should_parse_exception_release_group"}
+{"title":"Movie Name (2019) (1080p BluRay x265 HEVC 10bit AAC 7.1 Q22 Joy)","kind":"film","expected":{"releaseGroup":"Joy"},"src":"radarr:ReleaseGroupParserFixture.should_parse_exception_release_group"}
+{"title":"Movie Name (2019) (2160p BluRay x265 HEVC 10bit HDR AAC 7.1 Bandi)","kind":"film","expected":{"releaseGroup":"Bandi"},"src":"radarr:ReleaseGroupParserFixture.should_parse_exception_release_group"}
+{"title":"Movie Name (2009) (1080p HDTV x265 HEVC 10bit AAC 2.0 Ghost)","kind":"film","expected":{"releaseGroup":"Ghost"},"src":"radarr:ReleaseGroupParserFixture.should_parse_exception_release_group"}
+{"title":"Movie Name in the Movie (2017) (1080p BluRay x265 HEVC 10bit AAC 7.1 Tigole)","kind":"film","expected":{"releaseGroup":"Tigole"},"src":"radarr:ReleaseGroupParserFixture.should_parse_exception_release_group"}
+{"title":"Mission - Movie Name - Movie Protocol (2011) (1080p BluRay x265 HEVC 10bit AAC 7.1 Tigole)","kind":"film","expected":{"releaseGroup":"Tigole"},"src":"radarr:ReleaseGroupParserFixture.should_parse_exception_release_group"}
+{"title":"Movie Name (1990) (1080p BluRay x265 HEVC 10bit AAC 5.1 Silence)","kind":"film","expected":{"releaseGroup":"Silence"},"src":"radarr:ReleaseGroupParserFixture.should_parse_exception_release_group"}
+{"title":"Happy Movie Name (1999) (1080p BluRay x265 HEVC 10bit AAC 5.1 Korean Kappa)","kind":"film","expected":{"releaseGroup":"Kappa"},"src":"radarr:ReleaseGroupParserFixture.should_parse_exception_release_group"}
+{"title":"Movie Name (2007) Open Matte (1080p AMZN WEB-DL x265 HEVC 10bit AAC 5.1 MONOLITH)","kind":"film","expected":{"releaseGroup":"MONOLITH"},"src":"radarr:ReleaseGroupParserFixture.should_parse_exception_release_group"}
+{"title":"Movie-Name (2019) (1080p BluRay x265 HEVC 10bit DTS 7.1 Qman)","kind":"film","expected":{"releaseGroup":"Qman"},"src":"radarr:ReleaseGroupParserFixture.should_parse_exception_release_group"}
+{"title":"Movie Name - Hell to Ticket (2018) + Extras (1080p BluRay x265 HEVC 10bit AAC 5.1 RZeroX)","kind":"film","expected":{"releaseGroup":"RZeroX"},"src":"radarr:ReleaseGroupParserFixture.should_parse_exception_release_group"}
+{"title":"Movie Name (2013) (Diamond Luxe Edition) + Extras (1080p BluRay x265 HEVC 10bit EAC3 7.1 SAMPA)","kind":"film","expected":{"releaseGroup":"SAMPA"},"src":"radarr:ReleaseGroupParserFixture.should_parse_exception_release_group"}
+{"title":"Movie Name 1984 (2020) (1080p AMZN WEB-DL x265 HEVC 10bit EAC3 5.1 Silence)","kind":"film","expected":{"releaseGroup":"Silence"},"src":"radarr:ReleaseGroupParserFixture.should_parse_exception_release_group"}
+{"title":"The.Movie.of.the.Name.1991.REMASTERED.720p.10bit.BluRay.6CH.x265.HEVC-PSA","kind":"film","expected":{"releaseGroup":"PSA"},"src":"radarr:ReleaseGroupParserFixture.should_parse_exception_release_group"}
+{"title":"Movie Name 2016 (1080p BluRay x265 HEVC 10bit DDP 5.1 theincognito)","kind":"film","expected":{"releaseGroup":"theincognito"},"src":"radarr:ReleaseGroupParserFixture.should_parse_exception_release_group"}
+{"title":"Movie Name - A History of Movie (2017) (1080p AMZN WEB-DL x265 HEVC 10bit EAC3 2.0 t3nzin)","kind":"film","expected":{"releaseGroup":"t3nzin"},"src":"radarr:ReleaseGroupParserFixture.should_parse_exception_release_group"}
+{"title":"Movie Name (2019) (1080p BluRay x265 HEVC 10bit AAC 7.1 Vyndros)","kind":"film","expected":{"releaseGroup":"Vyndros"},"src":"radarr:ReleaseGroupParserFixture.should_parse_exception_release_group"}
+{"title":"Movie Name (2015) [BDRemux 1080p AVC ES-CAT-EN DTS-HD MA 5.1 Subs][HDO]","kind":"film","expected":{"releaseGroup":"HDO"},"src":"radarr:ReleaseGroupParserFixture.should_parse_exception_release_group"}
+{"title":"Movie Name (2015) [BDRemux 1080p AVC EN-CAT-ES DTS-HD MA 5.1 Subs][HDO]","kind":"film","expected":{"releaseGroup":"HDO"},"src":"radarr:ReleaseGroupParserFixture.should_parse_exception_release_group"}
+{"title":"Movie Name (2017) [BDRemux 1080p AVC ES DTS 5.1 - EN DTS-HD MA 7.1 Subs][HDO]","kind":"film","expected":{"releaseGroup":"HDO"},"src":"radarr:ReleaseGroupParserFixture.should_parse_exception_release_group"}
+{"title":"Movie Name (2006) [BDRemux 1080p AVC ES DTS-HD MA 2.0 - EN DTS-HD MA 5.1 Sub][HDO]","kind":"film","expected":{"releaseGroup":"HDO"},"src":"radarr:ReleaseGroupParserFixture.should_parse_exception_release_group"}
+{"title":"Movie Name (2015) [BDRemux 1080p AVC ES-CAT-EN DTS-HD MA 5.1 Subs]","kind":"film","expected":{"releaseGroup":""},"src":"radarr:ReleaseGroupParserFixture.should_parse_exception_release_group"}
+{"title":"Movie Name (2015) [BDRemux 1080p AVC EN-CAT-ES DTS-HD MA 5.1 Subs]","kind":"film","expected":{"releaseGroup":""},"src":"radarr:ReleaseGroupParserFixture.should_parse_exception_release_group"}
+{"title":"Movie Name (2015) [BDRemux 1080p AVC EN-ES-CAT DTS-HD MA 5.1 Subs]","kind":"film","expected":{"releaseGroup":""},"src":"radarr:ReleaseGroupParserFixture.should_parse_exception_release_group"}
+{"title":"Another Crappy Anime Movie Name 1999 [DusIctv] [Blu-ray][MKV][h264][1080p][DTS-HD MA 5.1][Dual Audio][Softsubs (DusIctv)","kind":"film","expected":{"releaseGroup":"DusIctv"},"src":"radarr:ReleaseGroupParserFixture.should_parse_exception_release_group"}
+{"title":"Another Crappy Anime Movie Name 1999 [DHD] [Blu-ray][MKV][h264][1080p][AAC 5.1][Dual Audio][Softsubs (DHD)]","kind":"film","expected":{"releaseGroup":"DHD"},"src":"radarr:ReleaseGroupParserFixture.should_parse_exception_release_group"}
+{"title":"Another Crappy Anime Movie Name 1999 [SEV] [Blu-ray][MKV][h265 10-bit][1080p][FLAC 5.1][Dual Audio][Softsubs (SEV)]","kind":"film","expected":{"releaseGroup":"SEV"},"src":"radarr:ReleaseGroupParserFixture.should_parse_exception_release_group"}
+{"title":"Another Crappy Anime Movie Name 1999 [CtrlHD] [Blu-ray][MKV][h264][720p][AC3 2.0][Dual Audio][Softsubs (CtrlHD)]","kind":"film","expected":{"releaseGroup":"CtrlHD"},"src":"radarr:ReleaseGroupParserFixture.should_parse_exception_release_group"}
+{"title":"Crappy Anime Movie Name 2017 [-ZR-] [Blu-ray][MKV][h264][1080p][TrueHD 5.1][Dual Audio][Softsubs (-ZR-)]","kind":"film","expected":{"releaseGroup":"-ZR-"},"src":"radarr:ReleaseGroupParserFixture.should_parse_exception_release_group"}
+{"title":"Crappy Anime Movie Name 2017 [XZVN] [Blu-ray][MKV][h264][1080p][TrueHD 5.1][Dual Audio][Softsubs (XZVN)]","kind":"film","expected":{"releaseGroup":"XZVN"},"src":"radarr:ReleaseGroupParserFixture.should_parse_exception_release_group"}
+{"title":"Crappy Anime Movie Name 2017 [ADC] [Blu-ray][M2TS (A)][16:9][h264][1080p][TrueHD 5.1][Dual Audio][Softsubs (ADC)]","kind":"film","expected":{"releaseGroup":"ADC"},"src":"radarr:ReleaseGroupParserFixture.should_parse_exception_release_group"}
+{"title":"Crappy Anime Movie Name 2017 [Koten_Gars] [Blu-ray][MKV][h264][1080p][TrueHD 5.1][Dual Audio][Softsubs (Koten_Gars)]","kind":"film","expected":{"releaseGroup":"Koten_Gars"},"src":"radarr:ReleaseGroupParserFixture.should_parse_exception_release_group"}
+{"title":"Crappy Anime Movie Name 2017 [RH] [Blu-ray][MKV][h264 10-bit][1080p][FLAC 5.1][Dual Audio][Softsubs (RH)]","kind":"film","expected":{"releaseGroup":"RH"},"src":"radarr:ReleaseGroupParserFixture.should_parse_exception_release_group"}
+{"title":"Yet Another Anime Movie 2012 [Kametsu] [Blu-ray][MKV][h264 10-bit][1080p][FLAC 5.1][Dual Audio][Softsubs (Kametsu)]","kind":"film","expected":{"releaseGroup":"Kametsu"},"src":"radarr:ReleaseGroupParserFixture.should_parse_exception_release_group"}
+{"title":"Another.Anime.Film.Name.2016.JPN.Blu-Ray.Remux.AVC.DTS-MA.BluDragon","kind":"film","expected":{"releaseGroup":"BluDragon"},"src":"radarr:ReleaseGroupParserFixture.should_parse_exception_release_group"}
+{"title":"A Movie in the Name (1964) (1080p BluRay x265 r00t)","kind":"film","expected":{"releaseGroup":"r00t"},"src":"radarr:ReleaseGroupParserFixture.should_parse_exception_release_group"}
+{"title":"Movie Title (2022) (2160p ATV WEB-DL Hybrid H265 DV HDR DDP Atmos 5.1 English - HONE)","kind":"film","expected":{"releaseGroup":"HONE"},"src":"radarr:ReleaseGroupParserFixture.should_parse_exception_release_group"}
+{"title":"Movie Title (2009) (2160p PMTP WEB-DL Hybrid H265 DV HDR10+ DDP Atmos 5.1 English - HONE)","kind":"film","expected":{"releaseGroup":"HONE"},"src":"radarr:ReleaseGroupParserFixture.should_parse_exception_release_group"}
+{"title":"Movie Title (2022) (1080p PCOK WEB-DL H265 DV HDR DDP Atmos 5.1 English - GiLG)","kind":"film","expected":{"releaseGroup":"GiLG"},"src":"radarr:ReleaseGroupParserFixture.should_parse_exception_release_group"}
+{"title":"Movie Title (2022) Extended (2160p PCOK WEB-DL H265 DV HDR DDP Atmos 5.1 English - GiLG)","kind":"film","expected":{"releaseGroup":"GiLG"},"src":"radarr:ReleaseGroupParserFixture.should_parse_exception_release_group"}
+{"title":"Why.Cant.You.Use.Normal.Characters.2021.2160p.UHD.HDR10+.BluRay.TrueHD.Atmos.7.1.x265-ZØNEHD","kind":"film","expected":{"releaseGroup":"ZØNEHD"},"src":"radarr:ReleaseGroupParserFixture.should_parse_exception_release_group"}
+{"title":"Movie.Should.Not.Use.Dots.2022.1080p.BluRay.x265.10bit.Tigole)","kind":"film","expected":{"releaseGroup":"Tigole"},"src":"radarr:ReleaseGroupParserFixture.should_parse_exception_release_group"}
+{"title":"Movie.Should.Not.Use.Dots.2022.1080p.BluRay.x265.10bit.Tigole","kind":"film","expected":{"releaseGroup":""},"src":"radarr:ReleaseGroupParserFixture.should_parse_exception_release_group"}
+{"title":"Movie.Title.2005.2160p.UHD.BluRay.TrueHD 7.1.Atmos.x265 - HQMUX","kind":"film","expected":{"releaseGroup":"HQMUX"},"src":"radarr:ReleaseGroupParserFixture.should_parse_exception_release_group"}
+{"title":"Movie.Name.2022.1080p.BluRay.x264-VARYG (Blue Lock, Multi-Subs)","kind":"film","expected":{"releaseGroup":"VARYG"},"src":"radarr:ReleaseGroupParserFixture.should_parse_exception_release_group"}
+{"title":"Movie Title (2023) (1080p BluRay x265 SDR AAC 2.0 English Vyndros)","kind":"film","expected":{"releaseGroup":"Vyndros"},"src":"radarr:ReleaseGroupParserFixture.should_parse_exception_release_group"}
+{"title":"Movie Title (2010) 1080p BrRip x264 - YIFY","kind":"film","expected":{"releaseGroup":"YIFY"},"src":"radarr:ReleaseGroupParserFixture.should_parse_exception_release_group"}
+{"title":"Movie Title (2011) [BluRay] [1080p] [YTS.MX] [YIFY]","kind":"film","expected":{"releaseGroup":"YIFY"},"src":"radarr:ReleaseGroupParserFixture.should_parse_exception_release_group"}
+{"title":"Movie Title (2014) [BluRay] [1080p] [YIFY] [YTS]","kind":"film","expected":{"releaseGroup":"YTS"},"src":"radarr:ReleaseGroupParserFixture.should_parse_exception_release_group"}
+{"title":"Movie Title (2018) [BluRay] [1080p] [YIFY] [YTS.LT]","kind":"film","expected":{"releaseGroup":"YTS.LT"},"src":"radarr:ReleaseGroupParserFixture.should_parse_exception_release_group"}
+{"title":"Movie Title (2016) (1080p AMZN WEB-DL x265 HEVC 10bit EAC3 5 1 RZeroX) QxR","kind":"film","expected":{"releaseGroup":"QxR"},"src":"radarr:ReleaseGroupParserFixture.should_parse_exception_release_group"}
+{"title":"Movie Title (2016) (1080p AMZN WEB-DL x265 HEVC 10bit EAC3 5 1 Garshasp) QxR","kind":"film","expected":{"releaseGroup":"QxR"},"src":"radarr:ReleaseGroupParserFixture.should_parse_exception_release_group"}
+{"title":"Movie Title 2024 mUHD 10Bits DoVi HDR10 2160p BluRay DD 5 1 x265 - TMd","kind":"film","expected":{"releaseGroup":"TMd"},"src":"radarr:ReleaseGroupParserFixture.should_parse_exception_release_group"}
+{"title":"Movie Title 2024 mUHD 10Bits DoVi HDR10 2160p BluRay DD 5 1 x265 TMd","kind":"film","expected":{"releaseGroup":"TMd"},"src":"radarr:ReleaseGroupParserFixture.should_parse_exception_release_group"}
+{"title":"Movie Title (2024) 2160p WEB-DL ESP DD+ 5.1 ING DD+ 5.1 Atmos DV HDR H.265-Eml HDTeam","kind":"film","expected":{"releaseGroup":"Eml HDTeam"},"src":"radarr:ReleaseGroupParserFixture.should_parse_exception_release_group"}
+{"title":"Movie Title(2023) 1080p SkySHO WEB-DL ESP DD+ 5.1 H.264-EML HDTeam","kind":"film","expected":{"releaseGroup":"EML HDTeam"},"src":"radarr:ReleaseGroupParserFixture.should_parse_exception_release_group"}
+{"title":"Movie Title (2022) BDFull 1080p DTS-HD MA 5.1 AVC LMain","kind":"film","expected":{"releaseGroup":"LMain"},"src":"radarr:ReleaseGroupParserFixture.should_parse_exception_release_group"}
+{"title":"Movie Title (2024) (1080p BluRay x265 SDR DDP 5.1 English - DarQ)","kind":"film","expected":{"releaseGroup":"DarQ"},"src":"radarr:ReleaseGroupParserFixture.should_parse_exception_release_group"}
+{"title":"Movie Title (2024) (1080p BluRay x265 SDR DDP 5.1 English -BEN THE MEN","kind":"film","expected":{"releaseGroup":"BEN THE MEN"},"src":"radarr:ReleaseGroupParserFixture.should_parse_exception_release_group"}
+{"title":"Movie Title 2024 2160p WEB-DL DoVi HDR10+ H265 DDP 5.1 Atmos-126811","kind":"film","expected":{"releaseGroup":"126811"},"src":"radarr:ReleaseGroupParserFixture.should_parse_exception_release_group"}
+{"title":"Movie Title (2025) (1080p BluRay x265 SDR DDP Atmos 7.1 English - Celdra QxR)","kind":"film","expected":{"releaseGroup":"QxR"},"src":"radarr:ReleaseGroupParserFixture.should_parse_exception_release_group"}
+{"title":"Movie Title (2025) (1080p BluRay x265 Celdra)","kind":"film","expected":{"releaseGroup":"Celdra"},"src":"radarr:ReleaseGroupParserFixture.should_parse_exception_release_group"}
+{"title":"C:\\Test\\Doctor.Series.2005.s01e01.internal.bdrip.x264-archivist.mkv","kind":"film","expected":{"releaseGroup":"archivist"},"src":"radarr:ReleaseGroupParserFixture.should_not_include_extension_in_release_group"}
+{"title":"Some.Movie.S02E04.720p.WEBRip.x264-SKGTV English","kind":"film","expected":{"releaseGroup":"SKGTV"},"src":"radarr:ReleaseGroupParserFixture.should_not_include_language_in_release_group"}
+{"title":"Some.Movie.S02E04.720p.WEBRip.x264-SKGTV_English","kind":"film","expected":{"releaseGroup":"SKGTV"},"src":"radarr:ReleaseGroupParserFixture.should_not_include_language_in_release_group"}
+{"title":"Some.Movie.S02E04.720p.WEBRip.x264-SKGTV.English","kind":"film","expected":{"releaseGroup":"SKGTV"},"src":"radarr:ReleaseGroupParserFixture.should_not_include_language_in_release_group"}
+{"title":"Some.Movie.2019.1080p.BDRip.X264.AC3-EVO-RP","kind":"film","expected":{"releaseGroup":"EVO"},"src":"radarr:ReleaseGroupParserFixture.should_not_include_bad_suffix_in_release_group"}
+{"title":"Some.Movie.2019.1080p.BDRip.X264.AC3-EVO-RP-RP","kind":"film","expected":{"releaseGroup":"EVO"},"src":"radarr:ReleaseGroupParserFixture.should_not_include_bad_suffix_in_release_group"}
+{"title":"Some.Movie.2019.1080p.BDRip.X264.AC3-EVO-Obfuscation","kind":"film","expected":{"releaseGroup":"EVO"},"src":"radarr:ReleaseGroupParserFixture.should_not_include_bad_suffix_in_release_group"}
+{"title":"Some.Movie.2019.1080p.BDRip.X264.AC3-EVO-NZBgeek","kind":"film","expected":{"releaseGroup":"EVO"},"src":"radarr:ReleaseGroupParserFixture.should_not_include_bad_suffix_in_release_group"}
+{"title":"Some.Movie.2019.1080p.BDRip.X264.AC3-EVO-1","kind":"film","expected":{"releaseGroup":"EVO"},"src":"radarr:ReleaseGroupParserFixture.should_not_include_bad_suffix_in_release_group"}
+{"title":"Some.Movie.2019.1080p.BDRip.X264.AC3-EVO-sample.mkv","kind":"film","expected":{"releaseGroup":"EVO"},"src":"radarr:ReleaseGroupParserFixture.should_not_include_bad_suffix_in_release_group"}
+{"title":"Some.Movie.2019.1080p.BDRip.X264.AC3-EVO-Scrambled","kind":"film","expected":{"releaseGroup":"EVO"},"src":"radarr:ReleaseGroupParserFixture.should_not_include_bad_suffix_in_release_group"}
+{"title":"Some.Movie.2019.1080p.BDRip.X264.AC3-EVO-postbot","kind":"film","expected":{"releaseGroup":"EVO"},"src":"radarr:ReleaseGroupParserFixture.should_not_include_bad_suffix_in_release_group"}
+{"title":"Some.Movie.2019.1080p.BDRip.X264.AC3-EVO-xpost","kind":"film","expected":{"releaseGroup":"EVO"},"src":"radarr:ReleaseGroupParserFixture.should_not_include_bad_suffix_in_release_group"}
+{"title":"Some.Movie.2019.1080p.BDRip.X264.AC3-EVO-Rakuv","kind":"film","expected":{"releaseGroup":"EVO"},"src":"radarr:ReleaseGroupParserFixture.should_not_include_bad_suffix_in_release_group"}
+{"title":"Some.Movie.2019.1080p.BDRip.X264.AC3-EVO-Rakuv02","kind":"film","expected":{"releaseGroup":"EVO"},"src":"radarr:ReleaseGroupParserFixture.should_not_include_bad_suffix_in_release_group"}
+{"title":"Some.Movie.2019.1080p.BDRip.X264.AC3-EVO-Rakuvfinhel","kind":"film","expected":{"releaseGroup":"EVO"},"src":"radarr:ReleaseGroupParserFixture.should_not_include_bad_suffix_in_release_group"}
+{"title":"Some.Movie.2019.1080p.BDRip.X264.AC3-EVO-Obfuscated","kind":"film","expected":{"releaseGroup":"EVO"},"src":"radarr:ReleaseGroupParserFixture.should_not_include_bad_suffix_in_release_group"}
+{"title":"Some.Movie.2019.1080p.BDRip.X264.AC3-EVO-WhiteRev","kind":"film","expected":{"releaseGroup":"EVO"},"src":"radarr:ReleaseGroupParserFixture.should_not_include_bad_suffix_in_release_group"}
+{"title":"Some.Movie.2019.1080p.BDRip.X264.AC3-EVO-BUYMORE","kind":"film","expected":{"releaseGroup":"EVO"},"src":"radarr:ReleaseGroupParserFixture.should_not_include_bad_suffix_in_release_group"}
+{"title":"Some.Movie.2019.1080p.BDRip.X264.AC3-EVO-AsRequested","kind":"film","expected":{"releaseGroup":"EVO"},"src":"radarr:ReleaseGroupParserFixture.should_not_include_bad_suffix_in_release_group"}
+{"title":"Some.Movie.2019.1080p.BDRip.X264.AC3-EVO-AlternativeToRequested","kind":"film","expected":{"releaseGroup":"EVO"},"src":"radarr:ReleaseGroupParserFixture.should_not_include_bad_suffix_in_release_group"}
+{"title":"Some.Movie.2019.1080p.BDRip.X264.AC3-EVO-GEROV","kind":"film","expected":{"releaseGroup":"EVO"},"src":"radarr:ReleaseGroupParserFixture.should_not_include_bad_suffix_in_release_group"}
+{"title":"Some.Movie.2019.1080p.BDRip.X264.AC3-EVO-Z0iDS3N","kind":"film","expected":{"releaseGroup":"EVO"},"src":"radarr:ReleaseGroupParserFixture.should_not_include_bad_suffix_in_release_group"}
+{"title":"Some.Movie.2019.1080p.BDRip.X264.AC3-EVO-Chamele0n","kind":"film","expected":{"releaseGroup":"EVO"},"src":"radarr:ReleaseGroupParserFixture.should_not_include_bad_suffix_in_release_group"}
+{"title":"Some.Movie.2019.1080p.BDRip.X264.AC3-EVO-4P","kind":"film","expected":{"releaseGroup":"EVO"},"src":"radarr:ReleaseGroupParserFixture.should_not_include_bad_suffix_in_release_group"}
+{"title":"Some.Movie.2019.1080p.BDRip.X264.AC3-EVO-4Planet","kind":"film","expected":{"releaseGroup":"EVO"},"src":"radarr:ReleaseGroupParserFixture.should_not_include_bad_suffix_in_release_group"}
+{"title":"Some.Movie.2019.1080p.BDRip.X264.AC3-DON-AlteZachen","kind":"film","expected":{"releaseGroup":"DON"},"src":"radarr:ReleaseGroupParserFixture.should_not_include_bad_suffix_in_release_group"}
+{"title":"Some.Movie.2019.1080p.BDRip.X264.AC3-HarrHD-RePACKPOST","kind":"film","expected":{"releaseGroup":"HarrHD"},"src":"radarr:ReleaseGroupParserFixture.should_not_include_bad_suffix_in_release_group"}
+{"title":"[FFF] Invaders of the Movies!! - S01E11 - Someday, With Movies","kind":"film","expected":{"releaseGroup":"FFF"},"src":"radarr:ReleaseGroupParserFixture.should_parse_anime_release_groups"}
+{"title":"[HorribleSubs] Invaders of the Movies!! - S01E12 - Movies Going Well!!","kind":"film","expected":{"releaseGroup":"HorribleSubs"},"src":"radarr:ReleaseGroupParserFixture.should_parse_anime_release_groups"}
+{"title":"[Anime-Koi] Movies - S01E06 - Guys From Movies","kind":"film","expected":{"releaseGroup":"Anime-Koi"},"src":"radarr:ReleaseGroupParserFixture.should_parse_anime_release_groups"}
+{"title":"[Anime-Koi] Movies - S01E07 - A High-Grade Movies","kind":"film","expected":{"releaseGroup":"Anime-Koi"},"src":"radarr:ReleaseGroupParserFixture.should_parse_anime_release_groups"}
+{"title":"[Anime-Koi] Kami-sama Movies 2 - 01 [h264-720p][28D54E2C]","kind":"film","expected":{"releaseGroup":"Anime-Koi"},"src":"radarr:ReleaseGroupParserFixture.should_parse_anime_release_groups"}
+{"title":"Terrible.Anime.Title.2020.DBOX.480p.x264-iKaos [v3] [6AFFEF6B]","kind":"film","expected":{"releaseGroup":""},"src":"radarr:ReleaseGroupParserFixture.should_not_parse_anime_hash_as_release_group"}

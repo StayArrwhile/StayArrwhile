@@ -1,0 +1,13 @@
+{
+  "_about": "Field names of the OpenSubtitles.com REST API v1 responses StayArrwhile reads, taken from the API documentation (opensubtitles.stoplight.io, 'OpenSubtitles API'). No real OpenSubtitles account was contacted to make this file. TestFakeMatchesShapes checks the fake answers with at least these fields.",
+  "login": ["user", "base_url", "token", "status"],
+  "login.user": ["allowed_downloads", "allowed_translations", "level", "user_id", "ext_installed", "vip"],
+  "infos/user.data": ["allowed_downloads", "allowed_translations", "level", "user_id", "ext_installed", "vip", "downloads_count", "remaining_downloads"],
+  "subtitles": ["total_pages", "total_count", "per_page", "page", "data"],
+  "subtitles.data[]": ["id", "type", "attributes"],
+  "subtitles.data[].attributes": ["subtitle_id", "language", "download_count", "new_download_count", "hearing_impaired", "hd", "fps", "votes", "ratings", "from_trusted", "foreign_parts_only", "upload_date", "ai_translated", "machine_translated", "release", "comments", "legacy_subtitle_id", "uploader", "feature_details", "url", "related_links", "files", "moviehash_match"],
+  "subtitles.data[].attributes.files[]": ["file_id", "cd_number", "file_name"],
+  "subtitles.data[].attributes.feature_details": ["feature_id", "feature_type", "year", "title", "movie_name", "imdb_id", "tmdb_id"],
+  "download": ["link", "file_name", "requests", "remaining", "message", "reset_time", "reset_time_utc"],
+  "download.406": ["requests", "remaining", "message", "reset_time", "reset_time_utc"]
+}

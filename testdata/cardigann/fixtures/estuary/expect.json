@@ -1,0 +1,59 @@
+[
+  {
+    "title": "Undertow.2x04.Harbour.Lights.1080p.WEB-DL-NTb",
+    "link": "{site}/get/9/Undertow.torrent",
+    "infoUrl": "{site}/t/9",
+    "size": 2469606195,
+    "published": "2026-11-20T00:00:00Z",
+    "categories": [
+      5040
+    ],
+    "seeders": 140,
+    "peers": 152,
+    "downloadVolumeFactor": 1,
+    "uploadVolumeFactor": 1
+  },
+  {
+    "title": "Northlight.2024.720p.WEBRip.x264-SKIFF",
+    "link": "{site}/get/1/Northlight.torrent",
+    "infoUrl": "{site}/t/1",
+    "magnet": "magnet:?xt=urn:btih:dddd000000000000000000000000000000000001",
+    "size": 2147483648,
+    "published": "2026-11-19T00:00:00Z",
+    "categories": [
+      2040
+    ],
+    "seeders": 3,
+    "peers": 4,
+    "downloadVolumeFactor": 0,
+    "uploadVolumeFactor": 1
+  },
+  {
+    "title": "Wren.2025.DVDRip.x264-OLD",
+    "link": "{site}/get/2/Wren.torrent",
+    "infoUrl": "{site}/t/2",
+    "size": 734003200,
+    "published": "2026-11-17T00:00:00Z",
+    "categories": [
+      2030
+    ],
+    "seeders": 7,
+    "peers": 7,
+    "downloadVolumeFactor": 1,
+    "uploadVolumeFactor": 1
+  },
+  {
+    "title": "Undertow.2x04.Harbour.Lights.1080p.WEB-DL-NTb",
+    "link": "{site}/get/9/Undertow.torrent",
+    "infoUrl": "{site}/t/9",
+    "size": 2469606195,
+    "published": "2026-11-20T00:00:00Z",
+    "categories": [
+      5040
+    ],
+    "seeders": 140,
+    "peers": 152,
+    "downloadVolumeFactor": 1,
+    "uploadVolumeFactor": 1
+  }
+]
