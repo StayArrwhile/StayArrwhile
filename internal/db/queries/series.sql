@@ -300,3 +300,19 @@ SELECT count(*) AS monitored,
        CAST(coalesce(sum(CASE WHEN e.file_id IS NOT NULL THEN 1 ELSE 0 END), 0) AS INTEGER) AS on_disk
 FROM episodes e JOIN series s ON s.id = e.series_id
 WHERE s.monitored = 1 AND e.monitored = 1 AND e.season_number > 0 AND e.air_date_utc > 0 AND e.air_date_utc <= @now;
+
+-- name: MarkRenumberedFile :exec
+-- An episode file whose episode TMDB renumbered: its name still says the
+-- old number until it's renamed (migration 00037).
+INSERT INTO renumbered_files (media_file_id, marked_at) VALUES (@media_file_id, @now)
+ON CONFLICT (media_file_id) DO NOTHING;
+
+-- name: ListRenumberedFiles :many
+-- A series' episode files marked as renumbered.
+SELECT DISTINCT rf.media_file_id FROM renumbered_files rf
+JOIN episodes e ON e.file_id = rf.media_file_id
+WHERE e.series_id = ?
+ORDER BY rf.media_file_id;
+
+-- name: ClearRenumberedFile :exec
+DELETE FROM renumbered_files WHERE media_file_id = ?;

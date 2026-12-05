@@ -50,7 +50,13 @@ func TestAnImportNeverLandsOnAnotherTitlesFile(t *testing.T) {
 		}
 		w.tmdb.SetSeason(91001, 1, split)
 		w.clock.Advance(7 * time.Hour) // past the metadata cache
-		if _, err := w.h.app.Series.Refresh(t.Context(), sid); err != nil {
+		// The refresh renames S01E03's file to match, unless the series is
+		// busy then: the file keeps its old name until a later refresh, and
+		// the import must still not land on it meanwhile.
+		unlock := w.h.app.Items.Lock("series", sid)
+		_, err := w.h.app.Series.Refresh(t.Context(), sid)
+		unlock()
+		if err != nil {
 			t.Fatal(err)
 		}
 		holder := func() int64 {

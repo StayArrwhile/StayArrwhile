@@ -204,3 +204,7 @@ SELECT count(*) FROM films WHERE file_id IS NOT NULL;
 
 -- name: CountEpisodeFiles :one
 SELECT count(DISTINCT file_id) FROM episodes WHERE file_id IS NOT NULL;
+
+-- name: RenameSubtitleFile :exec
+-- A sidecar renamed with its video (an episode file TMDB renumbered).
+UPDATE subtitle_files SET path = @new_path, updated_at = @now WHERE media_file_id = @media_file_id AND path = @old_path;

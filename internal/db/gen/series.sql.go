@@ -39,6 +39,15 @@ func (q *Queries) AddSceneMapping(ctx context.Context, arg AddSceneMappingParams
 	return err
 }
 
+const clearRenumberedFile = `-- name: ClearRenumberedFile :exec
+DELETE FROM renumbered_files WHERE media_file_id = ?
+`
+
+func (q *Queries) ClearRenumberedFile(ctx context.Context, mediaFileID int64) error {
+	_, err := q.db.ExecContext(ctx, clearRenumberedFile, mediaFileID)
+	return err
+}
+
 const clearSceneMappings = `-- name: ClearSceneMappings :exec
 DELETE FROM scene_mappings WHERE series_id = ?1 AND source = ?2
 `
@@ -1198,6 +1207,37 @@ func (q *Queries) ListProfileOverrides(ctx context.Context) ([]ProfileOverride, 
 	return items, nil
 }
 
+const listRenumberedFiles = `-- name: ListRenumberedFiles :many
+SELECT DISTINCT rf.media_file_id FROM renumbered_files rf
+JOIN episodes e ON e.file_id = rf.media_file_id
+WHERE e.series_id = ?
+ORDER BY rf.media_file_id
+`
+
+// A series' episode files marked as renumbered.
+func (q *Queries) ListRenumberedFiles(ctx context.Context, seriesID int64) ([]int64, error) {
+	rows, err := q.db.QueryContext(ctx, listRenumberedFiles, seriesID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []int64{}
+	for rows.Next() {
+		var media_file_id int64
+		if err := rows.Scan(&media_file_id); err != nil {
+			return nil, err
+		}
+		items = append(items, media_file_id)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listSceneMappings = `-- name: ListSceneMappings :many
 SELECT id, series_id, source, scene_season, scene_episode, scene_absolute, season_number, episode_number FROM scene_mappings WHERE series_id = ? ORDER BY scene_absolute, scene_season, scene_episode
 `
@@ -1585,6 +1625,23 @@ func (q *Queries) ListWantedEpisodesPage(ctx context.Context, arg ListWantedEpis
 		return nil, err
 	}
 	return items, nil
+}
+
+const markRenumberedFile = `-- name: MarkRenumberedFile :exec
+INSERT INTO renumbered_files (media_file_id, marked_at) VALUES (?1, ?2)
+ON CONFLICT (media_file_id) DO NOTHING
+`
+
+type MarkRenumberedFileParams struct {
+	MediaFileID int64
+	Now         int64
+}
+
+// An episode file whose episode TMDB renumbered: its name still says the
+// old number until it's renamed (migration 00037).
+func (q *Queries) MarkRenumberedFile(ctx context.Context, arg MarkRenumberedFileParams) error {
+	_, err := q.db.ExecContext(ctx, markRenumberedFile, arg.MediaFileID, arg.Now)
+	return err
 }
 
 const nextEpisodes = `-- name: NextEpisodes :many

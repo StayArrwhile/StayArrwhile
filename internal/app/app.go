@@ -367,6 +367,12 @@ func Build(ctx context.Context, cfg config.Config, o Options) (*App, error) {
 	}
 	a.Importer = &importer.Importer{DB: a.DB, Clock: a.Clock, Settings: a.Settings, Films: a.Films, Series: a.Series, Profiles: a.Profiles,
 		Downloads: a.Downloads, Bus: a.Bus, Log: a.Log, FreeSpace: freeSpace, Link: o.Link, Rename: o.Rename, Items: a.Items}
+	// Episode files TMDB renumbered take their new names after a refresh.
+	a.Series.RenameRenumbered = func(ctx context.Context, id int64) {
+		if _, err := a.Importer.RenameRenumbered(ctx, id); err != nil {
+			a.Log.Warn("rename the episode files TMDB renumbered", "series_id", id, "err", err)
+		}
+	}
 	a.buildMusic()
 	a.Forecast = &forecast.Service{DB: a.DB, Clock: a.Clock, Series: a.Series, Films: a.Films, Profiles: a.Profiles,
 		Indexers: a.Indexers, Bus: a.Bus, Log: a.Log, Zone: o.Zone, Settings: a.Settings, FreeSpace: freeSpace}

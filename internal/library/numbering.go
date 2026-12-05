@@ -22,8 +22,10 @@ import (
 // and with it its file, monitoring and history, as Sonarr follows TVDB's
 // ids. Moved rows are parked first, so they never collide on the way. A
 // row whose new place is held by one that isn't moving (an episode TMDB no
-// longer lists), or wanted by two, stays where it is. Files keep their
-// names on disk: renaming them to match is a separate item.
+// longer lists), or wanted by two, stays where it is. A moved episode's
+// file is marked as renumbered: its name still says the old number, and
+// the refresh then renames it to match (RenameRenumbered), when "Rename
+// imported episodes" is on.
 func (s *Series) followRenumbered(ctx context.Context, sr dbgen.Series, rows []episodeRow) error {
 	have, err := s.DB.Q.ListEpisodes(ctx, sr.ID)
 	if err != nil {
@@ -101,9 +103,17 @@ func (s *Series) followRenumbered(ctx context.Context, sr dbgen.Series, rows []e
 				return err
 			}
 		}
+		now := s.Clock.Now().UnixMilli()
 		for _, m := range movable {
 			if err := q.SetEpisodeNumber(ctx, dbgen.SetEpisodeNumberParams{ID: m.e.ID, SeasonNumber: m.to.season, EpisodeNumber: m.to.number}); err != nil {
 				return err
+			}
+			// Its file's name still says the old number: marked, it's
+			// renamed to match after the refresh.
+			if m.e.FileID != nil {
+				if err := q.MarkRenumberedFile(ctx, dbgen.MarkRenumberedFileParams{MediaFileID: *m.e.FileID, Now: now}); err != nil {
+					return err
+				}
 			}
 		}
 		return nil
@@ -111,13 +121,21 @@ func (s *Series) followRenumbered(ctx context.Context, sr dbgen.Series, rows []e
 	if err != nil {
 		return fmt.Errorf("move renumbered episodes: %w", err)
 	}
-	// Files aren't renamed or moved on disk (v0.4.4 is fixes only), so a
-	// file's name still says its old number; its record says the new one.
 	if len(moved) > 20 {
 		moved = append(moved[:20], fmt.Sprintf("and %d more", len(moved)-20))
 	}
-	s.Log.Info("episodes TMDB renumbered moved with their files; the files keep their old names on disk", "series_id", sr.ID,
+	s.Log.Info("episodes TMDB renumbered moved with their files", "series_id", sr.ID,
 		"title", sr.Title, "moved", len(movable), "moves", strings.Join(moved, ", "))
+	return nil
+}
+
+// renameRenumbered hands the series to RenameRenumbered once its episodes
+// are synced, so files marked as renumbered (now or at an earlier refresh,
+// when the series was busy or renaming was off) take their new names.
+func (s *Series) renameRenumbered(ctx context.Context, sr dbgen.Series) error {
+	if s.RenameRenumbered != nil {
+		s.RenameRenumbered(ctx, sr.ID)
+	}
 	return nil
 }
 
