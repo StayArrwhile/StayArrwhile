@@ -30,6 +30,7 @@ import (
 	"github.com/stayarrwhile/stayarrwhile/internal/db"
 	dbgen "github.com/stayarrwhile/stayarrwhile/internal/db/gen"
 	"github.com/stayarrwhile/stayarrwhile/internal/events"
+	"github.com/stayarrwhile/stayarrwhile/internal/fsx"
 	"github.com/stayarrwhile/stayarrwhile/internal/itemlock"
 	"github.com/stayarrwhile/stayarrwhile/internal/jobs"
 	"github.com/stayarrwhile/stayarrwhile/internal/library"
@@ -577,7 +578,10 @@ func (s *Service) addFilm(ctx context.Context, r dbgen.FoundOnDisk, tmdbID int64
 		if _, err := os.Stat(filepath.FromSlash(dest)); err == nil {
 			return res, s.undoFilm(ctx, film.ID, &library.Problem{Status: 409, Title: "A file is in the way", Detail: dest + " exists already.", Fix: "Move it aside, or add the film without moving."})
 		}
-		if err := os.Rename(filepath.FromSlash(video), filepath.FromSlash(dest)); err != nil {
+		if err := fsx.RenameNoReplace(filepath.FromSlash(video), filepath.FromSlash(dest)); err != nil {
+			if errors.Is(err, fs.ErrExist) {
+				return res, s.undoFilm(ctx, film.ID, &library.Problem{Status: 409, Title: "A file is in the way", Detail: dest + " exists already.", Fix: "Move it aside, or add the film without moving."})
+			}
 			return res, s.undoFilm(ctx, film.ID, fmt.Errorf("move %s into its folder: %w", path.Base(video), err))
 		}
 		video, res.Moved = dest, true
