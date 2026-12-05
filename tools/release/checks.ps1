@@ -142,13 +142,16 @@ function Invoke-SecurityChecks([string]$image, [string]$tag, [string]$head, [str
       $script:gitleaksImage git /repo @glConfig --log-opts="$previous..$head" --redact --no-banner --exit-code 0 --report-format json --report-path /out/gitleaks.json
   }
   Check (Test-Path (Join-Path $sec 'gitleaks.json')) "gitleaks read the commits $previous..$($head.Substring(0,7))$(if ($glConfig) { ', with the repo''s .gitleaks.toml' })"
-  & node (Join-Path $repo 'tools\security\image-checks.mjs') --image $image --out $sec --repo $repo
+  # Out-Host: a program's output inside a function is the function's
+  # result, and this one returns the folder (the rehearsal found it holding
+  # every line image-checks printed).
+  & node (Join-Path $repo 'tools\security\image-checks.mjs') --image $image --out $sec --repo $repo | Out-Host
   Check ($LASTEXITCODE -eq 0) "The image's checks ran (Trivy, SBOMs, ZAP, the egress test)" 'The step that stopped is above.'
   New-Item -ItemType Directory -Force -Path (Split-Path $reportBase) | Out-Null
   Push-Location $repo
   try {
     & go run ./tools/secreport -in $sec -allowlist (Join-Path $repo 'deploy\security\allowlist.yaml') -require ($required -join ',') `
-      -version $tag -commit $head -md "$reportBase.md" -json "$reportBase.json"
+      -version $tag -commit $head -md "$reportBase.md" -json "$reportBase.json" | Out-Host
     $verdict = $LASTEXITCODE
   } finally { Pop-Location }
   if ($verdict -ne 0 -and (Test-Path "$reportBase.md")) {

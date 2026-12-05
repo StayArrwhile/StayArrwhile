@@ -50,6 +50,20 @@ test('scripts run with powershell -File get lists as one comma-separated argumen
   }
 })
 
+test("a function whose result is used doesn't return a program's output with it", () => {
+  // A program's output inside a PowerShell function becomes part of its
+  // result: Invoke-SecurityChecks returned image-checks' lines with its folder.
+  for (const f of ['tools/release/checks.ps1', 'tools/release/github.ps1']) {
+    const lines = readFileSync(file(f), 'utf8').split('\n')
+    lines.forEach((l, i) => {
+      if (!/^\s*& (node|go|docker|gh)\b/.test(l)) return
+      let whole = l
+      for (let j = i; /`\s*$/.test(lines[j]) && j + 1 < lines.length; j++) whole += lines[j + 1]
+      assert.match(whole, /\| Out-(Host|Null)\s*$/, `${f}:${i + 1}: send a program's output to Out-Host (or assign it)`)
+    })
+  }
+})
+
 test("the release's gitleaks reads the commit's own .gitleaks.toml", () => {
   // Its clone has no files checked out: without --config, gitleaks fell back to
   // its defaults and flagged the tests' invented values the file allows.
