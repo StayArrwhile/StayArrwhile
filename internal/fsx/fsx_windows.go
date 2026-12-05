@@ -4,6 +4,7 @@ package fsx
 
 import (
 	"errors"
+	"os"
 	"path/filepath"
 	"strings"
 	"syscall"
@@ -59,3 +60,7 @@ func longPath(p string) string {
 func crossDevice(err error) bool {
 	return errors.Is(err, syscall.EXDEV) || errors.Is(err, windows.ERROR_NOT_SAME_DEVICE)
 }
+
+// renameOver moves a file onto the empty placeholder a claim made. Folders
+// never take the claim path here: MoveFileEx moves them without replacing.
+func renameOver(from, to string) error { return os.Rename(from, to) }

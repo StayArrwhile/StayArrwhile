@@ -34,7 +34,10 @@ type ops struct {
 	// RENAME_NOREPLACE on Linux, MoveFileEx without
 	// MOVEFILE_REPLACE_EXISTING on Windows; errUnsupported elsewhere.
 	noReplace func(from, to string) error
-	rename    func(from, to string) error
+	// rename moves onto the claimed placeholder, replacing it: rename(2) on
+	// Linux and macOS (os.Rename refuses to replace even an empty folder
+	// there), os.Rename on Windows (where folders never take this path).
+	rename func(from, to string) error
 	// afterClaim runs once the destination's name is claimed (tests only).
 	afterClaim func(to string)
 }
@@ -42,7 +45,7 @@ type ops struct {
 // errUnsupported: this step can't be used here; try the next.
 var errUnsupported = errors.New("not supported here")
 
-var std = ops{link: os.Link, remove: os.Remove, noReplace: noReplace, rename: os.Rename}
+var std = ops{link: os.Link, remove: os.Remove, noReplace: noReplace, rename: renameOver}
 
 // RenameNoReplace moves from to to on the same filesystem, and refuses
 // with ErrExist when anything is at to. It tries, in order:
