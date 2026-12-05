@@ -524,9 +524,6 @@ Everything the web app does goes through the same REST API, under `/api/v1`, des
 
 ## Contributing
 
-> [!NOTE]
-> **Quiet waters until 5 January 2027.** StayArrwhile hasn't been announced yet, so for now only invited testers can open issues, comment or send pull requests. Everyone is welcome to read the code, install it and try it. This lifts on 5 January 2027, or sooner, when it's announced.
-
 Bug reports, ideas and pull requests are all welcome. For anything bigger than a fix, open an issue first so we can agree on the shape before you build it. [CONTRIBUTING.md](CONTRIBUTING.md) has the details: how to set up, the commit standard (`area: what changed`), what a pull request needs to pass, and the design and accessibility rules every screen follows.
 
 <br>
@@ -540,8 +537,6 @@ StayArrwhile is free software under the [GNU General Public License v3.0 or late
 ## Found a bug?
 
 [Open an issue](../../issues/new/choose) with the **Bug report** form. Ideas are welcome too, with the **Idea** form.
-
-Until 5 January 2027, only invited testers can open one: see [Quiet waters](#contributing).
 
 The most useful things to include:
 - the version (System · About) and how you installed it;
