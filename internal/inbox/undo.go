@@ -152,7 +152,15 @@ func (s *Service) refile(d Disk, p Placed) bool {
 	dst, errB := os.Lstat(p.To)
 	switch {
 	case errB == nil && p.is(dst):
-		return true // never left
+		// Never left. A move back stopped inside its claim can have left an
+		// empty, marked placeholder at the inbox name: it goes, so the inbox
+		// isn't left with a stray that changes the album's stamp.
+		if errA == nil && fsx.LeftClaim(src) {
+			if err := d.Remove(p.From); err != nil {
+				s.Log.Warn("music inbox: couldn't remove a placeholder a stopped Undo left in the inbox", "file", p.From, "err", err)
+			}
+		}
+		return true
 	case errA == nil && p.is(src) && (errors.Is(errB, fs.ErrNotExist) || errB == nil && fsx.LeftClaim(dst)):
 		if errB == nil {
 			_ = d.Remove(p.To) // the placeholder a stopped move claimed
