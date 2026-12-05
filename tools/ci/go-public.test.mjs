@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { ACTIONS_APP_ID, apply, commandLine, main, mainRuleset, plan, REQUIRED_CHECKS, VARIABLES } from './go-public.mjs'
+import { ACTIONS_APP_ID, apply, commandLine, main, mainRuleset, plan, PUBLIC_REFUSES, REQUIRED_CHECKS, VARIABLES } from './go-public.mjs'
 
 const script = fileURLToPath(new URL('./go-public.mjs', import.meta.url))
 
@@ -44,7 +44,6 @@ test('the plan: every setting the flip needs, nothing on the org', () => {
   assert.ok(calls.every((c) => c.path.startsWith('/repos/o/r')), 'repo settings only: the org needs the owner')
   const byPath = Object.fromEntries(calls.map((c) => [`${c.method} ${c.path}`, c.body]))
   assert.deepEqual(byPath['PATCH /repos/o/r'].security_and_analysis.secret_scanning_push_protection, { status: 'enabled' })
-  assert.equal(byPath['PATCH /repos/o/r'].allow_forking, true)
   assert.deepEqual(byPath['PUT /repos/o/r/actions/permissions/workflow'], { default_workflow_permissions: 'read', can_approve_pull_request_reviews: false })
   assert.equal(byPath['PUT /repos/o/r/actions/permissions/fork-pr-contributor-approval'].approval_policy, 'all_external_contributors')
   assert.equal(byPath['PUT /repos/o/r/actions/permissions'].sha_pinning_required, true)
@@ -63,8 +62,55 @@ test("main's ruleset: pull requests, Quick and Full by name from Actions, no for
     checks.map((c) => c.context),
     ["Quick (GitHub's runners)", 'Full (in parts)'],
   )
+  const strict = rs.rules.find((r) => r.type === 'required_status_checks').parameters.strict_required_status_checks_policy
+  assert.equal(strict, true, 'a branch must be up to date with main before it merges')
   assert.ok(mainRuleset({ linearHistory: true }).rules.some((r) => r.type === 'required_linear_history'))
   assert.equal(rs.bypass_actors[0].actor_type, 'OrganizationAdmin')
+})
+
+// GitHub as it answers for a public repo: a repo PATCH that carries a field
+// it refuses there fails whole (HTTP 422), and none of its settings are made.
+function publicGitHub() {
+  const made = {}
+  const exec = (args, input) => {
+    const path = args.find((a) => a.startsWith('/repos/'))
+    if (args.includes('--jq') && args.at(-1) === '.visibility') return { status: 0, stdout: 'public\n', stderr: '' }
+    const body = input ? JSON.parse(input) : undefined
+    if (args.includes('PATCH') && path === '/repos/o/r') {
+      const refused = Object.keys(body ?? {}).filter((k) => PUBLIC_REFUSES.includes(k))
+      if (refused.length) {
+        return { status: 1, stdout: '', stderr: `gh: Validation Failed: ${refused[0]} can only be changed on org-owned private repositories (HTTP 422)` }
+      }
+      Object.assign(made, body)
+    }
+    return { status: 0, stdout: '{}', stderr: '' }
+  }
+  return { exec, made }
+}
+
+test('no call carries a field GitHub refuses on a public repo, so none takes its other settings down', () => {
+  for (const options of [{}, { deleteReadmeOverhaul: true }, { linearHistory: true }]) {
+    for (const c of plan({ repo: 'o/r', ...options })) {
+      for (const field of PUBLIC_REFUSES) assert.ok(!(field in (c.body ?? {})), `${c.method} ${c.path} sends ${field}`)
+    }
+  }
+})
+
+test('--apply on a public repo, against GitHub that refuses allow_forking: secret scanning and push protection are set', () => {
+  const { exec, made } = publicGitHub()
+  const out = []
+  assert.equal(main(['--repo', 'o/r', '--apply'], { exec, log: (s) => out.push(s) }), 0, out.join('\n'))
+  assert.deepEqual(made.security_and_analysis, {
+    secret_scanning: { status: 'enabled' },
+    secret_scanning_push_protection: { status: 'enabled' },
+  })
+  assert.doesNotMatch(out.join('\n'), /✕/)
+  // The same GitHub, sent the flip-day body, loses both: what the rule above prevents.
+  const flipDay = publicGitHub()
+  const r = apply({ method: 'PATCH', path: '/repos/o/r', body: { allow_forking: true, ...plan({ repo: 'o/r' })[0].body } }, flipDay.exec)
+  assert.equal(r.status, 1)
+  assert.match(r.stderr, /HTTP 422/)
+  assert.equal(flipDay.made.security_and_analysis, undefined)
 })
 
 test('the readme-overhaul branch goes only when asked', () => {
