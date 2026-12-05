@@ -550,13 +550,15 @@ jobs:
         shell: cmd
         run: node tools/ci/pc-lock.mjs take --owner "CI full-part %PART_NAME% run %GITHUB_RUN_ID%-%GITHUB_RUN_ATTEMPT% (job timeout 120 min)" --wait-min 60
       # GitHub's runner comes with toolchains this job never uses; the base
-      # image and the part's own files need the room.
+      # image and the part's own files need the room. Clearing them takes
+      # about two minutes, so it runs in the background while the base image
+      # downloads, and the part waits for it before loading the image.
       - name: Room on the disk
         if: runner.environment == 'github-hosted'
         run: |
           df -h /
-          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
-          df -h /
+          ( sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+            touch "$RUNNER_TEMP/room-cleared" ) > /dev/null 2>&1 &
       - name: The base image, from full-base
         if: runner.environment == 'github-hosted'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -567,7 +569,10 @@ jobs:
       # on the build PC won't run a script file (its execution policy).
       - name: The part (tools/ci/full-part.mjs)
         if: runner.environment == 'github-hosted'
-        run: node tools/ci/full-part.mjs ${{ matrix.part }} "${{ matrix.args }}" --load "$RUNNER_TEMP/full-base/base.tar.zst"
+        run: |
+          for i in $(seq 300); do test -f "$RUNNER_TEMP/room-cleared" && break; sleep 2; done
+          df -h /
+          node tools/ci/full-part.mjs ${{ matrix.part }} "${{ matrix.args }}" --load "$RUNNER_TEMP/full-base/base.tar.zst"
       - name: The part (tools/ci/full-part.mjs), on the build PC
         if: runner.environment == 'self-hosted'
         shell: cmd
