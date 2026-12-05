@@ -79,6 +79,11 @@ func runFakes(ctx context.Context, args []string, out io.Writer) error {
 		// always held up (testfakes.HeldUpID; e2e/v033-home.spec.ts).
 		{Title: "Tinplate.Coble.2024.1080p.WEB-DL.DDP5.1.H.264-QUAY", Size: 4 << 30, Age: 40 * time.Hour, Seeders: 60, TMDbID: testfakes.HeldUpID,
 			Files: []testfakes.TorrentFile{{Path: "Sample/tinplate.coble.sample.mkv", Size: 40 << 20}}},
+		// v0.4.5: Cormorant Tally's one release imports, and the leftovers'
+		// browser test then has the client forget it, leaving its folder
+		// (testfakes.LeftoverID; e2e/v045-leftovers.spec.ts).
+		{Title: "Cormorant.Tally.2025.1080p.WEB-DL.DDP5.1.H.264-QUAY", Size: 3 << 30, Age: 30 * time.Hour, Seeders: 70, TMDbID: testfakes.LeftoverID,
+			Files: []testfakes.TorrentFile{{Path: "Cormorant.Tally.2025.1080p.WEB-DL.DDP5.1.H.264-QUAY.mkv", Size: 2 << 30}}},
 		// Series (phase 4): the fixture forecast's episodes and packs.
 		{Title: "Undertow.S02E04.Harbour.Lights.1080p.WEB-DL.DDP5.1.H.264-NTb", Size: 2300 << 20, Age: 7 * 24 * time.Hour, Seeders: 140, TVDbID: 401001},
 		{Title: "Undertow.S02E04.720p.HDTV.x264-FGT", Size: 900 << 20, Age: 7 * 24 * time.Hour, Seeders: 30},

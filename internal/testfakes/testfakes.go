@@ -124,6 +124,11 @@ const HeldUpID = 812030
 const (
 	AskFirstID = 812031
 	OnDiskID   = 812032
+	// LeftoverID is a quiet film with one release of its own (cmd/stayarrwhile
+	// fakes): the browser test of "Left in the download folder" adds it,
+	// lets it import, and has the fake client forget its torrent, so its
+	// folder is left behind. No other spec touches it.
+	LeftoverID = 812033
 )
 
 func init() {
@@ -137,6 +142,8 @@ func init() {
 		Overview: "A boat built from biscuit tins sets out to sea.", Digital: "2024-06-11", Status: "Released", Quiet: true})
 	// Their words are no other fixture title's, so each is found only by its own search.
 	Films = append(Films,
+		Film{ID: LeftoverID, IMDb: "tt9120330", Title: "Cormorant Tally", Year: 2025, Runtime: 91, Language: "en",
+			Overview: "Two keepers count the birds on a rock, and disagree.", Digital: "2025-05-20", Status: "Released", Quiet: true},
 		Film{ID: AskFirstID, IMDb: "tt9120310", Title: "Puffin Ledger", Year: 2025, Runtime: 93, Language: "en",
 			Overview: "A count of every puffin on the cliff, and the one that is missing.", Digital: "2025-07-02", Status: "Released", Quiet: true},
 		Film{ID: OnDiskID, IMDb: "tt9120320", Title: "Oyster Almanac", Year: 2026, Runtime: 108, Language: "en",
@@ -859,6 +866,8 @@ type QBit struct {
 	// indexer's ContentFor); nil writes filler.
 	Content func(name, path string) []byte
 	stuck   map[string]Stuck
+	// forgotten are torrents dropped with their files kept (/_fake/forget).
+	forgotten []*job
 	// Interface is "Network interface" in qBittorrent's Advanced settings
 	// ("" = any); Interfaces maps the interfaces it sees to their
 	// addresses (F15's VPN guard).
@@ -918,9 +927,38 @@ func (q *QBit) serve(w http.ResponseWriter, r *http.Request) {
 	// /_fake/unstick?name=… lets it go, and
 	// /_fake/interfaces?bound=wg0&up=wg0,eth0 sets what it is bound to and
 	// the interfaces it sees (each with one address).
+	// /_fake/forget?name=… drops a torrent and keeps its files, as
+	// qBittorrent's share limit does when it removes one by itself, and
+	// /_fake/remember?name=… brings it back.
 	if strings.HasPrefix(r.URL.Path, "/_fake/") && r.Method == http.MethodPost {
 		v := r.URL.Query()
 		switch r.URL.Path {
+		case "/_fake/forget":
+			keep := q.jobs[:0]
+			found := false
+			for _, j := range q.jobs {
+				if j.name == v.Get("name") {
+					q.forgotten = append(q.forgotten, j)
+					found = true
+					continue
+				}
+				keep = append(keep, j)
+			}
+			q.jobs = keep
+			if !found {
+				w.WriteHeader(http.StatusNotFound)
+				return
+			}
+		case "/_fake/remember":
+			keep := q.forgotten[:0]
+			for _, j := range q.forgotten {
+				if j.name == v.Get("name") {
+					q.jobs = append(q.jobs, j)
+					continue
+				}
+				keep = append(keep, j)
+			}
+			q.forgotten = keep
 		case "/_fake/stick":
 			if q.stuck == nil {
 				q.stuck = map[string]Stuck{}
