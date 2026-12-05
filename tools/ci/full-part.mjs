@@ -8,7 +8,7 @@
 //   node tools/ci/full-part.mjs security         the toolchain versions and deploy/ci-security.sh
 // and for the Nightly (.github/workflows/nightly.yml), the rest of the green target and the stress run:
 //   node tools/ci/full-part.mjs tenk             internal/app's 10k-library tests under the race detector
-//   node tools/ci/full-part.mjs lint|long|web|budgets
+//   node tools/ci/full-part.mjs lint|fuzz|soak|long|web|budgets
 //                                                deploy/ci-green.sh's parts
 //   node tools/ci/full-part.mjs stress "app <i>/<n>"|rest
 //                                                the stress harness (tools/stress) on a starved CPU:
@@ -55,7 +55,7 @@ export const HOSTED = { cpus: 4, memory: '16g' } // GitHub's standard Linux runn
 export const BINARY_LIMIT = 62914560 // 60 MiB, as deploy/ci.Dockerfile's e2e stage
 
 // The parts deploy/ci-green.sh runs, as deploy/ci.Dockerfile's green stages do.
-export const GREEN_PARTS = ['lint', 'long', 'web', 'budgets']
+export const GREEN_PARTS = ['lint', 'fuzz', 'soak', 'long', 'web', 'budgets']
 // The stress run's CPU starvation: busy loops beside the tests (tools/stress -load).
 export const STRESS_LOAD = 4
 

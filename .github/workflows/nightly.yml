@@ -4,8 +4,8 @@
 #   Full's parts       the race suite in six parts, the browser specs in four
 #                      shares and the security checks, as ci.yml's Full runs them
 #   the rest of green  the 10k-library tests under the race detector (tenk), the
-#                      parser's million-title fuzz and two simulated days of
-#                      every schedule (long), the timed budgets on a 10k library
+#                      parser's million-title fuzz (fuzz) and two simulated
+#                      days of every schedule (soak), each on a runner of its own, the timed budgets on a 10k library
 #                      (budgets, STAYARR_BUDGETS=1), vitest and the Storybook
 #                      build (web), and lint again (lint)
 #   the stress run     the Go suite again under the race detector, shuffled, on
@@ -130,7 +130,8 @@ jobs:
           - { part: security, args: '' }
           # The rest of deploy/ci.Dockerfile's green target.
           - { part: tenk, args: '' }
-          - { part: long, args: '' }
+          - { part: fuzz, args: '' }
+          - { part: soak, args: '' }
           - { part: budgets, args: '' }
           - { part: web, args: '' }
           - { part: lint, args: '' }

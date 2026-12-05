@@ -35,7 +35,7 @@ test('every stage the green target needs has a part in the Nightly', () => {
     lint: ['lint'],
     race: ['race rest', 'race twice', 'race app0 app1', 'race app2 app3', 'race app4 app5', 'race app6 app7'],
     'race-tenk': ['tenk'],
-    long: ['long'],
+    long: ['fuzz', 'soak'], // the green stage runs both side by side; the Nightly gives each a runner
     web: ['web'],
     e2e: ['e2e 1/4', 'e2e 2/4', 'e2e 3/4', 'e2e 4/4'],
     budgets: ['budgets'],
@@ -50,11 +50,17 @@ test('every stage the green target needs has a part in the Nightly', () => {
 })
 
 test("the green stages and the Nightly's parts run the same scripts", () => {
-  for (const part of GREEN_PARTS) {
-    assert.equal(partCommand(part).script, `sh deploy/ci-green.sh ${part}`)
+  for (const part of GREEN_PARTS) assert.equal(partCommand(part).script, `sh deploy/ci-green.sh ${part}`)
+  for (const part of ['lint', 'long', 'web', 'budgets']) {
     const stage = dockerfile.slice(dockerfile.indexOf(`FROM base AS ${part}\n`))
     assert.match(stage.slice(0, stage.indexOf('\nFROM ', 1)), new RegExp(`sh deploy/ci-green\\.sh ${part} \\\\`), `ci.Dockerfile's ${part} stage runs deploy/ci-green.sh ${part}`)
   }
+  // The long stage is the fuzz and the soak, which the Nightly runs apart.
+  const green = readFileSync(new URL('../../deploy/ci-green.sh', import.meta.url), 'utf8')
+  assert.match(green, /^ {2}long\)\n {4}sh "\$0" fuzz [^\n]*&\n[\s\S]*?sh "\$0" soak [^\n]*&$/m)
+  // Neither leans on go test's default 10-minute timeout.
+  assert.match(green, /^ {2}fuzz\)\n {4}go test -count=1 -timeout 30m -run TestFuzzNoPanic/m)
+  assert.match(green, /^ {2}soak\)\n {4}STAYARR_SOAK_DAYS=2 go test -count=1 -timeout 30m -run TestSoakAccelerated/m)
   assert.equal(partCommand('tenk').script, 'sh deploy/ci-race.sh tenk')
   assert.match(dockerfile, /FROM base AS race-tenk\n[\s\S]*?sh deploy\/ci-race\.sh tenk/)
 })

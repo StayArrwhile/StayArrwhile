@@ -61,7 +61,7 @@ test('each part runs what the full target runs', () => {
   const sec = partCommand('security')
   assert.match(sec.script, /ci-versions\.sh/)
   assert.match(sec.script, /ci-security\.sh/)
-  assert.throws(() => partCommand('soak'), /unknown part/)
+  assert.throws(() => partCommand('nonsense'), /unknown part/)
 })
 
 test('the base image is built once and saved, and a part loads it instead of building', () => {
