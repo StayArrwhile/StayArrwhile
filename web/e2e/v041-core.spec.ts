@@ -186,6 +186,67 @@ test('F29: select films with the keyboard, stop monitoring two, and Undo', async
   }
 })
 
+// In Select mode each poster's checkbox sat on its status badge, so
+// "Wanted" read "nted". The class: every grid with Select (Films, Series,
+// Music), at a desktop and a phone width. No box may touch a badge.
+test('select mode: no checkbox covers a poster badge, on any grid or width', async ({ page }) => {
+  test.setTimeout(90_000)
+  await login(page)
+  const grids: Array<[path: string, heading: string, grid: string]> = [
+    ['/films', 'Films', 'Poster grid'],
+    ['/series', 'Series', 'Poster grid'],
+    ['/music', 'Music', 'Cover grid'],
+  ]
+  try {
+    for (const [width, height] of [
+      [1440, 1000],
+      [390, 844],
+    ] as const) {
+      await page.setViewportSize({ width, height })
+      for (const [path, heading, grid] of grids) {
+        const where = `${path} at ${width} px`
+        await page.goto(path)
+        await expect(page.getByRole('heading', { name: heading, level: 1 })).toBeVisible()
+        // The page remembers its view: put it back as it was afterwards.
+        const rows = page.getByRole('button', { name: 'Rows', exact: true })
+        const wasRows = (await rows.getAttribute('aria-pressed')) === 'true'
+        await page.getByRole('button', { name: grid }).click()
+        await page.getByRole('button', { name: 'Select', exact: true }).click()
+        await expect(page.getByRole('checkbox', { name: /^Select / }).first(), where).toBeVisible()
+        const seen = await page.evaluate(() => {
+          const covered: string[] = []
+          let cards = 0
+          for (const cell of document.querySelectorAll('[data-selecting]')) {
+            const box = cell
+              .querySelector('input[type="checkbox"]')
+              ?.closest('label')
+              ?.getBoundingClientRect()
+            const badge = cell.querySelector('[data-badge]')?.getBoundingClientRect()
+            if (!box || !badge || badge.width === 0) continue
+            cards++
+            if (
+              box.left < badge.right &&
+              badge.left < box.right &&
+              box.top < badge.bottom &&
+              badge.top < box.bottom
+            ) {
+              covered.push(cell.querySelector('[data-badge]')!.textContent ?? '')
+            }
+          }
+          return { cards, covered }
+        })
+        expect(seen.cards, `${where}: posters with a badge in select mode`).toBeGreaterThan(0)
+        expect(seen.covered, `${where}: badges under a checkbox`).toEqual([])
+        await page.keyboard.press('Escape')
+        await expect(page.getByRole('checkbox', { name: /^Select / })).toHaveCount(0)
+        if (wasRows) await rows.click()
+      }
+    }
+  } finally {
+    await page.setViewportSize({ width: 1440, height: 1000 })
+  }
+})
+
 // Item 102: a digest that's on but routed nowhere says so, and offers a channel.
 test('the weekly digest routed nowhere says so, and Send it to… routes it', async ({ page }) => {
   await login(page)

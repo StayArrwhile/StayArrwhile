@@ -56,7 +56,12 @@ export function SelectCheck({
   )
 }
 
-/** A grid card's cell: in select mode, its box at the top left; long-press (a phone) starts it. */
+/**
+ * A grid card's cell: in select mode, its box at the top left, and the
+ * card's status badge moves down below it (`data-selecting`, read by
+ * PosterCard's badge), so "Wanted" never hides under the box. Long-press
+ * (a phone) starts it.
+ */
 export function SelectableCard({
   width,
   sel,
@@ -81,8 +86,9 @@ export function SelectableCard({
   return (
     <div
       role={width ? 'listitem' : undefined}
-      className={cx('relative', width ? 'flex-none' : 'h-full')}
+      className={cx('group/select relative', width ? 'flex-none' : 'h-full')}
       style={width ? { width } : undefined}
+      data-selecting={sel?.on ? '' : undefined}
       {...(sel ? press : {})}
     >
       {children}
