@@ -303,7 +303,7 @@ WHERE s.monitored = 1 AND e.monitored = 1 AND e.season_number > 0 AND e.air_date
 
 -- name: MarkRenumberedFile :exec
 -- An episode file whose episode TMDB renumbered: its name still says the
--- old number until it's renamed (migration 00037).
+-- old number until it's renamed (migration 00039).
 INSERT INTO renumbered_files (media_file_id, marked_at) VALUES (@media_file_id, @now)
 ON CONFLICT (media_file_id) DO NOTHING;
 
