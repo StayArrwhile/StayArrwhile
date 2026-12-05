@@ -23,7 +23,13 @@
 //     gives it another name in a pull request's run from a branch of this
 //     repo (which skips the job: its push run has the verdict), never a
 //     plain name. GitHub counts a skipped check as passed; a skipped job's
-//     check carries its name expression's text, not the required name.
+//     check carries its name expression's text, not the required name;
+//   - the merge queue (merge_group) is treated like a pull request, never
+//     like a push: it is not a trusted event, so no job that can reach the
+//     build PC, write, or read a secret runs for it; and in a workflow it
+//     triggers, a job that can carry a required check's name runs in every
+//     merge group (its if starts with the merge_group case), so the queue
+//     never takes a skipped stand-in for a verdict.
 //
 //   node tools/ci/workflow-guards.mjs     checks .github; exit 1 with what to fix
 //
@@ -39,8 +45,11 @@ import { REQUIRED_CHECKS } from './go-public.mjs'
 const here = dirname(fileURLToPath(import.meta.url))
 export const ROOT = join(here, '..', '..')
 export const OWN_REPOS = ['GREMLINX/StayArrwhile', 'StayArrwhile/StayArrwhile']
-// A release too: only maintainers publish one.
+// A release too: only maintainers publish one. Never merge_group: a merge
+// group runs pull requests' code, like a pull request.
 export const TRUSTED_EVENTS = ['push', 'workflow_dispatch', 'schedule', 'release']
+// How a required-check job's if must start in a workflow the merge queue triggers.
+export const MERGE_GROUP_FIRST = /^\$\{\{\s*github\.event_name == 'merge_group'(\s*&&\s*!cancelled\(\))?\s*\|\|/
 
 const indentOf = (line) => line.length - line.trimStart().length
 
@@ -256,6 +265,17 @@ export function auditWorkflow(text) {
   }
   if (onBlock.some((l) => /\bpull_request_target\b/.test(l.replace(/(^|\s)#.*$/, '')))) {
     problems.push('it runs on pull_request_target, which hands a fork\'s code this repo\'s token: use pull_request')
+  }
+  // The merge queue: every job that can carry a required name runs in every merge group.
+  if (onBlock.some((l) => /^\s*merge_group\s*:/.test(l))) {
+    for (const job of jobsOf(lines)) {
+      if (!requiredIn(nameOf(job), REQUIRED_CHECKS).length) continue
+      if (!MERGE_GROUP_FIRST.test(valueOf(job.lines, 'if', 4).trim())) {
+        problems.push(
+          `job ${job.id} can report a required check in a merge group, but its if doesn't start with github.event_name == 'merge_group' ||: skipped, its check would stand in as passed`,
+        )
+      }
+    }
   }
 
   const top = lines.findIndex((l) => /^permissions:/.test(l))

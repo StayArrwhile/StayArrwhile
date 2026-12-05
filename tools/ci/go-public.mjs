@@ -6,12 +6,25 @@
 //
 //   node tools/ci/go-public.mjs [--repo StayArrwhile/StayArrwhile] [--apply]
 //        [--delete-readme-overhaul] [--linear-history]
+//   node tools/ci/go-public.mjs --merge-queue [--repo …] [--apply]
 //
 //   --delete-readme-overhaul  also deletes the readme-overhaul branch (it holds
 //                             every superseded version of the reel and clips)
 //   --linear-history          also requires a linear main (only if merges are
 //                             squash or rebase; the project lands work with
 //                             merge commits, so it's off by default)
+//   --merge-queue             only main's ruleset, with GitHub's merge queue
+//                             on (MERGE_QUEUE), and nothing else; a dry run
+//                             unless --apply. Off until the maintainers turn
+//                             it on. Without the queue every merge waits for
+//                             its branch to be brought up to date and checked
+//                             again (Quick and Full, 25 to 30 minutes), one
+//                             pull request at a time. With it, a green pull
+//                             request joins the queue; the queue checks it
+//                             (with the ones ahead of it) as main will be,
+//                             five at most at once, and merges each group
+//                             whose checks pass. Turning it off again is the
+//                             plain --apply above, whose ruleset has no queue.
 //
 // What it sets, in order:
 //   - security: secret scanning and push protection, Dependabot alerts and
@@ -58,6 +71,33 @@ export const RUNNER_WORKFLOWS = (repo) => [
 // protection down with it. This script only runs on a public repo, so no
 // call may carry one (the tests hold every call to it).
 export const PUBLIC_REFUSES = ['allow_forking']
+// main's merge queue (--merge-queue): merge commits as today, groups of up
+// to five, built five at a time, each merged only when every check in it
+// passed (ALLGREEN), and a group whose checks haven't reported in an hour
+// leaves the queue. ci.yml runs Quick and Full (in parts) for every merge
+// group, under the same required names.
+export const MERGE_QUEUE = {
+  merge_method: 'MERGE',
+  grouping_strategy: 'ALLGREEN',
+  max_entries_to_build: 5,
+  max_entries_to_merge: 5,
+  min_entries_to_merge: 1,
+  min_entries_to_merge_wait_minutes: 5,
+  check_response_timeout_minutes: 60,
+}
+
+/** The one call --merge-queue makes: main's ruleset, with the queue. */
+export function mergeQueuePlan({ repo = DEFAULT_REPO } = {}) {
+  return [
+    {
+      method: 'POST',
+      path: `/repos/${repo}/rulesets`,
+      body: mainRuleset({ mergeQueue: true }),
+      why: `main: as today, and through the merge queue (${MERGE_QUEUE.max_entries_to_build} at a time, merge commits, all checks green, ${MERGE_QUEUE.check_response_timeout_minutes}-minute timeout)`,
+      upsert: 'main',
+    },
+  ]
+}
 
 /** Every call, in order: { method, path, body?, why, fallback? }. */
 export function plan({ repo = DEFAULT_REPO, deleteReadmeOverhaul = false, linearHistory = false } = {}) {
@@ -129,7 +169,7 @@ export function plan({ repo = DEFAULT_REPO, deleteReadmeOverhaul = false, linear
   return calls
 }
 
-export function mainRuleset({ linearHistory = false } = {}) {
+export function mainRuleset({ linearHistory = false, mergeQueue = false } = {}) {
   const rules = [
     { type: 'deletion' },
     { type: 'non_fast_forward' },
@@ -149,14 +189,16 @@ export function mainRuleset({ linearHistory = false } = {}) {
       type: 'required_status_checks',
       parameters: {
         // The branch must be up to date with main, so the combination the
-        // checks passed is exactly what lands.
-        strict_required_status_checks_policy: true,
+        // checks passed is exactly what lands. With the merge queue the
+        // queue does that: it checks each group as main will be.
+        strict_required_status_checks_policy: !mergeQueue,
         do_not_enforce_on_create: false,
         required_status_checks: REQUIRED_CHECKS.map((context) => ({ context, integration_id: ACTIONS_APP_ID })),
       },
     },
   ]
   if (linearHistory) rules.push({ type: 'required_linear_history' })
+  if (mergeQueue) rules.push({ type: 'merge_queue', parameters: { ...MERGE_QUEUE } })
   return {
     name: 'main',
     target: 'branch',
@@ -281,7 +323,10 @@ export function main(argv = process.argv.slice(2), { exec = ghExec, log = consol
   }
   const repo = opt('--repo') ?? DEFAULT_REPO
   const doApply = argv.includes('--apply')
-  const calls = plan({ repo, deleteReadmeOverhaul: argv.includes('--delete-readme-overhaul'), linearHistory: argv.includes('--linear-history') })
+  const queue = argv.includes('--merge-queue')
+  const calls = queue
+    ? mergeQueuePlan({ repo })
+    : plan({ repo, deleteReadmeOverhaul: argv.includes('--delete-readme-overhaul'), linearHistory: argv.includes('--linear-history') })
 
   if (!doApply) {
     log(`go-public: a dry run for ${repo}. Nothing is changed; --apply makes these ${calls.length} calls:\n`)
@@ -294,7 +339,7 @@ export function main(argv = process.argv.slice(2), { exec = ghExec, log = consol
       log(`# ${i + 1}. ${c.why}${alt}`)
       log(commandLine(c) + '\n')
     })
-    log(ownerSteps(repo).join('\n'))
+    log(queue ? mergeQueueNotes().join('\n') : ownerSteps(repo).join('\n'))
     return 0
   }
 
@@ -314,8 +359,22 @@ export function main(argv = process.argv.slice(2), { exec = ghExec, log = consol
     }
   }
   log(failed ? `\n✕ ${failed} of ${calls.length} calls failed (above); the rest are set. Running it again is safe.` : `\n● All ${calls.length} settings are made.`)
-  log('\n' + ownerSteps(repo).join('\n'))
+  log('\n' + (queue ? mergeQueueNotes() : ownerSteps(repo)).join('\n'))
   return failed ? 1 : 0
+}
+
+/** What the merge queue changes, for the maintainers turning it on. */
+export function mergeQueueNotes() {
+  return [
+    'The merge queue, once on:',
+    '  - A pull request still needs Quick and Full (in parts) green on its branch to be queued,',
+    '    but no longer needs updating with main first: "Merge when ready" puts it in the queue.',
+    '  - The queue makes a temporary branch of main plus the queued pull requests (gh-readonly-queue/main/...)',
+    `    and runs CI's merge_group checks on it: up to ${MERGE_QUEUE.max_entries_to_build} groups at once, each merged only if all green.`,
+    '  - A group that fails leaves the queue; the pull request behind it is checked again without it.',
+    '  - The queue merges with merge commits, as today. Organisation owners can still bypass in an emergency.',
+    '  - To turn it off: node tools/ci/go-public.mjs --apply (the ruleset without the queue).',
+  ]
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) process.exit(main())
