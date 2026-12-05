@@ -7,7 +7,8 @@
 #   Full      after Quick passes: the race suite, the browser lanes and the
 #             security checks, split into parts that each fit one of GitHub's
 #             runners (or on the build PC in one job, below).
-#   Nightly   .github/workflows/nightly.yml: everything, plus the stress run.
+#   Nightly   .github/workflows/nightly.yml: everything, plus the stress run,
+#             on GitHub's runners.
 #   Release   tools/release.ps1 needs this run and the Nightly green on its
 #             exact commit (docs/releasing.md).
 #
