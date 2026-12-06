@@ -241,9 +241,10 @@ type Queue struct {
 	// under mu).
 	again     map[int64]bool
 	finishing map[int64]chan struct{}
-	// unsaid holds new jobs whose "queued" event hasn't gone out yet, closed
-	// once it has (under mu): a worker that claims one in that moment waits
-	// to say "running", so a started job is never shown as queued after.
+	// unsaid holds jobs written to the queue (new, or put back for a retry)
+	// whose "queued" event hasn't gone out yet, closed once it has (under
+	// mu): a worker that claims one in that moment waits to say "running",
+	// so a started job is never shown as queued after.
 	unsaid map[int64]chan struct{}
 	wg     sync.WaitGroup
 
@@ -252,9 +253,13 @@ type Queue struct {
 	// Idle is the longest a worker sleeps before looking for work again.
 	Idle time.Duration
 
-	// Test seams, nil in use: afterCommit runs in Enqueue once a new job is
-	// written, before its "queued" goes out; waiting runs when a worker
-	// waits for that "queued".
+	// unsaidWait bounds afterSaid: said always comes within moments, but a
+	// worker never waits on it for ever (a stuck subscriber in Publish, say).
+	unsaidWait time.Duration
+
+	// Test seams, nil in use: afterCommit runs once a job is written to the
+	// queue (new, or put back for a retry), before its "queued" goes out;
+	// waiting runs when a worker waits for that "queued".
 	afterCommit, waiting func(id int64)
 }
 
@@ -278,7 +283,8 @@ func New(d *db.DB, bus *events.Bus, c clock.Clock, log *slog.Logger, pools map[s
 			}
 			return d
 		},
-		Idle: 5 * time.Second,
+		Idle:       5 * time.Second,
+		unsaidWait: 5 * time.Second,
 	}
 	for name, n := range pools {
 		q.wake[name] = make(chan struct{}, n)
@@ -390,9 +396,7 @@ func (q *Queue) Enqueue(ctx context.Context, kind string, args any, o EnqueueOpt
 		created = true
 		// Before the commit, so no worker can claim the job without seeing
 		// that its "queued" is still to come.
-		q.mu.Lock()
-		q.unsaid[job.ID] = make(chan struct{})
-		q.mu.Unlock()
+		q.unsay(job.ID)
 		return nil
 	})
 	if created {
@@ -422,32 +426,6 @@ func (q *Queue) Enqueue(ctx context.Context, kind string, args any, o EnqueueOpt
 		}
 	}
 	return v, created, nil
-}
-
-// said marks a new job's "queued" as gone out (or never to: its write
-// failed), letting a worker that claimed it say "running".
-func (q *Queue) said(id int64) {
-	q.mu.Lock()
-	defer q.mu.Unlock()
-	if ch, ok := q.unsaid[id]; ok {
-		close(ch)
-		delete(q.unsaid, id)
-	}
-}
-
-// afterSaid waits until a job's "queued" has gone out, when a worker
-// claimed it between its write and that event.
-func (q *Queue) afterSaid(id int64) {
-	q.mu.Lock()
-	ch := q.unsaid[id]
-	q.mu.Unlock()
-	if ch == nil {
-		return
-	}
-	if q.waiting != nil {
-		q.waiting(id)
-	}
-	<-ch
 }
 
 // ErrNotCancellable is returned for jobs that already finished.
@@ -566,6 +544,10 @@ func (q *Queue) worker(ctx context.Context, pool string, kinds []string) {
 }
 
 func (q *Queue) execute(root context.Context, job dbgen.Job) {
+	// Claimed between the write that queued it and its "queued" event: that
+	// event goes first. First of all here, because the run that put a retry
+	// back says it only once its own entries below are gone.
+	q.afterSaid(root, job.ID)
 	k := q.kinds[job.Kind]
 	ctx, cancel := context.WithCancel(root)
 	q.mu.Lock()
@@ -576,6 +558,7 @@ func (q *Queue) execute(root context.Context, job dbgen.Job) {
 		cancel()
 	}
 	q.mu.Unlock()
+	requeued := false
 	defer func() {
 		cancel()
 		q.mu.Lock()
@@ -587,11 +570,13 @@ func (q *Queue) execute(root context.Context, job dbgen.Job) {
 			delete(q.finishing, job.ID)
 		}
 		q.mu.Unlock()
+		if requeued {
+			q.said(job.ID) // its "queued" went out (or the re-queue failed)
+		}
 	}()
 
 	log := q.log.With("job", job.ID, "kind", job.Kind, "attempt", job.Attempts)
 	run := &Run{Job: job, q: q}
-	q.afterSaid(job.ID)
 	q.bus.Publish(events.JobProgress, events.Admins, q.view(job))
 	log.Debug("job started")
 
@@ -639,6 +624,11 @@ func (q *Queue) execute(root context.Context, job dbgen.Job) {
 			record = func() (dbgen.Job, error) {
 				return q.db.Q.RetryJob(bg, dbgen.RetryJobParams{RunAfter: now.Add(delay).UnixMilli(), Message: msg, ID: job.ID})
 			}
+			// Back in the queue once written, so a worker may claim it
+			// before its "queued" below goes out (a short backoff): it
+			// waits for it, as for a new job's.
+			requeued = true
+			q.unsay(job.ID)
 			log.Warn("job failed; will retry", "err", err, "retry_in", delay)
 		} else {
 			msg := fmt.Sprintf("Failed: %v", err)
@@ -673,6 +663,9 @@ func (q *Queue) execute(root context.Context, job dbgen.Job) {
 	if dbErr != nil {
 		log.Error("could not record job result", "err", dbErr)
 		return
+	}
+	if requeued && q.afterCommit != nil {
+		q.afterCommit(job.ID)
 	}
 	q.bus.Publish(events.JobProgress, events.Admins, q.view(final))
 }
