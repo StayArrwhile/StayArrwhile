@@ -414,6 +414,7 @@ const (
 	AutopilotCardAreaFallback  AutopilotCardArea = "fallback"
 	AutopilotCardAreaImports   AutopilotCardArea = "imports"
 	AutopilotCardAreaLeftovers AutopilotCardArea = "leftovers"
+	AutopilotCardAreaNotice    AutopilotCardArea = "notice"
 	AutopilotCardAreaStalled   AutopilotCardArea = "stalled"
 	AutopilotCardAreaSubtitles AutopilotCardArea = "subtitles"
 	AutopilotCardAreaVpn       AutopilotCardArea = "vpn"
@@ -429,6 +430,8 @@ func (e AutopilotCardArea) Valid() bool {
 	case AutopilotCardAreaImports:
 		return true
 	case AutopilotCardAreaLeftovers:
+		return true
+	case AutopilotCardAreaNotice:
 		return true
 	case AutopilotCardAreaStalled:
 		return true
@@ -5497,6 +5500,7 @@ type AskResultState string
 
 // AutopilotCard defines model for AutopilotCard.
 type AutopilotCard struct {
+	// Area notice (v0.4.5): a one-time notice an upgrade left; any choice closes it
 	Area    AutopilotCardArea `json:"area"`
 	Choices []struct {
 		Action  string `json:"action"`
@@ -5520,7 +5524,7 @@ type AutopilotCard struct {
 	UpdatedAt  int64    `json:"updatedAt"`
 }
 
-// AutopilotCardArea defines model for AutopilotCard.Area.
+// AutopilotCardArea notice (v0.4.5): a one-time notice an upgrade left; any choice closes it
 type AutopilotCardArea string
 
 // AutopilotEntry defines model for AutopilotEntry.

@@ -5037,8 +5037,11 @@ export interface components {
             /** Format: int64 */
             id: number;
             key: string;
-            /** @enum {string} */
-            area: "stalled" | "imports" | "subtitles" | "vpn" | "leftovers" | "fallback" | "disk";
+            /**
+             * @description notice (v0.4.5): a one-time notice an upgrade left; any choice closes it
+             * @enum {string}
+             */
+            area: "stalled" | "imports" | "subtitles" | "vpn" | "leftovers" | "fallback" | "disk" | "notice";
             itemKind: string;
             /** Format: int64 */
             itemId: number;

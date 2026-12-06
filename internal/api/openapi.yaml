@@ -5533,7 +5533,7 @@ components:
       properties:
         id: { type: integer, format: int64 }
         key: { type: string }
-        area: { type: string, enum: [stalled, imports, subtitles, vpn, leftovers, fallback, disk] }
+        area: { type: string, enum: [stalled, imports, subtitles, vpn, leftovers, fallback, disk, notice], description: "notice (v0.4.5): a one-time notice an upgrade left; any choice closes it" }
         itemKind: { type: string }
         itemId: { type: integer, format: int64 }
         downloadId: { type: integer, format: int64 }

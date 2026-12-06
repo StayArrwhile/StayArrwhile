@@ -47,6 +47,9 @@ const (
 	AreaLeftovers = "leftovers"
 	AreaFallback  = "fallback" // Lower the bar (F16)
 	AreaDisk      = "disk"     // Save disk space (F18)
+	// AreaNotice is a one-time notice a migration leaves for the owner
+	// (v0.4.5: the Upscaled format, migration 00040): any choice closes it.
+	AreaNotice = "notice"
 )
 
 // Actions in the log.
@@ -526,7 +529,7 @@ func (s *Service) Resolve(ctx context.Context, id int64, action string) error {
 		err = s.resolveSubtitles(ctx, c, action)
 	case AreaVPN:
 		s.resolveVPN(ctx, c, action)
-	case AreaLeftovers:
+	case AreaLeftovers, AreaNotice:
 		s.drop(ctx, c.Key)
 	case AreaFallback:
 		err = s.resolveFallback(ctx, c, action)
