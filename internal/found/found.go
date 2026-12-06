@@ -172,7 +172,7 @@ func skipName(name string) bool {
 	switch {
 	case strings.HasPrefix(name, "."), strings.HasPrefix(name, "@"), strings.HasPrefix(name, "#"), strings.HasPrefix(name, "$"):
 		return true
-	case low == "system volume information", low == "_recycle", low == "lost+found", low == "downloads":
+	case low == "system volume information", low == "_recycle", low == "lost+found", low == "downloads", low == "_inbox":
 		return true
 	}
 	return false

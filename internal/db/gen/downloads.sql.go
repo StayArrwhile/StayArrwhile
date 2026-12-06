@@ -1312,6 +1312,40 @@ func (q *Queries) ListRemotePathMappings(ctx context.Context) ([]RemotePathMappi
 	return items, nil
 }
 
+const markDownloadChosen = `-- name: MarkDownloadChosen :execrows
+UPDATE downloads SET release_json = json_set(CASE WHEN json_valid(release_json) AND json_type(release_json) = 'object' THEN release_json ELSE '{}' END, '$.ownerChose', json('true')),
+    updated_at = ?1
+WHERE id = ?2
+`
+
+type MarkDownloadChosenParams struct {
+	Now int64
+	ID  int64
+}
+
+// The owner chose this download's release (a grab by hand, Keep
+// downloading): marked on the stored release, whatever else writes it.
+func (q *Queries) MarkDownloadChosen(ctx context.Context, arg MarkDownloadChosenParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, markDownloadChosen, arg.Now, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
+const maxDownloadID = `-- name: MaxDownloadID :one
+SELECT CAST(COALESCE(MAX(id), 0) AS INTEGER) FROM downloads
+`
+
+// The newest download's id (0 with none): what the size check marks as
+// grabbed before it first ran.
+func (q *Queries) MaxDownloadID(ctx context.Context) (int64, error) {
+	row := q.db.QueryRowContext(ctx, maxDownloadID)
+	var column_1 int64
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
 const recentAlbumArrivals = `-- name: RecentAlbumArrivals :many
 SELECT h.at, h.event, h.quality_id, al.id AS album_id, al.title AS album_title, al.artist_id, ar.name AS artist_name
 FROM history h
@@ -1507,6 +1541,38 @@ type SetDownloadCleanupParams struct {
 func (q *Queries) SetDownloadCleanup(ctx context.Context, arg SetDownloadCleanupParams) error {
 	_, err := q.db.ExecContext(ctx, setDownloadCleanup, arg.Cleanup, arg.CleanupNote, arg.ID)
 	return err
+}
+
+const setDownloadRelease = `-- name: SetDownloadRelease :execrows
+UPDATE downloads SET release_json = ?1, cf_score = ?2, updated_at = ?3
+WHERE id = ?4 AND status IN ('queued', 'downloading', 'paused') AND release_json = ?5
+`
+
+type SetDownloadReleaseParams struct {
+	ReleaseJson string
+	CfScore     int64
+	Now         int64
+	ID          int64
+	Was         string
+}
+
+// The grab judged again at the size its client reports: the release with
+// that size, its formats and score. Only a download still in the client's
+// queue (an import may be reading it), and only if its release is still
+// the one judged (was): a stale judgment writes nothing, and the next poll
+// judges afresh, so it can't undo what the owner chose meanwhile.
+func (q *Queries) SetDownloadRelease(ctx context.Context, arg SetDownloadReleaseParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, setDownloadRelease,
+		arg.ReleaseJson,
+		arg.CfScore,
+		arg.Now,
+		arg.ID,
+		arg.Was,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
 }
 
 const setDownloadStatus = `-- name: SetDownloadStatus :exec

@@ -7,14 +7,17 @@ import (
 	"github.com/stayarrwhile/stayarrwhile/internal/jobs"
 )
 
-// buildInbox sets up the music inbox (public issue #93) when it's switched
-// on: while it's being built, only with STAYARR_MUSIC_INBOX=1. Without
-// music it has nothing to read.
-func (a *App) buildInbox(on bool) {
-	if !on || a.Music == nil {
+// buildInbox sets up the music inbox (public issue #93). Its mode is a
+// setting, Off by default: Off reads nothing. Without music it has nothing
+// to read.
+func (a *App) buildInbox() {
+	if a.Music == nil {
 		return
 	}
-	a.Inbox = a.inboxService()
+	a.Inbox = &inbox.Service{DB: a.DB, Clock: a.Clock, Log: a.Log, Bus: a.Bus, Settings: a.Settings, MB: a.MusicBrainz, Music: a.Music, Items: a.Items}
+	if a.Importer != nil {
+		a.Inbox.Audio = a.Importer.Audio
+	}
 	if a.Downloads != nil {
 		a.Inbox.Busy = func(ctx context.Context, path string) (string, error) { return a.Downloads.InUse(ctx, path) }
 	}
@@ -29,23 +32,12 @@ func (a *App) buildInbox(on bool) {
 	a.Inbox.Register(a.Jobs)
 }
 
-func (a *App) inboxService() *inbox.Service {
-	s := &inbox.Service{DB: a.DB, Clock: a.Clock, Log: a.Log, Bus: a.Bus, Settings: a.Settings, MB: a.MusicBrainz, Music: a.Music, Items: a.Items}
-	if a.Importer != nil {
-		s.Audio = a.Importer.Audio
-	}
-	return s
-}
-
 // recoverInbox puts right a filing or an Undo a stop left part-way: only
 // in the server (StartWork), never in a command that opens the database
-// beside it, and also with the inbox switched off, so files a filing had
-// placed before it was switched off aren't left half-done.
+// beside it, and in every mode, Off too, so files a filing had placed
+// before the inbox was turned off aren't left half-done.
 func (a *App) recoverInbox(ctx context.Context) {
-	switch {
-	case a.Inbox != nil:
+	if a.Inbox != nil {
 		a.Inbox.Recover(ctx)
-	case a.Music != nil:
-		a.inboxService().Recover(ctx)
 	}
 }

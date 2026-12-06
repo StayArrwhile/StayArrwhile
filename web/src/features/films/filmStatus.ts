@@ -48,10 +48,10 @@ export function statusLine(f: FilmRow, quality: string, profile: string, search?
 /**
  * The tone of a history event. A download the autopilot rescued (removed,
  * blocklisted and searched again, v0.4.0) is ▲, not ✕: nothing is wrong
- * that it didn't deal with.
+ * that it didn't deal with. So is one refused at its real size (v0.4.5).
  */
 export function historyTone(e: string, data?: Record<string, unknown>): Tone {
-  if (e === 'failed' && data?.rescue === true) return 'warn'
+  if (e === 'failed' && (data?.rescue === true || data?.refused === 'size')) return 'warn'
   switch (e) {
     case 'imported':
     case 'upgraded':
@@ -90,10 +90,12 @@ export const eventWords: Record<string, string> = {
 /**
  * A history row in words. A release grabbed after an earlier download of it
  * was removed or failed is "Grabbed again" (v0.4.0, item 69); one the
- * autopilot removed because it stalled is "Rescued" (F8).
+ * autopilot removed because it stalled is "Rescued" (F8), and one it
+ * removed because its profile refuses its real size is "Refused" (v0.4.5).
  */
 export function eventWord(h: { event: string; data?: Record<string, unknown> }): string {
   if (h.event === 'grabbed' && h.data?.again === true) return 'Grabbed again'
   if (h.event === 'failed' && h.data?.rescue === true) return 'Rescued'
+  if (h.event === 'failed' && h.data?.refused === 'size') return 'Refused'
   return eventWords[h.event] ?? h.event
 }

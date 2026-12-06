@@ -19,7 +19,7 @@ export interface SettingsEntry {
 }
 
 const general = ['settings/GeneralSettingsPage.tsx']
-const media = ['settings/MediaSettingsPage.tsx']
+const media = ['settings/MediaSettingsPage.tsx', 'settings/FromDiskSettings.tsx']
 const notify = ['settings/NotificationsPage.tsx', 'settings/QuietHours.tsx']
 const connections = ['settings/ConnectionsPage.tsx', 'settings/MediaServers.tsx']
 const indexers = ['indexers/IndexerSettings.tsx']
@@ -124,6 +124,7 @@ export const settingsIndex: SettingsEntry[] = [
       'Import extra files',
       'Extra file extensions',
       'Found on disk',
+      'Music inbox',
     ],
     files: media,
   },

@@ -77,9 +77,17 @@ func TestFoundArtistFolder(t *testing.T) {
 	// A folder named for nobody MusicBrainz knows.
 	writeAlbum(t, filepath.Join(music, "Unheard Of Ensemble", "Demos"), testfakes.AlbumFiles(testfakes.AlbumSpec{Artist: "Unheard Of Ensemble",
 		Album: "Demos", Year: 2021, Tracks: testfakes.NightswimmerTracks[:2]}))
+	// The music inbox's folder: the inbox files what's in it, not Found on disk.
+	writeAlbum(t, filepath.Join(music, "_inbox", "Pier Sessions"), testfakes.AlbumFiles(testfakes.AlbumSpec{Artist: "Lighthouse Choir",
+		Album: "Pier Sessions", Year: 2021, Tracks: testfakes.NightswimmerTracks[:2]}))
 
 	runJob(t, w.c, "disk_scan")
 	found := foundByName(t, w.c)
+	for name := range found {
+		if strings.Contains(name, "inbox") || strings.Contains(name, "Pier Sessions") {
+			t.Errorf("Found on disk lists the music inbox's %s", name)
+		}
+	}
 	it, ok := found["The Northern Arc"]
 	if !ok || it.Kind != "music" || !it.CanAdd {
 		t.Fatalf("the artist folder: %+v (all: %+v)", it, found)

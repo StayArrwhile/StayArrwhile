@@ -161,6 +161,9 @@ func TestAnImportThatDoesntFitWaitsForAPerson(t *testing.T) {
 		Title: title, Size: 8 << 30, Age: 72 * time.Hour, Seeders: 90, TMDbID: 812001,
 		Files: []testfakes.TorrentFile{{Path: title + ".mkv", Size: 42 << 30}},
 	}}, nil)
+	// The size check would stop it while it downloads (realsize_test.go);
+	// here the import guard is what is tested.
+	setSizeMode(t, w, "off")
 	var film map[string]any
 	expect(t, w.c.do("POST", "/api/v1/films", map[string]any{"tmdbId": 812001, "profileId": w.profiles["HD Space Saver"], "monitored": true, "search": true}, &film), http.StatusCreated)
 	id := int64(film["id"].(float64))

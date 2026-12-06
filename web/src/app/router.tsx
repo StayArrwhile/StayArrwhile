@@ -12,6 +12,7 @@ import { signedInHere } from './signedIn'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { ActivityPage } from '@/features/activity/ActivityPage'
 import { FoundOnDiskPage } from '@/features/library/FoundOnDiskPage'
+import { MusicInboxPage } from '@/features/music/MusicInboxPage'
 import { FilmsPage } from '@/features/films/FilmsPage'
 import { ForecastPage } from '@/features/forecast/ForecastPage'
 import { SeriesPage } from '@/features/series/SeriesPage'
@@ -382,6 +383,13 @@ const foundRoute = createRoute({
   beforeLoad: requireAdmin,
   component: FoundOnDiskPage,
 })
+// The music inbox (#93): unsorted music identified and filed.
+const musicInboxRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/music/inbox',
+  beforeLoad: requireAdmin,
+  component: MusicInboxPage,
+})
 const profilesRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/profiles',
@@ -603,6 +611,7 @@ const routeTree = rootRoute.addChildren([
     forecastRoute,
     activityRoute,
     foundRoute,
+    musicInboxRoute,
     profilesRoute,
     indexersRoute,
     systemRoute,

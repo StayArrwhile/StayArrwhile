@@ -18,3 +18,11 @@ describe('a rescued download (F8)', () => {
     expect(historyTone('failed', {})).toBe('error')
   })
 })
+
+describe('a download refused at its real size', () => {
+  it('is "Refused", with ▲ rather than the ✕ of a failure', () => {
+    const h = { event: 'failed', data: { refused: 'size', reason: 'Refused at its real size, 44.4 GB' } }
+    expect(eventWord(h)).toBe('Refused')
+    expect(historyTone(h.event, h.data)).toBe('warn')
+  })
+})
