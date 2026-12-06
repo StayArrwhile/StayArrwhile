@@ -128,8 +128,9 @@ func (s *Service) findLeftovers(ctx context.Context) (Leftovers, error) {
 		for _, d := range rows {
 			local := filepath.Clean(filepath.FromSlash(s.LocalPath(ctx, cfg.ID, d.OutputPath)))
 			at = append(at, rowAt{pathKey(local), d})
-			parent := filepath.Dir(local)
-			if !namedAfter(filepath.Base(local), d.Title) || filepath.Dir(parent) == parent || seen[pathKey(parent)] {
+			own := ownEntry(local, d.Title)
+			parent := filepath.Dir(own)
+			if !namedAfter(filepath.Base(own), d.Title) || filepath.Dir(parent) == parent || seen[pathKey(parent)] {
 				continue
 			}
 			seen[pathKey(parent)] = true
@@ -200,6 +201,21 @@ func (s *Service) findLeftovers(ctx context.Context) (Leftovers, error) {
 		return a.Size > b.Size
 	})
 	return out, nil
+}
+
+// ownEntry is a download's own entry in its download folder: where its
+// files are, or the folder of its own they are in. qBittorrent names a
+// torrent of one file in a folder by the file, and that folder, taken for
+// a download folder, had the file listed as a leftover beside the folder:
+// its size counted twice, and removing the file left the folder behind.
+func ownEntry(local, title string) string {
+	for {
+		parent := filepath.Dir(local)
+		if filepath.Dir(parent) == parent || !namedAfter(filepath.Base(parent), title) {
+			return local
+		}
+		local = parent
+	}
 }
 
 // classify says what a leftover is.
