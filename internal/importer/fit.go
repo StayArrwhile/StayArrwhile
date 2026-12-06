@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"math"
 	"slices"
 	"strings"
 
@@ -18,40 +19,129 @@ import (
 const CodeDoesntFit = "doesnt_fit"
 
 // The import guard: every file an import would place is checked against
-// its title's profile first (decision.CheckFit), on its real size, the way
-// the library checks the files it has. A release whose size couldn't be
-// read, or whose file isn't what its name said, can't slip a file that
+// its title's profile first (decision.CheckFit), on its real size and on
+// what the grab knew of the release (its languages, its indexer flags), the
+// way the library checks the files it has. A release whose size couldn't
+// be read, or whose file isn't what its name said, can't slip a file that
 // doesn't fit into the library that way: it is held, with why, to be
 // blocked (it isn't grabbed again) or imported anyway. A file a person
-// chose knowingly (Import anyway, or a release grabbed by hand despite the
-// same reasons) goes in, and is kept as it is: never offered for a replace.
+// chose knowingly (Import anyway on this card, or a release grabbed by
+// hand over the same formats at the size it said) goes in, and is kept as
+// it is: never offered for a replace.
 
 // fitVerdict checks a file an import would place. It returns the reasons a
 // file that goes in anyway is kept for (nil: it fits), and whether the
-// import must wait for a person.
+// import must wait for a person. It is the one place the guard's reasons
+// are weighed before an import is held.
 func fitVerdict(dctx *decision.Context, item decision.Item, f decision.FileFacts, grabbed decision.Decision, o Options) (keep []decision.Misfit, hold bool) {
-	ms := decision.CheckFit(dctx, item, f)
+	ms := sinceTheGrab(grabbed, f, decision.CheckFit(dctx, item, f))
 	if len(ms) == 0 {
 		return nil, false
 	}
-	if o.Force || chosenDespite(grabbed, ms) {
+	if (o.Force && o.Answered == CodeDoesntFit) || chosenDespite(dctx.Formats, grabbed, f, ms) {
 		return ms, false
 	}
 	return ms, true
 }
 
+// sinceTheGrab leaves out a quality the grab took: the quality is what the
+// release's name said, which the grab judged, and a grab made under a
+// time-boxed override that has run out since (or before a profile change)
+// isn't held for it on the way in. The library's check judges it from then
+// on.
+func sinceTheGrab(grabbed decision.Decision, f decision.FileFacts, ms []decision.Misfit) []decision.Misfit {
+	if grabbed.Candidate.Title == "" || grabbed.Quality.ID != f.QualityID || grabbed.Has(decision.CodeQualityNotAllowed) {
+		return ms
+	}
+	return slices.DeleteFunc(ms, func(m decision.Misfit) bool { return m.Code == decision.CodeQualityNotAllowed })
+}
+
 // chosenDespite reports whether a person grabbed the release over the
 // engine's own objection for every way the file doesn't fit: they saw it.
-func chosenDespite(grabbed decision.Decision, ms []decision.Misfit) bool {
+// A format's reason counts only when the grab matched that same format, and
+// a reason that judges the size only when the file is the size the release
+// said (within decision.FitMargin): a 42 GB file from a release listed at
+// 8 GB wasn't seen at the grab, whatever was.
+func chosenDespite(formats []decision.CustomFormat, grabbed decision.Decision, f decision.FileFacts, ms []decision.Misfit) bool {
 	if len(grabbed.Rejections) == 0 {
 		return false
 	}
+	sizeSeen := grabbed.Candidate.Size > 0 && float64(f.Size) <= float64(grabbed.Candidate.Size)*(1+decision.FitMargin)
 	for _, m := range ms {
 		if !grabbed.Has(m.Code) {
 			return false
 		}
+		if m.Code == decision.CodeSizeTooLarge && !sizeSeen {
+			return false
+		}
+		if m.FormatID == 0 {
+			continue
+		}
+		if !slices.ContainsFunc(grabbed.Formats, func(g decision.FormatMatch) bool { return g.ID == m.FormatID }) ||
+			(decision.JudgesSize(formats, m.FormatID) && !sizeSeen) {
+			return false
+		}
 	}
 	return true
+}
+
+// judge is fitVerdict, and again on the file's own length when a size
+// reason would hold or keep it and the file is longer than the runtime it
+// was judged by (a double-length episode, an extended cut, a title whose
+// runtime isn't known).
+func (im *Importer) judge(ctx context.Context, dctx *decision.Context, item decision.Item, f decision.FileFacts, video string,
+	grabbed decision.Decision, o Options) ([]decision.Misfit, bool) {
+	keep, hold := fitVerdict(dctx, item, f, grabbed, o)
+	if !sizeReason(dctx.Formats, keep) {
+		return keep, hold
+	}
+	if n := im.ownLength(ctx, video); n > item.RuntimeMin {
+		item.RuntimeMin = n
+		keep, hold = fitVerdict(dctx, item, f, grabbed, o)
+	}
+	return keep, hold
+}
+
+// sizeReason reports whether any of ms judges the file's size.
+func sizeReason(formats []decision.CustomFormat, ms []decision.Misfit) bool {
+	return slices.ContainsFunc(ms, func(m decision.Misfit) bool {
+		return m.Code == decision.CodeSizeTooLarge || (m.FormatID != 0 && decision.JudgesSize(formats, m.FormatID))
+	})
+}
+
+// ownLength reads a video's length in minutes (0: not known: no ffprobe, or
+// it couldn't read the file).
+func (im *Importer) ownLength(ctx context.Context, video string) int {
+	if im.Probe == nil {
+		return 0
+	}
+	facts, err := im.Probe(ctx, video)
+	if err != nil || facts.Duration <= 0 {
+		return 0
+	}
+	return int(math.Ceil(facts.Duration / 60))
+}
+
+// grabFacts is a file as the import guard reads it: under the release's
+// name, in the languages fileLanguages gives, with the release's indexer
+// flags.
+func grabFacts(release string, grabbed decision.Decision, fromFile []string, q quality.Quality, size int64) decision.FileFacts {
+	return decision.FileFacts{Title: release, QualityID: q.ID, Size: size, Languages: fileLanguages(release, grabbed, fromFile),
+		IndexerFlags: grabbed.Candidate.IndexerFlags}
+}
+
+// fileLanguages are the languages an imported file is known to be in, as
+// the grab had them: its release name's and the indexer's, with any its own
+// name adds. They are what the file is judged and kept with, so a German
+// release whose file name doesn't repeat GERMAN is still German.
+func fileLanguages(release string, grabbed decision.Decision, fromFile []string) []string {
+	return decision.NamedLanguages(parser.ParseLanguages(release), grabbed.Candidate.Languages, fromFile)
+}
+
+// grabbedQuality is the grabbed release's quality, as the decision judged
+// it (Unknown when nothing was grabbed: an import by hand).
+func grabbedQuality(d decision.Decision) parser.QualityResult {
+	return parser.QualityResult{Quality: d.Quality, Revision: d.Revision}
 }
 
 // doesntFit is the hold for files that don't fit, naming each and why.
@@ -117,14 +207,14 @@ func notUpgrade(dctx *decision.Context, existing *decision.ExistingFile, q parse
 // doesn't fit (fitreplace.go); and the new file fits. It returns what a
 // replace goes over and why a file that goes in anyway is kept.
 func (im *Importer) filmChecks(ctx context.Context, dctx *decision.Context, film dbgen.Film, item decision.Item, d dbgen.Download,
-	q parser.QualityResult, score int, langs []string, size int64, grabbed decision.Decision, files []FileInfo, o Options) (*replaceOver, []decision.Misfit, *Blocked) {
+	q parser.QualityResult, score int, langs []string, video FileInfo, grabbed decision.Decision, files []FileInfo, o Options) (*replaceOver, []decision.Misfit, *Blocked) {
 	over := im.overMisfit(ctx, grabbed, film.FileID)
 	if over == nil {
 		if held := notUpgrade(dctx, item.Existing, q, score, files, o); held != nil {
 			return nil, nil, held
 		}
 	}
-	keep, hold := fitVerdict(dctx, item, decision.FileFacts{Title: d.Title, QualityID: q.Quality.ID, Size: size, Languages: langs}, grabbed, o)
+	keep, hold := im.judge(ctx, dctx, item, grabFacts(d.Title, grabbed, langs, q.Quality, video.Size), video.Name, grabbed, o)
 	if hold {
 		return nil, nil, doesntFit(dctx.Profile.Name, grabbed.Replace, []string{misfitWords(keep)}, files)
 	}

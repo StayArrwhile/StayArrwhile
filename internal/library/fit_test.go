@@ -207,7 +207,8 @@ func TestCheckFilesHonoursOverridesAndKeeps(t *testing.T) {
 	if err := w.p.ClearOverride(w.ctx, "film", f.ID); err != nil {
 		t.Fatal(err)
 	}
-	if err := w.p.KeepMisfit(w.ctx, remux, nil); err != nil {
+	// The owner's Import anyway, as the importer writes it.
+	if err := w.p.DB.Q.UpsertMisfit(w.ctx, dbgen.UpsertMisfitParams{FileID: remux, ReasonsJson: `[]`, CheckedAt: 1, Kept: 1}); err != nil {
 		t.Fatal(err)
 	}
 	w.check()
