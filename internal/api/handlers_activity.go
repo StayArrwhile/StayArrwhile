@@ -2,6 +2,7 @@ package api
 
 import (
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"net/http"
 	"os"
@@ -180,8 +181,19 @@ func (s *Server) ResolveQueueItem(w http.ResponseWriter, r *http.Request, id int
 			problem(w, http.StatusUnprocessableEntity, "Already being imported", "This download is being imported right now, or was just removed.", "Refresh Activity to see its current state.")
 			return
 		}
+		// The cards answered go with it: "Import anyway" settles its card (a
+		// file that doesn't fit is only let in from its own); Try again and
+		// Replace without keeping carry the earlier answers on.
+		var card struct {
+			Code     string
+			Answered []string
+		}
+		_ = json.Unmarshal([]byte(d.BlockedJson), &card)
+		if card.Code != "" && in.Action == apigen.ImportAnyway {
+			card.Answered = append(card.Answered, card.Code)
+		}
 		_, _, err = s.Jobs.Enqueue(ctx, "import", map[string]any{"downloadId": id, "force": in.Action == apigen.ImportAnyway,
-			"deleteOld": in.Action == apigen.ReplaceDelete},
+			"deleteOld": in.Action == apigen.ReplaceDelete, "answered": card.Answered},
 			jobs.EnqueueOptions{Trigger: jobs.TriggerManual, Priority: 10})
 	default:
 		problem(w, http.StatusUnprocessableEntity, "Unknown action", "That isn't one of the offered choices.", "Pick one of the buttons on the card.")

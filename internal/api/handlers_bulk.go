@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"net/http"
 
 	apigen "github.com/stayarrwhile/stayarrwhile/internal/api/gen"
@@ -66,6 +67,9 @@ func (s *Server) bulk(w http.ResponseWriter, r *http.Request, kind string) {
 		if f.QualityId != nil {
 			q.QualityID = *f.QualityId
 		}
+		if f.Fit != nil {
+			q.Fit = string(*f.Fit)
+		}
 		req.Filter = &q
 	}
 	res, err := s.Bulk.Run(r.Context(), req)
@@ -73,6 +77,7 @@ func (s *Server) bulk(w http.ResponseWriter, r *http.Request, kind string) {
 		s.fail(w, r, "change the titles", err)
 		return
 	}
+	s.afterBulk(r.Context(), res)
 	writeJSON(w, http.StatusOK, res)
 }
 
@@ -94,5 +99,15 @@ func (s *Server) UndoBulk(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, "undo the change", err)
 		return
 	}
+	s.afterBulk(r.Context(), res)
 	writeJSON(w, http.StatusOK, res)
+}
+
+// afterBulk follows a bulk change: films or series moved to another
+// profile (or back, undone) have their files scored and checked again
+// against it. Other changes leave the files' verdicts as they are.
+func (s *Server) afterBulk(ctx context.Context, res bulk.Result) {
+	if res.Done && res.Changes > 0 && res.Action == bulk.ActProfile && res.Kind != bulk.Artists && s.Profiles != nil {
+		s.Profiles.FilesChanged(ctx)
+	}
 }

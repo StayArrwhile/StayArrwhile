@@ -1,0 +1,107 @@
+-- name: ListFilesForFit :many
+-- Every film and episode file with what its score and the fit check read:
+-- its title and the title's profile, the runtime it is held to (a film's;
+-- an episode file's episodes' together, each the episode's own runtime or
+-- else the series', as library.EpisodesRuntime adds them) and the duration
+-- read from the file itself (seconds, 0 = not read). GetFileForFit and
+-- ListSeriesFilesForFit are the same for one file and one series, by key.
+SELECT mf.id, mf.kind, mf.path, mf.scene_name, mf.quality_id, mf.languages_json, mf.size, mf.cf_score,
+       f.id AS title_id, f.profile_id, f.original_language,
+       f.runtime AS title_runtime, CAST(0 AS INTEGER) AS episodes_runtime, CAST(1 AS INTEGER) AS episodes,
+       CAST(CASE WHEN json_valid(mf.mediainfo_json) THEN coalesce(json_extract(mf.mediainfo_json, '$.durationS'), 0) ELSE 0 END AS INTEGER) AS duration_s
+FROM media_files mf JOIN films f ON f.file_id = mf.id
+WHERE mf.kind = 'film'
+UNION ALL
+SELECT mf.id, mf.kind, mf.path, mf.scene_name, mf.quality_id, mf.languages_json, mf.size, mf.cf_score,
+       s.id AS title_id, s.profile_id, s.original_language,
+       s.runtime AS title_runtime,
+       CAST((SELECT coalesce(sum(CASE WHEN e.runtime > 0 THEN e.runtime ELSE s.runtime END), 0) FROM episodes e WHERE e.file_id = mf.id) AS INTEGER) AS episodes_runtime,
+       CAST((SELECT count(*) FROM episodes e WHERE e.file_id = mf.id) AS INTEGER) AS episodes,
+       CAST(CASE WHEN json_valid(mf.mediainfo_json) THEN coalesce(json_extract(mf.mediainfo_json, '$.durationS'), 0) ELSE 0 END AS INTEGER) AS duration_s
+FROM media_files mf JOIN series s ON s.id = mf.item_id
+WHERE mf.kind = 'episode';
+
+-- name: GetFileForFit :many
+SELECT mf.id, mf.kind, mf.path, mf.scene_name, mf.quality_id, mf.languages_json, mf.size, mf.cf_score,
+       f.id AS title_id, f.profile_id, f.original_language,
+       f.runtime AS title_runtime, CAST(0 AS INTEGER) AS episodes_runtime, CAST(1 AS INTEGER) AS episodes,
+       CAST(CASE WHEN json_valid(mf.mediainfo_json) THEN coalesce(json_extract(mf.mediainfo_json, '$.durationS'), 0) ELSE 0 END AS INTEGER) AS duration_s
+FROM media_files mf JOIN films f ON f.file_id = mf.id
+WHERE mf.id = @file_id AND mf.kind = 'film'
+UNION ALL
+SELECT mf.id, mf.kind, mf.path, mf.scene_name, mf.quality_id, mf.languages_json, mf.size, mf.cf_score,
+       s.id AS title_id, s.profile_id, s.original_language,
+       s.runtime AS title_runtime,
+       CAST((SELECT coalesce(sum(CASE WHEN e.runtime > 0 THEN e.runtime ELSE s.runtime END), 0) FROM episodes e WHERE e.file_id = mf.id) AS INTEGER) AS episodes_runtime,
+       CAST((SELECT count(*) FROM episodes e WHERE e.file_id = mf.id) AS INTEGER) AS episodes,
+       CAST(CASE WHEN json_valid(mf.mediainfo_json) THEN coalesce(json_extract(mf.mediainfo_json, '$.durationS'), 0) ELSE 0 END AS INTEGER) AS duration_s
+FROM media_files mf JOIN series s ON s.id = mf.item_id
+WHERE mf.id = @file_id AND mf.kind = 'episode';
+
+-- name: ListSeriesFilesForFit :many
+SELECT mf.id, mf.kind, mf.path, mf.scene_name, mf.quality_id, mf.languages_json, mf.size, mf.cf_score,
+       s.id AS title_id, s.profile_id, s.original_language,
+       s.runtime AS title_runtime,
+       CAST((SELECT coalesce(sum(CASE WHEN e.runtime > 0 THEN e.runtime ELSE s.runtime END), 0) FROM episodes e WHERE e.file_id = mf.id) AS INTEGER) AS episodes_runtime,
+       CAST((SELECT count(*) FROM episodes e WHERE e.file_id = mf.id) AS INTEGER) AS episodes,
+       CAST(CASE WHEN json_valid(mf.mediainfo_json) THEN coalesce(json_extract(mf.mediainfo_json, '$.durationS'), 0) ELSE 0 END AS INTEGER) AS duration_s
+FROM media_files mf JOIN series s ON s.id = mf.item_id
+WHERE mf.kind = 'episode' AND mf.item_id = @series_id;
+
+-- name: ListMisfits :many
+SELECT file_id, reasons_json, kept FROM misfit_files;
+
+-- name: GetMisfit :one
+SELECT * FROM misfit_files WHERE file_id = ?;
+
+-- name: UpsertMisfit :exec
+-- A file found not to fit, as it goes in (the import). Kept stays once
+-- set; a card's "Not now" holds while the reasons are the same ones.
+INSERT INTO misfit_files (file_id, reasons_json, checked_at, kept)
+VALUES (@file_id, @reasons_json, @checked_at, @kept)
+ON CONFLICT (file_id) DO UPDATE SET
+    asked_at = CASE WHEN misfit_files.reasons_json = excluded.reasons_json THEN misfit_files.asked_at ELSE 0 END,
+    reasons_json = excluded.reasons_json, checked_at = excluded.checked_at,
+    kept = max(misfit_files.kept, excluded.kept);
+
+-- name: UpsertMisfitIf :execrows
+-- The check's verdict for a file that doesn't fit, written only while the
+-- row is still the file it read (an import may have replaced it since,
+-- under the same id, or a person deleted it).
+INSERT INTO misfit_files (file_id, reasons_json, checked_at, kept)
+SELECT @file_id, @reasons_json, @checked_at, 0
+WHERE EXISTS (SELECT 1 FROM media_files WHERE id = @file_id AND path = @path AND size = @size)
+ON CONFLICT (file_id) DO UPDATE SET
+    asked_at = CASE WHEN misfit_files.reasons_json = excluded.reasons_json THEN misfit_files.asked_at ELSE 0 END,
+    reasons_json = excluded.reasons_json, checked_at = excluded.checked_at;
+
+-- name: ClearKeptMisfitIf :execrows
+-- A file the owner keeps that fits now, while the row is still the file
+-- the check read: its reasons go, the row stays (with none), so the file is
+-- still kept if they come back.
+UPDATE misfit_files SET reasons_json = '[]', checked_at = @checked_at
+WHERE file_id = @file_id AND kept = 1 AND reasons_json <> '[]'
+  AND EXISTS (SELECT 1 FROM media_files WHERE id = @file_id AND path = @path AND size = @size);
+
+-- name: DeleteMisfitIf :execrows
+-- A file that fits now, while the row is still the file the check read.
+DELETE FROM misfit_files
+WHERE file_id = @file_id AND kept = 0
+  AND EXISTS (SELECT 1 FROM media_files WHERE id = @file_id AND path = @path AND size = @size);
+
+-- name: UpdateMediaFileScoreIf :execrows
+-- A file's new score, while the row is still the file it was worked out for.
+UPDATE media_files SET cf_score = @cf_score WHERE id = @id AND path = @path AND size = @size;
+
+-- name: SeriesMisfitCounts :many
+-- How many episodes of each series have a file that doesn't fit.
+SELECT e.series_id, count(*) AS n
+FROM episodes e JOIN misfit_files mi ON mi.file_id = e.file_id
+WHERE mi.reasons_json <> '[]'
+GROUP BY e.series_id;
+
+-- name: ListSeriesMisfits :many
+-- A series' episodes whose file doesn't fit, with the verdict.
+SELECT e.id AS episode_id, mi.file_id, mi.reasons_json, mi.checked_at, mi.kept, mi.searched_at, mi.search_note
+FROM episodes e JOIN misfit_files mi ON mi.file_id = e.file_id
+WHERE e.series_id = ? AND mi.reasons_json <> '[]';

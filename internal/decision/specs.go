@@ -476,24 +476,36 @@ func checkUpgrade(s *evalState) string {
 	return fmt.Sprintf("Not an upgrade: same quality (%s) and score %d doesn't reach %d", s.q.Name, s.score, need)
 }
 
-// sizeLimits are the quality's size limits for the item, in bytes, with
-// the playing time each was judged on ("a 112-minute film"). A film or
-// episode whose runtime isn't known yet is judged over the runtimes it
-// likely has (runtimeRange): it once had no size limits at all.
+// sizeLimits are the quality's size limits for a release, in bytes, with
+// the playing time each was judged on ("a 112-minute film"). With the
+// runtime known they are SizeLimits'. A film or episode whose runtime
+// isn't known yet is judged over the runtimes it likely has
+// (runtimeRange): it once had no size limits at all.
 func sizeLimits(s *evalState) (minB, maxB float64, minOn, maxOn string, ok bool) {
+	if s.item.RuntimeMin > 0 {
+		minB, maxB, ok = SizeLimits(s.ctx, s.item, s.q.ID)
+		return minB, maxB, sizeSubject(s.item), sizeSubject(s.item), ok
+	}
 	def, found := s.ctx.Definitions[s.q.ID]
-	if !found {
+	if !found || s.item.IsAlbum() {
 		return 0, 0, "", "", false
 	}
-	lo, hi := float64(s.item.RuntimeMin), float64(s.item.RuntimeMin)
-	minOn, maxOn = sizeSubject(s.item), sizeSubject(s.item)
-	if s.item.RuntimeMin <= 0 {
-		if s.item.IsAlbum() {
-			return 0, 0, "", "", false
-		}
-		lo, hi, minOn, maxOn = runtimeRange(s.item)
-	}
+	lo, hi, minOn, maxOn := runtimeRange(s.item)
 	return def.MinSize * lo * (1 << 20), def.MaxSize * hi * (1 << 20), minOn, maxOn, true
+}
+
+// SizeLimits are a quality's size limits in bytes for an item's runtime (a
+// limit of 0 is none); ok is false when there are none to judge by. A
+// release and a file in place (the fit check) are held to the same ones
+// while the runtime is known; with none, a release is judged over the
+// runtimes it likely has (sizeLimits) and a file in place isn't judged.
+func SizeLimits(ctx *Context, item Item, qualityID int) (minB, maxB float64, ok bool) {
+	def, found := ctx.Definitions[qualityID]
+	if !found || item.RuntimeMin <= 0 {
+		return 0, 0, false
+	}
+	rt := float64(item.RuntimeMin)
+	return def.MinSize * rt * (1 << 20), def.MaxSize * rt * (1 << 20), true
 }
 
 func checkSizeMin(s *evalState) string {

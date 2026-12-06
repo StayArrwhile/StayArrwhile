@@ -33,7 +33,10 @@ test('the release refuses without CI and the Nightly green, and has no way round
   // No switch skips CI.
   assert.doesNotMatch(release, /\[switch\]\$Skip(Ci|Nightly|Preflight|Candidate)\b/)
   assert.match(release, /if \(\$ciWhy\) \{ Stop-Release \$ciWhy /)
-  assert.match(release, /if \(-not \$nightly\.RunId\) \{ Stop-Release \$nightly\.Why /)
+  assert.match(release, /if \(-not \$nightly\.RunId\) \{\s+\$fix = [^\n]+\n\s+Stop-Release \$nightly\.Why \$fix/)
+  // A Nightly is started only on main's newest commit: never for main's head when the release is an older commit.
+  assert.match(release, /\$canStartNightly = \(-not \$Rehearse\) -and \(\$head -eq \(Git-Out rev-parse "\$Remote\/main"\)\)/)
+  assert.match(release, /Get-NightlyVerdict \$head -Dispatch:\$canStartNightly /)
   // Only a rehearsal reports instead, and a rehearsal pushes nothing and makes no release.
   assert.match(release, /if \(\$Rehearse\) \{\s+foreach \(\$why in @\(\$ciWhy, \$nightly\.Why\)/)
   const push = release.indexOf('git -C $repo push $Remote')
@@ -226,8 +229,16 @@ test("before the tag, which can't be taken back: Images will publish it, where a
   // Picking up after main moved on: at the tag's own commit, if main holds it; its files read from that commit.
   assert.match(release, /merge-base --is-ancestor \$remoteTag\.Commit "\$Remote\/main"/)
   assert.match(release, /\$head = \$remoteTag\.Commit/)
-  assert.match(release, /git -C \$repo show "\$\{head\}:\$path"/)
+  assert.match(release, /\$at = \{ param\(\$path\) Read-GitText \$head \$path \}/)
   assert.doesNotMatch(release, /\$Previous\.\.HEAD|Get-Content \(Join-Path \$repo 'Makefile'\)/)
+  // The draft's notes are the commit's bytes: never through the console, whose code page (850) broke "e acute".
+  assert.match(release, /\$notesBytes = Read-GitBlob \$head "release\/\$Version\/notes\.md"[\s\S]{0,200}\[IO\.File\]::WriteAllBytes\(\$notes, \$notesBytes\)/)
+  assert.doesNotMatch(release, /git -C \$repo show/)
+  const common = read('tools/release/common.ps1')
+  const blob = common.slice(common.indexOf('function Read-GitBlob'), common.indexOf('function Read-GitText'))
+  assert.match(blob, /RedirectStandardOutput = \$true[\s\S]*StandardOutput\.BaseStream\.CopyTo/)
+  // And Docker Hub's sign-in is checked before the tag, by its secrets' names.
+  assert.match(read('tools/release/before-tag.ps1'), /'secret', 'list', '-R', \$script:GhRepo, '--json', 'name'/)
 })
 
 test("Windows PowerShell 5.1 runs the installer's, the release's and the privacy check's tests in CI", () => {
