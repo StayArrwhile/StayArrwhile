@@ -183,3 +183,52 @@ func TestImportAnywayOnTheDoesntFitCardStillChecksTheAudio(t *testing.T) {
 		t.Fatalf("the file let in from both cards isn't kept: %v", fit)
 	}
 }
+
+// With the autopilot's imports in Automatic (the default), a wrong-audio
+// hold isn't a card: the autopilot removes the download with its data,
+// blocklists the release and searches again. After a person's "Import
+// anyway" on the doesn't-fit card ("keeps it as it is") that deleted their
+// download; the audio hold waits for them as a card now.
+func TestImportAnywayInAutomaticLeavesTheAudioCardForAPerson(t *testing.T) {
+	title := "Tidehouse.2019.1080p.BluRay.x264-SPARKS"
+	prober := &fakeProber{audio: map[string][]mediainfo.AudioTrack{
+		"Tidehouse": {{Index: 1, Codec: "DTS-HD MA", Channels: 6, Lang: "ko", Default: true}},
+	}}
+	w := newFilmWorld(t, []testfakes.Release{{Title: title, Size: 9 << 30, Age: 200 * time.Hour, Seeders: 40, TMDbID: testfakes.TidehouseID,
+		Files: []testfakes.TorrentFile{{Path: title + ".mkv", Size: 12 << 30}}}}, func(o *app.Options) { o.SubtitleProber = prober })
+	var prof map[string]any
+	pid := jsonNum(float64(w.profiles["HD-1080p"]))
+	expect(t, w.c.do("GET", "/api/v1/profiles/"+pid, nil, &prof), http.StatusOK)
+	prof["language"] = "english"
+	expect(t, w.c.do("PUT", "/api/v1/profiles/"+pid, prof, nil), http.StatusOK)
+	var ap map[string]any
+	expect(t, w.c.do("GET", "/api/v1/autopilot/settings", nil, &ap), http.StatusOK)
+	if mode := ap["imports"].(map[string]any)["mode"]; mode != "auto" {
+		t.Fatalf("setup: the imports' mode as shipped is %v", mode)
+	}
+	sizeFormatScore(t, w, "HD-1080p", -10000)
+	grabTidehouse(t, w)
+
+	var dl int64
+	var status, blocked string
+	waitFor(t, "the doesn't-fit card", 30*time.Second, func() bool {
+		_ = w.h.app.DB.SQL.QueryRow(`SELECT id, status, blocked_json FROM downloads WHERE title = ?`, title).Scan(&dl, &status, &blocked)
+		return status == "blocked" || status == "imported"
+	})
+	if !strings.Contains(blocked, `"code":"doesnt_fit"`) {
+		t.Fatalf("setup: wanted the doesn't-fit card first: %s %s", status, blocked)
+	}
+	expect(t, w.c.do("POST", fmt.Sprintf("/api/v1/queue/%d/resolve", dl), map[string]string{"action": "import_anyway"}, nil), http.StatusAccepted)
+	var n int
+	waitFor(t, "what became of the download", 30*time.Second, func() bool {
+		n, status, blocked = 0, "", ""
+		_ = w.h.app.DB.SQL.QueryRow(`SELECT count(*) FROM downloads WHERE id = ?`, dl).Scan(&n)
+		_ = w.h.app.DB.SQL.QueryRow(`SELECT status, blocked_json FROM downloads WHERE id = ?`, dl).Scan(&status, &blocked)
+		return n == 0 || status == "imported" || status == "removed" || (status == "blocked" && !strings.Contains(blocked, `"code":"doesnt_fit"`))
+	})
+	var bl []map[string]any
+	expect(t, w.c.do("GET", "/api/v1/blocklist", nil, &bl), http.StatusOK)
+	if n == 0 || status != "blocked" || !strings.Contains(blocked, `"code":"wrong_audio"`) || len(bl) > 0 {
+		t.Fatalf("after Import anyway on the doesn't-fit card: rows %d, status %q, %d blocklisted: %s", n, status, len(bl), blocked)
+	}
+}
