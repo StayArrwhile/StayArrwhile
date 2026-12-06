@@ -314,16 +314,14 @@ func fitFacts(r dbgen.ListFilesForFitRow) decision.FileFacts {
 // fitItem is the engine's view of the title a file is held to: a film's
 // runtime, or an episode file's episodes together (EpisodesRuntime), and
 // the file's own length when that is longer (an extended cut, a
-// double-length finale).
+// double-length finale), within decision.JudgedRuntime's bounds.
 func fitItem(r dbgen.ListFilesForFitRow) decision.Item {
 	it := decision.Item{Kind: "film", ID: r.TitleID, RuntimeMin: int(r.TitleRuntime), OriginalLanguage: r.OriginalLanguage}
 	if r.Kind == "episode" {
 		n := max(r.Episodes, 1)
 		it.Kind, it.RuntimeMin, it.EpisodeIDs = "episode", int(r.EpisodesRuntime), make([]int64, n)
 	}
-	if long := int((r.DurationS + 59) / 60); long > it.RuntimeMin {
-		it.RuntimeMin = long
-	}
+	it.RuntimeMin = decision.JudgedRuntime(it.RuntimeMin, int((r.DurationS+59)/60))
 	return it
 }
 

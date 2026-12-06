@@ -10,6 +10,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/stayarrwhile/stayarrwhile/internal/app"
+	"github.com/stayarrwhile/stayarrwhile/internal/mediainfo"
 	"github.com/stayarrwhile/stayarrwhile/internal/testfakes"
 )
 
@@ -63,13 +65,13 @@ func TestImportAnywayOnAnotherCardStillShowsThatTheFileDoesntFit(t *testing.T) {
 	expect(t, w.c.do("POST", fmt.Sprintf("/api/v1/queue/%d/resolve", dl), map[string]string{"action": "import_anyway"}, nil), http.StatusAccepted)
 	waitFor(t, "the forced import to be decided", 30*time.Second, func() bool {
 		_ = w.h.app.DB.SQL.QueryRow(`SELECT status, blocked_json FROM downloads WHERE id = ?`, dl).Scan(&status, &blocked)
-		return status == "imported" || (status == "blocked" && !strings.Contains(blocked, `"name_mismatch"`))
+		return status == "imported" || (status == "blocked" && !strings.Contains(blocked, `"code":"name_mismatch"`))
 	})
 	if status == "imported" {
 		_, fit := fileFitOf(t, w, id)
 		t.Fatalf("Import anyway on the which-film card put the file in without showing that it doesn't fit; its fit now: %v", fit)
 	}
-	if !strings.Contains(blocked, `"doesnt_fit"`) {
+	if !strings.Contains(blocked, `"code":"doesnt_fit"`) {
 		t.Fatalf("after Import anyway: %s %s", status, blocked)
 	}
 	// Import anyway on the doesn't-fit card itself lets it in, kept as it is
@@ -77,7 +79,7 @@ func TestImportAnywayOnAnotherCardStillShowsThatTheFileDoesntFit(t *testing.T) {
 	expect(t, w.c.do("POST", fmt.Sprintf("/api/v1/queue/%d/resolve", dl), map[string]string{"action": "import_anyway"}, nil), http.StatusAccepted)
 	waitFor(t, "the second Import anyway to be decided", 30*time.Second, func() bool {
 		_ = w.h.app.DB.SQL.QueryRow(`SELECT status, blocked_json FROM downloads WHERE id = ?`, dl).Scan(&status, &blocked)
-		return status == "imported" || (status == "blocked" && !strings.Contains(blocked, `"doesnt_fit"`))
+		return status == "imported" || (status == "blocked" && !strings.Contains(blocked, `"code":"doesnt_fit"`))
 	})
 	if status != "imported" {
 		t.Fatalf("Import anyway on the doesn't-fit card: %s %s", status, blocked)
@@ -124,5 +126,60 @@ func TestTheImportGuardJudgesTheReleasesLanguage(t *testing.T) {
 	}
 	if !strings.Contains(langs, "german") {
 		t.Errorf("the file is kept with languages %s, not the release's", langs)
+	}
+}
+
+// "Import anyway" on the doesn't-fit card skipped the audio check after it,
+// though that card says nothing of the audio: a Korean file went in under
+// an English profile. The audio card comes next, and its own answer lets
+// the file in, kept, without the doesn't-fit card coming back.
+func TestImportAnywayOnTheDoesntFitCardStillChecksTheAudio(t *testing.T) {
+	title := "Tidehouse.2019.1080p.BluRay.x264-SPARKS"
+	prober := &fakeProber{audio: map[string][]mediainfo.AudioTrack{
+		"Tidehouse": {{Index: 1, Codec: "DTS-HD MA", Channels: 6, Lang: "ko", Default: true}},
+	}}
+	w := newFilmWorld(t, []testfakes.Release{{Title: title, Size: 9 << 30, Age: 200 * time.Hour, Seeders: 40, TMDbID: testfakes.TidehouseID,
+		Files: []testfakes.TorrentFile{{Path: title + ".mkv", Size: 12 << 30}}}}, func(o *app.Options) { o.SubtitleProber = prober })
+	var prof map[string]any
+	pid := jsonNum(float64(w.profiles["HD-1080p"]))
+	expect(t, w.c.do("GET", "/api/v1/profiles/"+pid, nil, &prof), http.StatusOK)
+	prof["language"] = "english"
+	expect(t, w.c.do("PUT", "/api/v1/profiles/"+pid, prof, nil), http.StatusOK)
+	var ap map[string]any
+	expect(t, w.c.do("GET", "/api/v1/autopilot/settings", nil, &ap), http.StatusOK)
+	ap["imports"].(map[string]any)["mode"] = "ask" // the cards wait for a person
+	expect(t, w.c.do("PUT", "/api/v1/autopilot/settings", ap, nil), http.StatusOK)
+	sizeFormatScore(t, w, "HD-1080p", -10000)
+	id := grabTidehouse(t, w)
+
+	var dl int64
+	var status, blocked string
+	card := func(what string, done func() bool) {
+		t.Helper()
+		waitFor(t, what, 30*time.Second, func() bool {
+			_ = w.h.app.DB.SQL.QueryRow(`SELECT id, status, blocked_json FROM downloads WHERE title = ?`, title).Scan(&dl, &status, &blocked)
+			return done()
+		})
+	}
+	card("the doesn't-fit card", func() bool { return status == "blocked" || status == "imported" })
+	if !strings.Contains(blocked, `"code":"doesnt_fit"`) {
+		t.Fatalf("setup: wanted the doesn't-fit card first: %s %s", status, blocked)
+	}
+	expect(t, w.c.do("POST", fmt.Sprintf("/api/v1/queue/%d/resolve", dl), map[string]string{"action": "import_anyway"}, nil), http.StatusAccepted)
+	card("the next card", func() bool {
+		return status == "imported" || (status == "blocked" && !strings.Contains(blocked, `"code":"doesnt_fit"`))
+	})
+	if status == "imported" || !strings.Contains(blocked, `"code":"wrong_audio"`) {
+		t.Fatalf("after Import anyway on the doesn't-fit card, the audio isn't checked: %s %s", status, blocked)
+	}
+	expect(t, w.c.do("POST", fmt.Sprintf("/api/v1/queue/%d/resolve", dl), map[string]string{"action": "import_anyway"}, nil), http.StatusAccepted)
+	card("the import", func() bool {
+		return status == "imported" || (status == "blocked" && !strings.Contains(blocked, `"code":"wrong_audio"`))
+	})
+	if status != "imported" {
+		t.Fatalf("Import anyway on the audio card, after the doesn't-fit one: %s %s", status, blocked)
+	}
+	if _, fit := fileFitOf(t, w, id); fit == nil || fit["kept"] != true {
+		t.Fatalf("the file let in from both cards isn't kept: %v", fit)
 	}
 }

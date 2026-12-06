@@ -5,11 +5,13 @@ package importer
 
 import (
 	"context"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/stayarrwhile/stayarrwhile/internal/decision"
 	"github.com/stayarrwhile/stayarrwhile/internal/mediainfo"
+	"github.com/stayarrwhile/stayarrwhile/internal/parser"
 	"github.com/stayarrwhile/stayarrwhile/internal/quality"
 )
 
@@ -78,11 +80,11 @@ func TestFitGuardLetsAFileInOnlyFromItsOwnCard(t *testing.T) {
 	grabbed := guardGrab(dctx, title, 8<<30)
 	f := decision.FileFacts{Title: title, QualityID: grabbed.Quality.ID, Size: 12 << 30}
 	for _, answered := range []string{"", "name_mismatch", "not_upgrade", CodeWrongAudio} {
-		if keep, hold := fitVerdict(dctx, guardFilm, f, grabbed, Options{Force: true, Answered: answered}); !hold {
+		if keep, hold := fitVerdict(dctx, guardFilm, f, grabbed, Options{Force: true, Answered: []string{answered}}); !hold {
 			t.Errorf("Import anyway on the %q card lets in a file that doesn't fit: %+v", answered, keep)
 		}
 	}
-	keep, hold := fitVerdict(dctx, guardFilm, f, grabbed, Options{Force: true, Answered: CodeDoesntFit})
+	keep, hold := fitVerdict(dctx, guardFilm, f, grabbed, Options{Force: true, Answered: []string{"name_mismatch", CodeDoesntFit}})
 	if hold || len(keep) == 0 {
 		t.Fatalf("Import anyway on the doesn't-fit card: held %v, kept %+v", hold, keep)
 	}
@@ -115,6 +117,15 @@ func TestFitGuardJudgesAFileOnItsOwnLength(t *testing.T) {
 	}
 	if probed != 1 {
 		t.Errorf("probed %d times", probed)
+	}
+	// A length read wrong (twenty hours) counts for no more than twice the
+	// runtime: a file the size of 150 minutes is still held.
+	long := &Importer{Probe: func(context.Context, string) (mediainfo.Facts, error) {
+		return mediainfo.Facts{Duration: 20 * 3600}, nil
+	}}
+	huge := decision.FileFacts{Title: title, QualityID: quality.Bluray1080p.ID, Size: int64(maxB * 3)}
+	if keep, hold := long.judge(context.Background(), dctx, short, huge, "/downloads/Northlight/n.mkv", grabbed, Options{}); !hold {
+		t.Fatalf("a twenty-hour reading lets in a file three times the limit: %+v", keep)
 	}
 	// A file that fits isn't probed for it.
 	probed = 0
@@ -150,5 +161,149 @@ func TestFitGuardDoesntHoldAQualityTheGrabTook(t *testing.T) {
 	said := guardGrab(dctx, "Northlight.2024.1080p.BluRay.x264-GRP", 58<<30)
 	if _, hold := fitVerdict(dctx, guardFilm, f, said, Options{}); !hold {
 		t.Fatal("a file of a quality the grab never judged went in")
+	}
+}
+
+// "Import anyway" on the doesn't-fit card skipped the audio check after
+// it: that card says nothing of the audio. Every other card's answer
+// settles it as before, and the audio card's own does.
+func TestFitGuardsAnswerLeavesTheAudioCheck(t *testing.T) {
+	for _, c := range []struct {
+		o    Options
+		skip bool
+	}{
+		{Options{}, false},
+		{Options{Force: true}, true}, // an import queued before cards were remembered
+		{Options{Force: true, Answered: []string{CodeDoesntFit}}, false},
+		{Options{Force: true, Answered: []string{"name_mismatch", CodeDoesntFit}}, false},
+		{Options{Force: true, Answered: []string{CodeDoesntFit, CodeWrongAudio}}, true},
+		{Options{Force: true, Answered: []string{"name_mismatch"}}, true},
+		{Options{Answered: []string{CodeWrongAudio}}, false},
+	} {
+		if got := c.o.skipsAudio(); got != c.skip {
+			t.Errorf("%+v: skips the audio check %v, want %v", c.o, got, c.skip)
+		}
+	}
+}
+
+// A pack grabbed by hand over a size format was taken as "seen" for any
+// episode file up to the whole pack's size: an episode file is held to its
+// share of the pack.
+func TestFitGuardHoldsAPackEpisodeToItsShareOfThePack(t *testing.T) {
+	dctx := guardCtx(map[string]int{decision.FormatOver10GB: -10000})
+	var over int
+	for _, f := range dctx.Formats {
+		if f.Name == decision.FormatOver10GB {
+			over = f.ID
+		}
+	}
+	pack := "Undertow.S01.1080p.WEB-DL.DDP5.1.H.264-GRP"
+	grabbed := decision.Decision{Candidate: decision.Candidate{Title: pack, Size: 20 << 30}, Quality: quality.WEBDL1080p,
+		Formats:    []decision.FormatMatch{{ID: over, Name: decision.FormatOver10GB, Score: -10000}},
+		Rejections: []decision.Rejection{{Code: decision.CodeScoreBelowMin}}, EpisodeIDs: []int64{1, 2, 3, 4, 5, 6, 7, 8, 9, 10}}
+	ms := []decision.Misfit{{Code: decision.CodeScoreBelowMin, FormatID: over}, {Code: decision.CodeScoreBelowMin}}
+	ep := decision.Item{Kind: "episode", ID: 9, RuntimeMin: 45, EpisodeIDs: []int64{3}}
+	if chosenDespite(dctx.Formats, ep, grabbed, decision.FileFacts{Title: pack, QualityID: quality.WEBDL1080p.ID, Size: 12 << 30}, ms) {
+		t.Error("a 12 GiB episode from a 20 GiB pack of ten counts as the size the person saw")
+	}
+	if !chosenDespite(dctx.Formats, ep, grabbed, decision.FileFacts{Title: pack, QualityID: quality.WEBDL1080p.ID, Size: 2 << 30}, ms) {
+		t.Error("an episode the size of its share of the pack isn't taken as seen")
+	}
+	two := ep
+	two.EpisodeIDs = []int64{3, 4}
+	if !chosenDespite(dctx.Formats, two, grabbed, decision.FileFacts{Title: pack, QualityID: quality.WEBDL1080p.ID, Size: 4 << 30}, ms) {
+		t.Error("a two-episode file the size of its share isn't taken as seen")
+	}
+}
+
+func withFrenchFormat(dctx *decision.Context, score int) {
+	dctx.Formats = append(dctx.Formats, decision.CustomFormat{ID: 99, Name: "Language: French",
+		Specs: []decision.FormatSpec{{Name: "French", Implementation: decision.SpecLanguage, Value: "2"}}})
+	dctx.Profile.FormatScores[99] = score
+}
+
+// The guard read the release name's languages from the raw name, where the
+// grab masks the title: a film with a language word in its title was
+// English to the grab and French to the import guard, held under a
+// "French" format scored below zero, and stored as French.
+func TestFitGuardDoesntReadATitleWordAsTheFilesLanguage(t *testing.T) {
+	dctx := guardCtx(nil)
+	withFrenchFormat(dctx, -10000)
+	item := decision.Item{Kind: "film", ID: 2, Title: "The French Lantern", Year: 2021, TMDbID: 812099, RuntimeMin: 108, OriginalLanguage: "english"}
+	title := "The.French.Lantern.2021.1080p.BluRay.x264-GRP"
+	grabbed := decision.Score(dctx, item, decision.Candidate{GUID: title, Title: title, Indexer: "Harbour", IndexerID: 1, Protocol: decision.Usenet,
+		Size: 8 << 30, PublishDate: guardNow.Add(-48 * time.Hour)})
+	if !grabbed.Accepted() || grabbed.Score != 0 {
+		t.Fatalf("setup: the grab should take it at score 0: score %d langs %v rejections %+v", grabbed.Score, grabbed.Languages, grabbed.Rejections)
+	}
+	fromFile := parser.ParseFilm(title).Languages // the file repeats the release's name
+	f := grabFacts(item, title, grabbed, fromFile, grabbed.Quality, FileInfo{Name: "/downloads/" + title + "/" + title + ".mkv", Size: 8 << 30})
+	if keep, hold := fitVerdict(dctx, item, f, grabbed, Options{}); hold {
+		t.Errorf("the grab took it (score %d), the import is held: %s", grabbed.Score, misfitWords(keep))
+	}
+	if got := fileLanguages(item, title, grabbed, fromFile); len(got) != 1 || got[0] != parser.LangUnknown {
+		t.Errorf("languages_json would store %v for an English film whose name states no language", got)
+	}
+	// With no grab to go by (an import by hand), the name is read the same way.
+	if got := fileLanguages(item, title, decision.Decision{}, fromFile); len(got) != 1 || got[0] != parser.LangUnknown {
+		t.Errorf("an import by hand reads %v", got)
+	}
+}
+
+// The same for an episode: the grab reads languages after the episode
+// numbering, with the episode's title masked.
+func TestFitGuardDoesntReadAnEpisodeTitleWordAsTheFilesLanguage(t *testing.T) {
+	ep := decision.Item{Kind: "episode", ID: 9}
+	for _, title := range []string{"Russian.Harbour.S01E02.1080p.WEB.h264-GRP", "Harbour.Lights.S01E05.The.French.Connection.1080p.WEB.h264-GRP"} {
+		grab := parser.ParseEpisode(title).Languages
+		if got := fileLanguages(ep, title, decision.Decision{}, grab); len(got) != 1 || got[0] != parser.LangUnknown {
+			t.Errorf("%s: the grab reads %v, the import guard judges and stores %v", title, grab, got)
+		}
+		if got := fileLanguages(ep, title, decision.Decision{Candidate: decision.Candidate{Title: title}, Parsed: parser.ParseEpisode(title)}, grab); len(got) != 1 || got[0] != parser.LangUnknown {
+			t.Errorf("%s, grabbed: stores %v", title, got)
+		}
+	}
+}
+
+// The quality and size rules were skipped for a release naming no source
+// ("1080p" alone, which the grab judged as HDTV-1080p on the size it
+// listed): a file three times the limit went in unheld.
+func TestFitGuardHoldsAGuessedSourceReleaseToItsSizeLimit(t *testing.T) {
+	dctx := guardCtx(nil)
+	dctx.Profile.Items = decision.Allow(decision.DefaultLadder(), quality.HDTV1080p.ID, decision.GroupWEB1080p, quality.Bluray1080p.ID)
+	title := "Northlight.2024.1080p.x264-GRP"
+	grabbed := guardGrab(dctx, title, 8<<30)
+	if !grabbed.Accepted() {
+		t.Fatalf("setup: the grab should take it: %s %+v", grabbed.Quality.Name, grabbed.Rejections)
+	}
+	_, maxB, ok := decision.SizeLimits(dctx, guardFilm, grabbed.Quality.ID)
+	if !ok || maxB <= 0 {
+		t.Fatalf("setup: no size limit for %s", grabbed.Quality.Name)
+	}
+	big := int64(maxB * 3)
+	if again := guardGrab(dctx, title, big); !again.Has(decision.CodeSizeTooLarge) {
+		t.Fatalf("setup: the grab takes it at %s too: %+v", decision.FormatBytes(big), again.Rejections)
+	}
+	f := grabFacts(guardFilm, title, grabbed, parser.ParseFilm(title).Languages, grabbed.Quality, FileInfo{Name: "/downloads/n/" + title + ".mkv", Size: big})
+	if keep, hold := fitVerdict(dctx, guardFilm, f, grabbed, Options{}); !hold {
+		t.Errorf("a %s file (limit %s for %s, listed as 8 GiB) goes in unheld: %+v", decision.FormatBytes(big), decision.FormatBytes(int64(maxB)), grabbed.Quality.Name, keep)
+	}
+}
+
+// A release whose name gives no quality, holding a file whose own name
+// states Remux-2160p: the file is judged by the quality its name states.
+func TestFitGuardJudgesTheQualityTheFilesOwnNameStates(t *testing.T) {
+	dctx := guardCtx(nil)
+	release := "Northlight"
+	video := FileInfo{Name: "/downloads/Northlight/Northlight.2024.2160p.UHD.BluRay.REMUX.HEVC.DTS-HD.MA.7.1-GRP.mkv", Size: 58 << 30}
+	f := grabFacts(guardFilm, release, decision.Decision{}, nil, quality.Remux2160p, video)
+	keep, hold := fitVerdict(dctx, guardFilm, f, decision.Decision{}, Options{})
+	if !hold || !strings.Contains(misfitWords(keep), "above anything") {
+		t.Fatalf("a Remux-2160p file under HD-1080p goes in because its release's name gives no quality: %v %+v", hold, keep)
+	}
+	// A file whose quality is only its extension's guess still isn't held to it.
+	plain := FileInfo{Name: "/downloads/Northlight/Northlight.mkv", Size: 58 << 30}
+	if f := grabFacts(guardFilm, release, decision.Decision{}, nil, quality.WEBDL720p, plain); f.QualityStated {
+		t.Errorf("an extension's guess counts as a stated quality: %+v", f)
 	}
 }
