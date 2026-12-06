@@ -47,6 +47,16 @@ func TestLoad(t *testing.T) {
 			},
 		},
 		{
+			// The image says where the shipped indexer definitions are.
+			name: "the shipped indexer definitions' folder",
+			env:  map[string]string{"STAYARR_CONFIG": dir, "STAYARR_INDEXER_DEFINITIONS": "/usr/share/stayarrwhile/indexer-definitions"},
+			check: func(t *testing.T, c Config) {
+				if c.IndexerDefinitions != "/usr/share/stayarrwhile/indexer-definitions" || c.FromEnv["indexer_definitions"] != "STAYARR_INDEXER_DEFINITIONS" {
+					t.Errorf("indexer definitions %q, from %v", c.IndexerDefinitions, c.FromEnv)
+				}
+			},
+		},
+		{
 			name:    "bad port",
 			env:     map[string]string{"STAYARR_CONFIG": dir, "STAYARR_PORT": "seventy"},
 			wantErr: true,

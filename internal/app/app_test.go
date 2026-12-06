@@ -101,6 +101,9 @@ func bootWith(t *testing.T, dir string, more func(*app.Options)) *harness {
 	if more != nil {
 		more(&opts)
 	}
+	if opts.IndexerDefinitions == "" {
+		opts.IndexerDefinitions = shippedDefinitions()
+	}
 	// Nor the machine's own disk: the free-space floor (100 GB) judged
 	// against a runner's real free space refused every grab where it had
 	// less (CI's hosted runners). Free space is 2 TB unless a test says.
@@ -538,4 +541,11 @@ func TestWebAppServing(t *testing.T) {
 	if prob["title"] == nil {
 		t.Fatalf("api 404 isn't a problem: %v", prob)
 	}
+}
+
+// shippedDefinitions is the checkout's indexer-definitions folder: the
+// definitions that ship beside the program, as the image has them.
+func shippedDefinitions() string {
+	abs, _ := filepath.Abs(filepath.Join("..", "..", "indexer-definitions"))
+	return abs
 }

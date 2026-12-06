@@ -2,17 +2,22 @@
 #
 #   Quick     the toolchain versions, the commit standard over the pushed
 #             range, the hooks' tests, gen-check, lint (golangci-lint, eslint,
-#             tsc, prettier), the Go unit tests, vitest: about 5 minutes on
-#             GitHub's hosted Linux (or on the build PC, below).
+#             tsc, prettier, and the documentation's links, anchors and
+#             pictures: tools/ci/docs-check.mjs), the Go unit tests, vitest:
+#             about 5 minutes on GitHub's hosted Linux (or on the build PC,
+#             below).
 #   Full      after Quick passes: the race suite, the browser lanes and the
 #             security checks, split into parts that each fit one of GitHub's
-#             runners (or on the build PC in one job, below).
-#   Nightly   .github/workflows/nightly.yml: everything, plus the stress run.
+#             runners (or on the build PC in one job, below). Not for a
+#             change that is documentation only (below).
+#   Nightly   .github/workflows/nightly.yml: everything, plus the stress run,
+#             on GitHub's runners.
 #   Release   tools/release.ps1 needs this run and the Nightly green on its
 #             exact commit (docs/releasing.md).
 #
-# Which runs where. GitHub runs at most 20 of the organisation's jobs at once,
-# and a Full is about a dozen, so Full runs only where a verdict is needed:
+# Which runs where. GitHub runs only so many of the organisation's jobs at
+# once (60 on its Team plan), and a Full is a dozen or more, so Full runs
+# only where a verdict is needed:
 #   a push to main                Quick and Full
 #   a push to a work/ or
 #     dependabot/ branch          Quick only (Full comes with its pull request)
@@ -27,6 +32,32 @@
 # job (which GitHub counts as passed) is always named something else, so it
 # can never stand in for a verdict. tools/ci/workflow-guards.mjs holds every
 # required-check job to that.
+#
+# Documentation only. When every file a pull request, a merge group or a
+# push to main changes is documentation (tools/ci/changes.mjs: Markdown,
+# docs/ and the README's pictures, except what a build or a test reads,
+# such as docs/brand/), Full's base image and parts are skipped, and its
+# verdict still runs and passes, saying "documentation only: the app's
+# tests aren't needed" (once Quick passed). The changes job decides, with
+# the base commit's copy of changes.mjs, so no change classifies itself.
+#
+# In the merge queue, each queued pull request is a merge group of its own,
+# judged on its own diff: merge_group.base_sha is the head of the group
+# ahead of it, not main. So a documentation pull request queued behind a
+# code one skips Full, while the code one's group runs everything. That is
+# safe because the queue's grouping is ALLGREEN (tools/ci/go-public.mjs,
+# MERGE_QUEUE): a group merges only when its own checks passed, so the code
+# ahead is proven by its own Full. Under HEADGREEN the documentation
+# group's verdict alone could merge the code ahead of it, its Full failed
+# or unfinished. So go-public.mjs refuses to set any other grouping, and
+# for a merge group the changes job reads the queue's grouping from main's
+# rules and runs everything unless it is ALLGREEN (or can't be read).
+#
+# A pull request that edits ci.yml is code, so everything runs on it. But
+# a pull request runs its own copy of ci.yml, the classify step's script
+# included: one that edits that step could make its own run skip Full.
+# changes.mjs is always the base's copy; the step around it is held by
+# review, like every change to a workflow.
 #
 # Where Full runs: the repo variable FULL_RUNNER, or a manual run's choice:
 #   pc (or unset)  the build PC, one job (full), as before.
@@ -459,19 +490,73 @@ jobs:
         shell: cmd
         run: node tools/ci/pc-lock.mjs give --if-owner "run %GITHUB_RUN_ID%-%GITHUB_RUN_ATTEMPT% " & exit /b 0
 
+  # Documentation only? Wherever Full runs on GitHub's runners, beside
+  # Quick: what the change touches, by the base commit's copy of
+  # tools/ci/changes.mjs (never the change's own, so no change classifies
+  # itself; a base without one runs everything). This step's own script is
+  # the change's copy of ci.yml: a change to it is code (everything runs
+  # by the base's classifier), but it could rewrite the step to skip Full
+  # on its own run, so review is its gate (the comment at the top). Skipping Full's security
+  # part loses no secret scan: Trivy's own rules skip Markdown (a token in
+  # a .md isn't reported, the same line in a .txt is), and pictures are
+  # binary. The release's gitleaks scan of the commits reads everything.
+  changes:
+    name: Full, what changed
+    if: >-
+      ${{ github.event_name == 'merge_group' || inputs.simulate == 'merge-group'
+      || github.event_name == 'pull_request' && !github.event.pull_request.draft
+      || (github.event_name == 'push' && github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch') && ((inputs.full_runner && inputs.full_runner != 'default') && inputs.full_runner || vars.FULL_RUNNER || 'pc') == 'hosted' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      docs_only: ${{ steps.classify.outputs.docs_only == 'true' && 'true' || 'false' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # the base, and where a pull request left it
+      - name: Documentation only? (tools/ci/changes.mjs, as the base has it)
+        id: classify
+        env:
+          EVENT: ${{ inputs.simulate == 'merge-group' && 'workflow_dispatch' || github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
+          HEAD: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha || github.sha }}
+          GH_TOKEN: ${{ github.token }} # main's rules, read-only (anyone who can read the repo can)
+        run: |
+          # A merge group is judged on its own diff: safe only while every
+          # group must pass its own checks (the comment at the top).
+          if [ "$EVENT" = merge_group ]; then
+            grouping=$(gh api "repos/$GITHUB_REPOSITORY/rules/branches/main" --jq '[.[] | select(.type == "merge_queue") | .parameters.grouping_strategy] | first // "none"') || grouping='unreadable'
+            if [ "$grouping" != ALLGREEN ]; then
+              echo "changes: the merge queue's grouping is $grouping, not ALLGREEN, so everything runs"
+              echo "docs_only=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          fi
+          if [ -n "$BASE" ] && ! printf '%s' "$BASE" | grep -qE '^0+$' \
+            && git show "$BASE:tools/ci/changes.mjs" > "$RUNNER_TEMP/changes.mjs" 2> /dev/null; then
+            node "$RUNNER_TEMP/changes.mjs" --event "$EVENT" --base "$BASE" --head "$HEAD" \
+              || { echo "changes: the classifier failed, so everything runs"; echo "docs_only=false" >> "$GITHUB_OUTPUT"; }
+          else
+            echo "changes: the base has no tools/ci/changes.mjs (or there is no base), so everything runs"
+            echo "docs_only=false" >> "$GITHUB_OUTPUT"
+          fi
+
   # The base image for Full's parts on GitHub's runners, built once a run
   # and handed to them as an artifact (tools/ci/full-part.mjs base). When
   # each of the eleven parts built it, a run fetched the same Go modules,
   # npm packages, apt packages and images eleven times, and one dropped
   # connection in any of them failed the run. The artifact is this run's
   # alone and kept for a day. (On the build PC, split-pc, each part builds
-  # it from the PC's own layer cache, as before.)
+  # it from the PC's own layer cache, as before.) Not for a change that is
+  # documentation only (changes), nor are the parts, which need it.
   full-base:
     name: Full, the base image
-    needs: [quick, quick-pc]
+    needs: [quick, quick-pc, changes]
     if: >-
       ${{ !cancelled()
       && (needs.quick.outputs.passed == 'true' || needs.quick-pc.result == 'success')
+      && needs.changes.outputs.docs_only != 'true'
       && (github.event_name == 'merge_group' || inputs.simulate == 'merge-group'
       || github.event_name == 'pull_request' && !github.event.pull_request.draft
       || (github.event_name == 'push' && github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch') && ((inputs.full_runner && inputs.full_runner != 'default') && inputs.full_runner || vars.FULL_RUNNER || 'pc') == 'hosted') }}
@@ -594,10 +679,12 @@ jobs:
   # One verdict for Full in parts, where it ran. A required check
   # (tools/ci/go-public.mjs): named so exactly when it runs, and it runs
   # whenever Full is wanted (unless cancelled), whatever Quick did: it fails
-  # unless Quick and every part passed, so it never stands in skipped.
+  # unless Quick and every part passed, so it never stands in skipped. For
+  # a change that is documentation only (changes) it runs too, and passes
+  # once Quick did, saying so, with no parts to wait for.
   full-split:
     name: ${{ (github.event_name == 'merge_group' || inputs.simulate == 'merge-group' || github.event_name == 'pull_request' && !github.event.pull_request.draft || (github.event_name == 'push' && github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch') && ((inputs.full_runner && inputs.full_runner != 'default') && inputs.full_runner || vars.FULL_RUNNER || 'pc') == 'hosted' || ((inputs.full_runner && inputs.full_runner != 'default') && inputs.full_runner || vars.FULL_RUNNER) == 'split-pc' && contains(fromJSON('["GREMLINX/StayArrwhile", "StayArrwhile/StayArrwhile"]'), github.repository) && contains(fromJSON('["push", "workflow_dispatch"]'), github.event_name) && (github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main') && inputs.simulate != 'merge-group') && 'Full (in parts)' || 'Full (not run here)' }}
-    needs: [quick, quick-pc, full-base, full-part]
+    needs: [quick, quick-pc, changes, full-base, full-part]
     if: >-
       ${{ !cancelled() && (github.event_name == 'merge_group' || inputs.simulate == 'merge-group'
       || github.event_name == 'pull_request' && !github.event.pull_request.draft
@@ -612,8 +699,13 @@ jobs:
       && fromJSON('["self-hosted", "stayarrwhile"]') || 'ubuntu-latest' }}
     timeout-minutes: 5
     steps:
+      - name: Documentation only?
+        if: runner.environment == 'github-hosted' && needs.changes.outputs.docs_only == 'true'
+        run: |
+          echo "Documentation only: the app's tests aren't needed (tools/ci/changes.mjs). Quick passed: ${{ needs.quick.outputs.passed == 'true' || needs.quick-pc.result == 'success' }}."
+          exit ${{ (needs.quick.outputs.passed == 'true' || needs.quick-pc.result == 'success') && '0' || '1' }}
       - name: Every part passed?
-        if: runner.environment == 'github-hosted'
+        if: runner.environment == 'github-hosted' && needs.changes.outputs.docs_only != 'true'
         run: |
           echo "Quick passed: ${{ needs.quick.outputs.passed == 'true' || needs.quick-pc.result == 'success' }}. The base image: ${{ needs.full-base.result }}. Full's parts: ${{ needs.full-part.result }}"
           exit ${{ (needs.quick.outputs.passed == 'true' || needs.quick-pc.result == 'success') && needs.full-base.result == 'success' && needs.full-part.result == 'success' && '0' || '1' }}

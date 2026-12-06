@@ -390,12 +390,14 @@ func (d *Definition) Mappings() []CatMap {
 	return out
 }
 
-// The bundled snapshot (definitions/, from Prowlarr/Indexers, unchanged)
-// and the definitions StayArrwhile maintains itself (own/: sites neither
-// Prowlarr nor Jackett has, such as EXT, field notes item 63).
+// The definitions StayArrwhile maintains itself (own/: sites neither
+// Prowlarr nor Jackett has, such as EXT, field notes item 63), under its
+// licence, are built in. The Prowlarr/Indexers snapshot isn't: it ships
+// beside the program as its own files, under its own licence (GPL-2.0, by
+// way of Jackett), in the indexer-definitions folder (Load's bundledDir).
 //
-//go:embed definitions own
-var bundled embed.FS
+//go:embed own
+var own embed.FS
 
 // LoadProblem is a definition file that couldn't be used.
 type LoadProblem struct {
@@ -403,49 +405,75 @@ type LoadProblem struct {
 	Problem string `json:"problem"`
 }
 
-// Library is the set of definitions: the bundled snapshot plus the
-// owner's YAML in /config/definitions (which wins on the same id).
+// Library is the set of definitions: the shipped snapshot and
+// StayArrwhile's own, plus the owner's YAML in /config/definitions (which
+// wins on the same id).
 type Library struct {
 	Defs     map[string]*Definition
 	Problems []LoadProblem
 	UserDir  string
+	// Missing is why the shipped definitions couldn't be read ("" when they
+	// were): an indexer that uses one can't search until they're back.
+	Missing string
 }
 
-// Load reads the bundled definitions and those in userDir ("" = none).
-func Load(userDir string) *Library {
+// Load reads the shipped definitions in bundledDir, StayArrwhile's own,
+// and the owner's in userDir ("" = none).
+func Load(bundledDir, userDir string) *Library {
 	lib := &Library{Defs: map[string]*Definition{}, UserDir: userDir}
-	for _, dir := range []string{"definitions", "own"} {
-		entries, _ := fs.ReadDir(bundled, dir)
-		for _, e := range entries {
-			if ext := strings.ToLower(filepath.Ext(e.Name())); ext != ".yml" && ext != ".yaml" {
-				continue
-			}
-			b, err := fs.ReadFile(bundled, dir+"/"+e.Name())
-			if err != nil {
-				continue
-			}
+	if n, err := lib.readFolder(bundledDir, "bundled"); err != nil || n == 0 {
+		lib.Missing = MissingWords(bundledDir)
+		lib.Problems = append(lib.Problems, LoadProblem{File: bundledDir, Problem: lib.Missing})
+	}
+	entries, _ := fs.ReadDir(own, "own")
+	for _, e := range entries {
+		if ext := strings.ToLower(filepath.Ext(e.Name())); ext != ".yml" && ext != ".yaml" {
+			continue
+		}
+		if b, err := fs.ReadFile(own, "own/"+e.Name()); err == nil {
 			lib.add(b, "bundled", e.Name())
 		}
 	}
 	if userDir != "" {
-		files, err := os.ReadDir(userDir)
-		if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		if _, err := lib.readFolder(userDir, "user"); err != nil && !errors.Is(err, fs.ErrNotExist) {
 			lib.Problems = append(lib.Problems, LoadProblem{File: userDir, Problem: "the folder can't be read: " + err.Error()})
-		}
-		for _, f := range files {
-			ext := strings.ToLower(filepath.Ext(f.Name()))
-			if f.IsDir() || (ext != ".yml" && ext != ".yaml") {
-				continue
-			}
-			b, err := os.ReadFile(filepath.Join(userDir, f.Name())) //nolint:gosec // the owner's definitions folder
-			if err != nil {
-				lib.Problems = append(lib.Problems, LoadProblem{File: f.Name(), Problem: err.Error()})
-				continue
-			}
-			lib.add(b, "user", f.Name())
 		}
 	}
 	return lib
+}
+
+// MissingWords says, in plain words, that the shipped definitions aren't in
+// dir, and what to do.
+func MissingWords(dir string) string {
+	return fmt.Sprintf("the indexer definitions that come with StayArrwhile aren't in %s, so indexers that use one can't search. "+
+		"In Docker they're part of the image: pull it again. Run any other way, set STAYARR_INDEXER_DEFINITIONS to the indexer-definitions folder", dir)
+}
+
+// readFolder adds the .yml and .yaml files in dir, from source; it returns
+// how many it read, and dir's own error.
+func (l *Library) readFolder(dir, source string) (int, error) {
+	if dir == "" {
+		return 0, fs.ErrNotExist
+	}
+	files, err := os.ReadDir(dir)
+	if err != nil {
+		return 0, err
+	}
+	n := 0
+	for _, f := range files {
+		ext := strings.ToLower(filepath.Ext(f.Name()))
+		if f.IsDir() || (ext != ".yml" && ext != ".yaml") {
+			continue
+		}
+		b, err := os.ReadFile(filepath.Join(dir, f.Name())) //nolint:gosec // the shipped folder, or the owner's
+		if err != nil {
+			l.Problems = append(l.Problems, LoadProblem{File: f.Name(), Problem: err.Error()})
+			continue
+		}
+		n++
+		l.add(b, source, f.Name())
+	}
+	return n, nil
 }
 
 func (l *Library) add(b []byte, source, file string) {

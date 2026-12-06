@@ -7,8 +7,11 @@ import (
 	"path"
 	"path/filepath"
 	"runtime"
+	"strconv"
 	"strings"
 	"time"
+
+	"github.com/stayarrwhile/stayarrwhile/internal/settings"
 )
 
 // EmptyRecycleBin deletes recycled files older than the retention, then
@@ -115,4 +118,45 @@ func under(p, dir string) bool {
 		return false
 	}
 	return samePath(p[:len(prefix)], prefix)
+}
+
+// recycle moves p into the recycle bin, keeping the film folder name, and
+// returns where it went. Names never collide: a timestamp is added.
+func (im *Importer) recycle(mm settings.MediaManagement, folder, p string) (string, error) {
+	bin := filepath.FromSlash(mm.RecycleBin)
+	if bin == "" {
+		return "", errors.New("no recycle bin is set in Media management")
+	}
+	dir := filepath.Join(bin, filepath.Base(folder))
+	if err := os.MkdirAll(dir, 0o750); err != nil {
+		return "", err
+	}
+	to := filepath.Join(dir, filepath.Base(p))
+	if _, err := os.Lstat(to); err == nil {
+		ext := filepath.Ext(to)
+		to = strings.TrimSuffix(to, ext) + "." + im.Clock.Now().Format("20060102-150405") + ext
+	}
+	err := im.Rename(p, to)
+	for i := 2; errors.Is(err, fs.ErrExist) && i <= 9; i++ {
+		// Taken since the look (two recycled in one second): another name,
+		// never over the one already in the bin.
+		ext := filepath.Ext(to)
+		to = strings.TrimSuffix(strings.TrimSuffix(to, ext), "."+strconv.Itoa(i-1)) + "." + strconv.Itoa(i) + ext
+		err = im.Rename(p, to)
+	}
+	if err != nil {
+		if errors.Is(err, fs.ErrExist) {
+			return "", err
+		}
+		// Recycle bin on another filesystem: copy, verify, then delete.
+		if cerr := copyVerified(p, to, nil); cerr != nil {
+			return "", cerr
+		}
+		if err := os.Remove(p); err != nil {
+			return "", err
+		}
+	}
+	now := im.Clock.Now()
+	_ = os.Chtimes(to, now, now) // retention counts from recycling
+	return filepath.ToSlash(to), nil
 }

@@ -31,6 +31,8 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+
+	"github.com/stayarrwhile/stayarrwhile/internal/fsx"
 )
 
 // Backup kinds.
@@ -186,7 +188,7 @@ func Create(ctx context.Context, src *sql.DB, opts CreateOptions) (Manifest, str
 		_ = os.Remove(part)
 		return Manifest{}, "", err
 	}
-	if err := os.Rename(part, final); err != nil {
+	if err := fsx.RenameNoReplace(part, final); err != nil { // never over a backup already there
 		_ = os.Remove(part)
 		return Manifest{}, "", fmt.Errorf("finish the backup file: %w", err)
 	}
