@@ -53,7 +53,7 @@ createServer(async (req, res) => {
     res.writeHead(404)
     res.end('not found')
   } catch (e) {
-    console.error(`design viewer: ${req.url}:`, e)
+    console.error('design viewer: %s:', req.url, e)
     res.writeHead(500, { 'content-type': 'text/plain; charset=utf-8' })
     res.end("Couldn't read the reference screens. The error is in the terminal that runs the viewer.")
   }
