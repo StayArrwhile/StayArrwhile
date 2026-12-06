@@ -210,13 +210,15 @@ func perEpisode(item decision.Item) decision.Item {
 	return item
 }
 
-// facts is a release of size as the fit check reads it: a series' release
-// as one of its episode files (its size divided among them).
+// facts is a release of size as the fit check reads it, with its indexer
+// flags as the engine and the import guard score it: a series' release as
+// one of its episode files (its size divided among them).
 func facts(grabbed decision.Decision, item decision.Item, size int64) decision.FileFacts {
 	if n := len(item.EpisodeIDs); item.IsEpisode() && n > 1 {
 		size /= int64(n)
 	}
-	return decision.FileFacts{Title: grabbed.Candidate.Title, QualityID: grabbed.Quality.ID, Size: size, Languages: grabbed.Languages}
+	return decision.FileFacts{Title: grabbed.Candidate.Title, QualityID: grabbed.Quality.ID, Size: size, Languages: grabbed.Languages,
+		IndexerFlags: grabbed.Candidate.IndexerFlags}
 }
 
 // newMisfits are the fit check's misfits at the real size (atReal, which

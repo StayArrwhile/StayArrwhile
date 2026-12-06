@@ -264,3 +264,35 @@ func TestARefusalTakenByHandIsKeptAcrossASizeFormatWithinTheMargin(t *testing.T)
 		t.Errorf("the refusal the owner took is dropped from the stored release at a size within the margin (TakenByHand is lost; the import holds it): %+v", stored.Rejections)
 	}
 }
+
+// TestTheSizeCheckReadsTheReleasesFlags: the engine and the import guard
+// score a release with its indexer flags; the size check's fit check
+// didn't. A profile with a mild size penalty and a bigger freeleech bonus:
+// the engine takes the release at its real size too (the bonus outweighs
+// the penalty), and the size check refused it, so Automatic would have
+// removed it.
+func TestTheSizeCheckReadsTheReleasesFlags(t *testing.T) {
+	ctx := sizeCtx(t, decision.ProfileHD1080p, decision.DefaultDefinitions())
+	ctx.Formats = append(ctx.Formats,
+		decision.CustomFormat{ID: 901, Name: "Big", Specs: []decision.FormatSpec{{Name: "over 10 GB", Implementation: decision.SpecSize, Min: 10}}},
+		decision.CustomFormat{ID: 902, Name: "Freeleech", Specs: []decision.FormatSpec{{Name: "freeleech", Implementation: decision.SpecIndexerFlag, Value: "1"}}})
+	ctx.Profile.FormatScores[901] = -10
+	ctx.Profile.FormatScores[902] = 100
+	film := decision.Item{Kind: "film", Title: "Northlight", Year: 2024, RuntimeMin: 112, OriginalLanguage: "english"}
+	c := decision.Candidate{Title: "Northlight.2024.1080p.BluRay.x264-GRP", Size: 8 << 30, IndexerFlags: decision.FlagFreeleech}
+	at := decision.Score(ctx, film, c)
+	real := c
+	real.Size = 12 << 30
+	now := decision.Score(ctx, film, real)
+	t.Logf("profile minimum %d; engine at the page's size: score %d, rejections %v; at the real size: score %d, rejections %v",
+		ctx.Profile.MinFormatScore, at.Score, at.Rejections, now.Score, now.Rejections)
+	if len(at.Rejections) != 0 || len(now.Rejections) != 0 {
+		t.Fatalf("setup: the engine itself turns it down")
+	}
+	grabbed := decision.Decision{Candidate: c, Quality: quality.Bluray1080p, Languages: []string{"english"}, Score: at.Score, Formats: at.Formats}
+	misfits, release, fits := judge(ctx, film, grabbed, real.Size)
+	t.Logf("size check: misfits %+v, kept score %d, fits %v", misfits, release.Score, fits)
+	if len(misfits) != 0 {
+		t.Errorf("the engine takes the release at its real size (score %d, minimum %d), the size check refuses it: %+v", now.Score, ctx.Profile.MinFormatScore, misfits)
+	}
+}
