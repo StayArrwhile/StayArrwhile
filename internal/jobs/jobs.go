@@ -241,12 +241,21 @@ type Queue struct {
 	// under mu).
 	again     map[int64]bool
 	finishing map[int64]chan struct{}
-	wg        sync.WaitGroup
+	// unsaid holds new jobs whose "queued" event hasn't gone out yet, closed
+	// once it has (under mu): a worker that claims one in that moment waits
+	// to say "running", so a started job is never shown as queued after.
+	unsaid map[int64]chan struct{}
+	wg     sync.WaitGroup
 
 	// Backoff returns the delay before attempt n+1 (n ≥ 1). Tests shorten it.
 	Backoff func(attempt int64) time.Duration
 	// Idle is the longest a worker sleeps before looking for work again.
 	Idle time.Duration
+
+	// Test seams, nil in use: afterCommit runs in Enqueue once a new job is
+	// written, before its "queued" goes out; waiting runs when a worker
+	// waits for that "queued".
+	afterCommit, waiting func(id int64)
 }
 
 // New returns a queue. Register kinds before Start.
@@ -261,6 +270,7 @@ func New(d *db.DB, bus *events.Bus, c clock.Clock, log *slog.Logger, pools map[s
 		cancelling: map[int64]bool{},
 		again:      map[int64]bool{},
 		finishing:  map[int64]chan struct{}{},
+		unsaid:     map[int64]chan struct{}{},
 		Backoff: func(n int64) time.Duration {
 			d := 30 * time.Second << (n - 1)
 			if d > 30*time.Minute {
@@ -378,8 +388,16 @@ func (q *Queue) Enqueue(ctx context.Context, kind string, args any, o EnqueueOpt
 			return fmt.Errorf("insert job: %w", err)
 		}
 		created = true
+		// Before the commit, so no worker can claim the job without seeing
+		// that its "queued" is still to come.
+		q.mu.Lock()
+		q.unsaid[job.ID] = make(chan struct{})
+		q.mu.Unlock()
 		return nil
 	})
+	if created {
+		defer q.said(job.ID)
+	}
 	if errors.Is(err, errFinishing) {
 		select {
 		case <-finishing:
@@ -393,13 +411,43 @@ func (q *Queue) Enqueue(ctx context.Context, kind string, args any, o EnqueueOpt
 	}
 	v := q.view(job)
 	if created {
+		if q.afterCommit != nil {
+			q.afterCommit(job.ID)
+		}
 		q.bus.Publish(events.JobProgress, events.Admins, v)
+		q.said(job.ID)
 		select {
 		case q.wake[k.Pool] <- struct{}{}:
 		default:
 		}
 	}
 	return v, created, nil
+}
+
+// said marks a new job's "queued" as gone out (or never to: its write
+// failed), letting a worker that claimed it say "running".
+func (q *Queue) said(id int64) {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	if ch, ok := q.unsaid[id]; ok {
+		close(ch)
+		delete(q.unsaid, id)
+	}
+}
+
+// afterSaid waits until a job's "queued" has gone out, when a worker
+// claimed it between its write and that event.
+func (q *Queue) afterSaid(id int64) {
+	q.mu.Lock()
+	ch := q.unsaid[id]
+	q.mu.Unlock()
+	if ch == nil {
+		return
+	}
+	if q.waiting != nil {
+		q.waiting(id)
+	}
+	<-ch
 }
 
 // ErrNotCancellable is returned for jobs that already finished.
@@ -543,6 +591,7 @@ func (q *Queue) execute(root context.Context, job dbgen.Job) {
 
 	log := q.log.With("job", job.ID, "kind", job.Kind, "attempt", job.Attempts)
 	run := &Run{Job: job, q: q}
+	q.afterSaid(job.ID)
 	q.bus.Publish(events.JobProgress, events.Admins, q.view(job))
 	log.Debug("job started")
 
