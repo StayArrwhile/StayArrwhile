@@ -199,3 +199,25 @@ func TestADroppedEpisodeWithAFileHoldsTheRenumbering(t *testing.T) {
 		t.Errorf("the System screen still says %q", c.Detail)
 	}
 }
+
+// TestTwoEpisodesAtOneNumberHoldWithNothingToDelete: TMDB lists two
+// episodes at one number (an edit half done). The move is held, the file
+// stays on its episode, and the System screen says there's nothing to do,
+// where it used to tell the owner to delete what was in the way.
+func TestTwoEpisodesAtOneNumberHoldWithNothingToDelete(t *testing.T) {
+	t.Parallel()
+	r := newRenumberWorld(t, true, 2, 3)
+	r.refresh(t, reordered(map[int]int{3: 2}))
+	r.settle(t)
+	r.wantNamed(t, 2, 2)
+	r.wantNamed(t, 3, 3)
+	c := r.renumberCheck(t)
+	if c == nil || !strings.Contains(c.Detail, "TMDB lists another episode at S01E02 too") || !strings.Contains(c.Detail, "nothing to do") ||
+		strings.Contains(strings.ToLower(c.Detail), "delete") {
+		t.Errorf("the System screen says %+v, want that TMDB has two episodes at one number and there's nothing to do", c)
+	}
+	r.refresh(t, reordered(nil)) // TMDB finishes the edit
+	if c := r.renumberCheck(t); c != nil {
+		t.Errorf("the System screen still says %q", c.Detail)
+	}
+}

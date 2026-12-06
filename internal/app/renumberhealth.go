@@ -58,8 +58,8 @@ func (a *App) renumberedChecks(ctx context.Context) []health.Check {
 		if len(s.held) > 0 {
 			c.Title = s.title + ": TMDB's new episode numbers can't be followed yet"
 			c.State = "▲ " + plural(len(s.held), "episode held", "episodes held")
-			c.Detail = s.held[0] + andMore(len(s.held)) + " Until then the season keeps the numbers it had, and each file serves the episode it is. " +
-				"Delete what's in the way (the old episode's file, or its download in Activity) if you don't want it, then refresh the series."
+			// Each held line says what to do for its own cause.
+			c.Detail = s.held[0] + andMore(len(s.held)) + " Meanwhile the season keeps the numbers it had, and each file serves the episode it is."
 		} else {
 			c.Title = s.title + ": renumbered episode files keep their old names"
 			c.State = "▲ " + plural(len(s.keepNames), "file waits", "files wait")

@@ -38,6 +38,21 @@ func (q *Queries) CountRenumberHeld(ctx context.Context, seriesID int64) (int64,
 	return count, err
 }
 
+const deleteEpisodeWithoutFile = `-- name: DeleteEpisodeWithoutFile :execrows
+DELETE FROM episodes WHERE id = ? AND file_id IS NULL
+`
+
+// A row TMDB no longer lists, giving its place to an episode TMDB moved
+// there: only while it still holds no file (an import may have finished
+// since the refresh looked).
+func (q *Queries) DeleteEpisodeWithoutFile(ctx context.Context, id int64) (int64, error) {
+	result, err := q.db.ExecContext(ctx, deleteEpisodeWithoutFile, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
 const episodeQueued = `-- name: EpisodeQueued :one
 SELECT count(*) FROM downloads x
 WHERE x.status IN ('queued', 'downloading', 'paused', 'completed', 'importing', 'blocked')

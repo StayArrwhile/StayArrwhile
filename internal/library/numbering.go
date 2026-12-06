@@ -124,16 +124,18 @@ func (s *Series) followRenumbered(ctx context.Context, sr dbgen.Series, rows []e
 			why := ""
 			switch {
 			case wanted[m.to] > 1:
-				why = fmt.Sprintf("TMDB puts two episodes at %s", label(m.to.season, m.to.number))
+				why = fmt.Sprintf("TMDB puts two episodes at %s. TMDB may be part-way through an edit: nothing to do, each refresh looks again", label(m.to.season, m.to.number))
 			case !taken || o.ID == m.e.ID:
 			case moving[o.ID]:
 				why = held[o.ID] // "" while it moves on
 			case o.TmdbID != 0 && listed[o.TmdbID]:
-				why = fmt.Sprintf("TMDB lists another episode at %s too", label(m.to.season, m.to.number))
+				why = fmt.Sprintf("TMDB lists another episode at %s too. TMDB may be part-way through an edit: nothing to do, each refresh looks again", label(m.to.season, m.to.number))
 			case o.FileID != nil:
-				why = fmt.Sprintf("%s (%s), which TMDB no longer lists, still has a file", label(o.SeasonNumber, o.EpisodeNumber), o.Title)
+				why = fmt.Sprintf("%s (%s), which TMDB no longer lists, still has a file there. If you don't want that file, delete it from the episode, then refresh the series; "+
+					"if you do, the season keeps its old numbers", label(o.SeasonNumber, o.EpisodeNumber), o.Title)
 			case queued[o.ID]:
-				why = fmt.Sprintf("%s (%s), which TMDB no longer lists, is being downloaded or waits in Needs you", label(o.SeasonNumber, o.EpisodeNumber), o.Title)
+				why = fmt.Sprintf("%s (%s), which TMDB no longer lists, is being downloaded or waits in Needs you. If you don't want it, remove it in Activity, "+
+					"then refresh the series", label(o.SeasonNumber, o.EpisodeNumber), o.Title)
 			}
 			if why != "" {
 				held[m.e.ID] = why
@@ -195,8 +197,15 @@ func (s *Series) followRenumbered(ctx context.Context, sr dbgen.Series, rows []e
 			}
 		}
 		for _, o := range gone {
-			if err := q.DeleteEpisode(ctx, o.ID); err != nil {
+			// Only while it still holds nothing: an import may have given
+			// it a file since the rows were read.
+			n, err := q.DeleteEpisodeWithoutFile(ctx, o.ID)
+			if err != nil {
 				return err
+			}
+			if n == 0 {
+				return fmt.Errorf("%s (%s), which TMDB no longer lists, got a file during the refresh; the next refresh looks again",
+					label(o.SeasonNumber, o.EpisodeNumber), o.Title)
 			}
 		}
 		for _, m := range movable {

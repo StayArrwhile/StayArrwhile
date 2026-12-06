@@ -60,3 +60,9 @@ ON CONFLICT (episode_id) DO UPDATE SET problem = excluded.problem, at = excluded
 SELECT h.episode_id, h.problem, h.at, s.id AS series_id, s.title AS series_title
 FROM renumber_held h JOIN series s ON s.id = h.series_id
 ORDER BY s.sort_title, h.at DESC;
+
+-- name: DeleteEpisodeWithoutFile :execrows
+-- A row TMDB no longer lists, giving its place to an episode TMDB moved
+-- there: only while it still holds no file (an import may have finished
+-- since the refresh looked).
+DELETE FROM episodes WHERE id = ? AND file_id IS NULL;
