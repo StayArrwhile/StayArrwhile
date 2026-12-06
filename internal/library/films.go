@@ -546,15 +546,18 @@ func ExistingFromRow(mf dbgen.MediaFile) decision.ExistingFile {
 	ef.Revision.Real = int(mf.RevisionReal)
 	ef.Revision.IsRepack = mf.IsRepack != 0
 	_ = json.Unmarshal([]byte(mf.LanguagesJson), &ef.Languages)
-	ef.SourceGuessed = !sourceNamed(mf)
+	ef.SourceGuessed = sourceGuessed(mf)
 	return ef
 }
 
-// sourceNamed reports whether the file's release name or its own name says
-// where it came from (Blu-ray, WEB-DL, HDTV…), rather than leaving its
-// quality to a guess from the resolution.
-func sourceNamed(mf dbgen.MediaFile) bool {
+// sourceGuessed reports whether the file's quality is only a guess: neither
+// its release name nor its own name says where it came from (Blu-ray,
+// WEB-DL, HDTV…), and its quality is the one a name would guess. A file
+// whose quality came from elsewhere (the grab, Radarr or Sonarr, its
+// folder) is known even when it is called just "Northlight (2024).mkv".
+func sourceGuessed(mf dbgen.MediaFile) bool {
 	base := mf.Path[strings.LastIndexAny(mf.Path, `/\`)+1:]
+	guess := false
 	for _, name := range []string{mf.SceneName, base} {
 		if strings.TrimSpace(name) == "" {
 			continue
@@ -564,8 +567,9 @@ func sourceNamed(mf dbgen.MediaFile) bool {
 			q = parser.ParseEpisodeQuality(name)
 		}
 		if q.Named() {
-			return true
+			return false
 		}
+		guess = guess || int64(q.Quality.ID) == mf.QualityID
 	}
-	return false
+	return guess
 }
