@@ -33,8 +33,10 @@ var (
 // after the year, the episode or the resolution, so a film called "Upscale
 // Living" isn't one, and not after "not" or "non". The default Upscaled
 // custom format uses it as its release-title condition, so the format and
-// the parser agree.
-const UpscaledPattern = `(?<=\b(?:(?:19|20)\d{2}|S\d{1,4}(?:E\d{1,4})?|\d{3,4}[pi]|4K|UHD)\b.*)` +
+// the parser agree. It stays quick on a long or hostile name: the
+// look-behind runs only where the word starts, and looks back at most 200
+// characters for the year or resolution.
+const UpscaledPattern = `(?=\b(?:AI|Upscal))(?<=\b(?:(?:19|20)\d{2}|S\d{1,4}(?:E\d{1,4})?|\d{3,4}[pi]|4K|UHD)\b.{0,200})` +
 	`(?<!\bno[nt]?[-_. ]?(?:AI[-_. ]?)?)` +
 	`\b(?:AI[-_. ]?(?:Upscal(?:e[ds]?|ing)|Enhanced?)|Upscal(?:e[ds]?|ing))\b`
 

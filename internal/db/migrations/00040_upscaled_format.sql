@@ -22,7 +22,7 @@
 -- +goose Up
 INSERT INTO custom_formats (name, include_when_renaming, specs_json, created_at, updated_at)
 SELECT 'Upscaled', 0,
-       '[{"name":"Upscaled","implementation":"ReleaseTitleSpecification","negate":false,"required":false,"value":"(?<=\\b(?:(?:19|20)\\d{2}|S\\d{1,4}(?:E\\d{1,4})?|\\d{3,4}[pi]|4K|UHD)\\b.*)(?<!\\bno[nt]?[-_. ]?(?:AI[-_. ]?)?)\\b(?:AI[-_. ]?(?:Upscal(?:e[ds]?|ing)|Enhanced?)|Upscal(?:e[ds]?|ing))\\b"}]',
+       '[{"name":"Upscaled","implementation":"ReleaseTitleSpecification","negate":false,"required":false,"value":"(?=\\b(?:AI|Upscal))(?<=\\b(?:(?:19|20)\\d{2}|S\\d{1,4}(?:E\\d{1,4})?|\\d{3,4}[pi]|4K|UHD)\\b.{0,200})(?<!\\bno[nt]?[-_. ]?(?:AI[-_. ]?)?)\\b(?:AI[-_. ]?(?:Upscal(?:e[ds]?|ing)|Enhanced?)|Upscal(?:e[ds]?|ing))\\b"}]',
        CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER), CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER)
 WHERE NOT EXISTS (SELECT 1 FROM custom_formats WHERE name = 'Upscaled')
   AND EXISTS (SELECT 1 FROM quality_profiles WHERE kind <> 'music');
@@ -55,4 +55,4 @@ DROP TABLE upscaled_scored;
 -- +goose Down
 DELETE FROM autopilot_cards WHERE card_key = 'notice:upscaled';
 DELETE FROM custom_formats WHERE name = 'Upscaled'
-  AND specs_json = '[{"name":"Upscaled","implementation":"ReleaseTitleSpecification","negate":false,"required":false,"value":"(?<=\\b(?:(?:19|20)\\d{2}|S\\d{1,4}(?:E\\d{1,4})?|\\d{3,4}[pi]|4K|UHD)\\b.*)(?<!\\bno[nt]?[-_. ]?(?:AI[-_. ]?)?)\\b(?:AI[-_. ]?(?:Upscal(?:e[ds]?|ing)|Enhanced?)|Upscal(?:e[ds]?|ing))\\b"}]';
+  AND specs_json = '[{"name":"Upscaled","implementation":"ReleaseTitleSpecification","negate":false,"required":false,"value":"(?=\\b(?:AI|Upscal))(?<=\\b(?:(?:19|20)\\d{2}|S\\d{1,4}(?:E\\d{1,4})?|\\d{3,4}[pi]|4K|UHD)\\b.{0,200})(?<!\\bno[nt]?[-_. ]?(?:AI[-_. ]?)?)\\b(?:AI[-_. ]?(?:Upscal(?:e[ds]?|ing)|Enhanced?)|Upscal(?:e[ds]?|ing))\\b"}]';
