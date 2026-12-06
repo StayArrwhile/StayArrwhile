@@ -43,6 +43,25 @@ func unitsNamed(t *testing.T, w *inboxWorld, name string) int {
 	return n
 }
 
+// putBackFails is a share where links aren't allowed, a file arrives at
+// third just after the second file is moved (so the filing fails), and
+// moving a file back to the inbox fails.
+func putBackFails(third string) inbox.Disk {
+	moves := 0
+	return inbox.Disk{
+		Link: func(string, string) error { return errors.New("links refused on this share") },
+		Move: func(from, to string) error {
+			if !strings.Contains(from, "_inbox") {
+				return errors.New("the share went away") // putting back fails
+			}
+			if moves++; moves == 2 {
+				defer func() { _ = os.WriteFile(third, []byte("theirs"), 0o644) }()
+			}
+			return fsx.RenameNoReplace(from, to)
+		},
+	}
+}
+
 // A filing whose put-back fails part-way keeps what it couldn't put back in
 // its journal, says where each of those files is, and is "failed", never
 // "nothing was filed". A look leaves it so; the next start tries the
@@ -57,19 +76,7 @@ func TestAPutBackThatFailsIsKeptAndSaysWhereEachFileIs(t *testing.T) {
 	before := contents(t, w.inbox)
 	album := filepath.Join(w.music, "The Northern Arc", "Glass Weather (2022)")
 	third := filepath.FromSlash(it.Plan.Moves[2].To)
-	moves := 0
-	failing := inbox.Disk{
-		Link: func(string, string) error { return errors.New("links refused on this share") },
-		Move: func(from, to string) error {
-			if !strings.Contains(from, "_inbox") {
-				return errors.New("the share went away") // putting back fails
-			}
-			if moves++; moves == 2 {
-				defer func() { _ = os.WriteFile(third, []byte("theirs"), 0o644) }()
-			}
-			return fsx.RenameNoReplace(from, to)
-		},
-	}
+	failing := putBackFails(third)
 	w.svc().Disk = failing
 	if _, err := w.svc().File(context.Background(), it.ID, 0); err == nil || !strings.Contains(err.Error(), "couldn't be put back") {
 		t.Fatalf("filing: %v", err)
@@ -122,6 +129,40 @@ func TestAPutBackThatFailsIsKeptAndSaysWhereEachFileIs(t *testing.T) {
 	}
 	if st, note := unitState(t, w, it.ID); st != "sure" || !strings.Contains(note, "put back") {
 		t.Errorf("the unit after the start: %s %q", st, note)
+	}
+}
+
+// A file a failed filing couldn't put back, and that the library has
+// recorded since (an artist's refresh takes in what is in its folders), is
+// the library's: the next start leaves it there and says so.
+func TestAFileRecordedSinceStaysInTheLibrary(t *testing.T) {
+	w := newInboxWorld(t)
+	w.drop(t, "Glass Weather", glassWeather())
+	it := w.look(t, "Glass Weather")
+	w.svc().Disk = putBackFails(filepath.FromSlash(it.Plan.Moves[2].To))
+	if _, err := w.svc().File(context.Background(), it.ID, 0); err == nil {
+		t.Fatal("filed")
+	}
+	kept := filepath.FromSlash(it.Plan.Moves[0].To)
+	var albumID int64
+	db := w.h.app.DB.SQL
+	if err := db.QueryRow(`SELECT id FROM albums WHERE title = 'Glass Weather'`).Scan(&albumID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(`INSERT INTO media_files (kind, item_id, path, size, quality_id, date_added) VALUES ('track', ?, ?, 1, 0, 1)`,
+		albumID, filepath.ToSlash(kept)); err != nil {
+		t.Fatal(err)
+	}
+	w.svc().Disk = inbox.Disk{}
+	w.svc().Recover(context.Background())
+	if _, err := os.Stat(kept); err != nil {
+		t.Errorf("the recorded file left the library: %v", err)
+	}
+	if _, err := os.Stat(filepath.FromSlash(it.Plan.Moves[1].To)); !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("the unrecorded one stayed in the library: %v", err)
+	}
+	if st, note := unitState(t, w, it.ID); st != "sure" || !strings.Contains(note, "recorded since") || !strings.Contains(note, kept) {
+		t.Errorf("after the start: %s %q", st, note)
 	}
 }
 
