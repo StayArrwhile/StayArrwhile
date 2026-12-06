@@ -21,6 +21,7 @@ describe('bulk words (F29)', () => {
       'Root folder…',
       'Search…',
       'Refresh…',
+      'Replace what doesn’t fit…',
       'Remove…',
     ])
   })

@@ -18,7 +18,8 @@ import { InlineProblem } from '@/features/shell/ErrorPanel'
 import { ShellContext } from '@/features/shell/ShellContext'
 import { formatBytes } from '@/lib/format'
 import { bulkNoun, folderChoice, rootKindOf, skipLine, type BulkAction } from './bulkWords'
-import { bulkActions, useLongPress, useSelectKeys, type Selection } from './selection'
+import { bulkActions, useLongPress, useSelectKeys, type Selection, type SelectAction } from './selection'
+import { ReplaceManyDialog } from './ReplaceMany'
 
 // F29 (v0.4.1): select many titles and change them together. Select mode,
 // the bar of actions, the confirm that says what will happen (the server's
@@ -117,7 +118,7 @@ export function SelectBar({
   sel: Selection
   kind: BulkKind
   total: number
-  onAction: (a: BulkAction) => void
+  onAction: (a: SelectAction) => void
 }) {
   if (!sel.on) return null
   const none = sel.count === 0
@@ -460,13 +461,30 @@ export function BulkLayer({
   total: number
   filter?: BulkFilter
 }): ReactNode {
-  const [action, setAction] = useState<BulkAction | null>(null)
+  const [action, setAction] = useState<SelectAction | null>(null)
   const [done, setDone] = useState<BulkResult | null>(null)
   useSelectKeys(sel, action !== null)
   return (
     <>
       <SelectBar sel={sel} kind={kind} total={total} onAction={setAction} />
-      {action ? (
+      {action === 'replace' && kind !== 'artist' ? (
+        <ReplaceManyDialog
+          target={
+            sel.all && filter && kind === 'film'
+              ? {
+                  kind,
+                  filter: {
+                    search: filter.search,
+                    profileId: filter.profileId,
+                    qualityId: filter.qualityId,
+                    genre: filter.genre,
+                  },
+                }
+              : { kind, ids: sel.ids() }
+          }
+          onClose={() => setAction(null)}
+        />
+      ) : action && action !== 'replace' ? (
         <BulkDialog
           kind={kind}
           sel={sel}

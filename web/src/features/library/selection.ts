@@ -165,9 +165,12 @@ export function useLongPress(onLong: () => void) {
   }
 }
 
+/** What Select mode's bar offers: a bulk change, or Replace (v0.4.5: copies that fit, ReplaceMany). */
+export type SelectAction = BulkAction | 'replace'
+
 /** The actions a kind of title offers in bulk. */
-export function bulkActions(kind: BulkKind): Array<{ action: BulkAction; label: string }> {
-  const out: Array<{ action: BulkAction; label: string }> = [
+export function bulkActions(kind: BulkKind): Array<{ action: SelectAction; label: string }> {
+  const out: Array<{ action: SelectAction; label: string }> = [
     { action: 'profile', label: 'Quality profile…' },
     { action: 'monitored', label: 'Monitoring…' },
   ]
@@ -177,6 +180,7 @@ export function bulkActions(kind: BulkKind): Array<{ action: BulkAction; label: 
     { action: 'rootFolder', label: 'Root folder…' },
     { action: 'search', label: 'Search…' },
     { action: 'refresh', label: 'Refresh…' },
+    ...(kind === 'artist' ? [] : [{ action: 'replace' as const, label: 'Replace what doesn’t fit…' }]),
     { action: 'delete', label: 'Remove…' },
   )
   return out
