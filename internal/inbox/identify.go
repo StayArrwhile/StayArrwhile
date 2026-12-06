@@ -241,8 +241,23 @@ func (id *Identifier) byName(ctx context.Context, af *importer.AlbumFolder, v Ve
 		return nil, fmt.Sprintf("None of %s's albums on MusicBrainz is called %q.", artists[0].Name, v.Album), nil
 	}
 	if len(artists) > 1 {
+		// Each says which artist it is; where two read alike (the same type
+		// and country, no note), their MusicBrainz ids tell them apart: the
+		// ids' first part when that differs, else the whole id.
+		who, short := map[string]int{}, map[string]int{}
 		for i := range out {
-			out[i].Why += fmt.Sprintf(" (one of %d artists called %s: this one %s)", len(artists), artists[0].Name, out[i].who())
+			who[out[i].who()]++
+			short[out[i].who()+shortID(out[i].ArtistMBID)]++
+		}
+		for i := range out {
+			w := out[i].who()
+			switch id := out[i].ArtistMBID; {
+			case who[w] > 1 && short[w+shortID(id)] == 1:
+				w += ", MusicBrainz " + shortID(id)
+			case who[w] > 1:
+				w += ", MusicBrainz " + id
+			}
+			out[i].Why += fmt.Sprintf(" (one of %d artists called %s: this one %s)", len(artists), artists[0].Name, w)
 		}
 		for i := range out {
 			out[i].Clears = false // two artists of one name: the owner picks
@@ -412,4 +427,12 @@ func (g Guess) who() string {
 		out += " MusicBrainz says nothing more of (" + g.ArtistMBID + ")"
 	}
 	return out
+}
+
+// shortID is a MusicBrainz id's first part, enough to tell two apart.
+func shortID(mbid string) string {
+	if i := strings.IndexByte(mbid, '-'); i > 0 {
+		return mbid[:i]
+	}
+	return mbid
 }

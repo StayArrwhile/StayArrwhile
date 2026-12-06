@@ -96,3 +96,25 @@ export function bestGuess(it: Pick<InboxItem, 'plan' | 'guesses'>): {
   const g = it.plan ?? it.guesses[0]
   return g ? { groupMbid: g.groupMbid, artistMbid: g.artistMbid } : {}
 }
+
+/**
+ * Each guess's artist (guessArtist), with the MusicBrainz id added where
+ * two read the same: its first part when that tells them apart, else the
+ * whole id.
+ */
+export function guessArtists(
+  gs: Array<
+    Pick<InboxGuess, 'artist' | 'artistType' | 'artistCountry' | 'artistDisambiguation' | 'artistMbid'>
+  >,
+): string[] {
+  const names = gs.map(guessArtist)
+  const short = (id: string) => id.split('-')[0] ?? id
+  const count = (xs: string[], x: string) => xs.filter((y) => y === x).length
+  const shorts = gs.map((g, i) => `${names[i]}\u0000${short(g.artistMbid)}`)
+  return gs.map((g, i) => {
+    const name = names[i] ?? g.artist
+    if (count(names, name) < 2) return name
+    const id = count(shorts, shorts[i] ?? '') < 2 ? short(g.artistMbid) : g.artistMbid
+    return name.endsWith(')') ? `${name.slice(0, -1)}, MusicBrainz ${id})` : `${name} (MusicBrainz ${id})`
+  })
+}

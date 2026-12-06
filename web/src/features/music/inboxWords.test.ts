@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { bestGuess, guessArtist, inboxFacts, inboxGroup, inboxLede, inboxTone, shortPath } from './inboxWords'
+import {
+  bestGuess,
+  guessArtist,
+  guessArtists,
+  inboxFacts,
+  inboxGroup,
+  inboxLede,
+  inboxTone,
+  shortPath,
+} from './inboxWords'
 
 describe('Music inbox words', () => {
   it('says every state with a symbol word, never colour alone', () => {
@@ -62,5 +71,30 @@ describe('Music inbox guesses', () => {
     expect(bestGuess({ plan: g, guesses: [] })).toEqual({ groupMbid: 'g1', artistMbid: 'a1' })
     expect(bestGuess({ plan: undefined, guesses: [g] })).toEqual({ groupMbid: 'g1', artistMbid: 'a1' })
     expect(bestGuess({ plan: undefined, guesses: [] })).toEqual({})
+  })
+})
+
+describe('Music inbox guesses described alike', () => {
+  it('adds the MusicBrainz id where two artists read the same', () => {
+    const g = (artistMbid: string) => ({
+      artist: 'Saltmarsh',
+      artistType: 'Group',
+      artistCountry: 'GB',
+      artistMbid,
+    })
+    expect(guessArtists([g('1a2b3c4d-0000'), g('5e6f7a8b-0000')])).toEqual([
+      'Saltmarsh (Group, GB, MusicBrainz 1a2b3c4d)',
+      'Saltmarsh (Group, GB, MusicBrainz 5e6f7a8b)',
+    ])
+    expect(
+      guessArtists([g('00000000-0000-4000-9000-000000000301'), g('00000000-0000-4000-9000-000000000302')]),
+    ).toEqual([
+      'Saltmarsh (Group, GB, MusicBrainz 00000000-0000-4000-9000-000000000301)',
+      'Saltmarsh (Group, GB, MusicBrainz 00000000-0000-4000-9000-000000000302)',
+    ])
+    expect(guessArtists([g('a'), { ...g('b'), artistCountry: 'NZ' }])).toEqual([
+      'Saltmarsh (Group, GB)',
+      'Saltmarsh (Group, NZ)',
+    ])
   })
 })

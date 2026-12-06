@@ -18,7 +18,7 @@ import { usePageTitle } from '@/features/shell/usePageTitle'
 import { formatBytes } from '@/lib/format'
 import {
   bestGuess,
-  guessArtist,
+  guessArtists,
   inboxFacts,
   inboxGroup,
   inboxLede,
@@ -168,6 +168,8 @@ function InboxRow({
   const canFile = item.state === 'sure' || item.state === 'unsure'
   // File it files the best guess as shown (its ids), never one the server picks again.
   const best = bestGuess(item)
+  // Each guess's artist, told apart from another of one name.
+  const artists = guessArtists(item.guesses)
   const filingThis = (g?: { groupMbid?: string; artistMbid?: string }) =>
     file.isPending &&
     (file.variables?.groupMbid ?? '') === (g?.groupMbid ?? '') &&
@@ -188,7 +190,7 @@ function InboxRow({
       </div>
       {item.state === 'unsure' && item.guesses.length > 0 ? (
         <ul className="m-0 flex list-none flex-col gap-2 p-0" aria-label={`What ${item.name} may be`}>
-          {item.guesses.map((g) => (
+          {item.guesses.map((g, i) => (
             <li key={`${g.groupMbid}-${g.artistMbid}`} className="flex flex-wrap items-center gap-2.5">
               <span className="min-w-0 flex-1 text-sm">{g.why}</span>
               {filing ? (
@@ -205,7 +207,7 @@ function InboxRow({
                 >
                   File as this
                   <span className="sr-only">
-                    : {g.album}, {guessArtist(g)}
+                    : {g.album}, {artists[i]}
                   </span>
                 </Button>
               ) : null}
