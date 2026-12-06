@@ -339,10 +339,20 @@ func TestUndoRefusesWhenAFilesRecordWasReplaced(t *testing.T) {
 	if err := db.QueryRow(`SELECT item_id, size, quality_id FROM media_files WHERE path = ?`, p).Scan(&item, &size, &qid); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := db.Exec(`DELETE FROM media_files WHERE path = ?`, p); err != nil {
+	// Replaced in one transaction: the artist refresh the filing queued
+	// records an album folder's unrecorded files, and would otherwise
+	// record this one between the two steps.
+	tx, err := db.Begin()
+	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := db.Exec(`INSERT INTO media_files (kind, item_id, path, size, quality_id, date_added) VALUES ('track', ?, ?, ?, ?, 1)`, item, p, size, qid); err != nil {
+	if _, err := tx.Exec(`DELETE FROM media_files WHERE path = ?`, p); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := tx.Exec(`INSERT INTO media_files (kind, item_id, path, size, quality_id, date_added) VALUES ('track', ?, ?, ?, ?, 1)`, item, p, size, qid); err != nil {
+		t.Fatal(err)
+	}
+	if err := tx.Commit(); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := w.svc().Undo(context.Background(), it.ID); err == nil || !strings.Contains(err.Error(), "isn't the record the filing made") {
