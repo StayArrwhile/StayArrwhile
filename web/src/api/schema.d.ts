@@ -7455,6 +7455,10 @@ export interface components {
             probedAt: number;
             /** @description Why the file couldn't be read, in plain words (empty when it could, or hasn't been tried) */
             probeError: string;
+            /** @description v0.4.5: its release name says it was upscaled from a lower resolution (an AI upscale), so it isn't a true copy of its resolution */
+            upscaled?: boolean;
+            /** @description v0.4.5: its release name says frames were made up to raise the frame rate (a film at 60 fps) */
+            interpolated?: boolean;
         };
         TitlePerson: {
             /** @description TMDB's person id */

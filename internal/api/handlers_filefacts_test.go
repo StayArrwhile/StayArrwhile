@@ -165,3 +165,30 @@ func TestSourceWords(t *testing.T) {
 		}
 	}
 }
+
+// TestCopyAltered: "your copy" says when the release name says the picture
+// was upscaled or its frames made up (v0.4.5), from the scene name or, with
+// none, the file's name, whatever the file's facts come from.
+func TestCopyAltered(t *testing.T) {
+	const upscale = "The.Matrix.Reloaded.2003.Open.Matte.2160P.Ai Upscaled.WEB-DL.60FPS.AV1.SDR.EngSubs.DTS5.1.Marjenbo"
+	for _, c := range []struct {
+		name               string
+		mf                 dbgen.MediaFile
+		upscaled, interpol bool
+	}{
+		{"the scene name", dbgen.MediaFile{Kind: "film", Path: "/media/films/The Matrix Reloaded (2003)/The Matrix Reloaded (2003) [WEBDL-2160p].mkv",
+			SceneName: upscale, MediainfoJson: "{}"}, true, true},
+		{"the file's name", dbgen.MediaFile{Kind: "film", Path: "/media/films/The Matrix Reloaded (2003)/" + upscale + ".mkv", MediainfoJson: "{}"}, true, true},
+		{"read from the file", dbgen.MediaFile{Kind: "film", Path: "/media/films/Cars (2006)/Cars (2006) [2160p AI Upscale].mkv",
+			MediainfoJson: recordedFacts(t, "hdr10-2160p-hevc.json")}, true, false},
+		{"a true copy", dbgen.MediaFile{Kind: "film", Path: "/media/films/Northlight (2024)/Northlight (2024) [WEBDL-2160p].mkv",
+			SceneName: "Northlight.2024.2160p.WEB-DL.DDP5.1.H.265-FLUX", MediainfoJson: "{}"}, false, false},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			got := copyOf(c.mf, false, copyExtras{})
+			if (got.Upscaled != nil && *got.Upscaled) != c.upscaled || (got.Interpolated != nil && *got.Interpolated) != c.interpol {
+				t.Errorf("upscaled %v, interpolated %v; want %v, %v", got.Upscaled, got.Interpolated, c.upscaled, c.interpol)
+			}
+		})
+	}
+}
