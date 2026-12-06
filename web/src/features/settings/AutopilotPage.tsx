@@ -25,7 +25,7 @@ import { ErrorPanel, InlineProblem } from '@/features/shell/ErrorPanel'
 import { PlaceIcon } from '@/features/shell/pageIcons'
 import { usePageTitle } from '@/features/shell/usePageTitle'
 import { formatBytes } from '@/lib/format'
-import { modeItems, vpnModeItems, vpnWords } from '@/features/autopilot/words'
+import { fitModeItems, modeItems, vpnModeItems, vpnWords } from '@/features/autopilot/words'
 
 type Group = keyof AutopilotSettings
 
@@ -43,9 +43,15 @@ export function AutopilotPage() {
   const q = useQuery(autopilotSettingsQuery)
   const d = q.data
   const on = d
-    ? [d.stalled.mode, d.imports.mode, d.vpn.mode, d.leftovers.mode, d.fallback.mode, d.disk.mode].filter(
-        (m) => m !== 'off',
-      ).length
+    ? [
+        d.stalled.mode,
+        d.imports.mode,
+        d.vpn.mode,
+        d.leftovers.mode,
+        d.fallback.mode,
+        d.disk.mode,
+        d.fit.mode,
+      ].filter((m) => m !== 'off').length
     : 0
   return (
     <Page>
@@ -118,6 +124,7 @@ function Groups({ initial }: { initial: AutopilotSettings }) {
         { id: 'leftovers', label: 'Left in the download folder' },
         { id: 'fallback', label: 'Lower the bar' },
         { id: 'disk', label: 'Save disk space' },
+        { id: 'fit', label: "Files that don't fit" },
       ]}
     >
       <SettingsGroup
@@ -403,6 +410,30 @@ function Groups({ initial }: { initial: AutopilotSettings }) {
           onCheckedChange={(v) => set('disk', { pauseUpgrades: v })}
         />
         <DiskStages />
+      </SettingsGroup>
+
+      <SettingsGroup
+        id="fit"
+        title="Files that don't fit"
+        status={<ModePill mode={initial.fit.mode} />}
+        help={
+          <>
+            A film's or an episode's file that breaks its profile as the profile stands today: a size format
+            or a format like Upscaled scoring it under the minimum, a size well over its quality's limit, or a
+            quality above anything the profile takes. Ask me raises one card naming them; its Replace looks
+            for the best copy that fits each, at the file's own resolution, five downloading at a time, and
+            the files they replace go to the recycle bin. Films and Series filter on them, and every title
+            page has Replace and Keep this file by hand. Replacing them by itself comes in a later release.
+          </>
+        }
+        actions={actions('fit')}
+      >
+        <SegmentedControl
+          label="Files that don't fit"
+          items={[...fitModeItems]}
+          value={f.fit.mode}
+          onChange={(m) => set('fit', { mode: m })}
+        />
       </SettingsGroup>
     </OnThisPageLayout>
   )
