@@ -71,7 +71,7 @@ export function FilmFitSection({ film, name }: { film: FilmDetail; name: string 
 /**
  * A series' episode files that don't fit its profile: how many, and
  * Replace them (the plan first, then a copy that fits for each, a few
- * downloading at a time). Each episode's row says why, with its own
+ * at sea at a time). Each episode's row says why, with its own
  * Replace and Keep this file.
  */
 export function SeriesFitSection({ series }: { series: SeriesDetail }) {
