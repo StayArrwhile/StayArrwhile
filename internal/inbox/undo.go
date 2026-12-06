@@ -186,9 +186,13 @@ func (s *Service) Recover(ctx context.Context) {
 				"An Undo failed part-way; the files it couldn't file again then went back to the library at this start, as filed. Undo it again if you want.")
 			continue
 		}
-		s.leaveRecorded(ctx, &j)
+		more := ""
+		if left := s.leaveRecorded(ctx, &j); len(left) > 0 {
+			more = fmt.Sprintf(" %d %s the library has recorded since stay%s there: %s.", len(left), plural(len(left), "file", "files"),
+				plural(len(left), "s", ""), strings.Join(left, "; "))
+		}
 		s.putBackOrKeep(ctx, d, row, &j, "A filing failed",
-			"A filing failed; the files it couldn't put back then were put back in the inbox at this start, so nothing of it was filed. File it again.", "")
+			"A filing failed; the files it couldn't put back then were put back in the inbox at this start, so nothing of it was filed. File it again.", more)
 	}
 }
 
@@ -210,17 +214,22 @@ func (s *Service) journalOf(row dbgen.MusicInbox) (Journal, bool) {
 }
 
 // leaveRecorded drops from a failed filing's put-back the files the
-// library has recorded at their new names since: they are its now.
-func (s *Service) leaveRecorded(ctx context.Context, j *Journal) {
+// library has recorded at their new names since (an artist's refresh
+// takes in what is in its folders): they are its now. It says where they
+// are.
+func (s *Service) leaveRecorded(ctx context.Context, j *Journal) []string {
 	kept := j.Placed[:0]
+	var left []string
 	for _, p := range j.Placed {
 		if _, err := s.DB.Q.GetMediaFileByPath(ctx, filepath.ToSlash(p.To)); err == nil {
 			s.Log.Warn("music inbox: a file a filing couldn't put back is in the library's records since; it stays there", "file", p.To)
+			left = append(left, p.To)
 			continue
 		}
 		kept = append(kept, p)
 	}
 	j.Placed = kept
+	return left
 }
 
 // refileAll files again, as they were, the files an Undo had moved back to
