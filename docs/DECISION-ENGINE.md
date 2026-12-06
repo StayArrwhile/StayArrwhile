@@ -51,6 +51,8 @@ Implementation:
   
   Propers and repacks of the same quality are upgrades unless disabled. Once cutoff (quality + score) is met, stop searching.
 
+  A release that names no source ("Film.2024.2160p.x265") has a quality guessed from its resolution alone (HDTV-2160p, which ranks above Remux-1080p). It may fill a title with no file, or replace a file whose quality is a guess too, but it is **not an upgrade** over a file whose release name or file name says its source (v0.4.5; `ExistingFile.SourceGuessed`). Corpus: `testdata/decision/guessed.jsonl`.
+
 ### Quality fallback over time (F16, v0.4.3)
 A profile has a **fallback**: what it settles for once a title has had no file for a while.
 - `allow`: qualities accepted on top of the profile's own (by default the rung below: 720p for a 1080p profile, 1080p for a 2160p one; none for Any).

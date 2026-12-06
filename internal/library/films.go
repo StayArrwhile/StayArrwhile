@@ -546,5 +546,26 @@ func ExistingFromRow(mf dbgen.MediaFile) decision.ExistingFile {
 	ef.Revision.Real = int(mf.RevisionReal)
 	ef.Revision.IsRepack = mf.IsRepack != 0
 	_ = json.Unmarshal([]byte(mf.LanguagesJson), &ef.Languages)
+	ef.SourceGuessed = !sourceNamed(mf)
 	return ef
+}
+
+// sourceNamed reports whether the file's release name or its own name says
+// where it came from (Blu-ray, WEB-DL, HDTV…), rather than leaving its
+// quality to a guess from the resolution.
+func sourceNamed(mf dbgen.MediaFile) bool {
+	base := mf.Path[strings.LastIndexAny(mf.Path, `/\`)+1:]
+	for _, name := range []string{mf.SceneName, base} {
+		if strings.TrimSpace(name) == "" {
+			continue
+		}
+		q := parser.ParseQuality(name)
+		if mf.Kind == "episode" {
+			q = parser.ParseEpisodeQuality(name)
+		}
+		if q.Named() {
+			return true
+		}
+	}
+	return false
 }

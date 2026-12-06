@@ -233,6 +233,10 @@ type ExistingFile struct {
 	Size      int64            `json:"size"`
 	Languages []string         `json:"languages"`
 	Edition   string           `json:"edition"`
+	// SourceGuessed: neither the file's release name nor its own name says
+	// where it came from, so its quality is a guess too. A release that
+	// names no source may replace only such a file (checkUpgrade).
+	SourceGuessed bool `json:"sourceGuessed,omitempty"`
 }
 
 // Item is what a release is evaluated for: a film here; episodes and albums

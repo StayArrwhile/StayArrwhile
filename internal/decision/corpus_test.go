@@ -196,7 +196,8 @@ func corpusContext(t *testing.T, c corpusCase) (*Context, Item) {
 		langs := ResolveLanguages(p.Languages, it.OriginalLanguage)
 		_, score := ScoreFormats(ctx.Formats, ctx.Profile, FormatInput{Title: c.ExistingRelease, Parsed: p, Quality: q,
 			Languages: langs, OriginalLanguage: it.OriginalLanguage})
-		it.Existing = &ExistingFile{QualityID: q.ID, Revision: p.Quality.Revision, CFScore: score, Languages: langs}
+		it.Existing = &ExistingFile{QualityID: q.ID, Revision: p.Quality.Revision, CFScore: score, Languages: langs,
+			SourceGuessed: !p.Quality.Named()}
 	}
 	return ctx, it
 }
