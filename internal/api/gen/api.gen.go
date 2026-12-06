@@ -5767,8 +5767,10 @@ type BannerSlideReason string
 
 // BlockedImport defines model for BlockedImport.
 type BlockedImport struct {
-	At      int64 `json:"at"`
-	Choices []struct {
+	// Answered The cards a person answered on the way to this one, by code (v0.4.5): Import anyway on a doesnt_fit card lets in a file that doesn't fit, and the checks the other cards answered stay settled
+	Answered *[]string `json:"answered,omitempty"`
+	At       int64     `json:"at"`
+	Choices  []struct {
 		// Action A resolve action, or settings: a link to href
 		Action string `json:"action"`
 

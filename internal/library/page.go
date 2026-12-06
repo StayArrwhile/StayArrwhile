@@ -128,7 +128,7 @@ const stateExpr = `CASE
   ELSE 'upcoming' END`
 
 // misfitExpr is whether a film's file doesn't fit its profile.
-const misfitExpr = `EXISTS (SELECT 1 FROM misfit_files mi WHERE mi.file_id = f.file_id)`
+const misfitExpr = `EXISTS (SELECT 1 FROM misfit_files mi WHERE mi.file_id = f.file_id AND mi.reasons_json <> '[]')`
 
 // MisfitCount counts the films whose file doesn't fit its profile, that a
 // certification filter lets through (certFilter false: every film).

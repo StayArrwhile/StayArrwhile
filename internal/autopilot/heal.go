@@ -62,8 +62,11 @@ func canHeal(b *importer.Blocked) bool {
 // Automatic, a cause it knows gets its next try booked.
 func (s *Service) Held(ctx context.Context, d dbgen.Download, b *importer.Blocked) {
 	st := s.Load(ctx).Imports
-	if st.Mode == Auto && b.Code == importer.CodeWrongAudio {
-		s.searchAgain(ctx, d, b) // item 174: a guess the audio proved wrong
+	// A guess the audio proved wrong is searched again (item 174), unless a
+	// person has answered a card for this download already ("Import anyway
+	// keeps it as it is"): then it waits for them as a card.
+	if st.Mode == Auto && b.Code == importer.CodeWrongAudio && len(b.Answered) == 0 {
+		s.searchAgain(ctx, d, b)
 		return
 	}
 	if st.Mode != Auto || !canHeal(b) {

@@ -5831,6 +5831,8 @@ export interface components {
             /** Format: int64 */
             at: number;
             match?: components["schemas"]["AlbumMatch"];
+            /** @description The cards a person answered on the way to this one, by code (v0.4.5): Import anyway on a doesnt_fit card lets in a file that doesn't fit, and the checks the other cards answered stay settled */
+            answered?: string[];
         };
         QueueItem: {
             /** Format: int64 */

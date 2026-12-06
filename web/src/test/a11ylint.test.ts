@@ -1,5 +1,5 @@
 import { ESLint } from 'eslint'
-import { describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
 
 // The accessibility linter must really run. eslint-plugin-jsx-a11y doesn't
 // list this ESLint as a peer yet (package.json's overrides let it install),
@@ -16,11 +16,22 @@ export function Faulty() {
   )
 }
 `
+const filePath = 'src/features/a11y-lint-check.tsx'
 
 describe('the accessibility linter', () => {
+  // Loading the project's config (typescript-eslint and the plugins), the
+  // TypeScript parser and the JSX rules is the slow part: about 1.5 s on a
+  // quiet machine, and past vitest's 5 s for a test on a busy runner. It
+  // happens once, here, with a budget of its own (a first lint of a little
+  // JSX), so the test times only its own lint: about 20 ms.
+  let eslint: ESLint
+  beforeAll(async () => {
+    eslint = new ESLint({ cwd: process.cwd() }) // web/, where the tests run
+    await eslint.lintText('export const Warm = () => <a href="/">Warm</a>\n', { filePath })
+  }, 60_000)
+
   it('reports known faults under the ESLint the project runs', async () => {
-    const eslint = new ESLint({ cwd: process.cwd() }) // web/, where the tests run
-    const [res] = await eslint.lintText(faulty, { filePath: 'src/features/a11y-lint-check.tsx' })
+    const [res] = await eslint.lintText(faulty, { filePath })
     const rules = new Set(res!.messages.map((m) => m.ruleId))
     for (const rule of [
       'jsx-a11y/alt-text', // an image with no alt

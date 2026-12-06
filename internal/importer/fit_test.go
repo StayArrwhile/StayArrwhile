@@ -36,9 +36,10 @@ func spaceSaver(t *testing.T) *decision.Context {
 
 // TestTheGuardTakesWhatTheOwnerTookAtThatSizeAndScore: a file the owner took
 // knowingly goes in (a grab by hand over the same refusal, or "Keep
-// downloading" at its real size), but only at no bigger a size (give or
-// take 5%) and no lower a score than they took it at. A grab by hand over a
-// 50 GB size refusal that turns out 60 GB is held all the same.
+// downloading" at its real size, which records its refusals and formats),
+// but only at no bigger a size (give or take 5%) and over the formats they
+// took. A grab by hand over a 50 GB size refusal that turns out 60 GB is
+// held all the same.
 func TestTheGuardTakesWhatTheOwnerTookAtThatSizeAndScore(t *testing.T) {
 	ctx := spaceSaver(t)
 	film := decision.Item{Kind: "film", Title: "Northlight", Year: 2024, RuntimeMin: 112, OriginalLanguage: "english"}
@@ -65,7 +66,6 @@ func TestTheGuardTakesWhatTheOwnerTookAtThatSizeAndScore(t *testing.T) {
 	}{
 		{"nothing taken knowingly", took(8<<30, 0), 44_400_000_000, false, true},
 		{"kept at its real size", took(44_400_000_000, -10000, decision.CodeScoreBelowMin), 44_400_000_000, false, false},
-		{"kept, and scoring lower than then", took(44_400_000_000, -5000, decision.CodeScoreBelowMin), 44_400_000_000, false, true},
 		{"grabbed by hand over a 50 GB size refusal, and 50 GB", took(50_000_000_000, -10000, decision.CodeSizeTooLarge, decision.CodeScoreBelowMin),
 			51_000_000_000, false, false},
 		{"grabbed by hand over a 50 GB size refusal, and 60 GB", took(50_000_000_000, -10000, decision.CodeSizeTooLarge, decision.CodeScoreBelowMin),
@@ -73,7 +73,11 @@ func TestTheGuardTakesWhatTheOwnerTookAtThatSizeAndScore(t *testing.T) {
 		{"kept at 44.4 GB, and over the limit too", took(44_400_000_000, -10000, decision.CodeScoreBelowMin), 60_000_000_000, false, true},
 		{"Import anyway", took(8<<30, 0), 60_000_000_000, true, false},
 	} {
-		keep, held := fitVerdict(ctx, film, file(c.size), c.grabbed, Options{Force: c.force}, 0)
+		o := Options{}
+		if c.force {
+			o = Options{Force: true, Answered: []string{CodeDoesntFit}}
+		}
+		keep, held := fitVerdict(ctx, film, file(c.size), c.grabbed, o, 0)
 		if held != c.held || len(keep) == 0 {
 			t.Errorf("%s: held %v (misfits %v), want held %v", c.name, held, keep, c.held)
 		}
@@ -192,7 +196,7 @@ func TestTheGuardScoresAFileWithItsReleasesFlags(t *testing.T) {
 	at := decision.Score(ctx, film, c) // as kept: -10000 + 500
 	kept := decision.Decision{Candidate: c, Quality: quality.Bluray1080p, Score: at.Score, Formats: at.Formats,
 		Rejections: []decision.Rejection{{Code: decision.CodeScoreBelowMin, Message: "Kept by you at its real size: …", Permanent: true}}}
-	f := decision.FileFacts{Title: title, QualityID: quality.Bluray1080p.ID, Size: 44_400_000_000, Languages: []string{"english"}}
+	f := decision.FileFacts{Title: title, QualityID: quality.Bluray1080p.ID, Size: 44_400_000_000, Languages: []string{"english"}, IndexerFlags: 1}
 	if keep, held := fitVerdict(ctx, film, f, kept, Options{}, 0); held {
 		t.Errorf("kept at %d with its freeleech format, the file is held: %+v", at.Score, keep)
 	}
