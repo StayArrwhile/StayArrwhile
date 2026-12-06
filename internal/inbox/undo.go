@@ -57,10 +57,11 @@ func (s *Service) putBack(d Disk, j *Journal) []string {
 
 // takeBack undoes one placement, telling the file by its size and time as
 // it left: a new name whose source is still in the inbox goes (a link, a
-// copy a share made of one, or a placeholder a stopped move claimed); a
-// file that was moved goes back. Anything else at the new name isn't this
-// filing's, and stays. It says where the file is when it couldn't be put
-// back ("" when it was, or never left).
+// copy a share made of one, or a placeholder a stopped move claimed; one
+// known to be this filing's link goes while it is as it left, even if the
+// inbox name changed since); a file that was moved goes back. Anything
+// else at the new name isn't this filing's, and stays. It says where the
+// file is when it couldn't be put back ("" when it was, or never left).
 func (s *Service) takeBack(d Disk, p Placed) string {
 	name := filepath.Base(p.To)
 	src, errA := d.Lstat(p.From)
@@ -70,7 +71,7 @@ func (s *Service) takeBack(d Disk, p Placed) string {
 		return "" // nothing at the new name: it never got there
 	case errB != nil:
 		return fmt.Sprintf("%s may be at %s (it couldn't be read there)", name, p.To)
-	case errA == nil && (p.is(src) && (p.is(dst) || fsx.LeftClaim(dst)) || fsx.Same(src, dst)):
+	case errA == nil && (p.is(src) && (p.is(dst) || fsx.LeftClaim(dst)) || fsx.Same(src, dst) || p.How == "link" && p.is(dst)):
 		// The inbox name holds the file: the new name goes.
 		if err := d.Remove(p.To); err != nil {
 			s.Log.Error("music inbox: couldn't take a filed name back; the file is under both names", "to", p.To, "err", err)
