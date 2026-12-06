@@ -136,7 +136,7 @@ func TestRemoveAfterImportRunsOnce(t *testing.T) {
 		// waiting gets to it too.
 		go func() {
 			defer close(polled)
-			s.cleanUp(ctx, cfg, waiting, client.Item{ID: "abc", SeedingDone: true, OutputPath: "/downloads/x"}, true)
+			s.cleanUp(ctx, cfg, waiting, client.Item{ID: "abc", SeedingDone: true, OutputPath: "/downloads/x"}, true, 0)
 		}()
 	}
 	s.AfterImport(ctx, waiting, true)
