@@ -164,13 +164,17 @@ func (h *Handler) profileSchema(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) saveProfile(w http.ResponseWriter, r *http.Request) {
+	id, ok := pathInt(r)
+	if !ok && r.PathValue("id") != "" {
+		writeErr(w, http.StatusBadRequest, badPathID)
+		return
+	}
 	var in rProfile
 	if !decode(w, r, &in) {
 		return
 	}
-	id, ok := pathID(r)
 	if ok {
-		in.ID = int(id)
+		in.ID = id
 	} else {
 		in.ID = 0
 	}
@@ -236,14 +240,14 @@ func (h *Handler) listDefinitions(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) getDefinition(w http.ResponseWriter, r *http.Request) {
-	id, _ := pathID(r)
+	id, idOK := pathInt(r)
 	defs, err := h.Profiles.Definitions(r.Context())
 	if err != nil {
 		h.fail(w, r, err)
 		return
 	}
-	d, ok := defs[int(id)]
-	if !ok {
+	d, ok := defs[id]
+	if !idOK || !ok {
 		writeErr(w, http.StatusNotFound, "Quality definition not found")
 		return
 	}
@@ -285,13 +289,16 @@ func (h *Handler) applyDefinition(r *http.Request, in rDefinition) error {
 }
 
 func (h *Handler) updateDefinition(w http.ResponseWriter, r *http.Request) {
+	id, ok := pathInt(r)
+	if !ok {
+		writeErr(w, http.StatusBadRequest, badPathID)
+		return
+	}
 	var in rDefinition
 	if !decode(w, r, &in) {
 		return
 	}
-	if id, ok := pathID(r); ok {
-		in.ID = int(id)
-	}
+	in.ID = id
 	if err := h.applyDefinition(r, in); err != nil {
 		h.fail(w, r, err)
 		return
@@ -373,6 +380,11 @@ func (h *Handler) formatSchema(w http.ResponseWriter, _ *http.Request) {
 }
 
 func (h *Handler) saveFormat(w http.ResponseWriter, r *http.Request) {
+	id, ok := pathInt(r)
+	if !ok && r.PathValue("id") != "" {
+		writeErr(w, http.StatusBadRequest, badPathID)
+		return
+	}
 	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, 4<<20))
 	if err != nil || !json.Valid(body) {
 		writeErr(w, http.StatusBadRequest, "The body isn't valid JSON")
@@ -383,9 +395,8 @@ func (h *Handler) saveFormat(w http.ResponseWriter, r *http.Request) {
 		validationErr(w, "specifications", err.Error())
 		return
 	}
-	id, ok := pathID(r)
 	if ok {
-		cf.ID = int(id)
+		cf.ID = id
 	} else {
 		cf.ID = 0
 	}
