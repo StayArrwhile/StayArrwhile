@@ -31,7 +31,7 @@ export function TrustedProxiesField({
       label="Trusted proxies"
       mono
       value={text}
-      placeholder="172.18.0.0/16"
+      placeholder="172.30.0.2"
       autoComplete="off"
       spellCheck={false}
       disabled={!!setBy}
@@ -43,8 +43,8 @@ export function TrustedProxiesField({
       }}
       help={
         setBy
-          ? `Set by ${setBy}. Change it where StayArrwhile is started.`
-          : 'A proxy in another container or on another machine, while the switch above is on: its address, or its network, such as 172.18.0.0/16 for a Docker network. Separate several with commas. 127.0.0.1 is always trusted.'
+          ? `Set by ${setBy}, and used while the switch above is on. Change it where StayArrwhile is started.`
+          : "Used while the switch above is on: your proxy's own address when it runs in another container or on another machine, such as 172.30.0.2. List a range only if every address in it is a proxy: a Docker network's range also holds its gateway, which Docker can use for other clients. Separate several with commas. 127.0.0.1 is always trusted."
       }
       error={error}
     />

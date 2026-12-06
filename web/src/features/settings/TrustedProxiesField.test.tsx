@@ -43,7 +43,8 @@ describe('the trusted proxies list', () => {
   it('is a labelled field that keeps the text as typed', async () => {
     render(<Harness />)
     const field = screen.getByRole('textbox', { name: 'Trusted proxies' })
-    expect(field).toHaveAccessibleDescription(/172\.18\.0\.0\/16 for a Docker network/)
+    expect(field).toHaveAccessibleDescription(/your proxy's own address .* such as 172\.30\.0\.2/)
+    expect(field).toHaveAccessibleDescription(/a Docker network's range also holds its gateway/)
     await userEvent.type(field, '172.18.0.5/16, ')
     expect(field).toHaveValue('172.18.0.5/16, ')
     await userEvent.type(field, '192.0.2.10')
@@ -66,7 +67,9 @@ describe('the trusted proxies list', () => {
     render(<Harness start={['172.18.0.0/16']} setBy="STAYARR_TRUSTED_PROXIES" />)
     const field = screen.getByRole('textbox', { name: 'Trusted proxies' })
     expect(field).toBeDisabled()
-    expect(field).toHaveAccessibleDescription(/Set by STAYARR_TRUSTED_PROXIES/)
+    expect(field).toHaveAccessibleDescription(
+      /Set by STAYARR_TRUSTED_PROXIES, and used while the switch above is on/,
+    )
   })
 
   it('shows why a list was refused', () => {
