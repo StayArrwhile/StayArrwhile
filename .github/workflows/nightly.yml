@@ -254,6 +254,9 @@ jobs:
 
   # The Nightly track's image, for the commit this run proved green, its
   # stress run included (the public repo only, once PUBLISH_IMAGES is true).
+  # The called publish job runs in the Environment "registries" and takes
+  # Docker Hub's sign-in from there (main may have it); the secrets passed
+  # below only matter while they are still the repo's own.
   images:
     name: Images (nightly)
     needs: [verdict, stress]

@@ -38,14 +38,21 @@
 # Nothing is published unless the repo variable PUBLISH_IMAGES is true
 # (tools/ci/go-public.mjs sets it at the flip), and only in the public repo,
 # on trusted events: a tag push, a manual run or the Nightly's schedule,
-# never a pull request. A manual run publishes only from main, so only
-# main's reviewed copy of this file gets the registry secrets, packages:
-# write and the signing identity; a dry run works from any branch. It runs
-# on GitHub's runners, so no registry token reaches the build PC.
+# never a pull request. The jobs' ifs ask that a manual run start from
+# main; what enforces that only main and release tags get the Docker Hub
+# secrets is the Environment "registries" (Settings, Environments: its
+# deployment branches and tags are main and v*), which both publishing jobs
+# run in. A dry run works from any branch and gets nothing. It runs on
+# GitHub's runners, so no registry token reaches the build PC.
 #
 # ghcr.io: this job's GITHUB_TOKEN (packages: write, this job only).
-# Docker Hub: the secrets DOCKERHUB_USERNAME and DOCKERHUB_TOKEN; without
-# them it publishes to ghcr.io only and says so.
+# Docker Hub: the secrets DOCKERHUB_USERNAME and DOCKERHUB_TOKEN, from the
+# Environment "registries" (until they are moved there, the repo's own
+# secrets of those names still reach the job). Without them it publishes to
+# ghcr.io only and says so; it never fails for want of them. Called by the
+# Nightly, these jobs still run in the Environment and take its secrets:
+# GitHub gives an Environment's secrets to a called workflow's job that
+# names it, rather than those the caller passes.
 # Signing: keyless, always (owner, 4 Dec 2026): Sigstore, with this
 # workflow's identity (the Nightly's too, since it calls this workflow), in
 # the public transparency log. The identity is this file on main or on a
@@ -136,6 +143,8 @@ jobs:
       && contains(fromJSON('["push", "workflow_dispatch", "schedule"]'), github.event_name)
       && (github.event_name != 'push' || startsWith(github.ref, 'refs/tags/v'))
       && (github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main' && !inputs.latest) }}
+    # Docker Hub's sign-in comes from here, given only to main and v* tags.
+    environment: registries
     runs-on: ubuntu-latest
     timeout-minutes: 150 # arm64's alass compiles under QEMU
     permissions:
@@ -213,6 +222,8 @@ jobs:
       && contains(fromJSON('["release", "workflow_dispatch"]'), github.event_name)
       && (github.event_name != 'release' || startsWith(github.ref, 'refs/tags/v'))
       && (github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main' && inputs.latest && !inputs.dry_run) }}
+    # Docker Hub's sign-in comes from here, given only to main and v* tags.
+    environment: registries
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
