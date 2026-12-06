@@ -17,7 +17,7 @@ test("this repo's scripts pin their images as deploy/*Dockerfile does", () => {
 test('the tools the release and publishing run are all checked', () => {
   const { dockerfiles, scripts } = trackedFiles()
   assert.ok(dockerfiles.includes('deploy/tool-images.Dockerfile'))
-  for (const s of ['tools/ci/publish-images.mjs', 'tools/security/image-checks.mjs', 'tools/security/signing.ps1', 'tools/release.ps1']) {
+  for (const s of ['tools/ci/publish-images.mjs', 'tools/security/image-checks.mjs', 'tools/security/signing.ps1', 'tools/release/checks.ps1', 'tools/release/build.ps1']) {
     assert.ok(scripts.includes(s), s)
     assert.ok(pinsIn(readFileSync(join(ROOT, s), 'utf8')).length > 0, `${s} pins images`)
   }
@@ -48,7 +48,7 @@ test('a differing pin, an image no Dockerfile names, and a doubly-pinned one are
   assert.match(problems.join('\n'), /z\/lone, which no deploy\/\*Dockerfile names/)
 })
 
-test('a known image named by its tag alone, with no digest, is named too', () => {
+test('an image named by its tag alone, with no digest, is named too', () => {
   const dockerfiles = { 'deploy/tool-images.Dockerfile': `FROM alpine:3.22@sha256:${A} AS alpine\nFROM registry:2@sha256:${B} AS registry\n` }
   const script = (body) => verdict(dockerfiles, { 'tools/s.mjs': body }).problems
   // The case that slipped through: a script ran alpine:3.24, which no pin covered.
@@ -57,16 +57,43 @@ test('a known image named by its tag alone, with no digest, is named too', () =>
   assert.match(p, /tools\/s\.mjs runs alpine:3\.24 with no digest[^:]*: pin it as deploy\/tool-images\.Dockerfile does \(alpine:3\.22@sha256:aaaaaaaaaaaa…\)/)
   assert.equal(script("x = 'registry:2'\n").length, 1)
   assert.equal(script('docker run alpine:latest true\n').length, 1)
-  // Not a use: a pinned one, an import, a comment, an image no Dockerfile pins, a longer name or a host:port.
+  // Any image named by tag alone, not only those a Dockerfile pins: with a
+  // registry or namespace path, where an image goes, or a string that is the
+  // reference alone. Each says to pin it and add it to tool-images.Dockerfile.
+  for (const unknown of [
+    "x = 'docker.io/library/alpine:3.24'",
+    "x = 'aquasec/trivy:0.77.0'",
+    "x = 'localhost:5000/ghcr/x:1.0'",
+    "x = 'golang:1.26-alpine'",
+    "x = 'my-alpine:3.24'",
+    'docker run --rm -v "$d:/w" busybox:1.36 true',
+    'FROM --platform=$BUILDPLATFORM node:26-alpine AS web',
+    '    image: postgres:16',
+    '      - uses: docker://koalaman/shellcheck:v0.11.0',
+  ]) {
+    const found = script(`${unknown}\n`)
+    assert.equal(found.length, 1, unknown)
+    assert.match(found[0], /with no digest[^:]*: pin it by digest \([^)]*@sha256:…\) and add it to deploy\/tool-images\.Dockerfile/, unknown)
+  }
+  // Not an image named by tag: a pinned one, an import, a comment, this
+  // project's own image, a host:port, a registry's host:port on its own,
+  // PowerShell's $env:, Trivy's database, a style, a format string.
   for (const fine of [
     `x = 'alpine:3.22@sha256:${A}'`,
     "import { test } from 'node:test'",
     '# alpine:3.24 was here once',
     '  // alpine:3.24 in a comment',
-    "x = 'golang:1.26-alpine'",
-    "x = 'docker.io/library/alpine:3.24'",
     "x = 'stayarr-dryrun-registry:5000/ghcr/x'",
-    "x = 'my-alpine:3.24'",
+    "x = 'stayarrwhile:v0.4.5'",
+    'docker run --rm stayarrwhile-ci:$sha cat /ci-green',
+    "x = 'docker.io/stayarrwhile/stayarrwhile:v0.4.5'",
+    "x = '127.0.0.1:6262'",
+    "x = 'host.docker.internal:6262'",
+    'docker run -d -p 6262:6262 --user 1000:1000 "$image"',
+    '$env:E2E_MEDIA2 = $Out',
+    'trivy fs --db-repository ghcr.io/aquasecurity/trivy-db:2 .',
+    '<body style="top:30px">',
+    "Say ('{0,2}:{1:00}' -f 1, 2)",
   ]) {
     assert.deepEqual(script(`${fine}\n`), [], fine)
   }
