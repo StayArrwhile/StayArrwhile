@@ -38,14 +38,47 @@ test('pins and Dockerfile FROM lines are read', () => {
   assert.ok(isDockerfile('deploy/Dockerfile') && isDockerfile('deploy/ci.Dockerfile') && !isDockerfile('deploy/ci.Dockerfile.dockerignore'))
 })
 
-test('a differing pin, an image no Dockerfile names, and a doubly-pinned one are each named', () => {
-  const dockerfiles = { 'deploy/a.Dockerfile': `FROM x/tool:1@sha256:${A} AS t\n`, 'deploy/b.Dockerfile': `FROM y/other:2@sha256:${A}\nFROM y/other:3@sha256:${B}\n` }
+test('a differing pin, an image no Dockerfile names, and a tag pinned to two digests are each named', () => {
+  const dockerfiles = { 'deploy/a.Dockerfile': `FROM x/tool:1@sha256:${A} AS t\n`, 'deploy/b.Dockerfile': `FROM y/other:2@sha256:${A}\nFROM y/other:2@sha256:${B}\n` }
   const scripts = { 'tools/s.mjs': `const T = 'x/tool:1@sha256:${B}'\nconst Z = 'z/lone:1@sha256:${A}'\n` }
   const { problems } = verdict(dockerfiles, scripts)
   assert.equal(problems.length, 3, problems.join('\n'))
-  assert.match(problems.join('\n'), /y\/other is pinned twice/)
+  assert.match(problems.join('\n'), /y\/other:2 is pinned twice/)
   assert.match(problems.join('\n'), /tools\/s\.mjs pins x\/tool:1@sha256:bbbbbbbbbbbb…, but deploy\/a\.Dockerfile has x\/tool:1@sha256:aaaaaaaaaaaa…: run node tools\/ci\/image-pins\.mjs --fix/)
   assert.match(problems.join('\n'), /z\/lone, which no deploy\/\*Dockerfile names/)
+})
+
+test('one image pinned under several tags, one per use: each script follows its own', () => {
+  // As deploy/Dockerfile builds on node:26-alpine and golang:1.26-alpine
+  // while the egress test runs node:22-alpine and CI builds on golang:1.26-bookworm.
+  const C = 'c'.repeat(64)
+  const D = 'd'.repeat(64)
+  const dockerfiles = {
+    'deploy/Dockerfile': `FROM node:26-alpine@sha256:${A} AS web\nFROM golang:1.26-alpine@sha256:${B} AS go\n`,
+    'deploy/ci.Dockerfile': `FROM golang:1.26-bookworm@sha256:${C}\n`,
+    'deploy/stress.Dockerfile': `FROM golang:1.26-bookworm@sha256:${C}\n`,
+    'deploy/tool-images.Dockerfile': `FROM node:22-alpine@sha256:${D} AS node\n`,
+  }
+  const uses = `x = 'node:22-alpine@sha256:${D}'\ny = 'node:26-alpine@sha256:${A}'\n`
+  const { problems, want } = verdict(dockerfiles, { 'tools/s.mjs': uses })
+  assert.deepEqual(problems, [], 'different tags of one image, each pinned once, are not "pinned twice"')
+  assert.deepEqual(want.get('golang').map((w) => w.tag), ['1.26-alpine', '1.26-bookworm'])
+  // Dependabot moves the egress driver's node to a new digest: the script follows that pin, not the web app's.
+  const bumped = { ...dockerfiles, 'deploy/tool-images.Dockerfile': `FROM node:22-alpine@sha256:${C} AS node\n` }
+  const before = verdict(bumped, { 'tools/s.mjs': uses })
+  assert.equal(before.problems.length, 1)
+  assert.match(before.problems[0], /pins node:22-alpine@sha256:dddddddddddd…, but deploy\/tool-images\.Dockerfile has node:22-alpine@sha256:cccccccccccc…: run node tools\/ci\/image-pins\.mjs --fix/)
+  const after = fixed(uses, before.want)
+  assert.equal(after, `x = 'node:22-alpine@sha256:${C}'\ny = 'node:26-alpine@sha256:${A}'\n`)
+  // Dependabot moves it to a new tag (22-alpine to 24-alpine) while the web
+  // app's 26-alpine is the other -alpine pin: which one it follows isn't
+  // clear, so --fix leaves it and the check says to pin one of them.
+  const moved = { ...dockerfiles, 'deploy/tool-images.Dockerfile': `FROM node:24-alpine@sha256:${C} AS node\n` }
+  assert.equal(fixed(`x = 'node:22-alpine@sha256:${D}'`, verdict(moved, {}).want), `x = 'node:22-alpine@sha256:${D}'`, 'two -alpine pins: which one is not clear, so --fix leaves it')
+  assert.match(verdict(moved, { 'tools/s.mjs': `x = 'node:22-alpine@sha256:${D}'` }).problems[0], /which of theirs it follows isn't clear \(node:26-alpine@sha256:aaaaaaaaaaaa…, node:24-alpine@sha256:cccccccccccc…\): pin one of them/)
+  // The same tag pinned to two digests is still a conflict.
+  const twice = { ...dockerfiles, 'deploy/stress.Dockerfile': `FROM golang:1.26-bookworm@sha256:${D}\n` }
+  assert.match(verdict(twice, {}).problems.join('\n'), /golang:1\.26-bookworm is pinned twice in the Dockerfiles/)
 })
 
 test('a known image named by its tag alone, with no digest, is named too', () => {
