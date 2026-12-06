@@ -269,10 +269,10 @@ func (s *Service) Grab(ctx context.Context, g GrabRequest) (dbgen.Download, erro
 	if errors.Is(err, ErrAlreadyQueued) && g.Manual {
 		// Chosen by hand all the same: the download already queued is marked
 		// as the owner's choice, so the size check asks rather than removes.
-		if ex, gerr := s.DB.Q.GetDownloadByClientID(ctx, dbgen.GetDownloadByClientIDParams{ClientID: cfg.ID, DownloadID: id}); gerr == nil {
-			if _, merr := s.DB.Q.MarkDownloadChosen(ctx, dbgen.MarkDownloadChosenParams{ID: ex.ID, Now: s.Clock.Now().UnixMilli()}); merr != nil {
-				s.Log.Warn("mark a download chosen by hand", "download_id", ex.ID, "err", merr)
-			}
+		if ex, gerr := s.DB.Q.GetDownloadByClientID(ctx, dbgen.GetDownloadByClientIDParams{ClientID: cfg.ID, DownloadID: id}); gerr != nil {
+			s.Log.Warn("find the queued download a grab by hand chose; it isn't marked as chosen", "client", cfg.Name, "title", c.Title, "err", gerr)
+		} else if _, merr := s.DB.Q.MarkDownloadChosen(ctx, dbgen.MarkDownloadChosenParams{ID: ex.ID, Now: s.Clock.Now().UnixMilli()}); merr != nil {
+			s.Log.Warn("mark a download chosen by hand", "download_id", ex.ID, "err", merr)
 		}
 	}
 	if err != nil {

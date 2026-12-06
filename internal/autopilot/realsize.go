@@ -140,7 +140,11 @@ func (s *Service) judgeSize(ctx context.Context, mode string, d dbgen.Download, 
 	case Ask:
 		s.askSize(ctx, d, title, rs)
 	case Auto:
-		s.refuseSize(ctx, d, title, realSizeWords(size, rs.Was), refusedWords(rs), false)
+		if err := s.refuseSize(ctx, d, title, realSizeWords(size, rs.Was), refusedWords(rs), false); err != nil {
+			// Still in the queue and not removed: the owner is asked instead.
+			rs.Note = "It couldn't be removed by itself: " + err.Error() + "."
+			s.askSize(ctx, d, title, rs)
+		}
 	}
 }
 
@@ -257,11 +261,7 @@ func refusedWords(rs acquire.RealSize) string {
 
 // refuseSize removes a download its profile refuses at its real size,
 // blocklists the release and searches again.
-func (s *Service) refuseSize(ctx context.Context, d dbgen.Download, title, size, why string, byHand bool) {
-	cur, err := s.DB.Q.GetDownload(ctx, d.ID)
-	if err != nil {
-		return
-	}
+func (s *Service) refuseSize(ctx context.Context, d dbgen.Download, title, size, why string, byHand bool) error {
 	reason := "Refused at its real size, " + size + ": " + why
 	words := "Removed with its data, blocklisted and searched again. It is " + size + ", and " + why
 	detail := d.Title
@@ -270,9 +270,13 @@ func (s *Service) refuseSize(ctx context.Context, d dbgen.Download, title, size,
 		words = "Removed by you from Needs you, blocklisted and searched again. It is " + size
 		detail += " · by you"
 	}
-	done, err := s.Downloads.Refuse(ctx, cur, reason)
+	done, err := s.Downloads.Refuse(ctx, d, reason)
 	if !done {
-		return // it finished or was removed meanwhile
+		if err != nil {
+			s.Log.Warn("a download its profile refuses at its real size wasn't removed", "download_id", d.ID, "title", d.Title, "err", err)
+			return fmt.Errorf("remove the download: %w", err)
+		}
+		return nil // it finished or was removed meanwhile
 	}
 	e := Entry{Area: AreaSize, ItemKind: d.ItemKind, ItemID: d.ItemID, DownloadID: idp(d.ID), Title: title,
 		Action: ActRefused, Reason: words + ".", Detail: detail}
@@ -281,6 +285,7 @@ func (s *Service) refuseSize(ctx context.Context, d dbgen.Download, title, size,
 	}
 	s.note(ctx, e)
 	s.drop(ctx, sizeKey(d.ID))
+	return nil
 }
 
 // askSize pauses the download and asks in Needs you: remove it, or keep
@@ -322,7 +327,9 @@ func (s *Service) resolveSize(ctx context.Context, c Card, action string) error 
 	size := strings.TrimPrefix(c.Title, title+" is ")
 	switch action {
 	case "remove":
-		s.refuseSize(ctx, d, title, size, "", true)
+		if err := s.refuseSize(ctx, d, title, size, "", true); err != nil {
+			return err
+		}
 	case "keep":
 		// The choice is kept with the release, so neither this check nor
 		// the import asks again (decision.OwnerAccepted) unless it turns out

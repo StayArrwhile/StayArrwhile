@@ -147,7 +147,7 @@ WHERE id = @id AND status IN ('queued', 'downloading', 'paused') AND release_jso
 -- name: MarkDownloadChosen :execrows
 -- The owner chose this download's release (a grab by hand, Keep
 -- downloading): marked on the stored release, whatever else writes it.
-UPDATE downloads SET release_json = json_set(CASE WHEN json_valid(release_json) THEN release_json ELSE '{}' END, '$.ownerChose', json('true')),
+UPDATE downloads SET release_json = json_set(CASE WHEN json_valid(release_json) AND json_type(release_json) = 'object' THEN release_json ELSE '{}' END, '$.ownerChose', json('true')),
     updated_at = @now
 WHERE id = @id;
 

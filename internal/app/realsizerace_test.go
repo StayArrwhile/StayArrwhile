@@ -90,3 +90,33 @@ func TestAHandGrabOfAQueuedReleaseMarksIt(t *testing.T) {
 		t.Fatalf("the queued download isn't marked as chosen: %s", stored)
 	}
 }
+
+// TestRemoveWorksWhenThePollChangedItsStatus: the size check pauses a
+// download it asks about, and the next poll writes it from downloading to
+// paused. A removal that read the row before that write failed its status
+// check, and "Remove and search again" answered and did nothing. The row
+// is read afresh now. The interleaving is made exact: the removal is handed
+// the row as read before the poll's write.
+func TestRemoveWorksWhenThePollChangedItsStatus(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	w := newFilmWorld(t, []testfakes.Release{sizeLiar}, nil)
+	setSizeMode(t, w, "ask")
+	addSpaceSaverFilm(t, w)
+	card := waitSizeCard(t, w)
+	stale, err := w.h.app.DB.Q.GetDownload(ctx, card.DownloadID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	other := map[string]string{"downloading": "paused", "paused": "downloading", "queued": "paused"}[stale.Status]
+	if other == "" {
+		t.Fatalf("status %q", stale.Status)
+	}
+	if _, err := w.h.app.DB.SQL.ExecContext(ctx, "UPDATE downloads SET status = ? WHERE id = ?", other, stale.ID); err != nil {
+		t.Fatal(err)
+	}
+	done, err := w.h.app.Downloads.Refuse(ctx, stale, "Refused at its real size by you")
+	if !done || err != nil || len(removedWithData(w.qbit)) != 1 {
+		t.Fatalf("read as %s, now %s: refused %v, err %v, removed %v", stale.Status, other, done, err, removedWithData(w.qbit))
+	}
+}

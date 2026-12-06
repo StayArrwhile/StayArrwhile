@@ -1313,7 +1313,7 @@ func (q *Queries) ListRemotePathMappings(ctx context.Context) ([]RemotePathMappi
 }
 
 const markDownloadChosen = `-- name: MarkDownloadChosen :execrows
-UPDATE downloads SET release_json = json_set(CASE WHEN json_valid(release_json) THEN release_json ELSE '{}' END, '$.ownerChose', json('true')),
+UPDATE downloads SET release_json = json_set(CASE WHEN json_valid(release_json) AND json_type(release_json) = 'object' THEN release_json ELSE '{}' END, '$.ownerChose', json('true')),
     updated_at = ?1
 WHERE id = ?2
 `

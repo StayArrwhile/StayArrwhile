@@ -438,9 +438,27 @@ func (s *Service) Rescue(ctx context.Context, d dbgen.Download, reason string) (
 // down (#184: an indexer page showed another size), as Rescue does: it
 // is marked failed with the reason, removed from its client with its data,
 // the release is blocklisted on every indexer and a new search is queued.
-// History says it was refused for its size.
+// History says it was refused for its size. Any status still in the
+// client's queue will do: the row is read afresh, and again if a poll
+// changes it in between (a download the size check has just paused goes
+// from downloading to paused at the next poll; failing from the status read
+// before, "Remove and search again" did nothing). false with no error means
+// it left the queue meanwhile (finished, removed by a person); an error
+// that it is still in the queue and wasn't removed.
 func (s *Service) Refuse(ctx context.Context, d dbgen.Download, reason string) (bool, error) {
-	return s.removeBlocked(ctx, d, reason, map[string]any{"refused": "size"})
+	for try := 0; try < 3; try++ {
+		cur, err := s.DB.Q.GetDownload(ctx, d.ID)
+		if err != nil {
+			return false, fmt.Errorf("read the download: %w", err)
+		}
+		if cur.Status != "queued" && cur.Status != "downloading" && cur.Status != "paused" {
+			return false, nil
+		}
+		if done, err := s.removeBlocked(ctx, cur, reason, map[string]any{"refused": "size"}); done {
+			return true, err
+		}
+	}
+	return false, errors.New("it kept changing in the download client while it was being removed; try again")
 }
 
 // removeBlocked is Rescue and Refuse: fail, blocklist on every indexer,
