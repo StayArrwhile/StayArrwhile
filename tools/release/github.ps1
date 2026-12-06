@@ -210,6 +210,18 @@ function Invoke-ReleaseRun([string]$sha, [string]$ref, [string]$version, [string
   return [long]$run.databaseId
 }
 
+# A run of the Release workflow's $stage for $version on this commit and ref
+# that passed, its stage's job included: its id, or 0 when there is none.
+# Nothing is started.
+function Get-PassedReleaseRun([string]$sha, [string]$ref, [string]$version, [string]$stage) {
+  $job = if ($stage -eq 'rehearsal') { $script:ReleaseJobs.assets } else { $script:ReleaseJobs[$stage] }
+  foreach ($r in @(Get-ReleaseRuns $sha $ref $version $stage | Where-Object { $_.status -eq 'completed' -and $_.conclusion -eq 'success' })) {
+    $run = Get-Run $r.databaseId
+    if ($run -and $run.conclusion -eq 'success' -and (Get-JobConclusion $run $job) -eq 'success' -and $run.headSha -eq $sha) { return [long]$r.databaseId }
+  }
+  return [long]0
+}
+
 # A run's artifact, downloaded into $dir (made empty first). Stops when it isn't there.
 function Save-RunArtifact([long]$runId, [string]$name, [string]$dir) {
   if (Test-Path -LiteralPath $dir) { Remove-Item -Recurse -Force -LiteralPath $dir }

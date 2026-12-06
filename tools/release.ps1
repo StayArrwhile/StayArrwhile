@@ -254,8 +254,16 @@ try {
     Check ($done.conclusion -eq 'success' -and (Get-JobConclusion $done 'Images (dry run, publishes nothing)') -eq 'success') "Images' dry run passed: built, ran, signed and published both platforms to a throwaway registry, again with the same digest, and moved X.Y and latest ($($done.url))" "Read its log: $($done.url)"
     $runs.images = $dry.databaseId
   } elseif ($resume) {
-    Step '4. The candidate'
-    Say 'Skipped: it passed before the tag was pushed.'
+    # Picking up after the tag: the candidate that let it be pushed must be
+    # there, passed, on this commit. Never one started now, after the tag.
+    Step '4. The candidate that passed before the tag was pushed'
+    $candRun = Get-PassedReleaseRun $head 'main' $tag 'candidate'
+    if (-not $candRun) {
+      Stop-Release "The tag $tag is on $Remote at $short, but no Release candidate run on main passed this commit." `
+        ("This command pushes a tag only after its candidate passed, so this tag didn't come from it, or that run is gone. " +
+        'Nothing more is done for it: leave it unpublished, and release the next patch with this command.')
+    }
+    $runs.candidate = $candRun
   } else {
     Step "4. Before anything is public: the candidate, built from $short on GitHub's runners"
     $candRun = Invoke-ReleaseRun $head 'main' $tag 'candidate' $inputs 'If the cause is in the code, fix it in a pull request: the release is the commit after it.'
@@ -269,7 +277,7 @@ try {
     $candFiles = @(Get-ChildItem -File -Recurse -LiteralPath (Join-Path $candDir 'bundle') | ForEach-Object { $_.FullName }) +
       @(Get-ChildItem -File -LiteralPath $candDir -Filter "stayarrwhile-$tag-security.*" | ForEach-Object { $_.FullName })
     Test-ShippedPrivacy $candFiles (Join-Path $candDir 'image') $ownerDetails
-    if (-not $Rehearse) { Passed 'The candidate passed every check: the release can be tagged' }
+    if (-not $Rehearse -and -not $resume) { Passed 'The candidate passed every check: the release can be tagged' }
   }
 
   # 5. The tag, and the image Images publishes from it.

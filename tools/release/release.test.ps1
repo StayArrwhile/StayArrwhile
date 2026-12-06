@@ -222,6 +222,26 @@ try {
   $script:ghRun['33'] = [pscustomobject]@{ status = 'completed'; conclusion = 'success'; url = 'r33'; attempt = 1; headSha = ('b' * 40); jobs = @((& $newJob 'Assets' 'success')) }
   Expect-Throw { Invoke-ReleaseRun $sha 'v9.9.9' 'v9.9.9' 'assets' } 'ran on bbbbbbb, not aaaaaaa' 'a run that built another commit doesn''t count'
 
+  Write-Host 'Picking up after the tag: the candidate that passed before it, never a new one'
+  $script:ghCalls.Clear()
+  $script:ghRuns['release.yml'] = @((& $rel 41 'completed' 'failure' 'Release v9.9.9, candidate' 'main'), (& $rel 40 'completed' 'success' 'Release v9.9.9, candidate' 'main'))
+  $script:ghRun['41'] = [pscustomobject]@{ status = 'completed'; conclusion = 'failure'; url = 'r41'; attempt = 1; headSha = $sha; jobs = @((& $newJob 'Candidate' 'failure')) }
+  $script:ghRun['40'] = [pscustomobject]@{ status = 'completed'; conclusion = 'success'; url = 'r40'; attempt = 1; headSha = $sha; jobs = @((& $newJob 'Candidate' 'success')) }
+  Expect ((Get-PassedReleaseRun $sha 'main' 'v9.9.9' 'candidate') -eq 40) 'the candidate that passed on this commit is found, past a later one that failed'
+  Expect (-not ($script:ghCalls | Where-Object { $_ -like 'workflow run*' })) 'and nothing is started'
+  foreach ($case in @(
+      @{ What = 'none at all'; Runs = @(); Run = $null },
+      @{ What = 'only a failed one'; Runs = @(& $rel 41 'completed' 'failure' 'Release v9.9.9, candidate' 'main'); Run = $null },
+      @{ What = 'one still running'; Runs = @(& $rel 42 'in_progress' '' 'Release v9.9.9, candidate' 'main'); Run = $null },
+      @{ What = 'one on a work branch'; Runs = @(& $rel 43 'completed' 'success' 'Release v9.9.9, candidate' 'work/x'); Run = $null },
+      @{ What = 'another version''s'; Runs = @(& $rel 44 'completed' 'success' 'Release v9.9.8, candidate' 'main'); Run = $null },
+      @{ What = 'one whose Candidate job was skipped'; Runs = @(& $rel 45 'completed' 'success' 'Release v9.9.9, candidate' 'main'); Run = [pscustomobject]@{ status = 'completed'; conclusion = 'success'; url = 'r45'; attempt = 1; headSha = $sha; jobs = @((& $newJob 'Candidate' 'skipped')) } },
+      @{ What = 'one that built another commit'; Runs = @(& $rel 46 'completed' 'success' 'Release v9.9.9, candidate' 'main'); Run = [pscustomobject]@{ status = 'completed'; conclusion = 'success'; url = 'r46'; attempt = 1; headSha = ('b' * 40); jobs = @((& $newJob 'Candidate' 'success')) } })) {
+    $script:ghRuns['release.yml'] = $case.Runs
+    if ($case.Run) { $script:ghRun["$($case.Runs[0].databaseId)"] = $case.Run }
+    Expect ((Get-PassedReleaseRun $sha 'main' 'v9.9.9' 'candidate') -eq 0) "$($case.What): none passed (the release stops)"
+  }
+
   Write-Host 'The previous release, also when the tag is already on HEAD'
   $git = Join-Path $tmp 'git'
   New-Item -ItemType Directory -Path $git | Out-Null

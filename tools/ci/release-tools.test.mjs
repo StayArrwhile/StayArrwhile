@@ -46,6 +46,11 @@ test('the release refuses without CI and the Nightly green, and has no way round
   assert.ok(candidate > 0 && candidate < push)
   assert.ok(release.indexOf("Passed 'The candidate passed every check") < push)
   assert.ok(release.indexOf('Test-ShippedPrivacy $candFiles') < push)
+  // Picking up after the tag: the candidate that passed on this commit is required (and its
+  // files checked again), never skipped, and none is started after the tag; none: it stops.
+  const resume = release.slice(release.indexOf('} elseif ($resume) {'), release.indexOf('} else {', release.indexOf('} elseif ($resume) {')))
+  assert.match(resume, /\$candRun = Get-PassedReleaseRun \$head 'main' \$tag 'candidate'\s+if \(-not \$candRun\) \{\s+Stop-Release /)
+  assert.doesNotMatch(resume, /Invoke-ReleaseRun|Skipped/)
 })
 
 test('nothing is built or run on the release PC: GitHub runs it, the PC signs', () => {
