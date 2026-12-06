@@ -546,5 +546,14 @@ func ExistingFromRow(mf dbgen.MediaFile) decision.ExistingFile {
 	ef.Revision.Real = int(mf.RevisionReal)
 	ef.Revision.IsRepack = mf.IsRepack != 0
 	_ = json.Unmarshal([]byte(mf.LanguagesJson), &ef.Languages)
+	// Files imported before v0.4.5 kept the group their own name gave, none
+	// for a video named without it; the release they came from names it.
+	if ef.ReleaseGroup == "" && mf.SceneName != "" {
+		if mf.Kind == "episode" {
+			ef.ReleaseGroup = parser.ParseEpisodeReleaseGroup(mf.SceneName)
+		} else {
+			ef.ReleaseGroup = parser.ParseReleaseGroup(mf.SceneName)
+		}
+	}
 	return ef
 }

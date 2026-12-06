@@ -235,6 +235,9 @@ func (im *Importer) importSeries(ctx context.Context, d dbgen.Download, o Option
 			if !decision.IsUpgrade(dctx.Profile, existing, rank, ef.score, ef.quality.Revision, releaseGroup(grabbed, ef.parsed), dctx.Settings.PropersAndRepacks) {
 				have, _ := quality.ByID(existing.QualityID)
 				ef.note = fmt.Sprintf("you have %s already", have.Name)
+				if why := decision.RevisionWhyNot(existing, ef.quality.Revision, ef.score, releaseGroup(grabbed, ef.parsed), dctx.Settings.PropersAndRepacks); why != "" {
+					ef.note += "; this is " + why
+				}
 				skipped = append(skipped, fmt.Sprintf("%s (not an upgrade: %s)", filepath.Base(ef.video.Name), ef.note))
 				continue
 			}
@@ -456,7 +459,7 @@ func (im *Importer) importSeries(ctx context.Context, d dbgen.Download, o Option
 			mf, err := qtx.CreateMediaFile(ctx, dbgen.CreateMediaFileParams{
 				Kind: "episode", ItemID: sr.ID, Path: filepath.ToSlash(p.dest), Size: st.Size(), QualityID: int64(q.Quality.ID),
 				RevisionVersion: int64(max(q.Revision.Version, 1)), RevisionReal: int64(q.Revision.Real), IsRepack: b2i(q.Revision.IsRepack),
-				CfScore: int64(p.ef.score), ReleaseGroup: p.ef.parsed.ReleaseGroup, SceneName: d.Title, LanguagesJson: string(langs),
+				CfScore: int64(p.ef.score), ReleaseGroup: releaseGroup(grabbed, p.ef.parsed), SceneName: d.Title, LanguagesJson: string(langs),
 				MediainfoJson: "{}", DateAdded: now,
 			})
 			if err != nil {

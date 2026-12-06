@@ -398,6 +398,18 @@ func IsUpgrade(p Profile, e *ExistingFile, candRank, candScore int, candRev qual
 	return e.CFScore < p.CutoffFormatScore && candScore >= e.CFScore+max(p.MinUpgradeFormatScore, 1)
 }
 
+// RevisionWhyNot says why a candidate's newer revision of the file's own
+// quality (a proper, repack or v2) doesn't replace the file by being one,
+// for the engine's and the import's "not an upgrade"; "" when it does, or
+// when the candidate isn't a newer revision or the setting leaves
+// revisions out.
+func RevisionWhyNot(e *ExistingFile, rev quality.Revision, score int, group, propers string) string {
+	if e == nil || propers == PropersDoNotUpgrade || rev.Compare(e.Revision) <= 0 {
+		return ""
+	}
+	return revisionWhyNot(e, rev, score, group)
+}
+
 // revisionWhyNot says why a proper, repack or new version of the file's own
 // quality doesn't replace the file by being one, or "" when it does. As in
 // Radarr, a repack is a group's fix of its own release, so only one by the
@@ -445,10 +457,8 @@ func checkUpgrade(s *evalState) string {
 		return fmt.Sprintf("Not an upgrade: your %s already meets the cutoff %s", existingName(e), s.ctx.Profile.CutoffName())
 	}
 	need := e.CFScore + max(s.ctx.Profile.MinUpgradeFormatScore, 1)
-	if s.ctx.Settings.PropersAndRepacks != PropersDoNotUpgrade && s.rev.Compare(e.Revision) > 0 {
-		if why := revisionWhyNot(e, s.rev, s.score, s.parsed.ReleaseGroup); why != "" {
-			return fmt.Sprintf("Not an upgrade: %s, and as %s its score %d doesn't reach %d", why, s.q.Name, s.score, need)
-		}
+	if why := RevisionWhyNot(e, s.rev, s.score, s.parsed.ReleaseGroup, s.ctx.Settings.PropersAndRepacks); why != "" {
+		return fmt.Sprintf("Not an upgrade: %s, and as %s its score %d doesn't reach %d", why, s.q.Name, s.score, need)
 	}
 	return fmt.Sprintf("Not an upgrade: same quality (%s) and score %d doesn't reach %d", s.q.Name, s.score, need)
 }

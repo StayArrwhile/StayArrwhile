@@ -484,7 +484,7 @@ func (im *Importer) importFilm(ctx context.Context, d dbgen.Download, o Options)
 		if !decision.IsUpgrade(dctx.Profile, item.Existing, rank, score, q.Revision, releaseGroup(grabbed, parsed), dctx.Settings.PropersAndRepacks) {
 			have, _ := quality.ByID(item.Existing.QualityID)
 			return &Blocked{Code: "not_upgrade", Title: "Import blocked: not an upgrade any more",
-				Detail:  fmt.Sprintf("You now have %s (score %d); this is %s (score %d).", have.Name, item.Existing.CFScore, q.Quality.Name, score),
+				Detail:  notUpgradeDetail(have.Name, item.Existing, q, score, releaseGroup(grabbed, parsed), dctx.Settings.PropersAndRepacks),
 				Files:   files,
 				Choices: []Choice{{Action: "remove", Label: "Remove download", Primary: true}, {Action: "import_anyway", Label: "Replace anyway"}}}
 		}
@@ -615,7 +615,7 @@ func (im *Importer) importFilm(ctx context.Context, d dbgen.Download, o Options)
 	mf, err := qtx.CreateMediaFile(ctx, dbgen.CreateMediaFileParams{
 		Kind: "film", ItemID: film.ID, Path: filepath.ToSlash(dest), Size: fi.Size(), QualityID: int64(q.Quality.ID),
 		RevisionVersion: int64(q.Revision.Version), RevisionReal: int64(q.Revision.Real), IsRepack: b2i(q.Revision.IsRepack),
-		CfScore: int64(score), ReleaseGroup: parsed.ReleaseGroup, SceneName: d.Title, Edition: parsed.Edition,
+		CfScore: int64(score), ReleaseGroup: releaseGroup(grabbed, parsed), SceneName: d.Title, Edition: parsed.Edition,
 		LanguagesJson: string(langs), MediainfoJson: "{}", DateAdded: im.Clock.Now().UnixMilli(),
 	})
 	if err != nil {
