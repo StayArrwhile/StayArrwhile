@@ -4278,7 +4278,7 @@ paths:
     get:
       operationId: listMusicInbox
       x-access: admin
-      summary: The music inbox (#93), still being built; 404 unless switched on (STAYARR_MUSIC_INBOX=1)
+      summary: Every album found in the music inboxes (#93), and the inbox mode
       responses:
         "200":
           description: Every album found in the music root folders' inboxes, with what a look found
@@ -6839,7 +6839,7 @@ components:
           type: string
           enum: [off, ask, automatic]
           description: >-
-            The music inbox (#93), while it's built only with STAYARR_MUSIC_INBOX=1: off (the default; not read), ask
+            The music inbox (#93): off (the default; not read), ask
             (identified and planned, filed when you say) or automatic (sure albums filed by themselves, the rest in
             Needs you). Left out keeps it
 
@@ -8866,6 +8866,9 @@ components:
       properties:
         artistMbid: { type: string }
         artist: { type: string }
+        artistType: { type: string, description: "As MusicBrainz says: Group, Person…; with the country and the note, what tells two artists of one name apart" }
+        artistCountry: { type: string }
+        artistDisambiguation: { type: string, description: "MusicBrainz's note on the artist" }
         groupMbid: { type: string }
         album: { type: string }
         year: { type: integer }

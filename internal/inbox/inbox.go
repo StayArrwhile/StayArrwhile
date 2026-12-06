@@ -7,8 +7,8 @@
 // right what a failed filing or Undo left out of place). A look lists the
 // inbox's albums (units.go), identifies each by its tags and MusicBrainz
 // (identify.go) and plans where each file would go (plan.go). Filing, the
-// only step that moves files, is its own part. Until all of it is in
-// place, the inbox is switched off unless STAYARR_MUSIC_INBOX=1.
+// only step that moves files, is its own part (file.go). Its mode is a
+// setting, Off by default (modes.go).
 package inbox
 
 import (

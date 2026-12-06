@@ -7245,9 +7245,16 @@ type ImportProgress struct {
 
 // InboxGuess defines model for InboxGuess.
 type InboxGuess struct {
-	Album      string `json:"album"`
-	Artist     string `json:"artist"`
-	ArtistMbid string `json:"artistMbid"`
+	Album         string  `json:"album"`
+	Artist        string  `json:"artist"`
+	ArtistCountry *string `json:"artistCountry,omitempty"`
+
+	// ArtistDisambiguation MusicBrainz's note on the artist
+	ArtistDisambiguation *string `json:"artistDisambiguation,omitempty"`
+	ArtistMbid           string  `json:"artistMbid"`
+
+	// ArtistType As MusicBrainz says: Group, Person…; with the country and the note, what tells two artists of one name apart
+	ArtistType *string `json:"artistType,omitempty"`
 
 	// Clears An import would go ahead on its own
 	Clears      bool `json:"clears"`
@@ -7873,7 +7880,7 @@ type MediaManagementFull struct {
 	MinSeeders        int                                  `json:"minSeeders"`
 	MultiEpisodeStyle MediaManagementFullMultiEpisodeStyle `json:"multiEpisodeStyle"`
 
-	// MusicInbox The music inbox (#93), while it's built only with STAYARR_MUSIC_INBOX=1: off (the default; not read), ask (identified and planned, filed when you say) or automatic (sure albums filed by themselves, the rest in Needs you). Left out keeps it
+	// MusicInbox The music inbox (#93): off (the default; not read), ask (identified and planned, filed when you say) or automatic (sure albums filed by themselves, the rest in Needs you). Left out keeps it
 	MusicInbox *MediaManagementFullMusicInbox `json:"musicInbox,omitempty"`
 
 	// MusicPattern Track files from the music root: {Artist}/{Album} ({Year})/{track:00} - {Title}
@@ -7898,7 +7905,7 @@ type MediaManagementFullFoundOnDisk string
 // MediaManagementFullMultiEpisodeStyle defines model for MediaManagementFull.MultiEpisodeStyle.
 type MediaManagementFullMultiEpisodeStyle string
 
-// MediaManagementFullMusicInbox The music inbox (#93), while it's built only with STAYARR_MUSIC_INBOX=1: off (the default; not read), ask (identified and planned, filed when you say) or automatic (sure albums filed by themselves, the rest in Needs you). Left out keeps it
+// MediaManagementFullMusicInbox The music inbox (#93): off (the default; not read), ask (identified and planned, filed when you say) or automatic (sure albums filed by themselves, the rest in Needs you). Left out keeps it
 type MediaManagementFullMusicInbox string
 
 // MediaManagementFullPropersAndRepacks defines model for MediaManagementFull.PropersAndRepacks.
@@ -11982,7 +11989,7 @@ type ServerInterface interface {
 	// SearchArtist Search for every wanted album of the artist (Search missing)
 	// (POST /music/artists/{id}/search)
 	SearchArtist(w http.ResponseWriter, r *http.Request, id int64)
-	// ListMusicInbox The music inbox (#93), still being built; 404 unless switched on (STAYARR_MUSIC_INBOX=1)
+	// ListMusicInbox Every album found in the music inboxes (#93), and the inbox mode
 	// (GET /music/inbox)
 	ListMusicInbox(w http.ResponseWriter, r *http.Request)
 	// FileSureFromMusicInbox File every sure album in the inbox, one at a time (Ask me's "File all sure"), each only while still sure of the same match; 409 while the inbox is off

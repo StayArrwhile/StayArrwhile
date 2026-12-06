@@ -34,6 +34,7 @@
 - **Remote path mappings** (The bridge · Connections) translate a path as the download client sees it (**Remote path**, on **Client host**) into the path StayArrwhile sees (**Local path**). The client's card suggests the mapping when it knows the mount, so you rarely type one.
 - **Paths from your old apps** such as `\\nas\share\Media\Movies` or a mapped drive letter are turned into `/media/Movies` by themselves when the library comes across.
 - **Root folders** can be added or changed later in The bridge · Files and naming, with each one's free space.
+- **The music inbox:** drop unsorted albums into an `_inbox` folder in your music folder (`Media/Music/_inbox`, seen as `/media/Music/_inbox`). With **The bridge · Files and naming · Music inbox** on, each album is identified by its tags and MusicBrainz and filed into Artist/Album folders named by your music pattern: **Ask me** shows where every file would go and files it when you say, **Automatic** files the sure ones and asks about the rest. Nothing is ever filed over another file, the inbox copy stays until the filing is recorded, a partial album isn't monitored (so nothing downloads the rest), and **Undo** puts an album back for 30 days. Covers and notes stay in the inbox.
 - **Docker hosts:** the bundle's compose file mounts the volume `stayarrwhile-media` at `/media`, and an optional `STAYARR_DOWNLOADS_DIR` (in `.env`) at `/downloads`.
 
 ## Related

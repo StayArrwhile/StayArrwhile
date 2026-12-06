@@ -66,6 +66,7 @@ async function ownerRoutes(page: Page): Promise<string[]> {
     `/series/${show.id}`,
     '/music',
     `/music/${artist.id}`,
+    '/music/inbox',
     '/activity',
     '/indexers',
     '/profiles',
