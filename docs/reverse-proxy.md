@@ -119,24 +119,24 @@ services:
       - "443:443"
     networks:
       edge:
-        ipv4_address: 192.0.2.2
+        ipv4_address: 172.30.0.2
   stayarrwhile:
     image: stayarrwhile:latest
     # no ports: only the proxy reaches it
     environment:
-      - STAYARR_TRUSTED_PROXIES=192.0.2.2
+      - STAYARR_TRUSTED_PROXIES=172.30.0.2
     networks:
       - edge
 networks:
   edge:
     ipam:
       config:
-        - subnet: 192.0.2.0/24
+        - subnet: 172.30.0.0/24  # any free private range
 ```
 
 `STAYARR_TRUSTED_PROXIES` sets the list where StayArrwhile is started, and then wins over the page. Separate several addresses with commas.
 
-**Why not the whole Docker network?** A listed range must hold only proxies, because anything in it can say who the client is. A Docker network's range (192.0.2.0/24 above) also holds its gateway, 192.0.2.1, and Docker forwards some connections from the gateway itself:
+**Why not the whole Docker network?** A listed range must hold only proxies, because anything in it can say who the client is. A Docker network's range (172.30.0.0/24 above) also holds its gateway, 172.30.0.1, and Docker forwards some connections from the gateway itself:
 - a published port on Docker Desktop or with rootless Docker;
 - IPv6 clients reaching an IPv4 container through docker-proxy.
 
