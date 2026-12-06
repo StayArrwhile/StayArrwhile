@@ -1,7 +1,8 @@
 #!/usr/bin/env node
-// The release image's security checks (field notes F27, v0.4.0), run by
-// tools\release.ps1 on every release and rehearsal, after the image is
-// built and before anything is pushed. Each writes its JSON into --out, for
+// The release image's security checks (field notes F27, v0.4.0), run on
+// GitHub's runners by the Release workflow (tools/release/build.ps1) on
+// every release and rehearsal: on the candidate before the tag, and on the
+// published image after it. Each writes its JSON into --out, for
 // tools/secreport:
 //
 //   trivy-image.json   Trivy: the image's packages and files (vulnerabilities, secrets)

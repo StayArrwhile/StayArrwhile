@@ -32,7 +32,10 @@ type corpusCase struct {
 	// Language overrides the profile's language ("" = as it is): english,
 	// original, any (item 174).
 	Language string `json:"language"`
-	Item     *struct {
+	// Propers overrides Media management's "Propers and repacks" ("" = the
+	// default, preferAndUpgrade): doNotUpgrade, doNotPrefer.
+	Propers string `json:"propers"`
+	Item    *struct {
 		Kind     string `json:"kind"` // episode
 		Title    string `json:"title"`
 		Year     int    `json:"year"`
@@ -42,8 +45,18 @@ type corpusCase struct {
 		// it. SpokenLanguages are TMDB's (nil = not known yet, item 174).
 		OriginalLanguage *string  `json:"originalLanguage"`
 		SpokenLanguages  []string `json:"spokenLanguages"`
+		// SeriesType is the series' type ("anime"; "" = standard).
+		SeriesType string `json:"seriesType"`
 	} `json:"item"`
 	Existing string `json:"existing"` // the title's file, a quality name
+	// ExistingFile says more of that file: its release group, custom-format
+	// score and revision (a proper or repack, version 2).
+	ExistingFile *struct {
+		Group   string `json:"group"`
+		Score   int    `json:"score"`
+		Version int    `json:"version"`
+		Repack  bool   `json:"repack"`
+	} `json:"existingFile"`
 	// OtherFilms are the years of other films TMDB knows by the title
 	// (item 149); OtherFilmsError makes that lookup fail. SameTitleYears are
 	// the library's other films of the title (audit R1-10).
@@ -134,6 +147,9 @@ func corpusContext(t *testing.T, c corpusCase) (*Context, Item) {
 		DelayProfiles: []DelayProfile{DefaultDelayProfile()}, Settings: DefaultSettings(), Search: "auto", FreeSpace: -1,
 		FallbackOn: c.FallbackOn,
 	}
+	if c.Propers != "" {
+		ctx.Settings.PropersAndRepacks = c.Propers
+	}
 	if c.Disk != nil {
 		ctx.Disk = DiskStage{PreferSmaller: c.Disk.PreferSmaller, PauseUpgrades: c.Disk.PauseUpgrades, Why: c.Disk.Why}
 	}
@@ -152,6 +168,7 @@ func corpusContext(t *testing.T, c corpusCase) (*Context, Item) {
 			it.EpisodeIDs = append(it.EpisodeIDs, int64(700+e))
 		}
 		it.Label = EpisodeLabel(it.Season, nil, it.Episodes, len(it.Episodes) > 1)
+		it.SeriesType = c.Item.SeriesType
 		if c.FallbackEpisodes != nil {
 			ctx.FallbackEpisodes = map[int64]bool{}
 			for _, e := range c.FallbackEpisodes {
@@ -182,6 +199,10 @@ func corpusContext(t *testing.T, c corpusCase) (*Context, Item) {
 	}
 	if c.Existing != "" {
 		it.Existing = &ExistingFile{QualityID: qualityID(t, c.Existing), Revision: quality.Revision{Version: 1}, Languages: []string{"english"}}
+		if f := c.ExistingFile; f != nil {
+			it.Existing.ReleaseGroup, it.Existing.CFScore = f.Group, f.Score
+			it.Existing.Revision = quality.Revision{Version: max(f.Version, 1), IsRepack: f.Repack}
+		}
 	}
 	return ctx, it
 }
