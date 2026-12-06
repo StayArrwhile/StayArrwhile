@@ -418,11 +418,18 @@ func checkUpgrade(s *evalState) string {
 }
 
 func sizeLimits(s *evalState) (minB, maxB float64, ok bool) {
-	def, found := s.ctx.Definitions[s.q.ID]
-	if !found || s.item.RuntimeMin <= 0 {
+	return SizeLimits(s.ctx, s.item, s.q.ID)
+}
+
+// SizeLimits are a quality's size limits in bytes for an item's runtime (a
+// limit of 0 is none); ok is false when there are none to judge by. A
+// release and a file in place (the fit check) are held to the same ones.
+func SizeLimits(ctx *Context, item Item, qualityID int) (minB, maxB float64, ok bool) {
+	def, found := ctx.Definitions[qualityID]
+	if !found || item.RuntimeMin <= 0 {
 		return 0, 0, false
 	}
-	rt := float64(s.item.RuntimeMin)
+	rt := float64(item.RuntimeMin)
 	return def.MinSize * rt * (1 << 20), def.MaxSize * rt * (1 << 20), true
 }
 
