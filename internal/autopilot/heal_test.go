@@ -2,6 +2,7 @@ package autopilot
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"errors"
 	"os"
@@ -167,5 +168,36 @@ func TestRecycleBinFallback(t *testing.T) {
 	w.settings(t, func(s *Settings) { s.Imports.Mode = Ask })
 	if got := w.ap.RecycleFallback(ctx, d, "/x", root+"/Northlight (2024)", errors.New("no")); got != "" {
 		t.Fatalf("Ask me fallback = %q", got)
+	}
+}
+
+// In Automatic a wrong-audio hold is searched again (removed with its
+// data, blocklisted), as a guess the audio proved wrong. Once a person has
+// answered a card for the download ("Import anyway keeps it as it is" on
+// the doesn't-fit card), it waits for them as a card instead.
+func TestAWrongAudioHoldAfterAPersonsAnswerWaitsForThem(t *testing.T) {
+	for _, c := range []struct {
+		what     string
+		answered []string
+		removed  bool
+	}{
+		{"no card answered", nil, true},
+		{"after the doesn't-fit card", []string{importer.CodeDoesntFit}, false},
+	} {
+		t.Run(c.what, func(t *testing.T) {
+			w := newWorld(t)
+			w.settings(t, func(s *Settings) { s.Imports.Mode = Auto })
+			id := w.grab(t, "ccc", "Tidehouse.2019.1080p.BluRay.x264-SPARKS", client0())
+			w.held(t, id, &importer.Blocked{Code: importer.CodeWrongAudio, Title: "Import held: the audio isn't English",
+				Detail: "Its audio is Korean, and Tidehouse's profile wants English.", Answered: c.answered,
+				Choices: []importer.Choice{{Action: "blocklist_search", Label: "Block and search again", Primary: true}, {Action: "import_anyway", Label: "Import anyway"}}})
+			var status string
+			if err := w.db.SQL.QueryRow(`SELECT status FROM downloads WHERE id = ?`, id).Scan(&status); err != nil && !errors.Is(err, sql.ErrNoRows) {
+				t.Fatal(err)
+			}
+			if removed := status != "blocked"; removed != c.removed {
+				t.Fatalf("status %q: removed %v, want %v", status, removed, c.removed)
+			}
+		})
 	}
 }
