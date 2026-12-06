@@ -51,3 +51,48 @@ GROUP BY e.series_id;
 SELECT e.id AS episode_id, mi.file_id, mi.reasons_json, mi.checked_at, mi.kept, mi.searched_at, mi.search_note
 FROM episodes e JOIN misfit_files mi ON mi.file_id = e.file_id
 WHERE e.series_id = ?;
+
+-- name: ListMisfitDetails :many
+-- Every file that doesn't fit, with its title and what has been done about
+-- it: the Needs you card, Select mode and the replace job read it.
+SELECT mi.file_id, mi.reasons_json, mi.checked_at, mi.asked_at, mi.kept, mi.searched_at, mi.search_note, mi.replace_wanted,
+       mf.kind, mf.size, mf.scene_name, mf.quality_id, mf.item_id,
+       CAST(coalesce(f.id, 0) AS INTEGER) AS film_id,
+       CAST(coalesce(f.title, s.title, '') AS TEXT) AS title,
+       CAST(coalesce(f.year, s.year, 0) AS INTEGER) AS year,
+       CAST(coalesce(f.monitored, s.monitored, 0) AS INTEGER) AS monitored,
+       CAST(EXISTS (SELECT 1 FROM fit_replaced fr WHERE fr.file_id = mi.file_id) AS INTEGER) AS came_by_replace
+FROM misfit_files mi
+JOIN media_files mf ON mf.id = mi.file_id
+LEFT JOIN films f ON mf.kind = 'film' AND f.file_id = mf.id
+LEFT JOIN series s ON mf.kind = 'episode' AND s.id = mf.item_id
+ORDER BY mi.checked_at, mi.file_id;
+
+-- name: SetMisfitKept :execrows
+UPDATE misfit_files SET kept = @kept, replace_wanted = 0 WHERE file_id = @file_id;
+
+-- name: SetMisfitAsked :execrows
+UPDATE misfit_files SET asked_at = @asked_at WHERE file_id = @file_id;
+
+-- name: SetReplaceWanted :execrows
+-- A person asked for the file to be replaced (2: a lower quality too).
+UPDATE misfit_files SET replace_wanted = @replace_wanted WHERE file_id = @file_id AND kept = 0;
+
+-- name: SetMisfitSearched :execrows
+-- A search for a copy that fits ran: when, and why it took nothing ('' when
+-- it took one). It is no longer wanted either way.
+UPDATE misfit_files SET searched_at = @searched_at, search_note = @search_note, replace_wanted = 0 WHERE file_id = @file_id;
+
+-- name: AddFitReplaced :exec
+INSERT INTO fit_replaced (file_id, item_kind, item_id, replaced_at, from_release, from_reasons_json)
+VALUES (@file_id, @item_kind, @item_id, @replaced_at, @from_release, @from_reasons_json)
+ON CONFLICT (file_id) DO NOTHING;
+
+-- name: LatestFitReplaced :one
+SELECT * FROM fit_replaced WHERE item_kind = @item_kind AND item_id = @item_id ORDER BY replaced_at DESC, file_id DESC LIMIT 1;
+
+-- name: CountReplacesInFlight :one
+-- Downloads grabbed to replace a file that doesn't fit, still on their way.
+SELECT count(*) FROM downloads
+WHERE status IN ('queued', 'downloading', 'paused', 'completed', 'importing')
+  AND json_valid(release_json) AND json_extract(release_json, '$.replace') = 1;
