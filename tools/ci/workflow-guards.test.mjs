@@ -1,5 +1,6 @@
 // node --test tools/githooks tools/ci   (CI's Quick tier runs these)
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import {
   auditRepo,
@@ -14,6 +15,7 @@ import {
 const SHA = 'a'.repeat(40)
 const GUARD = `contains(fromJSON('["GREMLINX/StayArrwhile", "StayArrwhile/StayArrwhile"]'), github.repository)
       && contains(fromJSON('["push", "workflow_dispatch"]'), github.event_name)`
+const FROM_MAIN = "(github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main')"
 
 const workflow = (jobs, { on = 'on:\n  push:\n', permissions = 'permissions:\n  contents: read\n' } = {}) =>
   `name: T\n${on}${permissions}jobs:\n${jobs}`
@@ -73,11 +75,60 @@ test('pull_request_target, write-all and top-level write are refused', () => {
 test('write permissions and secrets only on trusted jobs', () => {
   const perms = '    permissions:\n      contents: read\n      packages: write'
   has(workflow(job({ extra: perms })), /grants write permissions/)
-  assert.deepEqual(problems(workflow(job({ extra: perms, cond: GUARD }))), [])
-  const secret = '      - run: echo hi\n        env:\n          TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}'
+  assert.deepEqual(problems(workflow(job({ extra: perms, cond: `${GUARD} && ${FROM_MAIN}` }))), [])
+  const secret = '      - run: echo hi\n        env:\n          TOKEN: ${{ secrets.SOME_TOKEN }}'
   has(workflow(job({ steps: secret })), /uses a secret/)
-  assert.deepEqual(problems(workflow(job({ steps: secret, cond: GUARD }))), [])
+  assert.deepEqual(problems(workflow(job({ steps: secret, cond: `${GUARD} && ${FROM_MAIN}` }))), [])
   has(workflow(job({ cond: GUARD, steps: '      - uses: ./.github/workflows/x.yml\n        secrets: inherit' })), /secrets: inherit/)
+})
+
+test('a manual run writes or reads a secret from main only', () => {
+  const perms = '    permissions:\n      contents: read\n      id-token: write'
+  const secret = '      - run: echo hi\n        env:\n          TOKEN: ${{ secrets.SOME_TOKEN }}'
+  // A manual run from any branch, with that branch's copy of the workflow: refused.
+  has(workflow(job({ extra: perms, cond: GUARD })), /grants write permissions on a manual run from any branch/)
+  has(workflow(job({ steps: secret, cond: GUARD })), /uses a secret on a manual run from any branch/)
+  // From main only, either way of writing it.
+  assert.deepEqual(problems(workflow(job({ extra: perms, cond: `${GUARD} && ${FROM_MAIN}` }))), [])
+  assert.deepEqual(problems(workflow(job({ steps: secret, cond: `${GUARD} && github.ref == 'refs/heads/main'` }))), [])
+  // A job that can't run by hand needs no such limit (a tag push, the schedule).
+  const noManual = GUARD.replace('"workflow_dispatch"', '"schedule"')
+  assert.deepEqual(problems(workflow(job({ extra: perms, cond: noManual }))), [])
+  // Nor a manual job that writes nothing and reads no secret (the dry run).
+  assert.deepEqual(problems(workflow(job({ cond: GUARD }))), [])
+  // The images workflow's publish job carries it (the repo test above checks it is honoured).
+  const images = readFileSync(new URL('../../.github/workflows/images.yml', import.meta.url), 'utf8')
+  assert.match(images, /&& \(github\.event_name != 'workflow_dispatch' \|\| github\.ref == 'refs\/heads\/main'( && !?inputs\.latest)?( && !inputs\.dry_run)?\) \}\}/)
+})
+
+test("a job that reads the registries' secrets runs in the Environment that holds them", () => {
+  const hub = '      - run: echo hi\n        env:\n          HUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}'
+  const trusted = `${GUARD} && ${FROM_MAIN}`
+  // Trusted and from main only, but outside the Environment: refused, whatever else holds.
+  has(workflow(job({ steps: hub, cond: trusted })), /reads a registry's secret \(secrets\.DOCKERHUB_TOKEN\) outside the "registries" Environment: add environment: registries/)
+  has(workflow(job({ steps: hub, cond: trusted, extra: '    environment: staging' })), /outside the "registries" Environment/)
+  // Inside it, either way of writing it.
+  assert.deepEqual(problems(workflow(job({ steps: hub, cond: trusted, extra: '    environment: registries' }))), [])
+  assert.deepEqual(problems(workflow(job({ steps: hub, cond: trusted, extra: '    environment:\n      name: registries' }))), [])
+  // Another secret isn't the Environment's business.
+  assert.deepEqual(problems(workflow(job({ steps: '      - run: echo hi\n        env:\n          T: ${{ secrets.SOME_TOKEN }}', cond: trusted }))), [])
+  // A job that only passes them on to one of this repo's workflows: that workflow's jobs are checked.
+  const caller = [
+    '  images:',
+    `    if: >-\n      \${{ ${GUARD.replace('"push", "workflow_dispatch"', '"schedule"')} }}`,
+    '    uses: ./.github/workflows/images.yml',
+    '    secrets:',
+    '      DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}',
+  ].join('\n')
+  assert.deepEqual(problems(workflow(`${caller}\n`)), [])
+  // images.yml's publish and follow jobs carry it; its dry run reads nothing and doesn't.
+  const images = readFileSync(new URL('../../.github/workflows/images.yml', import.meta.url), 'utf8').replaceAll('\r\n', '\n')
+  for (const id of ['publish', 'follow']) {
+    const body = images.slice(images.indexOf(`\n  ${id}:\n`), images.indexOf('steps:', images.indexOf(`\n  ${id}:\n`)))
+    assert.match(body, /^ {4}environment: registries$/m, id)
+  }
+  const dry = images.slice(images.indexOf('\n  dry-run:\n'), images.indexOf('\n  publish:\n'))
+  assert.doesNotMatch(dry, /environment:/)
 })
 
 test('actions are pinned to full SHAs, images to digests', () => {
@@ -86,6 +137,23 @@ test('actions are pinned to full SHAs, images to digests', () => {
   assert.match(auditUses('    uses: docker/login-action@main').join(), /full commit SHA/)
   assert.match(auditUses('  - uses: docker://alpine:3').join(), /digest/)
   assert.deepEqual(auditUses(`  - uses: docker://alpine@sha256:${'b'.repeat(64)}`), [])
+})
+
+test('a dry run can publish nothing: no secret, no sign-in, no write or identity', () => {
+  const dry = '      - run: node tools/ci/publish-images.mjs --dry-run --track release --version "$VERSION"'
+  assert.deepEqual(problems(workflow(job({ steps: dry }))), [])
+  assert.deepEqual(problems(workflow(job({ steps: dry, extra: '    permissions:\n      contents: read' }))), [])
+  // Each way it could publish, even on a trusted job.
+  const login = '      - run: printf "%s" "$T" | docker login ghcr.io -u x --password-stdin'
+  has(workflow(job({ cond: GUARD, steps: `${login}\n${dry}` })), /runs a dry run but signs in to a registry/)
+  const secret = `${dry}\n        env:\n          T: \${{ secrets.SOME_TOKEN }}`
+  has(workflow(job({ cond: GUARD, steps: secret })), /runs a dry run but reads a secret/)
+  for (const grant of ['packages: write', 'id-token: write']) {
+    has(workflow(job({ cond: GUARD, steps: dry, extra: `    permissions:\n      contents: read\n      ${grant}` })), /runs a dry run but is granted write/)
+  }
+  // The images workflow's own dry run passes (the repo test above), and its publish job isn't a dry run.
+  const images = readFileSync(new URL('../../.github/workflows/images.yml', import.meta.url), 'utf8')
+  assert.match(images, /--dry-run/)
 })
 
 test('an upload of a hidden folder or file must include hidden files', () => {
@@ -108,6 +176,54 @@ test('an upload of a hidden folder or file must include hidden files', () => {
   has(workflow(job({ steps: two })), /line \d+: the upload of \.stress\//)
   // Composite actions too.
   assert.match(auditUploads(upload('.stress/').replace(/^ {6}/gm, '    ')).join(), /include-hidden-files/)
+})
+
+test('work started in the background runs under a time limit, records its exit code, and its output is always printed', () => {
+  const start = (work = 'timeout -k 30s 8m ./node_modules/.bin/vitest run', errexit = 'set +e; ') =>
+    `      - run: ( ${errexit}cd web && ${work} > "$RUNNER_TEMP/vitest.log" 2>&1; echo $? > "$RUNNER_TEMP/vitest.code" ) &`
+  const wait = ({ minutes = 10, trap = `trap 'cat "$RUNNER_TEMP/vitest.log"' EXIT`, minutesLast = false } = {}) => [
+    '      - run: sh deploy/ci-unit.sh',
+    '      - name: Web unit tests (vitest)',
+    ...(minutesLast ? [] : [`        timeout-minutes: ${minutes}`]),
+    '        run: |',
+    `          ${trap}`,
+    '          while [ ! -f "$RUNNER_TEMP/vitest.code" ]; do sleep 1; done',
+    '          exit "$(cat "$RUNNER_TEMP/vitest.code")"',
+    ...(minutesLast ? [`        timeout-minutes: ${minutes}`] : []),
+  ]
+  const wf = (...lines) => workflow(job({ steps: lines.flat().join('\n') }))
+  const untimed = '( set +e; make test-web'
+  // The step as ci.yml has it.
+  assert.deepEqual(problems(wf(start(), wait())), [])
+  // GitHub runs a step as bash -e and the subshell inherits it: a failing
+  // vitest left before its exit code was written (#178's push run).
+  has(wf(start(undefined, ''), wait()), /without set \+e first/)
+  // No time limit, however the step is written.
+  has(wf(start('./node_modules/.bin/vitest run'), wait()), /runs without timeout\(1\)/)
+  const shapes = [
+    ['      - run: |', `          ${untimed} > "$RUNNER_TEMP/vitest.log" 2>&1`, '            echo $? > "$RUNNER_TEMP/vitest.code" ) &'],
+    [`      - run: ${untimed} > "$RUNNER_TEMP/vitest.log" 2>&1; echo $? > "$RUNNER_TEMP/vitest.code" ) & # beside the Go tests`],
+    [`      - run: ${untimed} >> "$RUNNER_TEMP/vitest.log" 2>&1; echo $? > "$RUNNER_TEMP/vitest.code" ) &`],
+    [`      - run: ${untimed} &> "$RUNNER_TEMP/vitest.log"; echo $? > "$RUNNER_TEMP/vitest.code" ) &`],
+    [`      - run: ${untimed} > "$RUNNER_TEMP/vitest.txt" 2>&1; echo $? > "$RUNNER_TEMP/vitest.code" ) &`],
+    [`      - run: ( set +e; npm test -- --connect-timeout 5 > "$RUNNER_TEMP/vitest.log" 2>&1; echo $? > "$RUNNER_TEMP/vitest.code" ) &`],
+  ]
+  for (const shape of shapes) has(wf(shape, wait()), /runs without timeout\(1\)/)
+  // Stopped no sooner than the waiting step gives up: that step dies first, silent.
+  has(wf(start(), wait({ minutes: 8 })), /no sooner than the waiting step's timeout-minutes \(8\)/)
+  has(wf(start('timeout 600 make test-web'), wait()), /no sooner than/)
+  has(wf(start('timeout --kill-after 30s 15m make test-web'), wait()), /no sooner than/)
+  has(wf(start('timeout 15m make test-web'), wait({ minutesLast: true })), /no sooner than/)
+  assert.deepEqual(problems(wf(start('timeout 300 make test-web'), wait())), [])
+  assert.deepEqual(problems(wf(start('timeout -v --kill-after=30s 8m make test-web'), wait())), [])
+  // The output is printed in a trap on EXIT: one in a comment doesn't count.
+  has(wf(start(), wait({ trap: 'echo waiting' })), /in a trap on EXIT/)
+  has(wf(start(), wait({ trap: `# trap 'cat "$RUNNER_TEMP/vitest.log"' EXIT` })), /in a trap on EXIT/)
+  // Background work that writes nothing under $RUNNER_TEMP (the disk clean-up) is left alone.
+  assert.deepEqual(
+    problems(wf('      - run: |', '          ( sudo rm -rf /opt/ghc', '            touch "$RUNNER_TEMP/room-cleared" ) > /dev/null 2>&1 &')),
+    [],
+  )
 })
 
 test('a checkout must not keep its credentials', () => {

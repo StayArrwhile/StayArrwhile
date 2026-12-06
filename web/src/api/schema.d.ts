@@ -681,6 +681,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/library/found/add-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add all sure matches of one section, as one background job, one title at a time
+         * @description Takes the section's rows whose addAll is true: a sure TMDB match, or an artist folder, added when MusicBrainz has exactly one artist by its name (looked up one a second). Each add is the same as the row's Add. The rest stay listed with why. One job per section: while one is queued or running, it is returned. Stop it with /system/jobs/{id}/cancel; the title in hand is finished first.
+         */
+        post: operations["addAllFoundOnDisk"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/library/found/title": {
         parameters: {
             query?: never;
@@ -4101,12 +4121,16 @@ export interface components {
              * @description When a missing episode was last searched for (0 = never; v0.1.4)
              */
             lastSearchAt: number;
+            /** @description Episodes whose file doesn't fit the profile as it stands today */
+            misfitEpisodes: number;
         };
         SeriesList: {
             items: components["schemas"]["SeriesRow"][];
             counts: {
                 [key: string]: number;
             };
+            /** @description How many series have an episode whose file doesn't fit their profile (the Doesn't fit filter's count) */
+            misfits: number;
             /**
              * Format: int64
              * @description When the scheduled missing search runs next (0 = it is off; v0.1.4)
@@ -4137,6 +4161,8 @@ export interface components {
             /** Format: int64 */
             score: number;
             cutoffMet: boolean;
+            /** @description Why the file doesn't fit the series' profile; null when it fits */
+            fit?: components["schemas"]["FileFit"] | null;
         };
         Episode: {
             /** Format: int64 */
@@ -4231,6 +4257,8 @@ export interface components {
             /** Format: int64 */
             sizeOnDisk: number;
             files: number;
+            /** @description Episodes whose file doesn't fit the profile as it stands today */
+            misfitEpisodes: number;
             next?: components["schemas"]["Episode"];
             queue: components["schemas"]["QueueItem"][];
             /** @description A temporary profile override in force */
@@ -5333,6 +5361,8 @@ export interface components {
              * @description When StayArrwhile last searched for it (0 = never; v0.1.4)
              */
             lastSearchAt: number;
+            /** @description Its file doesn't fit its profile as the profile stands today (FileFit says why) */
+            misfit: boolean;
         };
         BulkInput: {
             ids?: number[];
@@ -5345,6 +5375,11 @@ export interface components {
                 /** Format: int64 */
                 qualityId?: number;
                 genre?: string;
+                /**
+                 * @description misfit: only films whose file doesn't fit its profile
+                 * @enum {string}
+                 */
+                fit?: "misfit";
             };
             change: components["schemas"]["BulkChange"];
             /** @description Plan only */
@@ -5452,12 +5487,21 @@ export interface components {
             confidence: number;
             /** @description Can be added from here: every kind since v0.4.3 (music was listed only before, item 105) */
             canAdd: boolean;
+            /** @description Its section's Add all sure matches takes it: a sure TMDB match, or an artist folder (not an album folder, not Various Artists) that MusicBrainz hasn't been found unsure about */
+            addAll: boolean;
         };
         FoundList: {
             /** @enum {string} */
             mode: "off" | "ask" | "automatic";
             newCount: number;
             items: components["schemas"]["FoundItem"][];
+            /** @description The sections' Add all jobs queued or running */
+            adding: components["schemas"]["FoundAddAll"][];
+        };
+        FoundAddAll: {
+            /** @enum {string} */
+            kind: "film" | "tv" | "music";
+            job: components["schemas"]["Job"];
         };
         FoundAdded: {
             /** @enum {string} */
@@ -5493,6 +5537,8 @@ export interface components {
             counts: {
                 [key: string]: number;
             };
+            /** @description How many films' files don't fit their profile (the Doesn't fit filter's count) */
+            misfits: number;
             /**
              * Format: int64
              * @description When the scheduled missing search runs next (0 = it is off; v0.1.4)
@@ -5547,6 +5593,32 @@ export interface components {
             languages: string[];
             /** Format: int64 */
             dateAdded: number;
+            /** @description Why the file doesn't fit its title's profile; null when it fits */
+            fit?: components["schemas"]["FileFit"] | null;
+        };
+        /** @description A file that doesn't fit its title's profile as the profile stands today, and what has been done about it */
+        FileFit: {
+            reasons: components["schemas"]["Misfit"][];
+            /**
+             * Format: int64
+             * @description When the check last found it so
+             */
+            checkedAt: number;
+            /** @description The owner keeps this file as it is (it is never offered for a replace) */
+            kept: boolean;
+            /**
+             * Format: int64
+             * @description When a search for a copy that fits last ran (0 = never)
+             */
+            searchedAt: number;
+            /** @description Why that search took nothing (empty when none ran or it took one) */
+            searchNote: string;
+        };
+        Misfit: {
+            /** @enum {string} */
+            code: "quality_not_allowed" | "size_too_large" | "cf_score_below_min";
+            /** @description The reason in plain words: 42.4 GB, which your “Size: over 10 GB” format scores -10000 */
+            text: string;
         };
         FilmDetail: {
             /** Format: int64 */
@@ -5754,6 +5826,8 @@ export interface components {
             /** Format: int64 */
             at: number;
             match?: components["schemas"]["AlbumMatch"];
+            /** @description The cards a person answered on the way to this one, by code (v0.4.5): Import anyway on a doesnt_fit card lets in a file that doesn't fit, and the checks the other cards answered stay settled */
+            answered?: string[];
         };
         QueueItem: {
             /** Format: int64 */
@@ -6700,6 +6774,8 @@ export interface components {
                 signInMethods: "local+media" | "local" | "jellyfin" | "plex";
                 requireSignInOnLan: boolean;
                 trustProxyHeaders: boolean;
+                /** @description Proxies beyond 127.0.0.1 whose X-Forwarded-For, X-Forwarded-Proto and X-Forwarded-Host are believed when trustProxyHeaders is on: the proxies' own addresses (192.0.2.2), or ranges holding only proxies, at most a /8 for IPv4 or a /16 for IPv6 (fc00::/7 too); 32 entries at most. Empty: loopback only. Left out of a PUT, the saved list stays. */
+                trustedProxies?: string[];
             };
             metadata: {
                 language: string;
@@ -8969,6 +9045,8 @@ export interface operations {
                 qualityId?: number;
                 /** @description A TMDB genre (phase 9) */
                 genre?: string;
+                /** @description misfit: only films whose file doesn't fit its profile */
+                fit?: "misfit";
                 sort?: "title" | "added" | "year" | "rating" | "size" | "status" | "quality" | "profile";
                 /** @description Sort direction; left out, each column starts in its own (v0.1.4) */
                 dir?: "asc" | "desc";
@@ -9469,6 +9547,39 @@ export interface operations {
                     "application/json": components["schemas"]["Job"];
                 };
             };
+        };
+    };
+    addAllFoundOnDisk: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    kind: "film" | "tv" | "music";
+                    /**
+                     * @description Music only, which albums each artist follows (default existing, the albums on disk)
+                     * @enum {string}
+                     */
+                    monitor?: "existing" | "all" | "none";
+                };
+            };
+        };
+        responses: {
+            /** @description Queued, or the section's Add all already under way */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FoundAddAll"];
+                };
+            };
+            422: components["responses"]["Problem"];
         };
     };
     getFoundForTitle: {

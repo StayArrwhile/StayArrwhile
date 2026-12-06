@@ -29,7 +29,43 @@ func (s *Server) ListFoundOnDisk(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, "list what's on disk", err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"mode": s.Found.Mode(r.Context()), "newCount": s.Found.CountNew(r.Context()), "items": items})
+	adding, err := s.Found.AddingAll(r.Context())
+	if err != nil {
+		s.fail(w, r, "list what's on disk", err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"mode": s.Found.Mode(r.Context()), "newCount": s.Found.CountNew(r.Context()), "items": items,
+		"adding": toAPIAddingAll(adding)})
+}
+
+func toAPIAddingAll(rs []found.AddAllRunning) []apigen.FoundAddAll {
+	out := make([]apigen.FoundAddAll, len(rs))
+	for i, r := range rs {
+		out[i] = apigen.FoundAddAll{Kind: apigen.FoundAddAllKind(r.Kind), Job: toAPIJob(r.Job)}
+	}
+	return out
+}
+
+// AddAllFoundOnDisk implements POST /library/found/add-all: a section's
+// sure matches, as one background job.
+func (s *Server) AddAllFoundOnDisk(w http.ResponseWriter, r *http.Request) {
+	if _, ok := requireAdmin(w, r); !ok || !s.foundReady(w) {
+		return
+	}
+	var in apigen.AddAllFoundOnDiskJSONRequestBody
+	if !decode(w, r, &in) {
+		return
+	}
+	a := found.AddAllArgs{Kind: string(in.Kind)}
+	if in.Monitor != nil {
+		a.Monitor = string(*in.Monitor)
+	}
+	run, err := s.Found.StartAddAll(r.Context(), a, jobs.TriggerManual)
+	if err != nil {
+		s.fail(w, r, "start adding them", err)
+		return
+	}
+	writeJSON(w, http.StatusAccepted, toAPIAddingAll([]found.AddAllRunning{run})[0])
 }
 
 // GetFoundForTitle implements GET /library/found/title.

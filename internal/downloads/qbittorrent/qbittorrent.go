@@ -258,6 +258,17 @@ func (c *Client) ensureCategory(ctx context.Context, cat string) error {
 	_, err = c.do(ctx, http.MethodPost, "/api/v2/torrents/createCategory", func() (io.Reader, string) {
 		return strings.NewReader(form.Encode()), "application/x-www-form-urlencoded"
 	})
+	// 409 Conflict: there already (another grab created it since the list
+	// was read, the first two grabs on a new install), or a name it refuses.
+	// A second look tells which.
+	var se *httpx.StatusError
+	if errors.As(err, &se) && se.Code == http.StatusConflict {
+		if b, lerr := c.do(ctx, http.MethodGet, "/api/v2/torrents/categories", nil); lerr == nil && json.Unmarshal(b, &cats) == nil {
+			if _, ok := cats[cat]; ok {
+				return nil
+			}
+		}
+	}
 	return err
 }
 

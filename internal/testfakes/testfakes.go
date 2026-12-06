@@ -997,15 +997,7 @@ func (q *QBit) serve(w http.ResponseWriter, r *http.Request) {
 		}
 		_ = json.NewEncoder(w).Encode(out)
 	case "/api/v2/torrents/createCategory":
-		_ = r.ParseForm()
-		// A category that's there already is a 409 Conflict, "Unable to
-		// create category" (createCategoryAction): the fake took it again.
-		if q.cats[r.Form.Get("category")] {
-			w.WriteHeader(http.StatusConflict)
-			_, _ = w.Write([]byte("Unable to create category"))
-			return
-		}
-		q.cats[r.Form.Get("category")] = true
+		q.createCategory(w, r) // qbitcats.go
 	case "/api/v2/torrents/add":
 		if err := r.ParseMultipartForm(32 << 20); err != nil {
 			w.WriteHeader(http.StatusBadRequest)

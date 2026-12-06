@@ -339,7 +339,11 @@ func ParseDate(s string, now time.Time) (time.Time, bool) {
 	return parseRelative(s, now)
 }
 
-var sizeRe = regexp.MustCompile(`(?i)([\d.,]+)\s*(bytes?|octets?|[kmgtp]?i?[bo]|[kmgtp])?\b`)
+// sizeRe is a number, any kind of space (a no-break one too), and a unit
+// that ends where letters do: a cell may run on into more text, as
+// 1337x's does into its seeders ("21.4 GB29"). It once had to end at a
+// word boundary, so "21.4 GB29" and "21.4&nbsp;GB" read as 21 bytes.
+var sizeRe = regexp.MustCompile(`(?i)([\d.,]+)[\s\p{Zs}]*((?:[kmgtp]i?)?(?:bytes?|octets?|[bo])|[kmgtp])?(?:\PL|$)`)
 
 // ParseSize reads "1.5 GB", "700 MiB", "1,234.5 MB", "1.2G" or bytes.
 // Cardigann treats KB/MB/GB as binary units, as the sites mean them.

@@ -33,31 +33,41 @@ func (s *Service) AfterImport(ctx context.Context, d dbgen.Download, seedingDone
 		s.Log.Info("imported; removing from the client once seeding stops", "download_id", d.ID, "title", d.Title, "client", cfg.Name)
 		return
 	}
-	if s.pausedByGuard(ctx, d) {
+	// When the importer asked the client isn't known here (0): a resume
+	// since may not show in its answer, and the poller decides.
+	if s.pausedByGuard(ctx, d, 0) {
 		s.Log.Info("imported; the VPN guard paused it, so it is removed once it has seeded after the VPN is back", "download_id", d.ID, "title", d.Title, "client", cfg.Name)
 		return
 	}
 	s.removeImported(ctx, cfg, d, "")
 }
 
-// pausedByGuard reports whether the VPN guard paused this torrent. A
+// pausedByGuard reports whether a stop the client reported for this
+// torrent, in an answer given after asOf resumes had been numbered
+// (resumeCount; 0: not known when), may be the VPN guard's pause. A
 // finished torrent it paused reads as stopped (stoppedUP), exactly like
 // one whose seeding limit stopped it, so "seeding done" can't be trusted
-// for it until the guard resumes it (audit R2-2). The guard records a
-// torrent before pausing it, so a poll can't see the pause without the
-// record.
-func (s *Service) pausedByGuard(ctx context.Context, d dbgen.Download) bool {
+// for it (audit R2-2). The guard records a torrent before pausing it, so
+// a poll can't see the pause without the record; and it marks a torrent
+// before resuming it and deletes the record after, so an answer from
+// before the resume can't be read once the record is gone without the
+// mark. The record is read first, since the mark outlives it.
+func (s *Service) pausedByGuard(ctx context.Context, d dbgen.Download, asOf uint64) bool {
 	if d.Protocol != "torrent" {
 		return false
 	}
 	n, err := s.DB.Q.IsVPNPaused(ctx, dbgen.IsVPNPausedParams{ClientID: d.ClientID, Hash: d.DownloadID})
-	return err != nil || n > 0 // unsure: keep it, and look again next poll
+	if err != nil || n > 0 {
+		return true // unsure: keep it, and look again next poll
+	}
+	return s.justResumed(d.ClientID, d.DownloadID, false, asOf)
 }
 
 // cleanUp looks at imported downloads still waiting to be removed: the
 // ones the client has stopped seeding go, with their files; the ones it no
-// longer lists are done.
-func (s *Service) cleanUp(ctx context.Context, cfg dbgen.DownloadClient, d dbgen.Download, it client.Item, found bool) {
+// longer lists are done. asOf is resumeCount when the poll began, before
+// it asked the client.
+func (s *Service) cleanUp(ctx context.Context, cfg dbgen.DownloadClient, d dbgen.Download, it client.Item, found bool, asOf uint64) {
 	// The import job (AfterImport) may be removing this one right now, and
 	// the poll listed it a moment ago: take turns, and look again (v0.2.3,
 	// hardening D7).
@@ -95,7 +105,11 @@ func (s *Service) cleanUp(ctx context.Context, cfg dbgen.DownloadClient, d dbgen
 		s.setCleanup(ctx, d, "removed", note)
 		return
 	}
-	if d.Protocol == "torrent" && (!it.SeedingDone || s.pausedByGuard(ctx, d)) {
+	if d.Protocol == "torrent" && !it.SeedingDone {
+		s.justResumed(d.ClientID, d.DownloadID, true, asOf) // seen seeding: a resume has shown
+		return
+	}
+	if s.pausedByGuard(ctx, d, asOf) {
 		return
 	}
 	s.removeImported(ctx, cfg, d, it.OutputPath)

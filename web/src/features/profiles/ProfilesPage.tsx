@@ -29,6 +29,7 @@ import { usePageTitle } from '@/features/shell/usePageTitle'
 import { DeleteFormat } from './DeleteFormat'
 import { FallbackSection } from './FallbackSection'
 import { FormatEditor, ImportFormats } from './FormatEditor'
+import { conditionWords } from './formatWords'
 import { musicProfilesQuery, musicQualitiesQuery } from '@/api/music'
 import { MetadataProfilesSection } from './MetadataProfiles'
 import { ProfileTools } from './ProfileTools'
@@ -635,10 +636,7 @@ export function ProfilesPage() {
                       {/* v0.2.4: the name takes the whole first line on a phone. */}
                       <span className="flex min-w-0 flex-1 basis-full flex-col phone:basis-0">
                         <span className="font-semibold">{f.name}</span>
-                        <span className="t-small truncate">
-                          {f.specifications.map((s) => `${s.negate ? 'not ' : ''}${s.name}`).join(' · ') ||
-                            'no conditions'}
-                        </span>
+                        <span className="t-small truncate">{conditionWords(f) || 'no conditions'}</span>
                       </span>
                       <label className="sr-only" htmlFor={`score-${f.id}`}>
                         Score for {f.name}

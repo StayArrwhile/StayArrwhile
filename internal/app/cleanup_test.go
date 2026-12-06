@@ -46,14 +46,16 @@ func TestRemoveAfterImportWhenSeedingStops(t *testing.T) {
 
 	// Still seeding: it stays in qBittorrent, files and all. Wait for the
 	// import to mark it for removal, then for the poller to have looked at
-	// it more than once (rather than sleeping and hoping it had).
+	// it more than once (rather than sleeping and hoping it had). A removed
+	// torrent leaves the poller nothing to ask about, so that wait ends
+	// when it is gone too, and the check after it says so.
 	waitFor(t, "the download to wait for seeding to stop", 15*time.Second, func() bool {
 		var cleanup string
 		_ = w.h.app.DB.SQL.QueryRow("SELECT cleanup FROM downloads").Scan(&cleanup)
 		return cleanup == "waiting"
 	})
 	looked := w.qbit.InfoCalls()
-	waitFor(t, "the poller to look at the seeding torrent again", 15*time.Second, func() bool { return w.qbit.InfoCalls() >= looked+3 })
+	waitFor(t, "the poller to look at the seeding torrent again", 15*time.Second, func() bool { return w.qbit.InfoCalls() >= looked+3 || !w.qbit.Has(title) })
 	if !w.qbit.Has(title) {
 		t.Fatal("removed while still seeding")
 	}
@@ -148,7 +150,7 @@ func TestVPNPauseDoesNotEndSeeding(t *testing.T) {
 		t.Fatalf("the guard didn't pause the seeding torrent: %+v", v)
 	}
 	looked := w.qbit.InfoCalls()
-	waitFor(t, "the poller to look at the paused torrent again", 15*time.Second, func() bool { return w.qbit.InfoCalls() >= looked+3 })
+	waitFor(t, "the poller to look at the paused torrent again", 15*time.Second, func() bool { return w.qbit.InfoCalls() >= looked+3 || !w.qbit.Has(title) })
 	if !w.qbit.Has(title) {
 		t.Fatalf("the VPN guard's pause ended the seeding: removed=%v with data=%v", w.qbit.Removed, w.qbit.RemovedWithData)
 	}
@@ -156,14 +158,19 @@ func TestVPNPauseDoesNotEndSeeding(t *testing.T) {
 		t.Fatalf("download files gone while paused by the guard: %v", err)
 	}
 
-	// The VPN is back: it seeds again, and still waits.
+	// The VPN is back: it seeds again, and still waits. A poll that asked
+	// the client while it was paused may decide after the resume, and must
+	// not read the pause as seeding done either (the downloads package's
+	// TestAResumeDuringAPollDoesNotEndSeeding holds it in that order). Three
+	// more looks mean a whole poll began after the resume and saw it
+	// seeding, so its own stop below is believed at once.
 	w.qbit.SetInterfaces("wg0", map[string][]string{"wg0": {"10.64.0.2"}})
 	expect(t, w.c.do("POST", "/api/v1/autopilot/vpn", nil, &v), http.StatusOK)
 	if v.Down || len(w.qbit.Paused()) != 0 {
 		t.Fatalf("not resumed: %+v, paused %v", v, w.qbit.Paused())
 	}
 	looked = w.qbit.InfoCalls()
-	waitFor(t, "the poller to look at the resumed torrent", 15*time.Second, func() bool { return w.qbit.InfoCalls() >= looked+3 })
+	waitFor(t, "the poller to look at the resumed torrent", 15*time.Second, func() bool { return w.qbit.InfoCalls() >= looked+3 || !w.qbit.Has(title) })
 	if !w.qbit.Has(title) {
 		t.Fatal("removed after the guard resumed it, while still seeding")
 	}

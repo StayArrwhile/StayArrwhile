@@ -193,6 +193,17 @@ func pathID(r *http.Request) (int64, bool) {
 	return id, err == nil
 }
 
+// badPathID answers an {id} in the address that pathInt can't read.
+const badPathID = "The id in the address must be a whole number, such as 3. Use an id from the list."
+
+// pathInt reads the {id} path value as an int, the type quality ids have.
+// Atoi reads at an int's own size, so an id too big for one is refused,
+// never wrapped round to another id.
+func pathInt(r *http.Request) (int, bool) {
+	id, err := strconv.Atoi(r.PathValue("id"))
+	return id, err == nil
+}
+
 func decode(w http.ResponseWriter, r *http.Request, dst any) bool {
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4<<20)).Decode(dst); err != nil {
 		writeErr(w, http.StatusBadRequest, "The body isn't valid JSON: "+err.Error())
