@@ -103,3 +103,19 @@
 {"title": "Northlight.2024.05.01.1080p.50fps.HDTV.x264-GRP", "kind": "tv", "expected": {"interpolated": false}, "src": "near-miss, review: daily"}
 {"title": "Northlight.20240501.1080p.50fps.HDTV.x264-GRP", "kind": "tv", "expected": {"interpolated": false}, "src": "near-miss, review: a date run together"}
 {"title": "Northlight.S01E01.1080p.RIFE.WEB-DL.H.264-GRP", "kind": "tv", "expected": {"interpolated": true}, "src": "invented: an episode that names the tool"}
+{"title": "The.Matrix.Reloaded.2003.2160p.BluRay.x265.AI-Upscaled", "kind": "film", "expected": {"upscaled": true}, "src": "re-check: the tag ends the name after a hyphen, where the group goes"}
+{"title": "The.Matrix.Reloaded.2003.2160p.WEB-DL.x265.AI-Enhanced", "kind": "film", "expected": {"upscaled": true}, "src": "re-check"}
+{"title": "Northlight (2003) 2160p AI-Upscaled", "kind": "film", "expected": {"upscaled": true}, "src": "re-check"}
+{"title": "Northlight.2003.2160p.AI-Upscaled.mkv", "kind": "film", "expected": {"upscaled": true}, "src": "re-check: a file"}
+{"title": "Northlight.2003.2160p.WEB-DL.x265-AIUpscaled", "kind": "film", "expected": {"upscaled": true}, "src": "re-check: a group named for the upscale"}
+{"title": "Northlight.2003.1080p.BluRay.x264-60FPS", "kind": "film", "expected": {"interpolated": true}, "src": "re-check: the frame rate where the group goes"}
+{"title": "Northlight.2003.1080p.BluRay.x264-Interpolated", "kind": "film", "expected": {"interpolated": true}, "src": "re-check"}
+{"title": "The.Matrix.Reloaded.2003.Upscaled.2160p.WEB-DL.DTS5.1.x265-GRP", "kind": "film", "expected": {"upscaled": true}, "src": "re-check: the word between the year and the resolution"}
+{"title": "The.Matrix.Reloaded.2003.REMASTERED.UPSCALED.2160p.BluRay.x265-GRP", "kind": "film", "expected": {"upscaled": true}, "src": "re-check"}
+{"title": "Northlight.2003.UPSCALE.2160p.x265-GRP", "kind": "film", "expected": {"upscaled": true}, "src": "re-check"}
+{"title": "Northlight (2003) Upscaled 4K.mkv", "kind": "film", "expected": {"upscaled": true}, "src": "re-check: a file"}
+{"title": "Northlight.2003.Upscaled.mkv", "kind": "film", "expected": {"upscaled": true}, "src": "re-check: after the year, no other tag"}
+{"title": "Doctor.Who.2005.S01E05.Rife.With.Danger.1080p.WEB.h264-GRP", "kind": "tv", "expected": {"interpolated": false}, "src": "near-miss, re-check: an episode title, the tool is written RIFE"}
+{"title": "Northlight (2019) - S01E05 - Rife with Danger [WEBDL-1080p].mkv", "kind": "tv", "expected": {"interpolated": false}, "src": "near-miss, re-check: a library file"}
+{"title": "2001.A.Rife.Odyssey.2019.1080p.WEB-DL.H.264-GRP", "kind": "film", "expected": {"interpolated": false}, "src": "near-miss, re-check"}
+{"title": "Blade.Runner.2049.Rife.2017.1080p.BluRay.x264-GRP", "kind": "film", "expected": {"interpolated": false}, "src": "near-miss, re-check"}

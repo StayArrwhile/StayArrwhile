@@ -43,11 +43,15 @@ var (
 		`\bA\.?I\.?[-_. ]?(?:Up[-_. ]?scal(?:e[ds]?|ing|er)|Enhance[ds]?|Enhancement|4K|Remaster(?:ed)?)\b|` +
 		`\bTopaz[-_. ]?(?:Video[-_. ]?)?AI\b|\bESRGAN\b|\bEnhanced[-_. ]by[-_. ]AI\b|` +
 		`\bUp[-_. ]?scal(?:e[ds]?|ing)[-_. ]?4K\b|\b4K[-_. ]?Up[-_. ]?scal(?:e[ds]?|ing)\b)`)
-	upscaleWordRe = mustRe(`(?=\b(?:Up|Topaz|Reesc|Hochsk))` + tagsBefore + notBefore +
-		`\b(?:Up[-_. ]?scal(?:e[ds]?|ing|er)|Upconvert(?:ed)?|UpRez|Topaz|Reescalad[oa]|Hochskaliert)\b`)
+	upscaleWords  = `\b(?:Up[-_. ]?scal(?:e[ds]?|ing|er)|Upconvert(?:ed)?|UpRez|Topaz|Reescalad[oa]|Hochskaliert)\b`
+	upscaleWordRe = mustRe(`(?=\b(?:Up|Topaz|Reesc|Hochsk))` + tagsBefore + notBefore + upscaleWords)
+	// upscaleBareRe is the word anywhere: a film's counts after its last year.
+	upscaleBareRe = mustRe(notBefore + upscaleWords)
+	lastYearRe    = mustRe(`\b(?:19|20)\d{2}\b`)
 
 	interpolateWordRe = mustRe(notBefore + `\bInterpolat(?:e[ds]?|ion)\b`)
-	interpolateToolRe = mustRe(`(?=\b(?:RIFE|SVP)\b)` + yearOrTagsBefore + `\b(?:RIFE|SVP)\b`)
+	// The tools are written in capitals; "Rife" is a word of a title.
+	interpolateToolRe = mustRe(`(?=\b(?:RIFE|SVP)\b)` + yearOrTagsBefore + `\b(?-i:RIFE|SVP)\b`)
 	filmRateRe        = mustRe(`(?=\b\d)` + yearOrTagsBefore +
 		`\b(?:(?:50|60|90|120|144)[-_. ]?FPS|59[.,]94[-_. ]?FPS|\d{3,4}p(?:50|60)|(?:50|60)p)\b`)
 	hfrRe = mustRe(`\bHFR\d*\b|\bH\.F\.R\b|\bHigh[-_. ]Frame[-_. ]Rate\b`)
@@ -62,14 +66,35 @@ func Altered(name string, episode bool) (upscaled, interpolated bool) {
 		name = name[:1024]
 	}
 	name = NormalizeText(name)
-	// The release group isn't a tag: "x264-Upscale" names its group.
+	// A word a title can hold isn't a tag as the release group either:
+	// "x264-Upscale" names its group. Words that only ever mean an
+	// upscale, or a frame rate, still count there ("x265.AI-Upscaled" reads
+	// "Upscaled" as the group, "x264-60FPS" names one by its frame rate).
+	bare := name
 	if g := ParseReleaseGroup(name); g != "" {
 		if i := strings.LastIndex(name, g); i > 0 && name[i-1] == '-' {
-			name = name[:i] + "RlsGrp" + name[i+len(g):]
+			bare = name[:i] + "RlsGrp" + name[i+len(g):]
 		}
 	}
-	upscaled = upscaleTagRe.is(name) || upscaleWordRe.is(name)
+	upscaled = upscaleTagRe.is(name) || upscaleWordRe.is(bare) || (!episode && afterLastYear(bare))
 	interpolated = interpolateWordRe.is(name) || interpolateToolRe.is(name) ||
 		(!episode && filmRateRe.is(name) && !hfrRe.is(name))
 	return upscaled, interpolated
+}
+
+// afterLastYear reports whether a film's name holds the bare word after its
+// last year, where tags go even before the resolution ("Film.2003.Upscaled.
+// 2160p"); a year-like number in the title comes before the real year
+// ("2012.Upscale.Living.2019", "Blade.Runner.2049.The.Upscale.Cut.2017").
+func afterLastYear(name string) bool {
+	y := lastYearRe.last(name)
+	if !y.ok() {
+		return false
+	}
+	for _, m := range upscaleBareRe.findAll(name) {
+		if m.index() > y.index() {
+			return true
+		}
+	}
+	return false
 }
