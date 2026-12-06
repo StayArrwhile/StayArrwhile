@@ -55,7 +55,9 @@ test("for documentation only, Full's base image and parts are skipped; the verdi
   // The parts need the base image (on GitHub's runners), so they go with it.
   assert.match(ifOf(job('full-part')), /needs\.full-base\.result == 'success'/)
   const verdict = job('full-split')
-  assert.match(verdict, /\n {4}needs: \[quick, quick-pc, changes, full-base, full-part\]\n/)
+  assert.match(verdict, /\n {4}needs: \[quick, quick-pc, changes, full-base, full-part, full-windows\]\n/)
+  // Windows PowerShell's part is skipped for documentation only, like the others.
+  assert.match(ifOf(job('full-windows')), /&& needs\.changes\.outputs\.docs_only != 'true' &&/)
   assert.doesNotMatch(ifOf(verdict), /docs_only/, 'it runs whenever Full is wanted, documentation or not')
   assert.match(verdict, /- name: Documentation only\?\n {8}if: runner\.environment == 'github-hosted' && needs\.changes\.outputs\.docs_only == 'true'\n/)
   assert.match(runOf(verdict, 'Documentation only?'), /^echo "Documentation only: the app's tests aren't needed/)

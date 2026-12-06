@@ -206,7 +206,7 @@ func (im *Importer) importSeries(ctx context.Context, d dbgen.Download, o Option
 		if fromFile := parser.ParseEpisodeQuality(filepath.Base(v.Name)); fromFile.Named() {
 			ef.quality = fromFile
 		}
-		ef.quality = parser.FileQuality(ef.quality, grabbedQuality(grabbed)) // audit R1-4, Q-2
+		ef.quality = fileQuality(ef.quality, grabbed) // audit R1-4, Q-2
 		ef.score = int(d.CfScore)
 		if grabbed.Candidate.Title == "" {
 			_, ef.score = decision.ScoreFormats(dctx.Formats, dctx.Profile, decision.FormatInput{Title: d.Title, Parsed: p,
@@ -241,9 +241,12 @@ func (im *Importer) importSeries(ctx context.Context, d dbgen.Download, o Option
 		}
 		if existing != nil && !o.Force {
 			rank, _ := dctx.Profile.Rank(ef.quality.Quality.ID)
-			if !decision.IsUpgrade(dctx.Profile, existing, rank, ef.score, ef.quality.Revision, dctx.Settings.PropersAndRepacks) {
+			if !decision.IsUpgrade(dctx.Profile, existing, rank, ef.score, ef.quality.Revision, releaseGroup(grabbed, ef.parsed), sr.SeriesType == "anime", dctx.Settings.PropersAndRepacks) {
 				have, _ := quality.ByID(existing.QualityID)
 				ef.note = fmt.Sprintf("you have %s already", have.Name)
+				if why := decision.RevisionWhyNot(existing, ef.quality.Revision, ef.score, releaseGroup(grabbed, ef.parsed), sr.SeriesType == "anime", dctx.Settings.PropersAndRepacks); why != "" {
+					ef.note += "; this is " + why
+				}
 				skipped = append(skipped, fmt.Sprintf("%s (not an upgrade: %s)", filepath.Base(ef.video.Name), ef.note))
 				continue
 			}
@@ -479,7 +482,7 @@ func (im *Importer) importSeries(ctx context.Context, d dbgen.Download, o Option
 			mf, err := qtx.CreateMediaFile(ctx, dbgen.CreateMediaFileParams{
 				Kind: "episode", ItemID: sr.ID, Path: filepath.ToSlash(p.dest), Size: st.Size(), QualityID: int64(q.Quality.ID),
 				RevisionVersion: int64(max(q.Revision.Version, 1)), RevisionReal: int64(q.Revision.Real), IsRepack: b2i(q.Revision.IsRepack),
-				CfScore: int64(p.ef.score), ReleaseGroup: p.ef.parsed.ReleaseGroup, SceneName: d.Title, LanguagesJson: string(langs),
+				CfScore: int64(p.ef.score), ReleaseGroup: releaseGroup(grabbed, p.ef.parsed), SceneName: d.Title, LanguagesJson: string(langs),
 				MediainfoJson: "{}", DateAdded: now,
 			})
 			if err != nil {

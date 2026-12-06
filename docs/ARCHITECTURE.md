@@ -243,6 +243,7 @@ IDs are integer PKs. Timestamps are UTC unix ms. Flexible provider data goes in 
   - `STAYARR_PORT=6262`
   - `STAYARR_BIND=0.0.0.0`
   - `STAYARR_URL_BASE`
+  - `STAYARR_TRUSTED_PROXIES` (reverse proxies beyond loopback whose forwarded headers are believed)
   - `STAYARR_CONFIG=/config`
   - `STAYARR_LOG_LEVEL=info`
   - `TZ`
