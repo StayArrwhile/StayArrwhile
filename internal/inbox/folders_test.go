@@ -31,3 +31,16 @@ func TestMakeFoldersAgreesWithThePlansCheck(t *testing.T) {
 		}
 	}
 }
+
+// A folder outside the music root, or the root itself, is never made.
+func TestMakeFoldersRefusesWhatIsntBelowTheRoot(t *testing.T) {
+	base := t.TempDir()
+	root := filepath.Join(base, "music")
+	s := &Service{}
+	for _, dir := range []string{filepath.Join(base, "elsewhere", "Album"), filepath.Join(root, "..", "music2", "Album"), root} {
+		var j Journal
+		if err := s.makeFolders(root, dir, &j); err == nil || len(j.MadeFolders) != 0 {
+			t.Errorf("%s: made %v (%v)", dir, j.MadeFolders, err)
+		}
+	}
+}
