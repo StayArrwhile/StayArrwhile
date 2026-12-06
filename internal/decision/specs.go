@@ -395,13 +395,15 @@ func IsUpgrade(p Profile, e *ExistingFile, candRank, candScore int, candRev qual
 	return e.CFScore < p.CutoffFormatScore && candScore >= e.CFScore+max(p.MinUpgradeFormatScore, 1)
 }
 
-// guessedOverKnown is a release that names no source over a file whose
-// source is known. Its quality is a guess from the resolution alone
-// ("2160p.x265" reads as HDTV-2160p, which ranks above a Remux-1080p), so
-// it may fill a title with no file, or replace a file whose quality is a
-// guess too, but it doesn't replace a known source.
+// guessedOverKnown is a 2160p release that names no source over a file
+// whose source is known. Its quality is a guess from the resolution alone
+// ("2160p.x265" reads as HDTV-2160p, which ranks above a Remux-1080p), and
+// a fake 4K hides behind such names, so it may fill a title with no file,
+// or replace a file whose quality is a guess too, but it doesn't replace a
+// known source. At 1080p and below a guess upgrades as before: fansub
+// groups name no source, and their 1080p is worth taking over a 720p.
 func guessedOverKnown(s *evalState, e *ExistingFile) bool {
-	return s.parsed.Quality.SourceGuessed && !e.SourceGuessed
+	return s.parsed.Quality.SourceGuessed && s.q.Resolution >= 2160 && !e.SourceGuessed
 }
 
 func checkUpgrade(s *evalState) string {
