@@ -117,6 +117,9 @@ type Context struct {
 	FallbackEpisodes map[int64]bool
 	// Disk is the disk-aware stage at the title's root folder (F18).
 	Disk DiskStage
+	// Replace is a search for a copy that fits, over a file that doesn't
+	// (replace.go); nil for every other search.
+	Replace *Replace
 
 	preferred Protocol
 }
@@ -177,6 +180,9 @@ type evalState struct {
 	// minSeeders and seedersFrom: what a torrent needs, and who says so.
 	minSeeders  int
 	seedersFrom string
+	// replace: the release is judged as a copy to replace a file that
+	// doesn't fit (replace.go).
+	replace bool
 }
 
 type spec struct {
@@ -205,6 +211,8 @@ var specs = []spec{
 	{CodeSeasonPack, true, checkSeasonPack},
 	{CodeDiscography, true, checkDiscography},
 	{CodeWrongEdition, true, checkEdition},
+	{CodeLowerThanFile, true, checkLowerThanFile},
+	{CodeNoSpare, true, checkNoSpare},
 
 	{CodeInQueue, false, checkQueue},
 	{CodeIndexerUnavailable, false, checkIndexer},
@@ -360,7 +368,7 @@ func CutoffMet(p Profile, e *ExistingFile) bool {
 
 func checkCutoff(s *evalState) string {
 	e := s.item.Existing
-	if e == nil || !CutoffMet(s.ctx.Profile, e) {
+	if e == nil || s.replace || !CutoffMet(s.ctx.Profile, e) {
 		return ""
 	}
 	if s.ctx.Profile.CutoffFormatScore > 0 {
@@ -437,7 +445,7 @@ func revisionWhyNot(e *ExistingFile, rev quality.Revision, score int, group stri
 
 func checkUpgrade(s *evalState) string {
 	e := s.item.Existing
-	if e == nil || CutoffMet(s.ctx.Profile, e) {
+	if e == nil || s.replace || CutoffMet(s.ctx.Profile, e) {
 		return "" // no file, or the cutoff rule already explained it
 	}
 	if !s.ctx.Profile.UpgradeAllowed {
@@ -745,39 +753,6 @@ func checkAvailability(s *evalState) string {
 		return ""
 	}
 	return fmt.Sprintf("Not available yet: counts as released from %s", s.item.AvailableFrom.Format("Mon 2 Jan 2006"))
-}
-
-func checkFreeSpace(s *evalState) string {
-	if s.ctx.FreeSpace < 0 || s.ctx.Settings.FreeSpaceFloor <= 0 {
-		return ""
-	}
-	after := s.ctx.FreeSpace - s.cand.Size
-	if after >= s.ctx.Settings.FreeSpaceFloor {
-		return ""
-	}
-	where := s.ctx.Location
-	if where == "" {
-		where = "the library disk"
-	}
-	return fmt.Sprintf("Only %s would be left on %s; the floor is %s", FormatBytes(max(after, 0)), where, FormatBytes(s.ctx.Settings.FreeSpaceFloor))
-}
-
-// checkUpgradesPaused holds a release that would replace the title's file
-// while the disk is filling up (F18). Only real upgrades are held: one the
-// other specs refuse anyway gets no second reason.
-func checkUpgradesPaused(s *evalState) string {
-	e := s.item.Existing
-	if !s.ctx.Disk.PauseUpgrades || e == nil || !s.allowed || !s.ctx.Profile.UpgradeAllowed || CutoffMet(s.ctx.Profile, e) {
-		return ""
-	}
-	if !isUpgradeAt(s.ctx.Profile, e, candidateAt(s), s.score, s.rev, s.parsed.ReleaseGroup, s.item.IsAnime(), s.ctx.Settings.PropersAndRepacks) ||
-		guessedOverKnown(s, e) {
-		return ""
-	}
-	if s.ctx.Disk.Why == "" {
-		return "Upgrades are paused while the disk fills up; titles with no file are still grabbed"
-	}
-	return fmt.Sprintf("Upgrades are paused while the disk fills up (%s); titles with no file are still grabbed", s.ctx.Disk.Why)
 }
 
 // FormatBytes renders sizes the way the UI does: "11.2 GB".

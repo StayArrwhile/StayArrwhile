@@ -31,10 +31,14 @@ func (s *Server) episodeFits(ctx context.Context, seriesID int64, eps []apigen.E
 		return
 	}
 	for i := range eps {
-		if f, ok := fits[eps[i].Id]; ok && eps[i].File != nil {
+		if eps[i].File == nil {
+			continue
+		}
+		if f, ok := fits[eps[i].Id]; ok {
 			ff := toFileFit(f)
 			eps[i].File.Fit = &ff
 		}
+		eps[i].File.Replaced = s.fileReplaced(ctx, "episode", eps[i].Id, eps[i].File.Id)
 	}
 }
 
@@ -45,4 +49,17 @@ func toFileFit(f library.FileFit) apigen.FileFit {
 		out.Reasons = append(out.Reasons, apigen.Misfit{Code: apigen.MisfitCode(m.Code), Text: m.Text})
 	}
 	return out
+}
+
+// fileReplaced says a file came in by a replace (nil: it didn't).
+func (s *Server) fileReplaced(ctx context.Context, kind string, itemID, fileID int64) *apigen.FitReplaced {
+	rp, err := s.Profiles.LatestReplaced(ctx, kind, itemID)
+	if err != nil || rp == nil || rp.FileID != fileID {
+		return nil
+	}
+	out := apigen.FitReplaced{At: rp.At, FromRelease: rp.FromRelease, FromReasons: make([]apigen.Misfit, 0, len(rp.FromReasons))}
+	for _, m := range rp.FromReasons {
+		out.FromReasons = append(out.FromReasons, apigen.Misfit{Code: apigen.MisfitCode(m.Code), Text: m.Text})
+	}
+	return &out
 }

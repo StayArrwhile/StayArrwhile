@@ -282,6 +282,16 @@ type Film struct {
 	SpokenLanguagesJson string
 }
 
+type FitReplaced struct {
+	ID              int64
+	FileID          *int64
+	ItemKind        string
+	ItemID          int64
+	ReplacedAt      int64
+	FromRelease     string
+	FromReasonsJson string
+}
+
 type FoundOnDisk struct {
 	ID           int64
 	Kind         string

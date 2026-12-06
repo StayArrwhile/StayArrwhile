@@ -41,7 +41,7 @@ func fitVerdict(dctx *decision.Context, item decision.Item, f decision.FileFacts
 	if len(ms) == 0 {
 		return nil, false
 	}
-	if (o.Force && slices.Contains(o.Answered, CodeDoesntFit)) || chosenDespite(dctx, item, f, grabbed, ms, whole) {
+	if o.settled(CodeDoesntFit) || chosenDespite(dctx, item, f, grabbed, ms, whole) {
 		return ms, false
 	}
 	return ms, true
@@ -169,6 +169,13 @@ func fileLanguages(item decision.Item, release string, grabbed decision.Decision
 	return decision.NamedLanguages(named, grabbed.Candidate.Languages, fromFile)
 }
 
+// settled reports whether a person answered a card of this code for the
+// download with Import anyway (or Replace anyway): only that card's own
+// answer settles its check.
+func (o Options) settled(code string) bool {
+	return o.Force && slices.Contains(o.Answered, code)
+}
+
 // skipsAudio says whether the audio check is settled by a person's Import
 // anyway: on its own card, or on any card but the doesn't-fit one, which
 // says nothing of the audio (the check still runs after it).
@@ -187,8 +194,13 @@ func grabbedQuality(d decision.Decision) parser.QualityResult {
 }
 
 // doesntFit is the hold for files that don't fit, naming each and why.
-func doesntFit(profile string, why []string, files []FileInfo) *Blocked {
-	return &Blocked{Code: CodeDoesntFit, Title: "Import blocked: this copy doesn't fit " + profile,
+// A replacement that doesn't fit either says so.
+func doesntFit(profile string, replacing bool, why []string, files []FileInfo) *Blocked {
+	title := "Import blocked: this copy doesn't fit " + profile
+	if replacing {
+		title = "Import blocked: the replacement doesn't fit " + profile + " either"
+	}
+	return &Blocked{Code: CodeDoesntFit, Title: title,
 		Detail: strings.Join(why, " ") + " Blocking it keeps it from being grabbed again; Import anyway keeps it as it is.",
 		Files:  files,
 		Choices: []Choice{{Action: "blocklist_search", Label: "Block and search again", Primary: true},
@@ -243,14 +255,28 @@ func notUpgrade(dctx *decision.Context, existing *decision.ExistingFile, q parse
 		Choices: []Choice{{Action: "remove", Label: "Remove download", Primary: true}, {Action: "import_anyway", Label: "Replace anyway"}}}
 }
 
-// filmFit is the guard for a film's file.
-func (im *Importer) filmFit(ctx context.Context, dctx *decision.Context, item decision.Item, d dbgen.Download, q parser.QualityResult,
-	langs []string, video FileInfo, grabbed decision.Decision, files []FileInfo, o Options) ([]decision.Misfit, *Blocked) {
+// filmChecks are a film import's checks before anything moves: it is still
+// an upgrade over the file it has, or a replace over a file that still
+// doesn't fit (fitreplace.go); and the new file fits. It returns what a
+// replace goes over and why a file that goes in anyway is kept.
+func (im *Importer) filmChecks(ctx context.Context, dctx *decision.Context, film dbgen.Film, item decision.Item, d dbgen.Download,
+	q parser.QualityResult, score int, group string, langs []string, video FileInfo, grabbed decision.Decision, files []FileInfo,
+	o Options) (*replaceOver, []decision.Misfit, *Blocked) {
+	over := im.overMisfit(ctx, grabbed, film.FileID)
+	if over == nil && !o.settled(CodeKeptFile) && im.keptOver(ctx, grabbed, film.FileID) {
+		return nil, nil, keptHold(files)
+	}
+	if over == nil {
+		guessed := !sourceNamed(false, filepath.Base(video.Name), d.Title, grabbed.Candidate.Title)
+		if held := notUpgrade(dctx, item.Existing, q, score, group, guessed, files, o); held != nil {
+			return nil, nil, held
+		}
+	}
 	keep, hold := im.judge(ctx, dctx, item, grabFacts(item, d.Title, grabbed, langs, q.Quality, video), video.Name, grabbed, o, 0)
 	if hold {
-		return nil, doesntFit(dctx.Profile.Name, []string{misfitWords(keep)}, files)
+		return nil, nil, doesntFit(dctx.Profile.Name, grabbed.Replace, []string{misfitWords(keep)}, files)
 	}
-	return keep, nil
+	return over, keep, nil
 }
 
 // episodeIDs are the episodes' row ids.

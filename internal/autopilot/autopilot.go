@@ -103,6 +103,8 @@ type Settings struct {
 	Disk Disk `json:"disk"`
 	// Size is "Sizes the indexer got wrong" (#184, realsize.go).
 	Size Size `json:"size"`
+	// Fit is "Files that don't fit" their profile (fit.go).
+	Fit FitSettings `json:"fit"`
 }
 
 // Fallback lowers the bar for a title that has waited its profile's
@@ -201,6 +203,7 @@ func Defaults() Settings {
 		Disk:      Disk{Mode: Auto},
 		// The owner's own profile refuses what it stops.
 		Size: Size{Mode: Auto},
+		Fit:  FitSettings{Mode: Ask},
 	}
 }
 
@@ -242,6 +245,9 @@ func (st Settings) Validate() error {
 	}
 	if !in(st.Leftovers.Mode, Off, Ask, Auto) {
 		return &ValidationError{"leftovers.mode", "Pick Off, Ask me or Automatic."}
+	}
+	if !in(st.Fit.Mode, Off, Ask) {
+		return &ValidationError{"fit.mode", "Pick Off or Ask me: replacing files by itself comes in a later release."}
 	}
 	if !in(st.Fallback.Mode, Off, Ask, Auto) {
 		return &ValidationError{"fallback.mode", "Pick Off, Ask me or Automatic."}
@@ -329,7 +335,7 @@ type Service struct {
 	leftNext time.Time
 	// fallbackNext and diskNext: when Lower the bar and Save disk space look
 	// next.
-	fallbackNext, diskNext time.Time
+	fallbackNext, diskNext, fitNext time.Time
 }
 
 // Load returns the settings, defaults filled in.
@@ -354,6 +360,9 @@ func (s *Service) Save(ctx context.Context, st Settings) (Settings, error) {
 	}
 	if st.Fallback.Mode == "" {
 		st.Fallback = s.Load(ctx).Fallback
+	}
+	if st.Fit.Mode == "" {
+		st.Fit = s.Load(ctx).Fit
 	}
 	if st.Disk.Mode == "" {
 		st.Disk = s.Load(ctx).Disk
@@ -553,6 +562,8 @@ func (s *Service) Resolve(ctx context.Context, id int64, action string) error {
 		s.drop(ctx, c.Key)
 	case AreaFallback:
 		err = s.resolveFallback(ctx, c, action)
+	case AreaFit:
+		err = s.resolveFit(ctx, c, action)
 	case AreaDisk:
 		err = s.resolveDisk(ctx, c, action)
 	case AreaSize:
@@ -618,6 +629,7 @@ func (s *Service) Run(ctx context.Context) {
 		s.leftoversTick(ctx)
 		s.fallbackTick(ctx)
 		s.diskTick(ctx)
+		s.fitTick(ctx)
 		select {
 		case <-ctx.Done():
 			return

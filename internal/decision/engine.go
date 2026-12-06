@@ -83,6 +83,7 @@ func evaluateOne(ctx *Context, item Item, c Candidate) Decision {
 	langs = ResolveLanguages(langs, item.OriginalLanguage)
 	s := &evalState{ctx: ctx, item: item, cand: c, parsed: p, q: p.Quality.Quality, rev: p.Quality.Revision, langs: langs, named: named}
 	s.rank, s.allowed = ctx.Profile.rank(s.q.ID)
+	s.replace = replacing(ctx, item)
 	fallback, byFallback := ctx.fallbackFor(item), false
 	if !s.allowed && fallback && s.rank >= 0 && ctx.Profile.Fallback.Allows(s.q.ID) {
 		s.allowed, byFallback = true, true
@@ -102,7 +103,7 @@ func evaluateOne(ctx *Context, item Item, c Candidate) Decision {
 		s.minSeeders, s.seedersFrom, seeds = ctx.seedersFor(c, fallback)
 		d.MinSeeders, byFallback = s.minSeeders, byFallback || seeds
 	}
-	d.Fallback = byFallback
+	d.Fallback, d.Replace = byFallback, s.replace
 	for _, sp := range specs {
 		if msg := sp.check(s); msg != "" {
 			d.Rejections = append(d.Rejections, Rejection{Code: sp.code, Message: msg, Permanent: sp.permanent})
@@ -291,7 +292,7 @@ func DelayProfileFor(profiles []DelayProfile, tags []int) *DelayProfile {
 }
 
 func applyDelay(ctx *Context, item Item, ds []Decision) {
-	if ctx.Search == "manual" || len(ds) == 0 || !ds[0].Recommended {
+	if ctx.Search == "manual" || ctx.Replace != nil || len(ds) == 0 || !ds[0].Recommended {
 		return
 	}
 	if until, pending := PendingUntil(ctx, item, ds[0]); pending {

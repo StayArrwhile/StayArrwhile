@@ -88,3 +88,11 @@ func (a *App) refreshed(ctx context.Context, kind string, id int64) {
 	}
 	a.checkTitle(ctx, kind, id)
 }
+
+// keepTitle keeps the files a person added from Found on disk as they are,
+// should they not fit their profile.
+func (a *App) keepTitle(ctx context.Context, kind string, id int64) {
+	if err := a.Profiles.KeepTitle(ctx, kind, id); err != nil && ctx.Err() == nil {
+		a.Log.Warn("keep the files added from Found on disk as they are", "item_kind", kind, "item_id", id, "err", err)
+	}
+}

@@ -105,3 +105,46 @@ GROUP BY e.series_id;
 SELECT e.id AS episode_id, mi.file_id, mi.reasons_json, mi.checked_at, mi.kept, mi.searched_at, mi.search_note
 FROM episodes e JOIN misfit_files mi ON mi.file_id = e.file_id
 WHERE e.series_id = ? AND mi.reasons_json <> '[]';
+
+-- name: ListMisfitDetails :many
+-- Every file that doesn't fit, with its title and what has been done about
+-- it: the Needs you card reads it.
+SELECT mi.file_id, mi.reasons_json, mi.checked_at, mi.asked_at, mi.kept, mi.searched_at, mi.search_note,
+       mf.kind, mf.size, mf.scene_name, mf.quality_id, mf.item_id,
+       CAST(coalesce(f.id, 0) AS INTEGER) AS film_id,
+       CAST(coalesce(f.title, s.title, '') AS TEXT) AS title,
+       CAST(coalesce(f.year, s.year, 0) AS INTEGER) AS year,
+       CAST(coalesce(f.monitored, s.monitored, 0) AS INTEGER) AS monitored,
+       CAST(coalesce(f.profile_id, s.profile_id, 0) AS INTEGER) AS profile_id
+FROM misfit_files mi
+JOIN media_files mf ON mf.id = mi.file_id
+LEFT JOIN films f ON mf.kind = 'film' AND f.file_id = mf.id
+LEFT JOIN series s ON mf.kind = 'episode' AND s.id = mf.item_id
+WHERE mi.reasons_json <> '[]'
+ORDER BY mi.checked_at, mi.file_id;
+
+-- name: KeepMisfitFile :execrows
+-- A file a person keeps as it is (Keep this file, an import they forced, a
+-- file added from Found on disk): its row is made if it has none (it fits
+-- now: no reasons), so it is still kept should it stop fitting.
+INSERT INTO misfit_files (file_id, reasons_json, checked_at, kept)
+SELECT @file_id, '[]', @checked_at, 1
+WHERE EXISTS (SELECT 1 FROM media_files WHERE id = @file_id)
+ON CONFLICT (file_id) DO UPDATE SET kept = 1;
+
+-- name: UnkeepMisfitFile :execrows
+UPDATE misfit_files SET kept = 0 WHERE file_id = @file_id AND kept = 1;
+
+-- name: SetMisfitAsked :execrows
+UPDATE misfit_files SET asked_at = @asked_at WHERE file_id = @file_id;
+
+-- name: AddFitReplaced :exec
+-- A file that came in by a replace (one record per file).
+INSERT INTO fit_replaced (file_id, item_kind, item_id, replaced_at, from_release, from_reasons_json)
+VALUES (@file_id, @item_kind, @item_id, @replaced_at, @from_release, @from_reasons_json)
+ON CONFLICT (file_id) DO UPDATE SET
+    item_kind = excluded.item_kind, item_id = excluded.item_id, replaced_at = excluded.replaced_at,
+    from_release = excluded.from_release, from_reasons_json = excluded.from_reasons_json;
+
+-- name: LatestFitReplaced :one
+SELECT * FROM fit_replaced WHERE item_kind = @item_kind AND item_id = @item_id ORDER BY replaced_at DESC, id DESC LIMIT 1;

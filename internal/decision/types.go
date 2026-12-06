@@ -361,6 +361,10 @@ type Decision struct {
 	// release in: a quality the profile itself doesn't allow, or fewer
 	// seeders than its own minimum.
 	Fallback bool `json:"fallback,omitempty"`
+	// Replace is set on a release judged as a copy to replace a file that
+	// doesn't fit its profile (Context.Replace): its grab says so, and the
+	// importer takes it over that file, lower quality or not.
+	Replace bool `json:"replace,omitempty"`
 }
 
 // Accepted reports whether nothing rejected the release.

@@ -9,6 +9,36 @@ import (
 	"context"
 )
 
+const addFitReplaced = `-- name: AddFitReplaced :exec
+INSERT INTO fit_replaced (file_id, item_kind, item_id, replaced_at, from_release, from_reasons_json)
+VALUES (?1, ?2, ?3, ?4, ?5, ?6)
+ON CONFLICT (file_id) DO UPDATE SET
+    item_kind = excluded.item_kind, item_id = excluded.item_id, replaced_at = excluded.replaced_at,
+    from_release = excluded.from_release, from_reasons_json = excluded.from_reasons_json
+`
+
+type AddFitReplacedParams struct {
+	FileID          *int64
+	ItemKind        string
+	ItemID          int64
+	ReplacedAt      int64
+	FromRelease     string
+	FromReasonsJson string
+}
+
+// A file that came in by a replace (one record per file).
+func (q *Queries) AddFitReplaced(ctx context.Context, arg AddFitReplacedParams) error {
+	_, err := q.db.ExecContext(ctx, addFitReplaced,
+		arg.FileID,
+		arg.ItemKind,
+		arg.ItemID,
+		arg.ReplacedAt,
+		arg.FromRelease,
+		arg.FromReasonsJson,
+	)
+	return err
+}
+
 const clearKeptMisfitIf = `-- name: ClearKeptMisfitIf :execrows
 UPDATE misfit_files SET reasons_json = '[]', checked_at = ?1
 WHERE file_id = ?2 AND kept = 1 AND reasons_json <> '[]'
@@ -153,6 +183,53 @@ func (q *Queries) GetMisfit(ctx context.Context, fileID int64) (MisfitFile, erro
 	return i, err
 }
 
+const keepMisfitFile = `-- name: KeepMisfitFile :execrows
+INSERT INTO misfit_files (file_id, reasons_json, checked_at, kept)
+SELECT ?1, '[]', ?2, 1
+WHERE EXISTS (SELECT 1 FROM media_files WHERE id = ?1)
+ON CONFLICT (file_id) DO UPDATE SET kept = 1
+`
+
+type KeepMisfitFileParams struct {
+	FileID    int64
+	CheckedAt int64
+}
+
+// A file a person keeps as it is (Keep this file, an import they forced, a
+// file added from Found on disk): its row is made if it has none (it fits
+// now: no reasons), so it is still kept should it stop fitting.
+func (q *Queries) KeepMisfitFile(ctx context.Context, arg KeepMisfitFileParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, keepMisfitFile, arg.FileID, arg.CheckedAt)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
+const latestFitReplaced = `-- name: LatestFitReplaced :one
+SELECT id, file_id, item_kind, item_id, replaced_at, from_release, from_reasons_json FROM fit_replaced WHERE item_kind = ?1 AND item_id = ?2 ORDER BY replaced_at DESC, id DESC LIMIT 1
+`
+
+type LatestFitReplacedParams struct {
+	ItemKind string
+	ItemID   int64
+}
+
+func (q *Queries) LatestFitReplaced(ctx context.Context, arg LatestFitReplacedParams) (FitReplaced, error) {
+	row := q.db.QueryRowContext(ctx, latestFitReplaced, arg.ItemKind, arg.ItemID)
+	var i FitReplaced
+	err := row.Scan(
+		&i.ID,
+		&i.FileID,
+		&i.ItemKind,
+		&i.ItemID,
+		&i.ReplacedAt,
+		&i.FromRelease,
+		&i.FromReasonsJson,
+	)
+	return i, err
+}
+
 const listFilesForFit = `-- name: ListFilesForFit :many
 SELECT mf.id, mf.kind, mf.path, mf.scene_name, mf.quality_id, mf.languages_json, mf.size, mf.cf_score,
        f.id AS title_id, f.profile_id, f.original_language,
@@ -220,6 +297,85 @@ func (q *Queries) ListFilesForFit(ctx context.Context) ([]ListFilesForFitRow, er
 			&i.EpisodesRuntime,
 			&i.Episodes,
 			&i.DurationS,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listMisfitDetails = `-- name: ListMisfitDetails :many
+SELECT mi.file_id, mi.reasons_json, mi.checked_at, mi.asked_at, mi.kept, mi.searched_at, mi.search_note,
+       mf.kind, mf.size, mf.scene_name, mf.quality_id, mf.item_id,
+       CAST(coalesce(f.id, 0) AS INTEGER) AS film_id,
+       CAST(coalesce(f.title, s.title, '') AS TEXT) AS title,
+       CAST(coalesce(f.year, s.year, 0) AS INTEGER) AS year,
+       CAST(coalesce(f.monitored, s.monitored, 0) AS INTEGER) AS monitored,
+       CAST(coalesce(f.profile_id, s.profile_id, 0) AS INTEGER) AS profile_id
+FROM misfit_files mi
+JOIN media_files mf ON mf.id = mi.file_id
+LEFT JOIN films f ON mf.kind = 'film' AND f.file_id = mf.id
+LEFT JOIN series s ON mf.kind = 'episode' AND s.id = mf.item_id
+WHERE mi.reasons_json <> '[]'
+ORDER BY mi.checked_at, mi.file_id
+`
+
+type ListMisfitDetailsRow struct {
+	FileID      int64
+	ReasonsJson string
+	CheckedAt   int64
+	AskedAt     int64
+	Kept        int64
+	SearchedAt  int64
+	SearchNote  string
+	Kind        string
+	Size        int64
+	SceneName   string
+	QualityID   int64
+	ItemID      int64
+	FilmID      int64
+	Title       string
+	Year        int64
+	Monitored   int64
+	ProfileID   int64
+}
+
+// Every file that doesn't fit, with its title and what has been done about
+// it: the Needs you card reads it.
+func (q *Queries) ListMisfitDetails(ctx context.Context) ([]ListMisfitDetailsRow, error) {
+	rows, err := q.db.QueryContext(ctx, listMisfitDetails)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListMisfitDetailsRow{}
+	for rows.Next() {
+		var i ListMisfitDetailsRow
+		if err := rows.Scan(
+			&i.FileID,
+			&i.ReasonsJson,
+			&i.CheckedAt,
+			&i.AskedAt,
+			&i.Kept,
+			&i.SearchedAt,
+			&i.SearchNote,
+			&i.Kind,
+			&i.Size,
+			&i.SceneName,
+			&i.QualityID,
+			&i.ItemID,
+			&i.FilmID,
+			&i.Title,
+			&i.Year,
+			&i.Monitored,
+			&i.ProfileID,
 		); err != nil {
 			return nil, err
 		}
@@ -417,6 +573,35 @@ func (q *Queries) SeriesMisfitCounts(ctx context.Context) ([]SeriesMisfitCountsR
 		return nil, err
 	}
 	return items, nil
+}
+
+const setMisfitAsked = `-- name: SetMisfitAsked :execrows
+UPDATE misfit_files SET asked_at = ?1 WHERE file_id = ?2
+`
+
+type SetMisfitAskedParams struct {
+	AskedAt int64
+	FileID  int64
+}
+
+func (q *Queries) SetMisfitAsked(ctx context.Context, arg SetMisfitAskedParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, setMisfitAsked, arg.AskedAt, arg.FileID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
+const unkeepMisfitFile = `-- name: UnkeepMisfitFile :execrows
+UPDATE misfit_files SET kept = 0 WHERE file_id = ?1 AND kept = 1
+`
+
+func (q *Queries) UnkeepMisfitFile(ctx context.Context, fileID int64) (int64, error) {
+	result, err := q.db.ExecContext(ctx, unkeepMisfitFile, fileID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
 }
 
 const updateMediaFileScoreIf = `-- name: UpdateMediaFileScoreIf :execrows

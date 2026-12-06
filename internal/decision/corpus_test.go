@@ -52,6 +52,13 @@ type corpusCase struct {
 		SeriesType string `json:"seriesType"`
 	} `json:"item"`
 	Existing string `json:"existing"` // the title's file, a quality name
+	// ExistingGB is its size (GiB).
+	ExistingGB float64 `json:"existingGB"`
+	// Replace searches for a copy that fits over a file that doesn't: the
+	// lowest resolution it may have (0: any).
+	Replace *struct {
+		MinResolution int `json:"minResolution"`
+	} `json:"replace"`
 	// ExistingRelease is the title's file by its release name: its quality
 	// (unless Existing names one) and its score with the profile's formats,
 	// as the library scores a file.
@@ -247,7 +254,8 @@ func corpusContext(t *testing.T, c corpusCase) (*Context, Item) {
 		it.OtherFilms = func(string) ([]int, error) { return years, nil }
 	}
 	if c.Existing != "" {
-		it.Existing = &ExistingFile{QualityID: qualityID(t, c.Existing), Revision: quality.Revision{Version: 1}, Languages: []string{"english"}}
+		it.Existing = &ExistingFile{QualityID: qualityID(t, c.Existing), Revision: quality.Revision{Version: 1}, Languages: []string{"english"},
+			Size: int64(c.ExistingGB * (1 << 30))}
 		if f := c.ExistingFile; f != nil {
 			it.Existing.ReleaseGroup, it.Existing.CFScore = f.Group, f.Score
 			it.Existing.Revision = quality.Revision{Version: max(f.Version, 1), IsRepack: f.Repack}
@@ -264,6 +272,9 @@ func corpusContext(t *testing.T, c corpusCase) (*Context, Item) {
 			Languages: langs, OriginalLanguage: it.OriginalLanguage})
 		it.Existing = &ExistingFile{QualityID: q.ID, Revision: p.Quality.Revision, CFScore: score, Languages: langs,
 			SourceGuessed: !p.Quality.Named(), ReleaseGroup: p.ReleaseGroup}
+	}
+	if c.Replace != nil {
+		ctx.Replace = &Replace{MinResolution: c.Replace.MinResolution}
 	}
 	return ctx, it
 }

@@ -348,7 +348,7 @@ var droppable = map[string]string{
 	// History lines: the record of what happened; the thing itself is done.
 	"internal/downloads/poll.go:(*Service).failWith:AddHistory":   history,
 	"internal/importer/importer.go:(*Importer).Import:AddHistory": history,
-	"internal/found/found.go:(*Service).history:AddHistory":       history,
+	"internal/found/record.go:(*Service).history:AddHistory":      history,
 	"internal/subtitles/history.go:(*Service).history:AddHistory": history,
 
 	// Guard marks for torrents the VPN guard paused: a mark left only makes
