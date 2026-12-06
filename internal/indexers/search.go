@@ -317,6 +317,10 @@ func (s *Service) searchOne(ctx context.Context, r dbgen.Indexer, caps newznab.C
 
 // dedupe keeps one copy of a release several indexers list: the one from
 // the preferred indexer (lower priority number), then the better seeded.
+// When the copy kept has no size worth the name (none, a stand-in, a few
+// bytes misread) and the one dropped has, the kept copy takes it: the same
+// torrent weighs the same, and an unknown size isn't taken by itself where
+// the profile limits size.
 func dedupe(in []Found) ([]Found, map[int64]int) {
 	best := map[string]int{}
 	dups := map[int64]int{}
@@ -329,13 +333,15 @@ func dedupe(in []Found) ([]Found, map[int64]int) {
 			out = append(out, f)
 			continue
 		}
-		cur := out[i]
-		if f.Indexer.Priority < cur.Indexer.Priority || (f.Indexer.Priority == cur.Indexer.Priority && f.Release.Seeders > cur.Release.Seeders) {
-			dups[cur.Indexer.ID]++
-			out[i] = f
-		} else {
-			dups[f.Indexer.ID]++
+		keep, drop := out[i], f
+		if f.Indexer.Priority < keep.Indexer.Priority || (f.Indexer.Priority == keep.Indexer.Priority && f.Release.Seeders > keep.Release.Seeders) {
+			keep, drop = f, out[i]
 		}
+		dups[drop.Indexer.ID]++
+		if keep.Release.Size < MinVideoSize && drop.Release.Size > keep.Release.Size {
+			keep.Release.Size, keep.Release.SizeText, keep.Release.SizeStandIn = drop.Release.Size, drop.Release.SizeText, drop.Release.SizeStandIn
+		}
+		out[i] = keep
 	}
 	return out, dups
 }

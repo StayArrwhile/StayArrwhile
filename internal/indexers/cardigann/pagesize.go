@@ -8,12 +8,13 @@ import "strings"
 // fill the size from a constant (showRSS's text "512 MB" for every
 // release) or a default for when the page has none (EZTV's and the
 // NexusPHP sites' "512MB"). Read as a real size, a stand-in passed every
-// size rule for whatever the release really weighs.
-func (e *Engine) pageSize(text string) (int64, string) {
+// size rule for whatever the release really weighs. standIn says which it
+// was, for the log.
+func (e *Engine) pageSize(text string) (size int64, words string, standIn bool) {
 	if text != "" && e.standIn(text) {
-		return 0, text
+		return 0, text, true
 	}
-	return ParseSize(text), text
+	return ParseSize(text), text, false
 }
 
 // standIn reports whether text is what the definition's size field gives

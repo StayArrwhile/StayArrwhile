@@ -8,21 +8,39 @@ import (
 	"github.com/stayarrwhile/stayarrwhile/internal/indexers/newznab"
 )
 
-// MinVideoSize is a size no film or episode release can be under: 1 MB. A
-// smaller one was misread: a site's cell that runs on past the unit
-// (1337x's, "21.4 GB29", read as 21 bytes), a unit or a space the parser
-// doesn't know. Every misreading seen was tens of bytes; a real 7-minute
-// cartoon episode is 60 MB, a 2-minute short a few MB, so the line sits
-// far below them. A size of a few bytes slipped past every size rule: a
-// format such as "Size: over 10 GB" never matched it, a maximum never
-// caught it, and with no minimum it was grabbed at any size.
-const MinVideoSize = 1 << 20
+// MinVideoSize is a size no film or episode release can be under (1 MB,
+// decision.MinVideoSize): a smaller one was misread, a site's cell that
+// runs on past the unit (1337x's "21.4 GB29", read as 21 bytes), or a unit
+// or a space the parser doesn't know. A size of a few bytes slipped past
+// every size rule: a format such as "Size: over 10 GB" never matched it, a
+// maximum never caught it, and with no minimum it was grabbed at any size.
+const MinVideoSize = decision.MinVideoSize
 
-// sizeNotes remembers the indexers whose sizes couldn't be read, so the
-// log says so once for each.
+// sizeNotes remembers which indexers' sizes the log has spoken of, by
+// indexer and kind, so it says so once for each.
 type sizeNotes struct {
 	mu   sync.Mutex
-	seen map[int64]bool
+	seen map[sizeNote]bool
+}
+
+type sizeNote struct {
+	indexer int64
+	kind    string // misread | unknown
+}
+
+// first reports whether the log hasn't yet said this of the indexer.
+func (n *sizeNotes) first(id int64, kind string) bool {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	k := sizeNote{id, kind}
+	if n.seen[k] {
+		return false
+	}
+	if n.seen == nil {
+		n.seen = map[sizeNote]bool{}
+	}
+	n.seen[k] = true
+	return true
 }
 
 // videoCategories reports whether a release's categories make it a film or
@@ -44,26 +62,37 @@ func videoCategories(cats []int) bool {
 }
 
 // guardSize makes a video release's misread size unknown (0) rather than a
-// few bytes, and logs it once per indexer with the site's own words. video
+// few bytes, and tells the log, once per indexer, of a film or episode
+// whose size couldn't be read: misread, the definition's stand-in, words
+// the parser doesn't know, or none at all, with the site's own words. video
 // says the search was for a film or episodes, whatever the categories; else
-// the release's categories decide. An unknown size is shown as such, and the
-// decision engine doesn't take it by itself when the profile limits size.
+// the release's categories decide (the decision engine, which knows the
+// title, takes a size under 1 MB as unknown whatever the path). An unknown
+// size is shown as such, and isn't taken by itself where the profile
+// limits size.
 func (s *Service) guardSize(r dbgen.Indexer, rel *newznab.Release, video bool) {
-	if rel.Size <= 0 || rel.Size >= MinVideoSize || (!video && !videoCategories(rel.Categories)) {
+	if rel.Size >= MinVideoSize || (!video && !videoCategories(rel.Categories)) {
 		return
 	}
-	read := rel.Size
-	rel.Size = 0
-	s.sizes.mu.Lock()
-	first := !s.sizes.seen[r.ID]
-	if s.sizes.seen == nil {
-		s.sizes.seen = map[int64]bool{}
+	if rel.Size > 0 {
+		read := rel.Size
+		rel.Size = 0
+		if s.Log != nil && s.sizes.first(r.ID, "misread") {
+			s.Log.Warn("an indexer's release size couldn't be read; it is treated as unknown",
+				"indexer", r.Name, "indexer_id", r.ID, "release", rel.Title, "size_text", rel.SizeText,
+				"read_as", decision.FormatBytes(read), "why", "a film or episode can't weigh under 1 MB")
+		}
+		return
 	}
-	s.sizes.seen[r.ID] = true
-	s.sizes.mu.Unlock()
-	if first && s.Log != nil {
-		s.Log.Warn("an indexer's release size couldn't be read; it is treated as unknown",
-			"indexer", r.Name, "indexer_id", r.ID, "release", rel.Title, "size_text", rel.SizeText,
-			"read_as", decision.FormatBytes(read), "why", "a film or episode can't weigh under 1 MB")
+	why := "the indexer gives no size"
+	switch {
+	case rel.SizeStandIn:
+		why = "the definition fills it in (the same for every release), not the page"
+	case rel.SizeText != "":
+		why = "the site's words for it couldn't be read"
+	}
+	if s.Log != nil && s.sizes.first(r.ID, "unknown") {
+		s.Log.Warn("an indexer's release has no size that can be read; it is treated as unknown",
+			"indexer", r.Name, "indexer_id", r.ID, "release", rel.Title, "size_text", rel.SizeText, "why", why)
 	}
 }

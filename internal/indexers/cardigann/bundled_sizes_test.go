@@ -81,7 +81,7 @@ func TestBundledStandInSizesAreUnknown(t *testing.T) {
 		if r := got["Undertow S01E03 1080p WEB H264-NTb"]; r.Size != ParseSize("1.37 GB") {
 			t.Errorf("the page's size: %d bytes (%+v)", r.Size, rels)
 		}
-		if r, ok := got["Undertow S01E02 2160p WEB H265-FLUX"]; !ok || r.Size != 0 || r.SizeText != "512 MB" {
+		if r, ok := got["Undertow S01E02 2160p WEB H265-FLUX"]; !ok || r.Size != 0 || r.SizeText != "512 MB" || !r.SizeStandIn {
 			t.Errorf("the default stood in: %d bytes from %q, want unknown (%+v)", r.Size, r.SizeText, rels)
 		}
 	})
@@ -98,7 +98,10 @@ func TestBundledStandInSizesAreUnknown(t *testing.T) {
 		} {
 			text := c.text
 			e := New(&Definition{Search: Search{Fields: Fields{{Name: "size", SelectorBlock: SelectorBlock{Text: &text}}}}}, "x", "http://192.0.2.1/", nil, &http.Client{Timeout: time.Second})
-			got, _ := e.pageSize(strings.TrimSpace(mustRender(t, text, c.page)))
+			got, _, standIn := e.pageSize(strings.TrimSpace(mustRender(t, text, c.page)))
+			if standIn != (c.want == 0) {
+				t.Errorf("%q with %q on the page: stand-in %v", c.text, c.page, standIn)
+			}
 			if got != c.want {
 				t.Errorf("%q with %q on the page: %d bytes, want %d", c.text, c.page, got, c.want)
 			}

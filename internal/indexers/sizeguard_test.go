@@ -11,7 +11,9 @@ import (
 
 	"github.com/stayarrwhile/stayarrwhile/internal/clock"
 	"github.com/stayarrwhile/stayarrwhile/internal/db/dbtest"
+	dbgen "github.com/stayarrwhile/stayarrwhile/internal/db/gen"
 	"github.com/stayarrwhile/stayarrwhile/internal/events"
+	"github.com/stayarrwhile/stayarrwhile/internal/indexers/newznab"
 	"github.com/stayarrwhile/stayarrwhile/internal/logging"
 	"github.com/stayarrwhile/stayarrwhile/internal/secrets"
 	"github.com/stayarrwhile/stayarrwhile/internal/testfakes"
@@ -120,6 +122,69 @@ func TestVideoCategories(t *testing.T) {
 	} {
 		if got := videoCategories(c.cats); got != c.want {
 			t.Errorf("videoCategories(%v) = %v, want %v", c.cats, got, c.want)
+		}
+	}
+}
+
+// A film or episode whose size couldn't be read at all reads as 0, not a
+// few bytes, and the log said nothing of it. It says so now, once per
+// indexer, with the site's own words and why: the definition's stand-in,
+// words the parser doesn't know, or no size at all.
+func TestAnUnreadableSizeIsLoggedOnce(t *testing.T) {
+	var logs lockedBuffer
+	s := &Service{Log: slog.New(slog.NewTextHandler(&logs, nil))}
+	film := []int{2040}
+	for _, c := range []struct {
+		ix   dbgen.Indexer
+		rel  newznab.Release
+		says string
+	}{
+		{dbgen.Indexer{ID: 1, Name: "Lantern"}, newznab.Release{Title: "Northlight.2024.1080p.BluRay.x264-GRP", SizeText: "512 MB", SizeStandIn: true, Categories: film},
+			"the definition fills it in"},
+		{dbgen.Indexer{ID: 2, Name: "Breakwater"}, newznab.Release{Title: "Northlight.2024.1080p.BluRay.x264-GRP", SizeText: "1.5 Г", Categories: film},
+			"couldn't be read"},
+		{dbgen.Indexer{ID: 3, Name: "Jetty"}, newznab.Release{Title: "Northlight.2024.1080p.BluRay.x264-GRP", Categories: film},
+			"gives no size"},
+	} {
+		for range 2 {
+			rel := c.rel
+			s.guardSize(c.ix, &rel, true)
+		}
+		if n := strings.Count(logs.String(), "indexer="+c.ix.Name+" "); n != 1 {
+			t.Errorf("%s: logged %d times, want once:\n%s", c.ix.Name, n, logs.String())
+		}
+	}
+	for _, words := range []string{"the definition fills it in", "couldn't be read", "gives no size", `size_text="512 MB"`, `size_text="1.5 Г"`} {
+		if !strings.Contains(logs.String(), words) {
+			t.Errorf("the log doesn't say %q:\n%s", words, logs.String())
+		}
+	}
+	// An album's missing size isn't a film's.
+	before := logs.String()
+	rel := newznab.Release{Title: "The Northern Arc - Glass Weather (2022) [FLAC]", Categories: []int{3040}}
+	s.guardSize(dbgen.Indexer{ID: 4, Name: "Quay"}, &rel, false)
+	if logs.String() != before {
+		t.Errorf("an album's missing size was logged as a film's")
+	}
+}
+
+// The same torrent from two indexers: the preferred one's copy has no size
+// (a stand-in, or a cell that couldn't be read), the other's the real one.
+// The copy kept takes the size that was known, rather than being refused
+// for an unknown one.
+func TestDedupeKeepsAKnownSize(t *testing.T) {
+	const hash = "eeee000000000000000000000000000000000031"
+	noSize := Found{Indexer: dbgen.Indexer{ID: 1, Name: "Lantern", Priority: 10, Protocol: "torrent"},
+		Release: newznab.Release{Title: "Undertow S01E03 1080p WEB H264-NTb", InfoHash: hash, SizeText: "512 MB", SizeStandIn: true, Seeders: 1}}
+	sized := Found{Indexer: dbgen.Indexer{ID: 2, Name: "EZTV", Priority: 25, Protocol: "torrent"},
+		Release: newznab.Release{Title: "Undertow S01E03 1080p WEB H264-NTb [eztv]", InfoHash: hash, Size: 1471026299, SizeText: "1.37 GB", Seeders: 412}}
+	for _, in := range [][]Found{{noSize, sized}, {sized, noSize}} {
+		out, dups := dedupe(in)
+		if len(out) != 1 || out[0].Indexer.Name != "Lantern" || dups[2] != 1 {
+			t.Fatalf("kept %+v, dropped %v: want Lantern's copy (the preferred indexer)", out, dups)
+		}
+		if r := out[0].Release; r.Size != 1471026299 || r.SizeText != "1.37 GB" || r.SizeStandIn {
+			t.Errorf("the copy kept has %d bytes from %q (stand-in %v), want EZTV's 1471026299", r.Size, r.SizeText, r.SizeStandIn)
 		}
 	}
 }

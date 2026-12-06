@@ -12,12 +12,14 @@ import (
 )
 
 // Every popular public site with a page in testdata, through its bundled
-// definition unchanged: each film or TV release reads as the site shows it
-// or as unknown (0, the definition's stand-in), never as a few bytes or
-// kilobytes, which would slip past every size rule. The size
-// field's raw words come with each release, for the log.
+// definition unchanged: each film or TV release reads as the site shows it,
+// never as a few bytes or kilobytes, which would slip past every size rule.
+// Only a row the page gives no size for is unknown (EZTV's, where the
+// definition's default stands in). The size field's raw words come with
+// each release, for the log.
 func TestBundledSitesReadTheirSizes(t *testing.T) {
 	const minVideo = 1 << 20 // indexers.MinVideoSize
+	standIn := map[string]bool{"eztv/Undertow S01E02 2160p WEB H265-FLUX": true}
 	for _, c := range []struct {
 		id, fixture string
 		tls         bool
@@ -115,7 +117,12 @@ func TestBundledSitesReadTheirSizes(t *testing.T) {
 					continue
 				}
 				video++
-				if r.Size != 0 && r.Size < minVideo {
+				switch {
+				case standIn[c.id+"/"+r.Title]:
+					if r.Size != 0 || !r.SizeStandIn {
+						t.Errorf("%q: %d bytes from %q, want unknown (the definition's stand-in)", r.Title, r.Size, r.SizeText)
+					}
+				case r.Size < minVideo:
 					t.Errorf("%q reads as %d bytes from %q", r.Title, r.Size, r.SizeText)
 				}
 			}
