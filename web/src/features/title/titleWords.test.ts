@@ -183,6 +183,20 @@ describe('your copy', () => {
     ).toEqual([{ text: 'Blu-ray remux', tone: undefined }])
   })
 
+  it('says when the release name says the picture was upscaled or its frames made up', () => {
+    expect(
+      copyChips(copy({ upscaled: true, interpolated: true, source: 'WEB-DL' }))
+        .slice(0, 4)
+        .map((c) => (c.tone ? `${c.tone}:` : '') + c.text),
+    ).toEqual([
+      '2160p',
+      'warn:Upscaled from a lower resolution',
+      'warn:Interpolated to a higher frame rate',
+      'WEB-DL',
+    ])
+    expect(copyChips(copy({})).some((c) => c.tone === 'warn' && c.text.startsWith('Upscaled'))).toBe(false)
+  })
+
   it('the household gets the watching facts; owners also the file, the folder and where it came from', () => {
     const full = copyFacts(copy({}), clock)
     expect(full.map((f) => f.label)).toEqual([

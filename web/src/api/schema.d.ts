@@ -3797,6 +3797,80 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/music/inbox/file-sure": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** File every sure album in the inbox, one at a time (Ask me's "File all sure"), each only while still sure of the same match; 409 while the inbox is off */
+        post: operations["fileSureFromMusicInbox"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/music/inbox/{id}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** File one album as the look's best guess, or the guess picked; it is looked up again first, and refused when that guess isn't a match any more; 409 while the inbox is off */
+        post: operations["fileFromMusicInbox"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/music/inbox/{id}/ignore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Leave an album in the inbox, never filed or looked up (ignore false brings it back) */
+        post: operations["ignoreInMusicInbox"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/music/inbox/{id}/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Put a filed album's files back in the inbox, within 30 days, if nothing has changed them */
+        post: operations["undoMusicInboxFiling"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/music/artists": {
         parameters: {
             query?: never;
@@ -5070,8 +5144,11 @@ export interface components {
             /** Format: int64 */
             id: number;
             key: string;
-            /** @enum {string} */
-            area: "stalled" | "imports" | "subtitles" | "vpn" | "leftovers" | "fallback" | "disk" | "fit";
+            /**
+             * @description notice (v0.4.5): a one-time notice an upgrade left; any choice closes it
+             * @enum {string}
+             */
+            area: "stalled" | "imports" | "subtitles" | "vpn" | "leftovers" | "fallback" | "disk" | "fit" | "notice";
             itemKind: string;
             /** Format: int64 */
             itemId: number;
@@ -5120,10 +5197,10 @@ export interface components {
         };
         NeedsItem: {
             /**
-             * @description autopilot and vpn: v0.4.0; found: v0.4.1 (Found on disk)
+             * @description autopilot and vpn: v0.4.0; found: v0.4.1 (Found on disk); inbox: the music inbox
              * @enum {string}
              */
-            kind: "blocked" | "subtitles" | "storms" | "system" | "requests" | "autopilot" | "vpn" | "found";
+            kind: "blocked" | "subtitles" | "storms" | "system" | "requests" | "autopilot" | "vpn" | "found" | "inbox";
             count: number;
             title: string;
             detail: string;
@@ -6250,6 +6327,11 @@ export interface components {
              * @enum {string}
              */
             foundOnDisk?: "off" | "ask" | "automatic";
+            /**
+             * @description The music inbox (#93), while it's built only with STAYARR_MUSIC_INBOX=1: off (the default; not read), ask (identified and planned, filed when you say) or automatic (sure albums filed by themselves, the rest in Needs you). Left out keeps it
+             * @enum {string}
+             */
+            musicInbox?: "off" | "ask" | "automatic";
         };
         MediaManagementView: {
             settings: components["schemas"]["MediaManagementFull"];
@@ -7567,6 +7649,10 @@ export interface components {
             probedAt: number;
             /** @description Why the file couldn't be read, in plain words (empty when it could, or hasn't been tried) */
             probeError: string;
+            /** @description v0.4.5: its release name says it was upscaled from a lower resolution (an AI upscale), so it isn't a true copy of its resolution */
+            upscaled?: boolean;
+            /** @description v0.4.5: its release name says frames were made up to raise the frame rate (a film at 60 fps) */
+            interpolated?: boolean;
         };
         TitlePerson: {
             /** @description TMDB's person id */
@@ -8176,6 +8262,8 @@ export interface components {
             artistId?: number;
         };
         InboxList: {
+            /** @enum {string} */
+            mode: "off" | "ask" | "automatic";
             items: components["schemas"]["InboxItem"][];
         };
         /** @description One album in a music inbox (#93), a folder or the loose tracks of one album, and what a look found */
@@ -8196,7 +8284,7 @@ export interface components {
              * @description waiting: still being written, or a download client has it; had: the library has the album's files already
              * @enum {string}
              */
-            state: "new" | "waiting" | "sure" | "unsure" | "unknown" | "had" | "filing" | "filed" | "failed" | "ignored";
+            state: "new" | "waiting" | "sure" | "unsure" | "unknown" | "had" | "filing" | "filed" | "undoing" | "failed" | "ignored";
             /** @description Why it is in this state */
             note: string;
             /** @description What its tags or folder name say */
@@ -15017,6 +15105,122 @@ export interface operations {
                 };
             };
             404: components["responses"]["Problem"];
+        };
+    };
+    fileSureFromMusicInbox: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Queued */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Job"];
+                };
+            };
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    fileFromMusicInbox: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    /** @description The picked guess's release group (its groupMbid), with artistMbid; neither: the look's best guess */
+                    groupMbid?: string;
+                    /** @description The picked guess's artist (its artistMbid) */
+                    artistMbid?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Queued */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Job"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    ignoreInMusicInbox: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    ignore: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Saved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InboxItem"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    undoMusicInboxFiling: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Undone */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        summary: string;
+                    };
+                };
+            };
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            410: components["responses"]["Problem"];
+            500: components["responses"]["Problem"];
+            503: components["responses"]["Problem"];
         };
     };
     listArtists: {

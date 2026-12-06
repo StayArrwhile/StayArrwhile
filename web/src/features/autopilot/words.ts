@@ -62,6 +62,8 @@ export const areaWords: Record<string, string> = {
   fallback: 'Lower the bar',
   disk: 'Save disk space',
   fit: "Files that don't fit",
+  // v0.4.5: a one-time notice an upgrade left (the Upscaled and Interpolated formats).
+  notice: 'What changed',
 }
 
 /** The three-way choice every part of the autopilot has. */

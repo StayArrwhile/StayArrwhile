@@ -94,6 +94,12 @@ type Release struct {
 	UploadVol   float64   `json:"uploadVolumeFactor"`
 	MinRatio    float64   `json:"minimumRatio"`
 	Languages   []string  `json:"languages,omitempty"`
+	// SizeText is the site's own words for the size, where it gave words
+	// (a Cardigann site's cell), for the log when they can't be read.
+	SizeText string `json:"-"`
+	// SizeStandIn: the size was the definition's stand-in ("512 MB" for
+	// every release), not the page's, so it is unknown (0).
+	SizeStandIn bool `json:"-"`
 }
 
 // APIError is an <error code=… description=…/> response.

@@ -118,6 +118,12 @@ type MediaManagement struct {
 	// a suggested match; automatic: sure matches are added too (files are
 	// never moved by themselves).
 	FoundOnDisk string `json:"foundOnDisk"`
+
+	// The music inbox (#93): unsorted music dropped into a music root's
+	// _inbox, sorted into Artist/Album folders. off ("", the default): not
+	// read; ask: identified and planned, filed when the owner says;
+	// automatic: sure albums filed by themselves, the rest in Needs you.
+	MusicInbox string `json:"musicInbox"`
 }
 
 // FoundOnDisk modes.
@@ -293,6 +299,9 @@ func (m MediaManagement) Validate() error {
 	}
 	if m.FoundOnDisk != "" && !slices.Contains(FoundOnDiskModes, m.FoundOnDisk) { // "" reads as ask
 		c.add("foundOnDisk", "Pick off, ask or automatic.")
+	}
+	if m.MusicInbox != "" && !slices.Contains(FoundOnDiskModes, m.MusicInbox) { // "" reads as off
+		c.add("musicInbox", "Pick off, ask or automatic.")
 	}
 	if !isAbsPath(m.RecycleBin) {
 		c.add("recycleBin", "Use an absolute path, such as /media/_recycle.")
