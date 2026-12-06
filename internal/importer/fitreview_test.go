@@ -216,7 +216,7 @@ func TestFitGuardHoldsAPackEpisodeToItsShareOfThePack(t *testing.T) {
 	}
 }
 
-func recheckFrench(dctx *decision.Context, score int) {
+func withFrenchFormat(dctx *decision.Context, score int) {
 	dctx.Formats = append(dctx.Formats, decision.CustomFormat{ID: 99, Name: "Language: French",
 		Specs: []decision.FormatSpec{{Name: "French", Implementation: decision.SpecLanguage, Value: "2"}}})
 	dctx.Profile.FormatScores[99] = score
@@ -228,7 +228,7 @@ func recheckFrench(dctx *decision.Context, score int) {
 // "French" format scored below zero, and stored as French.
 func TestFitGuardDoesntReadATitleWordAsTheFilesLanguage(t *testing.T) {
 	dctx := guardCtx(nil)
-	recheckFrench(dctx, -10000)
+	withFrenchFormat(dctx, -10000)
 	item := decision.Item{Kind: "film", ID: 2, Title: "The French Lantern", Year: 2021, TMDbID: 812099, RuntimeMin: 108, OriginalLanguage: "english"}
 	title := "The.French.Lantern.2021.1080p.BluRay.x264-GRP"
 	grabbed := decision.Score(dctx, item, decision.Candidate{GUID: title, Title: title, Indexer: "Harbour", IndexerID: 1, Protocol: decision.Usenet,
