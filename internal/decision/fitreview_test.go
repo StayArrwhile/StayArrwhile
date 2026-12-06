@@ -149,3 +149,48 @@ func TestFitReadsTheReleasesLanguageWhenTheFileSaysNone(t *testing.T) {
 		t.Fatalf("stored languages %v: a German copy the grab accepts is flagged: %+v", stored, ms)
 	}
 }
+
+// The quality and size rules were skipped for any title that doesn't name
+// its source outright; a resolution alone ("1080p", read as HDTV-1080p) is
+// what the grab judged, and a file three times its limit fitted.
+func TestFitHoldsAGuessedSourceToItsSizeLimit(t *testing.T) {
+	p := Profile{Name: "HD-1080p", UpgradeAllowed: true, Cutoff: quality.Bluray1080p.ID, Language: "any",
+		Items: Allow(DefaultLadder(), quality.HDTV1080p.ID, GroupWEB1080p, quality.Bluray1080p.ID), FormatScores: map[int]int{}}
+	ctx := probeCtx(p, nil)
+	item := Item{Kind: "film", ID: 1, Title: "Northlight", Year: 2024, RuntimeMin: 112, OriginalLanguage: "english"}
+	_, maxB, ok := SizeLimits(ctx, item, quality.HDTV1080p.ID)
+	if !ok || maxB <= 0 {
+		t.Fatal("setup: no limit")
+	}
+	for _, title := range []string{"Northlight.2024.1080p.x264-GRP", "Northlight.2024.1080p.HDTV.x264-GRP"} {
+		if ms := CheckFit(ctx, item, FileFacts{Title: title, QualityID: quality.HDTV1080p.ID, Size: int64(maxB * 3)}); len(ms) == 0 {
+			t.Errorf("%s: three times its size limit, and it fits", title)
+		}
+	}
+}
+
+// A quality the caller knows (the grab judged it, the file's own name
+// states it) is judged whatever the title says.
+func TestFitJudgesAStatedQualityUnderATitleWithNone(t *testing.T) {
+	ctx := probeCtx(probeHD(), nil)
+	f := FileFacts{Title: "Northlight", QualityID: quality.Remux2160p.ID, Size: 58 << 30}
+	if ms := CheckFit(ctx, northlight, f); len(ms) != 0 {
+		t.Fatalf("setup: a title with no quality is judged: %+v", ms)
+	}
+	f.QualityStated = true
+	if ms := CheckFit(ctx, northlight, f); len(ms) == 0 || ms[0].Code != CodeQualityNotAllowed {
+		t.Fatalf("a stated Remux-2160p under HD-1080p: %+v", ms)
+	}
+}
+
+// The length read from a file counts up to twice its title's runtime (six
+// hours with none known): a length read wrong doesn't make any size fit.
+func TestJudgedRuntimeTakesTheFilesLengthWithinBounds(t *testing.T) {
+	for _, c := range []struct{ runtime, own, want int }{
+		{112, 0, 112}, {112, 100, 112}, {50, 100, 100}, {50, 1200, 100}, {0, 95, 95}, {0, 1200, 360}, {200, 500, 360},
+	} {
+		if got := JudgedRuntime(c.runtime, c.own); got != c.want {
+			t.Errorf("JudgedRuntime(%d, %d) = %d, want %d", c.runtime, c.own, got, c.want)
+		}
+	}
+}

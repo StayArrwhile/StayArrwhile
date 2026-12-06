@@ -317,10 +317,10 @@ func (j *Jobs) filmSearch(ctx context.Context, r *jobs.Run) error {
 
 func (j *Jobs) importDownload(ctx context.Context, r *jobs.Run) error {
 	var a struct {
-		DownloadID int64  `json:"downloadId"`
-		Force      bool   `json:"force"`
-		DeleteOld  bool   `json:"deleteOld"`
-		Answered   string `json:"answered"`
+		DownloadID int64    `json:"downloadId"`
+		Force      bool     `json:"force"`
+		DeleteOld  bool     `json:"deleteOld"`
+		Answered   []string `json:"answered"`
 	}
 	if err := r.Args(&a); err != nil {
 		return err

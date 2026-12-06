@@ -75,7 +75,8 @@ type Blocked struct {
 	Choices []Choice   `json:"choices"`
 	At      int64      `json:"at"`
 	// Match compares files and tracks for a doubtful album import (phase 8).
-	Match *AlbumMatch `json:"match,omitempty"`
+	Match    *AlbumMatch `json:"match,omitempty"`
+	Answered []string    `json:"answered,omitempty"` // the cards answered before this one
 }
 
 func (b *Blocked) Error() string { return b.Title + ": " + b.Detail }
@@ -158,9 +159,8 @@ func (im *Importer) afterFiles(ctx context.Context, ids ...int64) {
 type Options struct {
 	// Force skips the name and upgrade checks (a person said "import anyway").
 	Force bool
-	// Answered is the code of the card the person answered: Force lets in a
-	// file that doesn't fit only from its own card (CodeDoesntFit).
-	Answered string
+	// Answered are the cards a person answered on the way, in order (fit.go).
+	Answered []string
 	// DeleteOld deletes the files being replaced instead of recycling them
 	// (a person chose "Replace without keeping the old file").
 	DeleteOld bool
@@ -219,7 +219,7 @@ func (im *Importer) Import(ctx context.Context, id int64, o Options) error {
 	var b *Blocked
 	switch {
 	case errors.As(err, &b):
-		b.At = now
+		b.At, b.Answered = now, o.Answered
 		withExits(b)
 		bj, _ := json.Marshal(b)
 		still, err := im.Downloads.ImportOutcome(bg, d.ID, "blocked", b.Title, string(bj))
@@ -488,7 +488,7 @@ func (im *Importer) importFilm(ctx context.Context, d dbgen.Download, o Options)
 	if held != nil {
 		return held
 	}
-	read, held := im.audioCheck(ctx, dctx.Profile, item, video.Name, d.Title, o.Force)
+	read, held := im.audioCheck(ctx, dctx.Profile, item, video.Name, d.Title, o.skipsAudio())
 	if held != nil {
 		held.Files = files
 		return held
@@ -587,7 +587,7 @@ func (im *Importer) importFilm(ctx context.Context, d dbgen.Download, o Options)
 		extras = im.importExtras(src, video.Name, dest, d.Protocol, mm)
 	}
 
-	langs, _ := json.Marshal(fileLanguages(d.Title, grabbed, parsed.Languages))
+	langs, _ := json.Marshal(fileLanguages(item, d.Title, grabbed, parsed.Languages))
 	tx, err := im.DB.SQL.BeginTx(ctx, nil)
 	if err != nil {
 		return err
