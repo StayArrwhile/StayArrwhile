@@ -341,23 +341,18 @@ func checkQualityAllowed(s *evalState) string {
 	return fmt.Sprintf("%s isn't allowed in profile %s", s.q.Name, s.ctx.Profile.Name)
 }
 
-func existingRank(s *evalState) int {
-	r, _ := s.ctx.Profile.rank(s.item.Existing.QualityID)
-	return r
-}
-
 func existingName(e *ExistingFile) string {
 	q, _ := quality.ByID(e.QualityID)
 	return q.Name
 }
 
-// CutoffMet reports whether an existing file satisfies the profile.
+// CutoffMet reports whether an existing file satisfies the profile. A 2160p
+// file whose source is a guess counts just below Bluray-1080p (rankAt).
 func CutoffMet(p Profile, e *ExistingFile) bool {
 	if e == nil {
 		return false
 	}
-	r, _ := p.rank(e.QualityID)
-	return r >= p.cutoffRank() && e.CFScore >= p.CutoffFormatScore
+	return p.existingAt(e) >= 2*p.cutoffRank() && e.CFScore >= p.CutoffFormatScore
 }
 
 func checkCutoff(s *evalState) string {
@@ -372,27 +367,11 @@ func checkCutoff(s *evalState) string {
 	return fmt.Sprintf("Cutoff already met: you have %s; the cutoff is %s", existingName(e), s.ctx.Profile.CutoffName())
 }
 
-// IsUpgrade applies DECISION-ENGINE §3 to a candidate over an existing file.
+// IsUpgrade applies DECISION-ENGINE §3 to a candidate (at ladder position
+// candRank, its source named) over an existing file; a 2160p file whose
+// source is a guess counts just below Bluray-1080p (rankAt).
 func IsUpgrade(p Profile, e *ExistingFile, candRank, candScore int, candRev quality.Revision, propers string) bool {
-	if e == nil {
-		return true
-	}
-	exRank, _ := p.rank(e.QualityID)
-	cutoff := p.cutoffRank()
-	switch {
-	case candRank > exRank:
-		return exRank < cutoff
-	case candRank < exRank:
-		return false
-	}
-	// Same quality: a proper or repack, or a better custom-format score.
-	if propers != PropersDoNotUpgrade && candRev.Compare(e.Revision) > 0 {
-		return true
-	}
-	if candRev.Compare(e.Revision) < 0 {
-		return false
-	}
-	return e.CFScore < p.CutoffFormatScore && candScore >= e.CFScore+max(p.MinUpgradeFormatScore, 1)
+	return isUpgradeAt(p, e, 2*candRank, candScore, candRev, propers)
 }
 
 // guessedOverKnown is a 2160p release that names no source over a file
@@ -414,18 +393,22 @@ func checkUpgrade(s *evalState) string {
 	if !s.ctx.Profile.UpgradeAllowed {
 		return fmt.Sprintf("You already have %s and upgrades are off in profile %s", existingName(e), s.ctx.Profile.Name)
 	}
-	if IsUpgrade(s.ctx.Profile, e, s.rank, s.score, s.rev, s.ctx.Settings.PropersAndRepacks) {
+	candAt := candidateAt(s)
+	if isUpgradeAt(s.ctx.Profile, e, candAt, s.score, s.rev, s.ctx.Settings.PropersAndRepacks) {
 		if guessedOverKnown(s, e) {
 			return fmt.Sprintf("Not an upgrade: the name doesn't say where it came from, so %s is only a guess from its resolution, and your %s's source is known",
 				s.q.Name, existingName(e))
 		}
 		return ""
 	}
-	exRank := existingRank(s)
+	exAt := s.ctx.Profile.existingAt(e)
 	switch {
-	case s.rank < exRank:
+	case candAt < exAt && s.parsed.Quality.SourceGuessed && s.q.Resolution >= 2160:
+		return fmt.Sprintf("Not an upgrade: the name doesn't say where it came from, so %s is only a guess from its resolution and counts below your %s",
+			s.q.Name, existingName(e))
+	case candAt < exAt:
 		return fmt.Sprintf("Not an upgrade: %s is lower than your %s", s.q.Name, existingName(e))
-	case s.rank > exRank:
+	case candAt > exAt:
 		return fmt.Sprintf("Not an upgrade: your %s already meets the cutoff %s", existingName(e), s.ctx.Profile.CutoffName())
 	}
 	need := e.CFScore + max(s.ctx.Profile.MinUpgradeFormatScore, 1)
@@ -596,8 +579,9 @@ func checkQueue(s *evalState) string {
 	// and the minimum score step, is grabbed beside it. A merely higher rank
 	// or score was let through before, and the importer then turned that
 	// download down as "not an upgrade any more" (audit R1-2).
-	queued := &ExistingFile{QualityID: q.QualityID, CFScore: q.Score, Revision: q.Revision}
-	if s.ctx.Profile.UpgradeAllowed && IsUpgrade(s.ctx.Profile, queued, s.rank, s.score, s.rev, s.ctx.Settings.PropersAndRepacks) {
+	queued := &ExistingFile{QualityID: q.QualityID, CFScore: q.Score, Revision: q.Revision,
+		SourceGuessed: ParseFor(s.item, q.Title).Quality.SourceGuessed}
+	if s.ctx.Profile.UpgradeAllowed && isUpgradeAt(s.ctx.Profile, queued, candidateAt(s), s.score, s.rev, s.ctx.Settings.PropersAndRepacks) {
 		return ""
 	}
 	return fmt.Sprintf("Already downloading %s (%d%%)", q.Title, int(q.Progress*100))
@@ -709,7 +693,7 @@ func checkUpgradesPaused(s *evalState) string {
 	if !s.ctx.Disk.PauseUpgrades || e == nil || !s.allowed || !s.ctx.Profile.UpgradeAllowed || CutoffMet(s.ctx.Profile, e) {
 		return ""
 	}
-	if !IsUpgrade(s.ctx.Profile, e, s.rank, s.score, s.rev, s.ctx.Settings.PropersAndRepacks) || guessedOverKnown(s, e) {
+	if !isUpgradeAt(s.ctx.Profile, e, candidateAt(s), s.score, s.rev, s.ctx.Settings.PropersAndRepacks) || guessedOverKnown(s, e) {
 		return ""
 	}
 	if s.ctx.Disk.Why == "" {

@@ -54,7 +54,13 @@ Implementation:
   
   Propers and repacks of the same quality are upgrades unless disabled. Once cutoff (quality + score) is met, stop searching.
 
-  A 2160p release that names no source ("Film.2024.2160p.x265") has a quality guessed from its resolution alone (HDTV-2160p, which ranks above Remux-1080p), and a fake 4K hides behind such names. It may fill a title with no file, or replace a file whose quality is a guess too, but it is **not an upgrade** over a file whose release name or file name says its source (v0.4.5; `ExistingFile.SourceGuessed`). At 1080p and below a guess upgrades as before, so a fansub 1080p (which names no source) still replaces a WEB-DL 720p. Corpus: `testdata/decision/guessed.jsonl`.
+  A 2160p release that names no source ("Film.2024.2160p.x265") has a quality guessed from its resolution alone (HDTV-2160p, which ranks above Remux-1080p), and a fake 4K hides behind such names (v0.4.5):
+  - It is **not an upgrade** over a file whose release name or file name says its source. It may fill a title with no file, or replace a file whose quality is a guess too.
+  - When releases are ranked against each other, and when an upgrade or the cutoff is judged, it counts **just below a named Bluray-1080p** (`Profile.rankAt`): with no file, a true Remux-1080p or Bluray-1080p wins over it (it still wins over a WEB-DL 1080p, and takes a title when nothing named is offered); once it is the file, it is below a Bluray-1080p cutoff, and a named Bluray-1080p, Remux-1080p or 2160p replaces it. Its stored quality doesn't change, and a 2160p that names its source ranks where the ladder puts it.
+  - A library file counts as a guess (`ExistingFile.SourceGuessed`, `library.FileSourceGuessed`) when neither its release name nor its file name says its source and its quality is the one a name would guess; a file whose quality came from the grab, Radarr or its folder is known. Every cutoff check (the upgrade search, the title page, the forecast, bulk edits) passes it.
+  - At 1080p and below a guess ranks and upgrades as before, so a fansub 1080p (which names no source) still replaces a WEB-DL 720p.
+
+  Corpus: `testdata/decision/guessed.jsonl`.
 
 ### Quality fallback over time (F16, v0.4.3)
 A profile has a **fallback**: what it settles for once a title has had no file for a while.

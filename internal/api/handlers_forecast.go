@@ -20,6 +20,7 @@ import (
 	"github.com/stayarrwhile/stayarrwhile/internal/decision"
 	"github.com/stayarrwhile/stayarrwhile/internal/downloads"
 	"github.com/stayarrwhile/stayarrwhile/internal/forecast"
+	"github.com/stayarrwhile/stayarrwhile/internal/library"
 	"github.com/stayarrwhile/stayarrwhile/internal/quality"
 	"github.com/stayarrwhile/stayarrwhile/internal/requests"
 	"github.com/stayarrwhile/stayarrwhile/internal/subtitles"
@@ -729,7 +730,8 @@ func (s *Server) pressure(ctx context.Context, now time.Time) apigen.Pressure {
 	if withFiles, err := s.DB.Q.ListFilmsWithFiles(ctx); err == nil {
 		for _, f := range withFiles {
 			pr, ok := prof(f.ProfileID)
-			if ok && pr.UpgradeAllowed && !decision.CutoffMet(pr, &decision.ExistingFile{QualityID: int(f.FileQualityID), CFScore: int(f.FileCfScore)}) {
+			if ok && pr.UpgradeAllowed && !decision.CutoffMet(pr, &decision.ExistingFile{QualityID: int(f.FileQualityID), CFScore: int(f.FileCfScore),
+				SourceGuessed: library.FileSourceGuessed("film", f.FileSceneName, f.FilePath, f.FileQualityID)}) {
 				p.CutoffUnmet++
 			}
 		}

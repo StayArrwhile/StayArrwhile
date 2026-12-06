@@ -546,30 +546,38 @@ func ExistingFromRow(mf dbgen.MediaFile) decision.ExistingFile {
 	ef.Revision.Real = int(mf.RevisionReal)
 	ef.Revision.IsRepack = mf.IsRepack != 0
 	_ = json.Unmarshal([]byte(mf.LanguagesJson), &ef.Languages)
-	ef.SourceGuessed = sourceGuessed(mf)
+	ef.SourceGuessed = FileSourceGuessed(mf.Kind, mf.SceneName, mf.Path, mf.QualityID)
 	return ef
 }
 
-// sourceGuessed reports whether the file's quality is only a guess: neither
-// its release name nor its own name says where it came from (Blu-ray,
-// WEB-DL, HDTV…), and its quality is the one a name would guess. A file
-// whose quality came from elsewhere (the grab, Radarr or Sonarr, its
-// folder) is known even when it is called just "Northlight (2024).mkv".
-func sourceGuessed(mf dbgen.MediaFile) bool {
-	base := mf.Path[strings.LastIndexAny(mf.Path, `/\`)+1:]
+// Existing is ExistingFromRow as a pointer, for decision.CutoffMet.
+func Existing(mf dbgen.MediaFile) *decision.ExistingFile {
+	ef := ExistingFromRow(mf)
+	return &ef
+}
+
+// FileSourceGuessed reports whether a library file's quality is only a
+// guess: neither its release name nor its own name says where it came
+// from (Blu-ray, WEB-DL, HDTV…), and its quality is the one a name would
+// guess. A file whose quality came from elsewhere (the grab, Radarr or
+// Sonarr, its folder) is known even when it is called just "Northlight
+// (2024).mkv". Wherever a file is judged against its profile's cutoff, it
+// goes into decision.ExistingFile.SourceGuessed.
+func FileSourceGuessed(kind, sceneName, path string, qualityID int64) bool {
+	base := path[strings.LastIndexAny(path, `/\`)+1:]
 	guess := false
-	for _, name := range []string{mf.SceneName, base} {
+	for _, name := range []string{sceneName, base} {
 		if strings.TrimSpace(name) == "" {
 			continue
 		}
 		q := parser.ParseQuality(name)
-		if mf.Kind == "episode" {
+		if kind == "episode" {
 			q = parser.ParseEpisodeQuality(name)
 		}
 		if q.Named() {
 			return false
 		}
-		guess = guess || int64(q.Quality.ID) == mf.QualityID
+		guess = guess || int64(q.Quality.ID) == qualityID
 	}
 	return guess
 }

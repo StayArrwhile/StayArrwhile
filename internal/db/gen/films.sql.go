@@ -1059,7 +1059,7 @@ func (q *Queries) ListFilmsAwaitingHomeRelease(ctx context.Context, arg ListFilm
 }
 
 const listFilmsWithFiles = `-- name: ListFilmsWithFiles :many
-SELECT f.id, f.tmdb_id, f.imdb_id, f.title, f.original_title, f.sort_title, f.clean_title, f.year, f.overview, f.runtime, f.tmdb_status, f.studio, f.certification, f.genres_json, f.original_language, f.alt_titles_json, f.poster_path, f.backdrop_path, f.rating, f.popularity, f.monitored, f.profile_id, f.root_folder_id, f.path, f.minimum_availability, f.cinema_release, f.digital_release, f.physical_release, f.available_at, f.wanted_edition, f.file_id, f.added_at, f.last_search_at, f.refreshed_at, f.last_search_note, f.collection_id, f.collection_checked_at, f.tagline, f.missing_since, f.spoken_languages_json, mf.quality_id AS file_quality_id, mf.cf_score AS file_cf_score
+SELECT f.id, f.tmdb_id, f.imdb_id, f.title, f.original_title, f.sort_title, f.clean_title, f.year, f.overview, f.runtime, f.tmdb_status, f.studio, f.certification, f.genres_json, f.original_language, f.alt_titles_json, f.poster_path, f.backdrop_path, f.rating, f.popularity, f.monitored, f.profile_id, f.root_folder_id, f.path, f.minimum_availability, f.cinema_release, f.digital_release, f.physical_release, f.available_at, f.wanted_edition, f.file_id, f.added_at, f.last_search_at, f.refreshed_at, f.last_search_note, f.collection_id, f.collection_checked_at, f.tagline, f.missing_since, f.spoken_languages_json, mf.quality_id AS file_quality_id, mf.cf_score AS file_cf_score, mf.path AS file_path, mf.scene_name AS file_scene_name
 FROM films f JOIN media_files mf ON mf.id = f.file_id
 WHERE f.monitored = 1
 ORDER BY f.last_search_at ASC
@@ -1108,6 +1108,8 @@ type ListFilmsWithFilesRow struct {
 	SpokenLanguagesJson string
 	FileQualityID       int64
 	FileCfScore         int64
+	FilePath            string
+	FileSceneName       string
 }
 
 func (q *Queries) ListFilmsWithFiles(ctx context.Context) ([]ListFilmsWithFilesRow, error) {
@@ -1162,6 +1164,8 @@ func (q *Queries) ListFilmsWithFiles(ctx context.Context) ([]ListFilmsWithFilesR
 			&i.SpokenLanguagesJson,
 			&i.FileQualityID,
 			&i.FileCfScore,
+			&i.FilePath,
+			&i.FileSceneName,
 		); err != nil {
 			return nil, err
 		}

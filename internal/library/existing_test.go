@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	dbgen "github.com/stayarrwhile/stayarrwhile/internal/db/gen"
+	"github.com/stayarrwhile/stayarrwhile/internal/decision"
 	"github.com/stayarrwhile/stayarrwhile/internal/quality"
 )
 
@@ -41,5 +42,29 @@ func TestExistingSourceGuessed(t *testing.T) {
 		if got := ExistingFromRow(c.mf).SourceGuessed; got != c.guessed {
 			t.Errorf("%s: source guessed %v, want %v", c.name, got, c.guessed)
 		}
+	}
+}
+
+// TestGuessedFileBelowCutoff: a 2160p file whose source is a guess counts
+// just below Bluray-1080p, so in Any (cutoff Bluray-1080p) it is still
+// below the cutoff and the upgrade search looks for a true copy; a 2160p
+// file whose source is named meets the cutoff as before.
+func TestGuessedFileBelowCutoff(t *testing.T) {
+	profiles, _ := decision.DefaultProfiles()
+	var anyProfile decision.Profile
+	for _, p := range profiles {
+		if p.Name == decision.ProfileAny {
+			anyProfile = p
+		}
+	}
+	guessed := dbgen.MediaFile{Kind: "film", Path: "/films/Northlight (2024)/Northlight.2024.2160p.x265-GRP.mkv",
+		SceneName: "Northlight.2024.2160p.x265-GRP", QualityID: int64(quality.HDTV2160p.ID)}
+	if decision.CutoffMet(anyProfile, Existing(guessed)) {
+		t.Error("a guessed 2160p file meets Any's Bluray-1080p cutoff")
+	}
+	named := dbgen.MediaFile{Kind: "film", Path: "/films/Northlight (2024)/Northlight (2024) [WEBDL-2160p].mkv",
+		SceneName: "Northlight.2024.2160p.WEB-DL.DDP5.1.H.265-FLUX", QualityID: int64(quality.WEBDL2160p.ID)}
+	if !decision.CutoffMet(anyProfile, Existing(named)) {
+		t.Error("a named WEBDL-2160p file doesn't meet Any's Bluray-1080p cutoff")
 	}
 }
