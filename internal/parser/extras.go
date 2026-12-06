@@ -40,6 +40,16 @@ const UpscaledPattern = `(?=\b(?:AI|Upscal))(?<=\b(?:(?:19|20)\d{2}|S\d{1,4}(?:E
 	`(?<!\bno[nt]?[-_. ]?(?:AI[-_. ]?)?)` +
 	`\b(?:AI[-_. ]?(?:Upscal(?:e[ds]?|ing)|Enhanced?)|Upscal(?:e[ds]?|ing))\b`
 
+// InterpolatedPattern is the default Interpolated custom format's
+// release-title condition: a name that says "Interpolated", or a frame rate
+// only interpolation gives a film (50, 60 or 120 fps) unless the film was
+// shot at a high frame rate (HFR). A format sees only the name, so an
+// episode is told by its numbering (S01E02, or a date) rather than by its
+// kind: live TV is broadcast at 50 or 60 fps. The parser's interpolated
+// flag reads the same for a film (filmInterpolated).
+const InterpolatedPattern = `\bInterpolat(?:ed|ion)\b|` +
+	`^(?!.*\bHFR\b)(?!.*(?:\bS\d{1,4}E\d{1,4}\b|\b(?:19|20)\d{2}[-_. ]\d{2}[-_. ]\d{2}\b)).*\b(?:50|60|120)[-_. ]?FPS\b`
+
 // Flags are yes/no facts about a release.
 type Flags struct {
 	Sample     bool `json:"sample,omitempty"`

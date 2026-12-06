@@ -54,25 +54,36 @@ func TestDefaultProfilesFreshInstall(t *testing.T) {
 			t.Errorf("%s: min seeders %d, want %d", w.Name, g.MinSeeders, w.MinSeeders)
 		}
 	}
-	// Two scores of their own, and the Upscaled format's (v0.4.5).
-	if len(got[decision.ProfileHDSpaceSaver].FormatScores) != 3 || len(got[decision.ProfileUHD2160p].FormatScores) != 3 {
+	// Two scores of their own, and the Upscaled and Interpolated formats'
+	// (v0.4.5).
+	if len(got[decision.ProfileHDSpaceSaver].FormatScores) != 4 || len(got[decision.ProfileUHD2160p].FormatScores) != 4 {
 		t.Errorf("format scores not resolved: space saver %v, UHD %v",
 			got[decision.ProfileHDSpaceSaver].FormatScores, got[decision.ProfileUHD2160p].FormatScores)
 	}
-	// Every film and series profile refuses upscales.
+	// Every film and series profile refuses upscales, and every film
+	// profile frame interpolation.
 	formats, err := p.Formats(ctx)
 	if err != nil {
 		t.Fatal(err)
 	}
-	upscaled := 0
+	ids := map[string]int{}
 	for _, f := range formats {
-		if f.Name == decision.FormatUpscaled {
-			upscaled = f.ID
-		}
+		ids[f.Name] = f.ID
+	}
+	upscaled, interpolated := ids[decision.FormatUpscaled], ids[decision.FormatInterpolated]
+	if upscaled == 0 || interpolated == 0 {
+		t.Fatalf("formats %v", ids)
 	}
 	for _, w := range want {
-		if s := got[w.Name].FormatScores[upscaled]; upscaled == 0 || s != decision.ScoreUpscaled {
-			t.Errorf("%s scores the Upscaled format (%d) %d, want %d", w.Name, upscaled, s, decision.ScoreUpscaled)
+		if s := got[w.Name].FormatScores[upscaled]; s != decision.ScoreUpscaled {
+			t.Errorf("%s scores Upscaled %d, want %d", w.Name, s, decision.ScoreUpscaled)
+		}
+		wantI := decision.ScoreInterpolated
+		if decision.SeriesProfileName(w.Name) {
+			wantI = 0
+		}
+		if s := got[w.Name].FormatScores[interpolated]; s != wantI {
+			t.Errorf("%s scores Interpolated %d, want %d", w.Name, s, wantI)
 		}
 	}
 	film, _ := p.DefaultFor(ctx, "film")

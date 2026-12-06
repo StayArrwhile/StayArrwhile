@@ -1,6 +1,7 @@
 package decision
 
 import (
+	"strings"
 	"time"
 
 	"github.com/stayarrwhile/stayarrwhile/internal/parser"
@@ -130,6 +131,11 @@ const (
 	// so none grabs one, as TRaSH's guides do.
 	FormatUpscaled = "Upscaled"
 	ScoreUpscaled  = -10000
+	// FormatInterpolated is a film whose frames were made up to raise its
+	// frame rate (v0.4.5). Every default film profile scores it
+	// ScoreInterpolated; the series profiles don't (live TV is 50 or 60 fps).
+	FormatInterpolated = "Interpolated"
+	ScoreInterpolated  = -10000
 	// MinSeedersFilm is the default profiles' minimum for films and series.
 	MinSeedersFilm  = 20
 	minSeedersAny   = 5
@@ -154,7 +160,15 @@ func DefaultVideoFormats() []CustomFormat {
 		{Name: FormatDV, Specs: []FormatSpec{title("DV", `\b(dv|dovi|dolby[ .]?v(ision)?)\b`)}},
 		{Name: FormatOver10GB, Specs: []FormatSpec{{Name: "Over 10 GB", Implementation: SpecSize, Min: 10}}},
 		{Name: FormatUpscaled, Specs: []FormatSpec{title("Upscaled", parser.UpscaledPattern)}},
+		{Name: FormatInterpolated, Specs: []FormatSpec{title("Interpolated", parser.InterpolatedPattern)}},
 	}
+}
+
+// SeriesProfileName reports whether a default profile's name is a series
+// one: series profiles are ordinary profiles whose names start with "TV"
+// or "Anime" (v0.2.1).
+func SeriesProfileName(name string) bool {
+	return strings.HasPrefix(name, "TV ") || strings.HasPrefix(name, "Anime")
 }
 
 // DefaultProfiles are the film and series profiles a new install starts
@@ -194,13 +208,17 @@ func DefaultProfiles() (profiles []Profile, scores map[string]map[string]int) {
 		ProfileTVSpaceSaver: {FormatX265HD: 100},
 		ProfileTVUHD2160p:   {FormatHDR: 100},
 	}
-	// Every profile refuses upscales (v0.4.5; migration 00040 gives an
-	// existing install's profiles the same).
+	// Every profile refuses upscales, and every film profile frame
+	// interpolation (v0.4.5; migration 00040 gives an existing install's
+	// profiles the same).
 	for _, p := range profiles {
 		if scores[p.Name] == nil {
 			scores[p.Name] = map[string]int{}
 		}
 		scores[p.Name][FormatUpscaled] = ScoreUpscaled
+		if !SeriesProfileName(p.Name) {
+			scores[p.Name][FormatInterpolated] = ScoreInterpolated
+		}
 	}
 	return profiles, scores
 }

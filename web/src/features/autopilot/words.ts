@@ -61,7 +61,7 @@ export const areaWords: Record<string, string> = {
   leftovers: 'Left in the download folder',
   fallback: 'Lower the bar',
   disk: 'Save disk space',
-  // v0.4.5: a one-time notice an upgrade left (the Upscaled format).
+  // v0.4.5: a one-time notice an upgrade left (the Upscaled and Interpolated formats).
   notice: 'What changed',
 }
 
