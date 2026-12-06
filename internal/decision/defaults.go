@@ -3,6 +3,7 @@ package decision
 import (
 	"time"
 
+	"github.com/stayarrwhile/stayarrwhile/internal/parser"
 	"github.com/stayarrwhile/stayarrwhile/internal/quality"
 )
 
@@ -124,6 +125,11 @@ const (
 	FormatHDR      = "HDR"
 	FormatDV       = "DV"
 	FormatOver10GB = "Size: over 10 GB"
+	// FormatUpscaled is a release upscaled from a lower resolution (v0.4.5).
+	// Every default profile scores it ScoreUpscaled, below the minimum of 0,
+	// so none grabs one, as TRaSH's guides do.
+	FormatUpscaled = "Upscaled"
+	ScoreUpscaled  = -10000
 	// MinSeedersFilm is the default profiles' minimum for films and series.
 	MinSeedersFilm  = 20
 	minSeedersAny   = 5
@@ -147,6 +153,7 @@ func DefaultVideoFormats() []CustomFormat {
 		}},
 		{Name: FormatDV, Specs: []FormatSpec{title("DV", `\b(dv|dovi|dolby[ .]?v(ision)?)\b`)}},
 		{Name: FormatOver10GB, Specs: []FormatSpec{{Name: "Over 10 GB", Implementation: SpecSize, Min: 10}}},
+		{Name: FormatUpscaled, Specs: []FormatSpec{title("Upscaled", parser.UpscaledPattern)}},
 	}
 }
 
@@ -186,6 +193,14 @@ func DefaultProfiles() (profiles []Profile, scores map[string]map[string]int) {
 		ProfileBestQuality:  {FormatHDR: 100, FormatDV: 50},
 		ProfileTVSpaceSaver: {FormatX265HD: 100},
 		ProfileTVUHD2160p:   {FormatHDR: 100},
+	}
+	// Every profile refuses upscales (v0.4.5; migration 00040 gives an
+	// existing install's profiles the same).
+	for _, p := range profiles {
+		if scores[p.Name] == nil {
+			scores[p.Name] = map[string]int{}
+		}
+		scores[p.Name][FormatUpscaled] = ScoreUpscaled
 	}
 	return profiles, scores
 }

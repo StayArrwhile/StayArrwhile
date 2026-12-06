@@ -29,6 +29,7 @@ Input is a release title, plus optional indexer metadata (category, size, publis
   - `revision` (version, proper, repack, real)
 - **Format details:** `codec` (x264/x265/AV1), `audio` (AAC, DD, DD+, TrueHD, DTS-HD MA, Atmos, FLAC/MP3 + bitrate for music), `hdr` (HDR10, HDR10+, DV, HLG)
 - **Release info:** `languages[]` (from tokens such as MULTi, GERMAN, ITA, NORDiC, plus indexer flags), `releaseGroup`, `hash/flags` (internal, scene, sample, subbed/hardsub)
+- **Altered pictures (v0.4.5):** `flags.upscaled` (the name says "AI Upscaled", "Upscale", "AI-Enhanced" after the year, episode or resolution, and not "Not Upscaled") and `flags.interpolated` ("Interpolated", or a film at 50 or 60 fps unless it says HFR; never an episode for its frame rate alone). An upscale keeps the quality its name gives (an upscaled WEB-DL 2160p is WEBDL-2160p); the Upscaled custom format (§4) is what keeps it out. "WBDL", a misspelt WEB-DL, reads as WEB-DL.
 
 Implementation:
 - Normalise, then an ordered list of regex families (port the structure of Sonarr's `Parser.cs`, `QualityParser.cs`, `LanguageParser.cs` and Radarr's movie parsers). First match wins per family. Each family is unit-tested.
@@ -76,6 +77,7 @@ At the floor itself the existing free-space spec stops every grab for that folde
   Each spec has `negate` and `required` flags.
 - **Match rule:** every required spec must match, and at least one non-required spec in each spec *type* group must match. This mirrors Sonarr/Radarr.
 - **Score** is the sum of the profile's scores for every matched format.
+- **Default formats** (`decision.DefaultVideoFormats`, TRaSH's names): x265 (HD), HDR, DV, Size: over 10 GB and, from v0.4.5, **Upscaled** (a release-title condition, `parser.UpscaledPattern`, the same one the parser's `upscaled` flag uses). Every default profile scores Upscaled −10000, below its minimum of 0, so an AI upscale is never grabbed, nor taken as an upgrade over a true copy; a true copy of the same quality replaces an upscale already in the library. Migration 00040 gave installs from before v0.4.5 the same: the format (or their own of that name), −10000 in every film and series profile that didn't already score a format about upscales, a one-time Needs you notice, and their files scored again. Corpus: `testdata/parser/upscaled.jsonl`, `testdata/decision/upscaled.jsonl`.
 - **Import/export** uses the TRaSH-compatible JSON shape, so Recyclarr can sync through the compat API (`/api/v3/customformat`, `/api/v3/qualityprofile`).
 - The Profiles screen's **score preview** calls `POST /api/v1/profiles/{id}/preview {title}`. It returns the tokens, each matched format with its score, the total, and the verdict.
 

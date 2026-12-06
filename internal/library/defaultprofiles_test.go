@@ -54,9 +54,26 @@ func TestDefaultProfilesFreshInstall(t *testing.T) {
 			t.Errorf("%s: min seeders %d, want %d", w.Name, g.MinSeeders, w.MinSeeders)
 		}
 	}
-	if len(got[decision.ProfileHDSpaceSaver].FormatScores) != 2 || len(got[decision.ProfileUHD2160p].FormatScores) != 2 {
+	// Two scores of their own, and the Upscaled format's (v0.4.5).
+	if len(got[decision.ProfileHDSpaceSaver].FormatScores) != 3 || len(got[decision.ProfileUHD2160p].FormatScores) != 3 {
 		t.Errorf("format scores not resolved: space saver %v, UHD %v",
 			got[decision.ProfileHDSpaceSaver].FormatScores, got[decision.ProfileUHD2160p].FormatScores)
+	}
+	// Every film and series profile refuses upscales.
+	formats, err := p.Formats(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	upscaled := 0
+	for _, f := range formats {
+		if f.Name == decision.FormatUpscaled {
+			upscaled = f.ID
+		}
+	}
+	for _, w := range want {
+		if s := got[w.Name].FormatScores[upscaled]; upscaled == 0 || s != decision.ScoreUpscaled {
+			t.Errorf("%s scores the Upscaled format (%d) %d, want %d", w.Name, upscaled, s, decision.ScoreUpscaled)
+		}
 	}
 	film, _ := p.DefaultFor(ctx, "film")
 	series, _ := p.DefaultFor(ctx, "series")
