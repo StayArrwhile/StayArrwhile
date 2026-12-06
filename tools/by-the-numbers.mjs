@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // The README's "By the numbers", measured on a release's own image (field
-// notes items 78 and 79). tools\release.ps1 runs it on every release and
-// rehearsal, beside the image's security checks, and prints the rows, so
-// the README is updated from the release rather than by hand.
+// notes items 78 and 79). The Release workflow's assets run
+// (tools/release/build.ps1) runs it on the published image, beside its
+// security checks, and keeps the rows in release.json; tools\release.ps1
+// prints them, so the README is updated from the release rather than by hand.
 //
 //   node tools/by-the-numbers.mjs --image stayarrwhile:v0.4.3 [--idle 120] [--name stayarr-num]
 //
