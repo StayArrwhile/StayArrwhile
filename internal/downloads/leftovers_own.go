@@ -21,21 +21,24 @@ import (
 // never in or holding a library folder, and never one holding another
 // download's files.
 
-// entryAt is where a download's files are, as a path key, and whether the
-// download is still on its way.
+// entryAt is where a download's files are, as a path key, the release it
+// was (its title, normalised), and whether it is still on its way.
 type entryAt struct {
-	id     int64
-	key    string
-	active bool
+	id      int64
+	key     string
+	active  bool
+	release string
 }
 
 // heldBy is what the downloads' files under a folder are.
 type heldBy struct {
-	// key is the one path every download under it has; mixed when
-	// downloads at different paths are under it. Downloads of the same
-	// release at the same path (a re-grab's own row) are one.
-	key   string
-	mixed bool
+	// key is the one path every download under it has, and release the
+	// one release they were; mixed when downloads at different paths, or
+	// of different releases at the same path (episode jobs sorted into
+	// one season folder), are under it. Rows of the same release at the
+	// same path (a re-grab's own row) are one.
+	key, release string
+	mixed        bool
 	// active is a download still on its way under it: its id, -1 for
 	// several, 0 for none.
 	active int64
@@ -50,8 +53,8 @@ func holders(entries []entryAt) map[string]heldBy {
 			h, seen := out[k]
 			switch {
 			case !seen:
-				h.key = e.key
-			case h.key != e.key:
+				h.key, h.release = e.key, e.release
+			case h.key != e.key || h.release != e.release:
 				h.mixed = true
 			}
 			if e.active {

@@ -20,8 +20,12 @@ import (
 //     client's download led the look to its folder;
 //   - nothing in, or holding, a folder a client saves into is listed, nor
 //     anything in a folder of a client that couldn't say what it has;
-//   - a download's own entry that also holds other downloads' files, or
-//     is a folder a client saves into, isn't listed, and the look says so;
+//   - a download's own entry that also holds other downloads' files (or
+//     other releases' at its path), is a folder a client saves into, or is
+//     a folder not named after the download, isn't listed, and the look
+//     says so; an own entry not named after it is listed only as a file;
+//   - a leftover is what the newest download whose own entry it is says:
+//     an older one's import doesn't vouch for newer files;
 //   - only a known download's own entry is imported or partial (and only
 //     imported ones go by themselves); when a client couldn't be asked
 //     what it has (turned off, or not answering), what is listed as no
@@ -34,12 +38,10 @@ type asked struct {
 	guard ownGuard
 }
 
-// ownAt is a download, by its own entry or by where its files are (local,
-// a path key).
+// ownAt is a download, by its own entry or by where its files are.
 type ownAt struct {
-	d     dbgen.Download
-	cfg   dbgen.DownloadClient
-	local string
+	d   dbgen.Download
+	cfg dbgen.DownloadClient
 }
 
 // folderAt is a folder the look reads, and the client whose download led
@@ -66,7 +68,7 @@ func (s *Service) findLeftovers(ctx context.Context) (Leftovers, error) {
 		rowsOf[cfg.ID] = rows
 		for _, d := range rows {
 			if d.OutputPath != "" {
-				all = append(all, entryAt{d.ID, pathKey(s.LocalPath(ctx, cfg.ID, d.OutputPath)), isActive(d.Status)})
+				all = append(all, entryAt{d.ID, pathKey(s.LocalPath(ctx, cfg.ID, d.OutputPath)), isActive(d.Status), normName(d.Title)})
 			}
 		}
 	}
@@ -125,9 +127,9 @@ func (s *Service) findLeftovers(ctx context.Context) (Leftovers, error) {
 			who = strings.Join(unasked[:len(unasked)-1], ", ") + " and " + unasked[len(unasked)-1]
 			have, its = "what they have", "their"
 		}
-		mayBeTheirs = who + " couldn't be asked " + have + ", so this may be one of " + its + " torrents: check before you remove it."
+		mayBeTheirs = who + " couldn't be asked " + have + ", so this may be one of " + its + " downloads: check before you remove it."
 		out.Skipped = append(out.Skipped, who+" couldn't be asked "+have+", so what is listed as no one's may be one of "+its+
-			" torrents: check before you remove it.")
+			" downloads: check before you remove it.")
 	}
 
 	// Each download's own entry, and the folders around them.
@@ -143,7 +145,7 @@ func (s *Service) findLeftovers(ctx context.Context) (Leftovers, error) {
 			}
 			local := filepath.Clean(filepath.FromSlash(s.LocalPath(ctx, a.cfg.ID, d.OutputPath)))
 			own := ownEntry(a.guard, d, local)
-			at := ownAt{d, a.cfg, pathKey(local)}
+			at := ownAt{d, a.cfg}
 			if _, ok := owns[pathKey(own)]; !ok {
 				owns[pathKey(own)] = at
 			}
@@ -151,9 +153,12 @@ func (s *Service) findLeftovers(ctx context.Context) (Leftovers, error) {
 			parent := filepath.Dir(own)
 			if !namedAfter(filepath.Base(own), d.Title) || filepath.Dir(parent) == parent {
 				// Not named after the download (an uploader's own file name),
-				// so its folder isn't a download folder: the entry itself is
-				// looked at.
-				direct = append(direct, folderAt{own, a.cfg.Name})
+				// so its folder isn't a download folder: the entry is looked
+				// at where it is, but only a file. A folder not named after
+				// its download is never taken whole as its own (consider).
+				if fi, err := os.Lstat(own); err == nil && !fi.IsDir() {
+					direct = append(direct, folderAt{own, a.cfg.Name})
+				}
 				continue
 			}
 			if !read[pathKey(parent)] {
@@ -173,7 +178,8 @@ func (s *Service) findLeftovers(ctx context.Context) (Leftovers, error) {
 			return
 		}
 		listed[key] = true // looked at once, listed or not
-		if _, err := os.Lstat(p); err != nil {
+		fi, err := os.Lstat(p)
+		if err != nil {
 			return // gone, or not visible from here
 		}
 		// Anything a client that was asked still has: at it, inside it (a
@@ -201,12 +207,20 @@ func (s *Service) findLeftovers(ctx context.Context) (Leftovers, error) {
 		if !known && holds && !h.mixed && filepath.Dir(h.key) == key && emptyDir(p) {
 			// A download's own folder emptied since (its file removed, a
 			// stray file after it): no one else's, and nothing in it.
-			if at := paths[h.key]; len(at) > 0 {
+			if at := paths[h.key]; len(at) > 0 && releaseFolder(filepath.Base(p), at[0].d.Title) {
 				o, known = at[0], true
 			}
 		}
 		if known && isActive(o.d.Status) {
 			return // the queue still has it
+		}
+		if known && fi.IsDir() && !releaseFolder(filepath.Base(p), o.d.Title) {
+			// A folder not named after its download (a folder the client
+			// doesn't name now, a season folder jobs are sorted into) is
+			// never taken whole as its own: someone may keep other things
+			// in it.
+			notListed[notNamed] = append(notListed[notNamed], p)
+			return
 		}
 		switch {
 		case saves.clientFolder(p):
@@ -228,23 +242,12 @@ func (s *Service) findLeftovers(ctx context.Context) (Leftovers, error) {
 		l := Leftover{Path: filepath.ToSlash(p), Name: filepath.Base(p), Client: by}
 		size, changed := sizeOf(p)
 		l.Size, l.ModifiedAt = size, changed.UnixMilli()
+		// What the newest download whose own entry it is says: the files
+		// there now are that one's. An older download at the same path that
+		// was imported doesn't vouch for a newer one that never was.
 		s.classify(ctx, &l, o.d, known)
 		if known {
 			l.Client = o.cfg.Name
-			// The same files may be another row's too (the release grabbed
-			// again): it is what the one that was imported says.
-			for _, other := range paths[o.local] {
-				if l.Kind == LeftImported {
-					break
-				}
-				if other.d.ID != o.d.ID && !isActive(other.d.Status) {
-					alt := Leftover{Path: l.Path, Name: l.Name, Size: l.Size, ModifiedAt: l.ModifiedAt}
-					if s.classify(ctx, &alt, other.d, true); alt.Kind == LeftImported {
-						alt.Client = other.cfg.Name
-						l = alt
-					}
-				}
-			}
 		}
 		if l.Kind == LeftUnknown && mayBeTheirs != "" {
 			l.Note += " " + mayBeTheirs // Remove's confirm says it too
@@ -274,7 +277,7 @@ func (s *Service) findLeftovers(ctx context.Context) (Leftovers, error) {
 	for _, f := range direct {
 		consider(f.path, f.client)
 	}
-	for _, why := range []string{"also holds other downloads' files", "is a folder a client saves into"} {
+	for _, why := range []string{"also holds other downloads' files", "is a folder a client saves into", notNamed} {
 		for _, p := range notListed[why] {
 			out.Skipped = append(out.Skipped, filepath.ToSlash(p)+" holds what a download left, but it "+why+
 				", so it wasn't listed: delete what you're sure of by hand.")
@@ -290,6 +293,10 @@ func (s *Service) findLeftovers(ctx context.Context) (Leftovers, error) {
 	})
 	return out, nil
 }
+
+// notNamed is why a download's own folder isn't listed when it isn't named
+// after the download.
+const notNamed = "isn't named after the download whose files are in it"
 
 // within reports whether p is, holds or is inside one of the folders.
 func (g ownGuard) within(p string) bool {

@@ -2,7 +2,9 @@ package downloads
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -91,31 +93,62 @@ func TestAOneFileTorrentIsOneLeftover(t *testing.T) {
 	}
 }
 
-// The same release grabbed again has a row of its own at the same path
-// (one failed, one imported): the folder is still one leftover, counted
-// once.
-func TestARegrabOfTheSameReleaseIsOneLeftover(t *testing.T) {
-	ctx := context.Background()
-	w := newLeftWorld(t)
-	w.saves()
-	x := filepath.Join(w.cat, "Lanternfall.2023.1080p.WEB-DL.H264-GRP")
-	file(t, filepath.Join(x, "a.mkv"), 1000)
-	w.download(t, 1, "Lanternfall.2023.1080p.WEB-DL.H264-GRP", "downloading", 0.5, x, "")
-	w.fc.items = []client.Item{{ID: "hashX", OutputPath: filepath.ToSlash(x), State: client.Downloading}}
-	title := "Cormorant.Tally.2025.1080p.WEB-DL.DDP5.1.H.264-QUAY"
-	dir := filepath.Join(w.cat, title)
-	one := filepath.Join(dir, title+".mkv")
-	file(t, one, 2000)
-	lib := filepath.Join(w.lib, "Cormorant Tally (2025)", "Cormorant Tally (2025).mkv")
-	file(t, lib, 2000)
-	w.download(t, 2, title, "failed", 0.4, one, "")
-	w.download(t, 3, title+".1", "imported", 1, one, lib)
-	found, err := w.s.FindLeftovers(ctx, true)
-	if err != nil {
+// regrab records another row of a download at path, as a grab of the same
+// release again does (its own row and hash), grabbed at grabbed.
+func (w *leftWorld) regrab(t *testing.T, id int64, title, status string, progress float64, path string, grabbed int64) {
+	t.Helper()
+	if _, err := w.s.DB.SQL.Exec(`INSERT INTO downloads (id, client_id, download_id, protocol, item_kind, item_id, title, status, progress, output_path, grabbed_at, updated_at)
+		VALUES (?, 1, ?, 'torrent', 'film', ?, ?, ?, ?, ?, ?, ?)`, id, fmt.Sprintf("hash%d", id), id, title, status, progress, filepath.ToSlash(path), grabbed, grabbed); err != nil {
 		t.Fatal(err)
 	}
-	if len(found.Items) != 1 || found.Total != 2000 || pathKey(filepath.FromSlash(found.Items[0].Path)) != pathKey(dir) {
-		t.Fatalf("leftovers %+v (total %d), want only the folder, 2000 once", found.Items, found.Total)
+}
+
+// The same release grabbed again has a row of its own at the same path
+// (the older one failed, the newer imported): the folder is still one
+// leftover, counted once, and it is what the newer one says. Two
+// different releases at one path aren't one: nothing is taken whole, and
+// the look says why.
+func TestARegrabOfTheSameReleaseIsOneLeftover(t *testing.T) {
+	ctx := context.Background()
+	title := "Cormorant.Tally.2025.1080p.WEB-DL.DDP5.1.H.264-QUAY"
+	for _, same := range []bool{true, false} {
+		w := newLeftWorld(t)
+		w.saves()
+		x := filepath.Join(w.cat, "Lanternfall.2023.1080p.WEB-DL.H264-GRP")
+		file(t, filepath.Join(x, "a.mkv"), 1000)
+		w.download(t, 1, "Lanternfall.2023.1080p.WEB-DL.H264-GRP", "downloading", 0.5, x, "")
+		w.fc.items = []client.Item{{ID: "hashX", OutputPath: filepath.ToSlash(x), State: client.Downloading}}
+		dir := filepath.Join(w.cat, title)
+		one := filepath.Join(dir, title+".mkv")
+		file(t, one, 2000)
+		lib := filepath.Join(w.lib, "Cormorant Tally (2025)", "Cormorant Tally (2025).mkv")
+		file(t, lib, 2000)
+		newer := title
+		if !same {
+			newer = "Another.Release.2025.1080p.WEB-DL"
+		}
+		w.regrab(t, 2, title, "failed", 0.4, one, 1)
+		w.regrab(t, 3, newer, "imported", 1, one, 9)
+		data, _ := json.Marshal(map[string]string{"path": filepath.ToSlash(lib)})
+		id := int64(3)
+		if _, err := w.s.DB.Q.AddHistory(ctx, dbgen.AddHistoryParams{At: 2, ItemKind: "film", ItemID: 3, Event: "imported",
+			SourceTitle: newer, DataJson: string(data), DownloadID: &id}); err != nil {
+			t.Fatal(err)
+		}
+		found, err := w.s.FindLeftovers(ctx, true)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if same {
+			if len(found.Items) != 1 || found.Total != 2000 || pathKey(filepath.FromSlash(found.Items[0].Path)) != pathKey(dir) ||
+				found.Items[0].Kind != LeftImported || found.Items[0].DownloadID != 3 {
+				t.Fatalf("leftovers %+v (total %d), want only the folder, imported as the newer row, 2000 once", found.Items, found.Total)
+			}
+			continue
+		}
+		if len(found.Items) != 0 || len(found.Skipped) != 1 || !strings.Contains(found.Skipped[0], "also holds other downloads' files") {
+			t.Fatalf("two releases at one path: leftovers %+v, skipped %q; want nothing taken, and why", found.Items, found.Skipped)
+		}
 	}
 }
 
@@ -272,16 +305,19 @@ func TestOwnEntryTakesOnlyItsOwnFolder(t *testing.T) {
 			return setup{local: in(w, title, title+".mkv"), root: in(w, title, "films")}
 		}, false, "the library folder"},
 		{"another download's files are in it", func(w *leftWorld) setup {
-			return setup{local: in(w, title, title+".mkv"), others: []entryAt{{9, pathKey(in(w, title, "Sample", "sample.mkv")), false}}}
+			return setup{local: in(w, title, title+".mkv"), others: []entryAt{{9, pathKey(in(w, title, "Sample", "sample.mkv")), false, "sample"}}}
 		}, false, "another download's files"},
 		{"a re-grab's own row at the same path", func(w *leftWorld) setup {
-			return setup{local: in(w, title, title+".mkv"), others: []entryAt{{9, pathKey(in(w, title, title+".mkv")), false}}}
+			return setup{local: in(w, title, title+".mkv"), others: []entryAt{{9, pathKey(in(w, title, title+".mkv")), false, normName(title)}}}
 		}, true, ""},
+		{"another release's row at the same path", func(w *leftWorld) setup {
+			return setup{local: in(w, title, title+".mkv"), others: []entryAt{{9, pathKey(in(w, title, title+".mkv")), false, normName("Other.Release.2020")}}}
+		}, false, "another download's files"},
 		{"a download on its way at the same path", func(w *leftWorld) setup {
-			return setup{local: in(w, title, title+".mkv"), others: []entryAt{{9, pathKey(in(w, title, title+".mkv")), true}}}
+			return setup{local: in(w, title, title+".mkv"), others: []entryAt{{9, pathKey(in(w, title, title+".mkv")), true, normName(title)}}}
 		}, false, "still on its way"},
 		{"another download's files are beside it, not in it", func(w *leftWorld) setup {
-			return setup{local: in(w, title, title+".mkv"), others: []entryAt{{9, pathKey(in(w, title+".PROPER", title+".PROPER.mkv")), true}}}
+			return setup{local: in(w, title, title+".mkv"), others: []entryAt{{9, pathKey(in(w, title+".PROPER", title+".PROPER.mkv")), true, normName(title + ".PROPER")}}}
 		}, true, ""},
 		{"something not named after the download is in it", func(w *leftWorld) setup {
 			return setup{local: in(w, title, title+".mkv"), extra: []string{in(w, title, "holiday-2019.mp4")}}
@@ -322,7 +358,7 @@ func TestOwnEntryTakesOnlyItsOwnFolder(t *testing.T) {
 			if strings.HasSuffix(st.local, "Movie.mkv") {
 				d.Title = "Movie"
 			}
-			g := w.s.guardFor(ctx, cfg, holders(append(st.others, entryAt{1, pathKey(st.local), false})))
+			g := w.s.guardFor(ctx, cfg, holders(append(st.others, entryAt{1, pathKey(st.local), false, normName(d.Title)})))
 			parent := filepath.Dir(st.local)
 			got, why := ownEntry(g, d, st.local), ownRefused(g, d, st.local, parent)
 			switch {
@@ -346,7 +382,7 @@ func TestOwnEntryTakesOnlyItsOwnFolder(t *testing.T) {
 	// another): no folder is taken; the file is the entry, the safe choice.
 	deep := in(w, title, title, title+".mkv")
 	file(t, deep, 10)
-	g := w.s.guardFor(ctx, cfg, holders([]entryAt{{1, pathKey(deep), false}}))
+	g := w.s.guardFor(ctx, cfg, holders([]entryAt{{1, pathKey(deep), false, normName(title)}}))
 	if got := ownEntry(g, dbgen.Download{ID: 1, Title: title}, deep); got != deep {
 		t.Fatalf("own entry %s, want the file itself: %s", got, deep)
 	}
@@ -355,7 +391,7 @@ func TestOwnEntryTakesOnlyItsOwnFolder(t *testing.T) {
 	for name, want := range map[string]bool{title + ".1": true, title + ".12": true, title + ".PROPER": false, title + "-x": false} {
 		local := in(w, name, title+".mkv")
 		file(t, local, 10)
-		g := w.s.guardFor(ctx, cfg, holders([]entryAt{{1, pathKey(local), false}}))
+		g := w.s.guardFor(ctx, cfg, holders([]entryAt{{1, pathKey(local), false, normName(title)}}))
 		if got := ownEntry(g, dbgen.Download{ID: 1, Title: title}, local) == filepath.Dir(local); got != want {
 			t.Errorf("the folder %s taken: %v, want %v", name, got, want)
 		}

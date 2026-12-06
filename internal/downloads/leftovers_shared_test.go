@@ -267,8 +267,8 @@ func TestAFileThatOnlyLooksLikeTheSystemsOwnKeepsTheFolder(t *testing.T) {
 	mustStay(t, "Remove all imported", notes)
 }
 
-// A download whose own recorded path is a folder that also holds other
-// downloads' files and someone's own (qBittorrent's "Don't create
+// A download whose own recorded path is a folder named after it that also
+// holds other downloads' files and someone's own (qBittorrent's "Don't create
 // subfolder" layout names the folder; the category has moved since) isn't
 // handed that folder: it isn't listed, and the look says so. The other
 // downloads' own entries in it are listed as theirs.
@@ -287,7 +287,7 @@ func TestAnOwnEntryHoldingOtherDownloadsFilesIsntListed(t *testing.T) {
 		file(t, libN, 1000)
 		w.download(t, 1, seeding, "imported", 1, seedPath, libN)
 		w.fc.items = []client.Item{{ID: "hash" + seeding, OutputPath: filepath.ToSlash(seedPath), State: client.Completed}}
-		old := filepath.Join(save, "old-films")
+		old := filepath.Join(save, "Saltwater.2022.720p.HDTV") // named after it: the folder is its own by name
 		file(t, filepath.Join(old, "saltwater.cd1.mkv"), 700)
 		libS := filepath.Join(w.lib, "Saltwater (2022)", "Saltwater (2022).mkv")
 		file(t, libS, 700)
@@ -309,7 +309,7 @@ func TestAnOwnEntryHoldingOtherDownloadsFilesIsntListed(t *testing.T) {
 		}
 		said := false
 		for _, s := range found.Skipped {
-			said = said || (strings.Contains(s, "old-films") && strings.Contains(s, "also holds other downloads' files"))
+			said = said || (strings.Contains(s, "Saltwater.2022.720p.HDTV") && strings.Contains(s, "also holds other downloads' files"))
 		}
 		if !said {
 			t.Fatalf("seed folder %v: the look doesn't say why the folder wasn't listed: %q", seedFolder, found.Skipped)
@@ -352,7 +352,7 @@ func TestAClientThatCouldntBeAskedMakesNoOnesLeftoversSaySo(t *testing.T) {
 
 		found, removed := lookAndRemoveAll(t, w)
 		l, ok := listedAt(found, theirs)
-		if !ok || l.Kind != LeftUnknown || !strings.Contains(l.Note, "SABnzbd couldn't be asked what it has, so this may be one of its torrents: check before you remove it.") {
+		if !ok || l.Kind != LeftUnknown || !strings.Contains(l.Note, "SABnzbd couldn't be asked what it has, so this may be one of its downloads: check before you remove it.") {
 			t.Fatalf("off %v: the other client's job: %+v (listed %+v)", off, l, found.Items)
 		}
 		if mine, ok := listedAt(found, dir); !ok || mine.Kind != LeftImported || strings.Contains(mine.Note, "couldn't be asked") {
@@ -377,4 +377,112 @@ type failingClient struct{ *listClient }
 
 func (failingClient) Items(context.Context, string) ([]client.Item, error) {
 	return nil, errors.New("no answer")
+}
+
+// A download's recorded path that is a folder not named after it (a folder
+// the client doesn't name now, holding the download's file and someone's
+// own) is never taken whole as the download's: Remove all imported leaves
+// it, and when another download leads the look to the folder around it,
+// it isn't listed and the look says why.
+func TestAFolderNotNamedAfterItsDownloadIsNeverTakenWhole(t *testing.T) {
+	for _, beside := range []bool{false, true} {
+		w := newLeftWorld(t)
+		save := filepath.Dir(w.cat)
+		w.saves(client.Folder{Path: filepath.ToSlash(save), Role: "save"})
+		if beside {
+			seeding := "Northlight.2024.1080p.BluRay.x264-SPARKS"
+			seedDir := filepath.Join(save, seeding)
+			file(t, filepath.Join(seedDir, seeding+".mkv"), 1000)
+			libN := filepath.Join(w.lib, "Northlight (2024)", "Northlight (2024).mkv")
+			file(t, libN, 1000)
+			w.download(t, 2, seeding, "imported", 1, seedDir, libN)
+			w.fc.items = []client.Item{{ID: "hash" + seeding, OutputPath: filepath.ToSlash(seedDir), State: client.Completed}}
+		}
+		old := filepath.Join(save, "old-films")
+		file(t, filepath.Join(old, "saltwater.cd1.mkv"), 700)
+		stranger := filepath.Join(old, "holiday-2019.mp4")
+		file(t, stranger, 5000)
+		lib := filepath.Join(w.lib, "Saltwater (2022)", "Saltwater (2022).mkv")
+		file(t, lib, 700)
+		w.download(t, 1, "Saltwater.2022.720p.HDTV", "imported", 1, old, lib)
+		touch(t, old, statusNow.Add(-2*time.Hour))
+		touch(t, save, statusNow.Add(-2*time.Hour))
+
+		found, removed := lookAndRemoveAll(t, w)
+		if _, ok := listedAt(found, old); ok || len(removed) != 0 {
+			t.Fatalf("beside %v: listed %+v, removed %+v; want the folder left alone", beside, found.Items, removed)
+		}
+		if beside {
+			said := false
+			for _, s := range found.Skipped {
+				said = said || (strings.Contains(s, "old-films") && strings.Contains(s, "isn't named after the download"))
+			}
+			if !said {
+				t.Fatalf("the look doesn't say why the folder wasn't listed: %q", found.Skipped)
+			}
+		}
+		mustStay(t, "Remove all imported", stranger)
+	}
+}
+
+// A usenet client that can't list its folders, with sorting on: every
+// episode's job went into the one season folder, so three downloads record
+// the same path. The newest was imported; an older one was never imported
+// (its file is the only copy); someone put a file there by hand. The season
+// folder is no one download's: Remove all imported leaves all of it.
+func TestASeasonFolderSeveralJobsShareIsNeverTakenWhole(t *testing.T) {
+	w := newLeftWorld(t)
+	season := filepath.Join(filepath.Dir(w.cat), "tv", "Harbour Lights", "Season 01")
+	e1 := filepath.Join(season, "Harbour Lights - S01E01.mkv")
+	e2 := filepath.Join(season, "Harbour Lights - S01E02.mkv")
+	e3 := filepath.Join(season, "Harbour Lights - S01E03.mkv")
+	hand := filepath.Join(season, "Harbour Lights - S01E00 - Special.mkv")
+	for _, f := range []string{e1, e2, e3, hand} {
+		file(t, f, 1000)
+	}
+	lib1 := filepath.Join(w.lib, "Harbour Lights", "Season 01", "Harbour Lights - S01E01.mkv")
+	lib3 := filepath.Join(w.lib, "Harbour Lights", "Season 01", "Harbour Lights - S01E03.mkv")
+	file(t, lib1, 1000)
+	file(t, lib3, 1000)
+	w.download(t, 1, "Harbour.Lights.S01E01.1080p.WEB.H264-GRP", "imported", 1, season, lib1)
+	w.download(t, 2, "Harbour.Lights.S01E02.1080p.WEB.H264-GRP", "removed", 1, season, "")
+	w.download(t, 3, "Harbour.Lights.S01E03.1080p.WEB.H264-GRP", "imported", 1, season, lib3)
+	if _, err := w.s.DB.SQL.Exec(`UPDATE downloads SET grabbed_at = id`); err != nil {
+		t.Fatal(err)
+	}
+	touch(t, season, statusNow.Add(-2*time.Hour))
+
+	found, removed := lookAndRemoveAll(t, w)
+	if _, ok := listedAt(found, season); ok || len(removed) != 0 {
+		t.Fatalf("listed %+v, removed %+v; want the season folder left alone", found.Items, removed)
+	}
+	mustStay(t, "Remove all imported", e1, e2, e3, hand)
+}
+
+// The release downloaded again after an import: the newer row's files are
+// at the same path, and it was never imported. The older row's import
+// doesn't vouch for them: the leftover is what the newer one says (never
+// imported), so it is never removed by itself.
+func TestANewerDownloadThatWasNeverImportedIsNeverRemovedByItself(t *testing.T) {
+	w := newLeftWorld(t)
+	w.saves()
+	title := "Cormorant.Tally.2025.1080p.WEB-DL.DDP5.1.H.264-QUAY"
+	dir := filepath.Join(w.cat, title)
+	file(t, filepath.Join(dir, title+".mkv"), 2000)
+	file(t, filepath.Join(dir, title+".nfo"), 10)
+	lib := filepath.Join(w.lib, "Cormorant Tally (2025)", "Cormorant Tally (2025).mkv")
+	file(t, lib, 2000)
+	w.download(t, 1, title, "imported", 1, dir, lib)
+	if _, err := w.s.DB.SQL.Exec(`UPDATE downloads SET grabbed_at = 1 WHERE id = 1`); err != nil {
+		t.Fatal(err)
+	}
+	w.regrab(t, 2, title, "removed", 1, dir, 9)
+	touch(t, w.cat, statusNow.Add(-2*time.Hour))
+
+	found, removed := lookAndRemoveAll(t, w)
+	l, ok := listedAt(found, dir)
+	if !ok || l.Kind != LeftUnknown || l.DownloadID != 2 || len(removed) != 0 {
+		t.Fatalf("listed %+v, removed %+v; want the folder listed as the newer download's, never imported, and kept", found.Items, removed)
+	}
+	mustStay(t, "Remove all imported", dir)
 }
