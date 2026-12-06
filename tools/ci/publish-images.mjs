@@ -21,6 +21,16 @@
 //   --commit <sha>               default HEAD
 //   --skip-if-current            nightly: stop if ghcr.io's nightly already
 //                                is this commit
+//   --republish-only             a release already published: copy it to a
+//                                registry that lacks it, and stop rather than
+//                                build when no registry has it (a manual run:
+//                                its zips name the digest its tag's run made)
+//
+// A release's image never changes once published: run again, it copies the
+// published one to any registry that lacks it, and signs only where its
+// signature and SBOMs don't already check. Whether a registry has the tag
+// is the registry's answer: one that can't be read stops the run, never
+// reads as "not there" (that would build again and move the tag).
 //
 // The tags (tagsFor): a release vX.Y.Z is published as vX.Y.Z and X.Y.Z
 // when its tag is pushed; the Nightly is nightly. X.Y and latest (followTags)
@@ -42,8 +52,8 @@
 // reports the tags, the manifest list and each architecture's size, then
 // removes the registry, its images and the builder.
 // --keep leaves the registry running on 127.0.0.1:<port> with the image in
-// it (tools/release.ps1 -Rehearse installs from it, then removes it:
-// keptRegistry), and --report writes what was published as JSON.
+// it, for a caller to install from and then remove (keptRegistry), and
+// --report writes what was published as JSON.
 //
 // The workflow (.github/workflows/images.yml) signs in to the registries
 // before calling this; it never sees a password.
@@ -64,8 +74,8 @@ export const PLATFORMS = ['linux/amd64', 'linux/arm64']
 // (tools/ci/image-pins.mjs checks they agree; --fix follows a bump).
 export const COSIGN_IMAGE = 'ghcr.io/sigstore/cosign/cosign:v3.1.6@sha256:7d08ec40d6f6fd9ced81a498c367ee6d4dd90d73218f58a791f78661bdbef769'
 export const TRIVY_IMAGE = 'aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36'
-export const BUILDKIT_IMAGE = 'moby/buildkit:buildx-stable-1@sha256:baf6138eb8c37644800c7c913fba051e840ebb9ba13eaf92d92ef9a1712d0b4c'
-export const BINFMT_IMAGE = 'tonistiigi/binfmt:latest@sha256:400a4873b838d1b89194d982c45e5fb3cda4593fbfd7e08a02e76b03b21166f0'
+export const BUILDKIT_IMAGE = 'moby/buildkit:v0.35.1@sha256:baf6138eb8c37644800c7c913fba051e840ebb9ba13eaf92d92ef9a1712d0b4c'
+export const BINFMT_IMAGE = 'tonistiigi/binfmt:qemu-v10.2.3@sha256:400a4873b838d1b89194d982c45e5fb3cda4593fbfd7e08a02e76b03b21166f0'
 export const REGISTRY_IMAGE = 'registry:2@sha256:a3d8aaa63ed8681a604f1dea0aa03f100d5895b6a58ace528858a7b332415373'
 export const ALPINE_IMAGE = 'alpine:3.22@sha256:49340b346798875b5592e5d420241f2f9cfba5f47e62ebb1446a1b34734e898f'
 // A release's tag, as tagsFor reads a version: vX.Y.Z, with an optional
@@ -252,6 +262,40 @@ function tryRun(cmd, args) {
   }
 }
 
+// How a registry says a tag isn't there (Docker Hub, ghcr.io and registry:2,
+// through imagetools inspect).
+const NOT_FOUND = /not found|manifest unknown|name unknown/i
+
+/**
+ * The manifest list digest a reference names, from imagetools inspect's
+ * result ({ status, stdout, stderr }): '' only when the registry says there
+ * is no such tag. Anything else it can't read (a registry that didn't
+ * answer, a refused sign-in, an answer with no digest) throws: read as "not
+ * published", a re-run would build the release again and move its tag to a
+ * new digest after its zips named the old one.
+ */
+export function readDigest({ status, stdout = '', stderr = '' }, ref) {
+  if (status !== 0) {
+    if (NOT_FOUND.test(stderr)) return ''
+    const why = stderr.trim().split('\n').at(-1) || `exit ${status}`
+    throw new Error(`couldn't read ${ref} from its registry (${why}); nothing was changed: run this again`)
+  }
+  let digest
+  try {
+    digest = JSON.parse(stdout).digest
+  } catch {
+    digest = undefined
+  }
+  if (!/^sha256:[0-9a-f]{64}$/.test(digest ?? '')) throw new Error(`${ref}: the registry's answer names no digest`)
+  return digest
+}
+
+/** The digest a reference names in its registry, '' when there is no such tag (readDigest). */
+function digestAt(ref) {
+  const r = spawnSync('docker', ['buildx', 'imagetools', 'inspect', '--format', '{{json .Manifest}}', ref], { cwd: ROOT, encoding: 'utf8' })
+  return readDigest({ status: r.status ?? 1, stdout: r.stdout ?? '', stderr: r.stderr ?? `${r.error ?? ''}` }, ref)
+}
+
 /** On Linux, a container runs as this user, so it can use the files this user made (and nobody else can). */
 export function asThisUser(proc = process) {
   return typeof proc.getuid === 'function' ? ['--user', `${proc.getuid()}:${proc.getgid()}`] : []
@@ -324,23 +368,24 @@ export function publish(opts) {
   if (buildkitdConfig) create.push('--buildkitd-config', buildkitdConfig)
   run('docker', [...create, '--bootstrap'], { quiet: true })
   const t = { work, dockerConfig, env, network }
-  const digestOf = (ref) => {
-    try {
-      return JSON.parse(tryRun('docker', ['buildx', 'imagetools', 'inspect', '--format', '{{json .Manifest}}', viaHost(ref)]) || '{}').digest ?? ''
-    } catch {
-      return ''
-    }
-  }
+  // '' only when the registry says the tag isn't there; a registry that
+  // can't be read stops the run (readDigest).
+  const digestOf = (ref) => digestAt(viaHost(ref))
   try {
     // A release's image never changes once published (its installers name
     // its digest): run again, it copies the published one to any registry
     // that lacks it instead of building a new one.
-    const published = track === 'release' ? [...new Set(repos.map((r) => digestOf(`${r}:${tags[0]}`)).filter(Boolean))] : []
+    const at = track === 'release' ? repos.map((r) => digestOf(`${r}:${tags[0]}`)) : repos.map(() => '')
+    const published = [...new Set(at.filter(Boolean))]
     if (published.length > 1) throw new Error(`the registries hold different images for ${tags[0]}: ${published.join(', ')}`)
-    const source = published.length ? repos.find((r) => digestOf(`${r}:${tags[0]}`) === published[0]) : repos[0]
+    const source = published.length ? repos[at.indexOf(published[0])] : repos[0]
     let digest = published[0]
     if (digest) {
       say(`${tags[0]} is already published (${digest}, in ${source}): not built again`)
+    } else if (opts.republishOnly) {
+      throw new Error(
+        `${tags[0]} isn't published in ${repos.join(' or ')}, and this run only copies a published release: it never builds one (its zips name the digest its tag's own run published). Re-run the failed jobs of the Images run on the tag`,
+      )
     } else {
       const t0 = Date.now()
       run('docker', buildArgs({ platforms, repo: repos[0], labels, version, commit, packagesAsOf: created, metadataFile }))
@@ -378,16 +423,24 @@ export function publish(opts) {
 
     // The first repo is signed before its tags exist; the others get the
     // same manifest list (a carbon copy, the same digest) and are signed
-    // straight after.
+    // straight after. A repo whose signature and SBOMs already check (a
+    // re-run) isn't signed again: each signing adds another signature.
     const tagged = (repo) => tags.every((tag) => digestOf(`${repo}:${tag}`) === digest)
-    for (const repo of [source, ...repos.filter((r) => r !== source)]) {
-      if (repo !== source && !tagged(repo)) run('docker', tagArgs({ repo: viaHost(repo), tags, source: viaHost(`${source}@${digest}`) }), { quiet: true })
-      tool(COSIGN_IMAGE, cosignArgs('sign', { sign, ref: `${repo}@${digest}`, insecure }), t)
-      for (const p of plats) tool(COSIGN_IMAGE, cosignArgs('attest', { sign, ref: `${repo}@${p.digest}`, predicate: `/w/${p.sbom}`, insecure }), t)
+    const verify = (repo) => {
       tool(COSIGN_IMAGE, cosignArgs('verify', { sign, ref: `${repo}@${digest}`, insecure }), t)
       for (const p of plats) {
         tool(COSIGN_IMAGE, cosignArgs('verify', { sign, ref: `${repo}@${p.digest}`, insecure }), t)
         tool(COSIGN_IMAGE, cosignArgs('verify-attestation', { sign, ref: `${repo}@${p.digest}`, insecure }), t)
+      }
+    }
+    for (const repo of [source, ...repos.filter((r) => r !== source)]) {
+      if (repo !== source && !tagged(repo)) run('docker', tagArgs({ repo: viaHost(repo), tags, source: viaHost(`${source}@${digest}`) }), { quiet: true })
+      if (alreadySigned(() => verify(repo))) {
+        say(`${repo}: its signature and ${plats.length} SBOM attestations already check: not signed again`)
+      } else {
+        tool(COSIGN_IMAGE, cosignArgs('sign', { sign, ref: `${repo}@${digest}`, insecure }), t)
+        for (const p of plats) tool(COSIGN_IMAGE, cosignArgs('attest', { sign, ref: `${repo}@${p.digest}`, predicate: `/w/${p.sbom}`, insecure }), t)
+        verify(repo)
       }
       if (repo === source && !tagged(repo)) run('docker', tagArgs({ repo: viaHost(repo), tags, source: viaHost(`${source}@${digest}`) }), { quiet: true })
       // Every tag names the signed manifest list.
@@ -403,13 +456,23 @@ export function publish(opts) {
   }
 }
 
+/** Whether a repo is already signed: true when its verification (check) runs without throwing. */
+export function alreadySigned(check) {
+  try {
+    check()
+    return true
+  } catch {
+    return false
+  }
+}
+
 /**
  * The release a tag names now, from its version label: '' when the tag
  * doesn't exist, null when it exists but couldn't be read.
  */
 function releaseAt(ref) {
   const r = spawnSync('docker', ['buildx', 'imagetools', 'inspect', '--format', '{{json (index .Image "linux/amd64").Config.Labels}}', ref], { cwd: ROOT, encoding: 'utf8' })
-  if (r.status !== 0) return /not found|manifest unknown|name unknown/i.test(r.stderr ?? '') ? '' : null
+  if (r.status !== 0) return NOT_FOUND.test(r.stderr ?? '') ? '' : null
   try {
     return JSON.parse(r.stdout)['org.opencontainers.image.version'] || null
   } catch {
@@ -439,13 +502,7 @@ export function follow(opts) {
     if (process.env[k] !== undefined) env[k] = process.env[k]
   }
   const t = { work, dockerConfig: opts.dockerConfig ?? loginsDir(), env, network }
-  const digestOf = (ref) => {
-    try {
-      return JSON.parse(tryRun('docker', ['buildx', 'imagetools', 'inspect', '--format', '{{json .Manifest}}', viaHost(ref)]) || '{}').digest ?? ''
-    } catch {
-      return ''
-    }
-  }
+  const digestOf = (ref) => digestAt(viaHost(ref))
   const digests = repos.map((r) => digestOf(`${r}:${own}`))
   const lacking = repos.filter((_, i) => !digests[i])
   if (lacking.length) throw new Error(`${own} isn't published in ${lacking.join(', ')}: the run on its tag publishes it (Re-run failed jobs there)`)
@@ -624,7 +681,9 @@ function main(argv = process.argv.slice(2)) {
   const work = mkdtempSync(join(tmpdir(), 'stayarr-publish-'))
   try {
     // Keyless, always (owner, 4 Dec 2026): Sigstore, with this workflow's identity.
-    const r = publish({ track, version, commit, platforms, repos: names.map((n) => IMAGES[n]), sign: 'keyless', work })
+    const republishOnly = argv.includes('--republish-only')
+    if (republishOnly && track !== 'release') throw new Error('--republish-only is for a release (--track release --version vX.Y.Z)')
+    const r = publish({ track, version, commit, platforms, repos: names.map((n) => IMAGES[n]), sign: 'keyless', work, republishOnly })
     report(r, `Images: ${track} ${version}`)
     return 0
   } finally {

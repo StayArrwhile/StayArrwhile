@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import {
+  alreadySigned,
   asThisUser,
   buildArgs,
   cosignArgs,
@@ -19,6 +20,7 @@ import {
   manifestBytes,
   newer,
   platformsOf,
+  readDigest,
   checkPlatforms,
   refsFor,
   REPO_URL,
@@ -102,8 +104,19 @@ test('images.yml: the tag publishes its own tags; X.Y and latest follow the publ
   // The tag's run never runs on the release event, and follow never on a tag push or the Nightly.
   assert.match(publish, /contains\(fromJSON\('\["push", "workflow_dispatch", "schedule"\]'\), github\.event_name\)/)
   assert.match(follow, /contains\(fromJSON\('\["release", "workflow_dispatch"\]'\), github\.event_name\)/)
-  // By hand: from main, ticked, never a dry run, and only after the tag published.
-  assert.match(follow, /github\.ref == 'refs\/heads\/main' && inputs\.latest && !inputs\.dry_run && needs\.publish\.result == 'success'/)
+  // By hand: from main, ticked, never a dry run. Publish doesn't run then, and
+  // follow needs nothing from it: main's checkout and script move the tags, so
+  // an older tag's copy (no --follow, no forward-only check) never runs.
+  assert.match(follow, /github\.ref == 'refs\/heads\/main' && inputs\.latest && !inputs\.dry_run\) \}\}/)
+  assert.doesNotMatch(follow.slice(0, follow.indexOf('steps:')), /needs:/)
+  assert.match(publish, /github\.event_name != 'workflow_dispatch' \|\| github\.ref == 'refs\/heads\/main' && !inputs\.latest\) \}\}/)
+  for (const job of [publish, follow]) {
+    const checkout = job.slice(job.indexOf('actions/checkout@'), job.indexOf('\n\n', job.indexOf('actions/checkout@')))
+    assert.doesNotMatch(checkout, /\bref:/, 'the checkout is the event\'s own commit: never a tag chosen by hand')
+  }
+  // A manual run of a release copies what its tag's run published: it never builds.
+  assert.match(publish, /REPUBLISH: \$\{\{ github\.event_name == 'workflow_dispatch' && inputs\.tag && '--republish-only' \|\| '' \}\}/)
+  assert.match(publish, /--skip-if-current \$REPUBLISH/)
   // It asks GitHub that the release is published (a draft can't be seen with contents: read), and moves nothing back unless by hand.
   assert.match(follow, /gh release view "\$VERSION" -R "\$GITHUB_REPOSITORY" --json isDraft --jq \.isDraft/)
   assert.match(follow, /if \[ "\$draft" != false \]; then[\s\S]*?exit 1/)
@@ -243,4 +256,48 @@ test("every container that writes into the work folder runs as this user (on Lin
   // tool() adds asThisUser() to its docker array; the key's generation passes it itself.
   assert.match(src, /const docker = \['run'[^\n]*\n[\s\S]{0,200}docker\.push\(\.\.\.asThisUser\(\)\)/)
   assert.match(mounts[1], /\.\.\.asThisUser\(\), '-v', `\$\{work\}:\/w`/)
+})
+
+test("a registry's answer: '' only for a tag that isn't there; anything unread stops the run", () => {
+  const D = `sha256:${'d'.repeat(64)}`
+  const ref = 'ghcr.io/stayarrwhile/stayarrwhile:v0.4.5'
+  assert.equal(readDigest({ status: 0, stdout: JSON.stringify({ digest: D, manifests: [] }) }, ref), D)
+  // Each registry's "no such tag".
+  for (const stderr of [`ERROR: ${ref}: not found`, 'MANIFEST_UNKNOWN: manifest unknown', 'NAME_UNKNOWN: repository name not known to registry (name unknown)']) {
+    assert.equal(readDigest({ status: 1, stderr }, ref), '', stderr)
+  }
+  // A registry that didn't answer, a refused sign-in or an answer with no
+  // digest never reads as "not published": that would build the release
+  // again and move vX.Y.Z after its zips named the old digest.
+  for (const r of [
+    { status: 1, stderr: 'ERROR: failed to do request: Head "https://ghcr.io/v2/...": dial tcp: i/o timeout' },
+    { status: 1, stderr: 'ERROR: unexpected status from HEAD request: 401 Unauthorized' },
+    { status: 1, stderr: 'ERROR: toomanyrequests: rate limit' },
+    { status: 1, stderr: '' },
+    { status: 0, stdout: '' },
+    { status: 0, stdout: '{"mediaType":"application/vnd.oci.image.index.v1+json"}' },
+  ]) {
+    assert.throws(() => readDigest(r, ref), /couldn't read .*: run this again|names no digest/, JSON.stringify(r))
+  }
+})
+
+test('a release already published is copied, never built again, and signed only where it does not check', () => {
+  const src = readFileSync(new URL('./publish-images.mjs', import.meta.url), 'utf8')
+  const publish = src.slice(src.indexOf('export function publish('), src.indexOf('export function alreadySigned('))
+  // Every read of a tag goes through readDigest: no swallowed errors.
+  assert.doesNotMatch(src, /\.digest \?\? ''\s*\n\s*\} catch \{\s*\n\s*return ''/)
+  assert.match(publish, /const digestOf = \(ref\) => digestAt\(viaHost\(ref\)\)/)
+  // A manual run's --republish-only never builds.
+  const refuse = publish.indexOf('} else if (opts.republishOnly) {')
+  assert.ok(refuse > 0 && refuse < publish.indexOf('buildArgs('), 'it refuses before the build')
+  assert.match(publish.slice(refuse, publish.indexOf('buildArgs(')), /throw new Error\(/)
+  // Signing is skipped where the signature and the SBOMs already verify.
+  assert.match(publish, /if \(alreadySigned\(\(\) => verify\(repo\)\)\) \{[\s\S]*?\} else \{\s*tool\(COSIGN_IMAGE, cosignArgs\('sign'/)
+  assert.equal(alreadySigned(() => {}), true)
+  assert.equal(
+    alreadySigned(() => {
+      throw new Error('no signatures found')
+    }),
+    false,
+  )
 })

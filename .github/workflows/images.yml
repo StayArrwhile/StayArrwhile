@@ -11,17 +11,25 @@
 #   the Nightly    called by .github/workflows/nightly.yml after its green
 #                  run, for the commit it proved: nightly
 #   a manual run   Actions, Images, Run workflow, from main, with a release's
-#                  tag: that release again; with "latest", X.Y and latest
-#                  point at it too (a published release; to undo a bad one)
+#                  tag: that release copied to a registry that lacks it
+#                  (never built: --republish-only); with "latest" ticked
+#                  instead, X.Y and latest point at it (a published release;
+#                  to undo a bad one), and nothing is published first
 #
 # On the tag, not the published GitHub release: the release's Windows zip
 # names the image's exact digest, so the image is published first. The
-# release command waits for this run, reads the digest from the registry,
+# release command waits for this run, then the Release workflow's assets
+# run (.github/workflows/release.yml) reads the digest from the registries,
 # tests that very image and packs it (deploy/windows/build-bundle.ps1
 # -ImageRef). A release's image never changes once published: running this
-# again copies it to a registry that lacks it, and builds nothing. The
-# tags everyone pulls by name (latest, X.Y) wait for the owner's check of
-# the draft: only publishing it moves them.
+# again copies it to a registry that lacks it, and builds nothing; a
+# registry that can't be read stops the run rather than read as "not
+# there". The tags everyone pulls by name (latest, X.Y) wait for the
+# owner's check of the draft: only publishing it moves them.
+#
+# A manual run uses main's copy of this file and of
+# tools/ci/publish-images.mjs, never the tag's: an older tag's script may
+# lack a check (v0.4.4 and before have no --follow and no --republish-only).
 #
 # If the run on a tag fails, use Re-run failed jobs on that same run: it
 # keeps the tag's identity, which the release command checks the signature
@@ -117,6 +125,8 @@ jobs:
           node tools/ci/publish-images.mjs --dry-run --track release --version "$VERSION"
           --commit "$(git rev-parse HEAD)" --platforms "$PLATFORMS"
 
+  # A manual run with "latest" ticked publishes nothing here: follow moves
+  # the tags, with main's script.
   publish:
     name: Images
     if: >-
@@ -125,7 +135,7 @@ jobs:
       && contains(fromJSON('["StayArrwhile/StayArrwhile"]'), github.repository)
       && contains(fromJSON('["push", "workflow_dispatch", "schedule"]'), github.event_name)
       && (github.event_name != 'push' || startsWith(github.ref, 'refs/tags/v'))
-      && (github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main') }}
+      && (github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main' && !inputs.latest) }}
     runs-on: ubuntu-latest
     timeout-minutes: 150 # arm64's alass compiles under QEMU
     permissions:
@@ -135,12 +145,15 @@ jobs:
     env:
       TRACK: ${{ (startsWith(github.ref, 'refs/tags/v') || inputs.tag) && 'release' || 'nightly' }}
       VERSION: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || inputs.tag || '' }}
+      # A manual run of a release copies what its tag's run published; it never builds.
+      REPUBLISH: ${{ github.event_name == 'workflow_dispatch' && inputs.tag && '--republish-only' || '' }}
     steps:
+      # The tag's own commit on a tag push, the commit the Nightly proved, or
+      # main on a manual run (which builds nothing: main's script copies the
+      # release, so an older tag's script never runs here).
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # A release (or a manual run) builds its tag; the Nightly, the commit it proved.
-          ref: ${{ env.VERSION && format('refs/tags/{0}', env.VERSION) || github.sha }}
-          fetch-depth: 0 # the Nightly's version is git describe's
+          fetch-depth: 0 # the Nightly's version is git describe's; a manual run reads its tag's commit
           persist-credentials: false
 
       - name: Sign in to ghcr.io
@@ -167,10 +180,13 @@ jobs:
         env:
           REGISTRIES: ${{ steps.hub.outputs.registries }}
           PLATFORMS: linux/amd64,linux/arm64
-        run: >-
-          node tools/ci/publish-images.mjs --track "$TRACK" ${VERSION:+--version "$VERSION"}
-          --commit "$(git rev-parse HEAD)" --registries "$REGISTRIES"
-          --platforms "$PLATFORMS" --skip-if-current
+        run: |
+          commit=$(git rev-parse HEAD)
+          if [ -n "$REPUBLISH" ]; then
+            commit=$(git rev-parse --verify --quiet "refs/tags/$VERSION^{commit}") || { echo "::error::There is no tag $VERSION to publish again."; exit 1; }
+          fi
+          node tools/ci/publish-images.mjs --track "$TRACK" ${VERSION:+--version "$VERSION"} \
+            --commit "$commit" --registries "$REGISTRIES" --platforms "$PLATFORMS" --skip-if-current $REPUBLISH
 
       - name: Sign out
         if: always()
@@ -185,17 +201,18 @@ jobs:
   # release they only move forward (publishing an older draft late leaves
   # them be). By hand (Run workflow on main, a published release's tag, with
   # "latest" ticked) they can be pointed back at an earlier release, to undo
-  # a bad one; that run publishes the tag again first (a no-op once it is).
+  # a bad one: publish doesn't run then, and main's checkout and script move
+  # them (an older tag's copy may lack the forward-only check, or --follow).
+  # The tag must be published in every registry already; if it isn't, Run
+  # workflow without "latest" first copies it where it lacks.
   follow:
     name: Images (latest)
-    needs: publish
     if: >-
-      ${{ !cancelled()
-      && vars.PUBLISH_IMAGES == 'true'
+      ${{ vars.PUBLISH_IMAGES == 'true'
       && contains(fromJSON('["StayArrwhile/StayArrwhile"]'), github.repository)
       && contains(fromJSON('["release", "workflow_dispatch"]'), github.event_name)
       && (github.event_name != 'release' || startsWith(github.ref, 'refs/tags/v'))
-      && (github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main' && inputs.latest && !inputs.dry_run && needs.publish.result == 'success') }}
+      && (github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main' && inputs.latest && !inputs.dry_run) }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:

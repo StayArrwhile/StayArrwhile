@@ -98,7 +98,7 @@ test('a manual run writes or reads a secret from main only', () => {
   assert.deepEqual(problems(workflow(job({ cond: GUARD }))), [])
   // The images workflow's publish job carries it (the repo test above checks it is honoured).
   const images = readFileSync(new URL('../../.github/workflows/images.yml', import.meta.url), 'utf8')
-  assert.match(images, /&& \(github\.event_name != 'workflow_dispatch' \|\| github\.ref == 'refs\/heads\/main'\) \}\}/)
+  assert.match(images, /&& \(github\.event_name != 'workflow_dispatch' \|\| github\.ref == 'refs\/heads\/main'( && !?inputs\.latest)?( && !inputs\.dry_run)?\) \}\}/)
 })
 
 test('actions are pinned to full SHAs, images to digests', () => {
