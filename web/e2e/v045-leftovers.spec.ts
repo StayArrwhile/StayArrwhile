@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { axe, call, ensureProfile, login } from './helpers'
 
-// Activity's "Left in the download folder" (item 154): an imported leftover
+// Activity's "Left in the download folder" (#91): an imported leftover
 // that can't go yet says why and until when; Remove all imported says what
 // it kept and why, not "Freed 0 B"; and the section says when it last
 // looked, so Look again visibly does something.
