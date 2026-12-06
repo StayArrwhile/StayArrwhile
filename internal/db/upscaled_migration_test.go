@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/stayarrwhile/stayarrwhile/internal/db"
@@ -82,21 +83,27 @@ func TestUpscaledFormatMigration(t *testing.T) {
 
 	t.Run("an upgraded install", func(t *testing.T) {
 		d := open(t)
+		film := func(id, profile int) string {
+			n := strconv.Itoa(id)
+			return `INSERT INTO films (id, tmdb_id, title, sort_title, clean_title, profile_id, path, added_at) VALUES (` + n + `, ` +
+				strconv.Itoa(100+id) + `, 'Film ` + n + `', 'Film ` + n + `', 'film` + n + `', ` + strconv.Itoa(profile) + `, '/films/Film ` + n + `', 1)`
+		}
+		series := func(id, profile int) string {
+			n := strconv.Itoa(id)
+			return `INSERT INTO series (id, tmdb_id, title, sort_title, clean_title, profile_id, path, added_at) VALUES (` + n + `, ` +
+				strconv.Itoa(200+id) + `, 'Show ` + n + `', 'Show ` + n + `', 'show` + n + `', ` + strconv.Itoa(profile) + `, '/tv/Show ` + n + `', 1)`
+		}
 		before(t, d,
-			profile(1, "HD-1080p", "film"),
-			profile(2, "My 4K", "film"),
-			profile(3, "Picky", "film"),
-			profile(4, "Lossless", "music"),
-			profile(5, "TV HD-1080p", "film"),
-			profile(6, "Shows", "film"),
-			profile(7, "Smooth", "film"),
-			`INSERT INTO series (id, tmdb_id, title, sort_title, clean_title, profile_id, path, added_at) VALUES (1, 200, 'Undertow', 'Undertow', 'undertow', 6, '/tv/Undertow', 1)`,
-			`INSERT INTO series (id, tmdb_id, title, sort_title, clean_title, profile_id, path, added_at) VALUES (2, 201, 'Driftline', 'Driftline', 'driftline', 1, '/tv/Driftline', 1)`,
-			`INSERT INTO films (id, tmdb_id, title, sort_title, clean_title, profile_id, path, added_at) VALUES (1, 100, 'Northlight', 'Northlight', 'northlight', 1, '/films/Northlight', 1)`,
+			profile(1, "Anime Films", "film"), profile(2, "TV Movies", "film"), profile(3, "HD-1080p (Series)", "tv"),
+			profile(4, "Shows", "film"), profile(5, "HD-1080p", "film"), profile(6, "Films 4K", "film"),
+			profile(7, "Ultra-HD", "tv"), profile(8, "Lossless", "music"), profile(9, "TV HD-1080p", "film"),
+			profile(10, "Series 4K", "film"), profile(11, "Kids", "film"), profile(12, "Picky", "film"),
+			film(1, 1), film(2, 2), film(5, 5), film(6, 6), film(12, 12), series(5, 5), series(7, 7), series(10, 10),
+			`INSERT INTO settings (key, value_json, updated_at) VALUES ('profiles.defaults', '{"version":1,"filmProfileId":5,"seriesProfileId":11}', 1)`,
 			`INSERT INTO custom_formats (id, name, specs_json, created_at, updated_at) VALUES (1, 'HDR', '[]', 1, 1)`,
-			`INSERT INTO custom_formats (id, name, specs_json, created_at, updated_at) VALUES (2, 'No AI', '[{"name":"AI","implementation":"ReleaseTitleSpecification","value":"\\bAI.?Upscal"}]', 1, 1)`,
-			`INSERT INTO custom_formats (id, name, specs_json, created_at, updated_at) VALUES (3, 'Smooth motion', '[{"name":"60","implementation":"ReleaseTitleSpecification","value":"\\b60fps\\b"}]', 1, 1)`,
-			`INSERT INTO profile_format_scores (profile_id, custom_format_id, score) VALUES (2, 1, 100), (3, 2, -500), (7, 3, 50)`,
+			`INSERT INTO custom_formats (id, name, specs_json, created_at, updated_at) VALUES (2, 'Bad groups', '[{"name":"groups","implementation":"ReleaseGroupSpecification","value":"^(EVO|FPS|YIFY)$"}]', 1, 1)`,
+			`INSERT INTO custom_formats (id, name, specs_json, created_at, updated_at) VALUES (3, 'No AI', '[{"name":"AI","implementation":"ReleaseTitleSpecification","value":"\\bAI.?Upscal"}]', 1, 1)`,
+			`INSERT INTO profile_format_scores (profile_id, custom_format_id, score) VALUES (5, 1, 100), (6, 2, -10000), (12, 3, -500)`,
 			`INSERT INTO settings (key, value_json, updated_at) VALUES ('files.rescored_v043', 'true', 1)`,
 		)
 		for _, name := range []string{decision.FormatUpscaled, decision.FormatInterpolated} {
@@ -120,34 +127,49 @@ func TestUpscaledFormatMigration(t *testing.T) {
 			}
 		}
 		// Profile id → the Upscaled and Interpolated scores it should have.
+		// What a profile is used for decides, not its name or a word in
+		// another format's conditions.
+		u, i := decision.ScoreUpscaled, decision.ScoreInterpolated
 		for p, w := range map[int][2]int{
-			1: {decision.ScoreUpscaled, decision.ScoreInterpolated}, // films and a series use it
-			2: {decision.ScoreUpscaled, decision.ScoreInterpolated}, // used by nothing
-			3: {0, decision.ScoreInterpolated},                      // scores its own upscale format
-			4: {0, 0},                                               // music
-			5: {decision.ScoreUpscaled, 0},                          // named like a series default
-			6: {decision.ScoreUpscaled, 0},                          // only a series uses it
-			7: {decision.ScoreUpscaled, 0},                          // scores its own frame-rate format
+			1:  {u, i}, // "Anime Films", a film uses it
+			2:  {u, i}, // "TV Movies", a film uses it
+			3:  {u, 0}, // kind tv, used by nothing yet
+			4:  {u, i}, // a film profile used by nothing yet
+			5:  {u, i}, // a film and a series use it
+			6:  {u, i}, // scores a group list that names a group called FPS
+			7:  {u, 0}, // kind tv, a series uses it
+			8:  {0, 0}, // music
+			9:  {u, 0}, // a default series profile's name, used by nothing
+			10: {u, 0}, // only a series uses it
+			11: {u, 0}, // the series default, used by nothing yet
+			12: {u, i}, // scores its own upscale format (by a pattern of its own)
 		} {
-			if u, i := score(t, d, p, decision.FormatUpscaled), score(t, d, p, decision.FormatInterpolated); u != w[0] || i != w[1] {
-				t.Errorf("profile %d scores Upscaled %d and Interpolated %d, want %d and %d", p, u, i, w[0], w[1])
+			if gu, gi := score(t, d, p, decision.FormatUpscaled), score(t, d, p, decision.FormatInterpolated); gu != w[0] || gi != w[1] {
+				t.Errorf("profile %d scores Upscaled %d and Interpolated %d, want %d and %d", p, gu, gi, w[0], w[1])
 			}
 		}
-		if s := score(t, d, 2, "HDR"); s != 100 {
-			t.Errorf("profile 2's own HDR score became %d", s)
+		if s := score(t, d, 5, "HDR"); s != 100 {
+			t.Errorf("profile 5's own HDR score became %d", s)
 		}
-		if s := score(t, d, 3, "No AI"); s != -500 {
+		if s := score(t, d, 12, "No AI"); s != -500 {
 			t.Errorf("the owner's own upscale score became %d", s)
 		}
-		if s := score(t, d, 7, "Smooth motion"); s != 50 {
-			t.Errorf("the owner's own frame-rate score became %d", s)
-		}
-		var area, detail, choices string
-		if err := d.SQL.QueryRowContext(ctx, `SELECT area, detail, choices_json FROM autopilot_cards WHERE card_key = 'notice:upscaled'`).Scan(&area, &detail, &choices); err != nil {
+		var area, detail, next, choices string
+		if err := d.SQL.QueryRowContext(ctx, `SELECT area, detail, next_step, choices_json FROM autopilot_cards WHERE card_key = 'notice:upscaled'`).Scan(&area, &detail, &next, &choices); err != nil {
 			t.Fatalf("no notice: %v", err)
 		}
-		if area != "notice" || detail != "StayArrwhile now recognises AI-upscaled and frame-interpolated releases and scores them -10000 in your profiles, so they're never grabbed. Change it in Profiles if you want them." {
-			t.Errorf("notice: area %q, detail %q", area, detail)
+		for _, want := range []string{
+			"StayArrwhile now recognises AI-upscaled and frame-interpolated releases and scores them -10000, so they're never grabbed.",
+			"Upscaled went into Anime Films, Films 4K, HD-1080p, HD-1080p (Series), Kids, Picky, Series 4K, Shows, TV HD-1080p, TV Movies, Ultra-HD.",
+			"Interpolated went into your film profiles, Anime Films, Films 4K, HD-1080p, Picky, Shows, TV Movies, not your series ones",
+			"Change it in Profiles if you want them.",
+		} {
+			if !strings.Contains(detail, want) {
+				t.Errorf("notice %q doesn't say %q", detail, want)
+			}
+		}
+		if area != "notice" || strings.Contains(detail, "kept") || !strings.Contains(next, "Doesn't fit") {
+			t.Errorf("notice: area %q, detail %q, next step %q", area, detail, next)
 		}
 		var cs []struct{ Action, Label string }
 		if err := json.Unmarshal([]byte(choices), &cs); err != nil || len(cs) != 2 {
@@ -175,6 +197,13 @@ func TestUpscaledFormatMigration(t *testing.T) {
 		}
 		if s := score(t, d, 2, "Upscaled"); s != decision.ScoreUpscaled {
 			t.Errorf("the profile that didn't score it got %d, want %d on the owner's format", s, decision.ScoreUpscaled)
+		}
+		var detail string
+		if err := d.SQL.QueryRowContext(ctx, `SELECT detail FROM autopilot_cards WHERE card_key = 'notice:upscaled'`).Scan(&detail); err != nil {
+			t.Fatalf("no notice: %v", err)
+		}
+		if !strings.Contains(detail, "Upscaled went into HD.") || !strings.Contains(detail, "Your own score was kept in UHD.") {
+			t.Errorf("notice %q", detail)
 		}
 	})
 }
