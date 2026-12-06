@@ -83,6 +83,12 @@ type Service struct {
 	// cleanMu makes "Remove after import" take turns: the import job and
 	// the poller both get to an imported download.
 	cleanMu sync.Mutex
+	// resumed marks the torrents the VPN guard has resumed, until a stop
+	// their client reports can be read as their own again; resumes numbers
+	// the resumes (vpn.go). guardMu guards both.
+	guardMu sync.Mutex
+	resumes uint64
+	resumed map[guardKey]resumeMark
 	// left is the last look at the download folders for leftovers (item
 	// 124), made at leftAt (0: look again).
 	leftMu sync.Mutex

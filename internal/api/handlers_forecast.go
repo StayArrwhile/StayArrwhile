@@ -162,7 +162,7 @@ func (s *Server) publicBase(r *http.Request) string {
 		return g.Server.PublicURL
 	}
 	scheme := "http"
-	if r.TLS != nil {
+	if s.isHTTPS(r) {
 		scheme = "https"
 	}
 	return scheme + "://" + r.Host

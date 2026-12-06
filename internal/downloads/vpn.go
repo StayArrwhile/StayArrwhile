@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"strings"
+	"time"
 
 	dbgen "github.com/stayarrwhile/stayarrwhile/internal/db/gen"
 	"github.com/stayarrwhile/stayarrwhile/internal/downloads/client"
@@ -114,15 +115,102 @@ func (s *Service) markGuardPaused(ctx context.Context, t TorrentRef) error {
 	return nil
 }
 
-// ResumeTorrent starts one torrent again in its client.
+// ResumeTorrent starts one torrent again in its client. It is marked as
+// resumed before the client is asked, and the guard deletes its record of
+// the pause only after, so a poll that looked at the client while the
+// guard had it paused, and decides after the resume, still finds one or
+// the other (pausedByGuard).
 func (s *Service) ResumeTorrent(ctx context.Context, t TorrentRef) error {
 	cfg, err := s.DB.Q.GetDownloadClient(ctx, t.ClientID)
 	if err != nil {
 		return err
 	}
-	if err := s.client(ctx, cfg).SetPaused(ctx, t.Hash, false); err != nil {
+	k := guardKey{t.ClientID, strings.ToLower(t.Hash)}
+	s.markResuming(k)
+	err = s.client(ctx, cfg).SetPaused(ctx, t.Hash, false)
+	s.markResumed(k) // on an error too: the client may have taken it
+	if err != nil {
 		return fmt.Errorf("%s didn't resume %s: %w", cfg.Name, t.Title, err)
 	}
 	s.Wake()
 	return nil
+}
+
+// resumeSettle is how long a torrent the guard resumed has to show its
+// client seeding again. Until it does, a stop the client reports may
+// still be the guard's pause: a client can take the resume and go on
+// reporting the torrent stopped for a moment, and the resume wakes the
+// poller at once.
+const resumeSettle = time.Minute
+
+// guardKey is a torrent in a client, by its lowercase hash.
+type guardKey struct {
+	client int64
+	hash   string
+}
+
+// resumeMark is a torrent the guard resumed: n numbers the resume among
+// all of them (0 while its client is being asked), at is when its client
+// had been asked.
+type resumeMark struct {
+	n  uint64
+	at time.Time
+}
+
+// markResuming marks a torrent the guard is about to resume. Marks an
+// hour old go: no answer a client gave before them is still waiting for
+// a decision.
+func (s *Service) markResuming(k guardKey) {
+	s.guardMu.Lock()
+	defer s.guardMu.Unlock()
+	now := s.Clock.Now()
+	for o, m := range s.resumed {
+		if m.n != 0 && now.Sub(m.at) >= time.Hour {
+			delete(s.resumed, o)
+		}
+	}
+	if s.resumed == nil {
+		s.resumed = map[guardKey]resumeMark{}
+	}
+	s.resumed[k] = resumeMark{}
+}
+
+// markResumed numbers a torrent's resume once its client has been asked.
+func (s *Service) markResumed(k guardKey) {
+	s.guardMu.Lock()
+	defer s.guardMu.Unlock()
+	s.resumes++
+	s.resumed[k] = resumeMark{n: s.resumes, at: s.Clock.Now()}
+}
+
+// resumeCount is how many resumes have been numbered. A poll reads it
+// before it asks any client: a resume numbered above it may have come
+// after the client's answer.
+func (s *Service) resumeCount() uint64 {
+	s.guardMu.Lock()
+	defer s.guardMu.Unlock()
+	return s.resumes
+}
+
+// justResumed reports whether a client's answer about a torrent, given
+// after asOf resumes had been numbered (0: not known when), may still show
+// the guard's pause of a torrent it has since resumed. seeding says the
+// answer showed it seeding: once an answer given after the resume does
+// (or the torrent has had resumeSettle to start), the mark has done its
+// work and goes.
+func (s *Service) justResumed(clientID int64, hash string, seeding bool, asOf uint64) bool {
+	k := guardKey{clientID, strings.ToLower(hash)}
+	s.guardMu.Lock()
+	defer s.guardMu.Unlock()
+	m, ok := s.resumed[k]
+	switch {
+	case !ok:
+		return false
+	case m.n == 0 || m.n > asOf:
+		return true // the answer may be from before the resume
+	case !seeding && s.Clock.Now().Sub(m.at) < resumeSettle:
+		return true // the client may not show the resume yet
+	}
+	delete(s.resumed, k)
+	return false
 }

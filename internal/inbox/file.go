@@ -101,6 +101,10 @@ type Placed struct {
 	// name was removed, or is no longer the file).
 	Removed     bool  `json:"removed,omitempty"`
 	MediaFileID int64 `json:"mediaFileId,omitempty"`
+	// Missing: how many times in a row putting a failed unit right found
+	// it in neither place, with the music folder and the inbox there; it is
+	// let go the second time.
+	Missing int `json:"missing,omitempty"`
 }
 
 // is says whether a file is this one as it left: an ordinary file of the
