@@ -226,7 +226,12 @@ func (im *Importer) importSeries(ctx context.Context, d dbgen.Download, o Option
 	}
 
 	// Upgrade check per file, against what's on disk now; then whether it
-	// fits the profile (fit.go).
+	// fits the profile (fit.go), a pack held to the size it was taken at as
+	// a whole.
+	var whole int64
+	for _, v := range main {
+		whole += v.Size
+	}
 	var todo []*episodeFile
 	var unfit []string
 	for _, ef := range mapped {
@@ -245,7 +250,7 @@ func (im *Importer) importSeries(ctx context.Context, d dbgen.Download, o Option
 		}
 		item := decision.Item{Kind: "episode", ID: sr.ID, RuntimeMin: library.EpisodesRuntime(sr.Runtime, ef.eps),
 			OriginalLanguage: sr.OriginalLanguage, EpisodeIDs: episodeIDs(ef.eps)}
-		keep, hold := im.judge(ctx, dctx, item, grabFacts(item, d.Title, grabbed, ef.parsed.Languages, ef.quality.Quality, ef.video), ef.video.Name, grabbed, o)
+		keep, hold := im.judge(ctx, dctx, item, grabFacts(item, d.Title, grabbed, ef.parsed.Languages, ef.quality.Quality, ef.video), ef.video.Name, grabbed, o, whole)
 		if hold {
 			ef.note = misfitWords(keep)
 			skipped = append(skipped, fmt.Sprintf("%s (doesn't fit %s: %s)", filepath.Base(ef.video.Name), dctx.Profile.Name, ef.note))

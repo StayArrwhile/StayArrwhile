@@ -33,13 +33,15 @@ const CodeDoesntFit = "doesnt_fit"
 // fitVerdict checks a file an import would place. It returns the reasons a
 // file that goes in anyway is kept for (nil: it fits), and whether the
 // import must wait for a person. It is the one place the guard's reasons
-// are weighed before an import is held.
-func fitVerdict(dctx *decision.Context, item decision.Item, f decision.FileFacts, grabbed decision.Decision, o Options) (keep []decision.Misfit, hold bool) {
+// are weighed before an import is held. whole is the download's video
+// files' size all told, for a file of a pack (0: the file is the whole
+// release).
+func fitVerdict(dctx *decision.Context, item decision.Item, f decision.FileFacts, grabbed decision.Decision, o Options, whole int64) (keep []decision.Misfit, hold bool) {
 	ms := sinceTheGrab(grabbed, f, decision.CheckFit(dctx, item, f))
 	if len(ms) == 0 {
 		return nil, false
 	}
-	if (o.Force && slices.Contains(o.Answered, CodeDoesntFit)) || chosenDespite(dctx.Formats, item, grabbed, f, ms) {
+	if (o.Force && slices.Contains(o.Answered, CodeDoesntFit)) || chosenDespite(dctx, item, f, grabbed, ms, whole) {
 		return ms, false
 	}
 	return ms, true
@@ -62,33 +64,44 @@ func sinceTheGrab(grabbed decision.Decision, f decision.FileFacts, ms []decision
 // A format's reason counts only when the grab matched that same format, and
 // a reason that judges the size only when the file is the size the release
 // said (within decision.FitMargin): a 42 GB file from a release listed at
-// 8 GB wasn't seen at the grab, whatever was. An episode file from a pack
-// is held to its share of the pack's size.
-func chosenDespite(formats []decision.CustomFormat, item decision.Item, grabbed decision.Decision, f decision.FileFacts, ms []decision.Misfit) bool {
+// 8 GB wasn't seen at the grab, whatever was (sizeSeen).
+func chosenDespite(dctx *decision.Context, item decision.Item, f decision.FileFacts, grabbed decision.Decision, ms []decision.Misfit, whole int64) bool {
 	if len(grabbed.Rejections) == 0 {
 		return false
 	}
-	listed := float64(grabbed.Candidate.Size)
-	if item.Kind == "episode" {
-		if n := len(grabbed.EpisodeIDs); n > 0 && len(item.EpisodeIDs) < n {
-			listed = listed * float64(max(len(item.EpisodeIDs), 1)) / float64(n)
-		}
-	}
-	sizeSeen := listed > 0 && float64(f.Size) <= listed*(1+decision.FitMargin)
+	formats, seen := dctx.Formats, sizeSeen(item, f, grabbed, whole)
 	for _, m := range ms {
 		if !grabbed.Has(m.Code) {
 			return false
 		}
-		if m.Code == decision.CodeSizeTooLarge && !sizeSeen {
+		if m.Code == decision.CodeSizeTooLarge && !seen {
 			return false
 		}
 		if m.FormatID == 0 {
 			continue
 		}
 		if !slices.ContainsFunc(grabbed.Formats, func(g decision.FormatMatch) bool { return g.ID == m.FormatID }) ||
-			(decision.JudgesSize(formats, m.FormatID) && !sizeSeen) {
+			(decision.JudgesSize(formats, m.FormatID) && !seen) {
 			return false
 		}
+	}
+	return true
+}
+
+// sizeSeen reports whether a file is the size the person saw: the release's
+// listed size, within decision.FitMargin. A file of a pack goes by the
+// pack's videos all told (whole), as episodes are never one size, and
+// isn't far over its share of it (twice an even share): a pack that adds
+// up keeps its double-length opener, and one file that is most of the pack
+// is held.
+func sizeSeen(item decision.Item, f decision.FileFacts, grabbed decision.Decision, whole int64) bool {
+	listed := float64(grabbed.Candidate.Size)
+	if listed <= 0 || float64(max(f.Size, whole)) > listed*(1+decision.FitMargin) {
+		return false
+	}
+	if n := len(grabbed.EpisodeIDs); item.Kind == "episode" && whole > f.Size && n > 0 && len(item.EpisodeIDs) < n {
+		share := listed * float64(max(len(item.EpisodeIDs), 1)) / float64(n)
+		return float64(f.Size) <= 2*share
 	}
 	return true
 }
@@ -98,14 +111,14 @@ func chosenDespite(formats []decision.CustomFormat, item decision.Item, grabbed 
 // was judged by (a double-length episode, an extended cut, a title whose
 // runtime isn't known), within decision.JudgedRuntime's bounds.
 func (im *Importer) judge(ctx context.Context, dctx *decision.Context, item decision.Item, f decision.FileFacts, video string,
-	grabbed decision.Decision, o Options) ([]decision.Misfit, bool) {
-	keep, hold := fitVerdict(dctx, item, f, grabbed, o)
+	grabbed decision.Decision, o Options, whole int64) ([]decision.Misfit, bool) {
+	keep, hold := fitVerdict(dctx, item, f, grabbed, o, whole)
 	if !sizeReason(dctx.Formats, keep) {
 		return keep, hold
 	}
 	if n := decision.JudgedRuntime(item.RuntimeMin, im.ownLength(ctx, video)); n > item.RuntimeMin {
 		item.RuntimeMin = n
-		keep, hold = fitVerdict(dctx, item, f, grabbed, o)
+		keep, hold = fitVerdict(dctx, item, f, grabbed, o, whole)
 	}
 	return keep, hold
 }
@@ -230,7 +243,7 @@ func notUpgrade(dctx *decision.Context, existing *decision.ExistingFile, q parse
 // filmFit is the guard for a film's file.
 func (im *Importer) filmFit(ctx context.Context, dctx *decision.Context, item decision.Item, d dbgen.Download, q parser.QualityResult,
 	langs []string, video FileInfo, grabbed decision.Decision, files []FileInfo, o Options) ([]decision.Misfit, *Blocked) {
-	keep, hold := im.judge(ctx, dctx, item, grabFacts(item, d.Title, grabbed, langs, q.Quality, video), video.Name, grabbed, o)
+	keep, hold := im.judge(ctx, dctx, item, grabFacts(item, d.Title, grabbed, langs, q.Quality, video), video.Name, grabbed, o, 0)
 	if hold {
 		return nil, doesntFit(dctx.Profile.Name, []string{misfitWords(keep)}, files)
 	}
