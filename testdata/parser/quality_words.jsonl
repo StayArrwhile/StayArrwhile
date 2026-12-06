@@ -1,0 +1,12 @@
+{"title": "The.Proper.Film.2024.1080p.BluRay.x264-GRP", "kind": "film", "expected": {"title": "The Proper Film", "year": 2024, "quality": "Bluray-1080p", "version": 1, "repack": false}, "src": "invented: a title word isn't a revision"}
+{"title": "The.Proper.Film.2024.PROPER.1080p.BluRay.x264-GRP", "kind": "film", "expected": {"title": "The Proper Film", "year": 2024, "version": 2}, "src": "invented: the tag after the title still is"}
+{"title": "Real.Steel.2011.1080p.BluRay.x264-GRP", "kind": "film", "expected": {"title": "Real Steel", "year": 2011, "version": 1, "real": 0}, "src": "a title word isn't REAL"}
+{"title": "REAL.STEEL.2011.1080p.BluRay.x264-GRP", "kind": "film", "expected": {"title": "Real Steel", "year": 2011, "version": 1, "real": 0}, "src": "the title in capitals isn't REAL either"}
+{"title": "Real.Steel.2011.REAL.1080p.BluRay.x264-GRP", "kind": "film", "expected": {"title": "Real Steel", "year": 2011, "real": 1}, "src": "the tag after the title still is"}
+{"title": "The.Real.Thing.2024.1080p.BluRay.x264-GRP", "kind": "film", "expected": {"title": "The Real Thing", "year": 2024, "version": 1, "real": 0}, "src": "invented"}
+{"title": "Repack.Island.2020.1080p.WEB-DL.DDP5.1.H.264-GRP", "kind": "film", "expected": {"title": "Repack Island", "year": 2020, "version": 1, "repack": false}, "src": "invented: a title word isn't a repack"}
+{"title": "Film.1999.BluRay.x264-UHD", "kind": "film", "expected": {"title": "Film", "year": 1999, "quality": "Bluray-720p", "releaseGroup": "UHD"}, "src": "a release group called UHD doesn't make it 2160p"}
+{"title": "Film.1999.1080p.BluRay.x264-UHD", "kind": "film", "expected": {"title": "Film", "year": 1999, "quality": "Bluray-1080p"}, "src": "a release group called UHD"}
+{"title": "Film.1999.UHD.BluRay.x265-GRP", "kind": "film", "expected": {"title": "Film", "year": 1999, "quality": "Bluray-2160p"}, "src": "UHD before the group still means 2160p"}
+{"title": "Northlight.2024.2160p.x265-GRP", "kind": "film", "expected": {"title": "Northlight", "year": 2024, "quality": "HDTV-2160p", "sourceGuessed": true}, "src": "invented: no source named, so it is a guess (the engine won't let it replace a known source)"}
+{"title": "Northlight.2024.2160p.AI.Upscale.x265-GRP", "kind": "film", "expected": {"title": "Northlight", "year": 2024, "quality": "HDTV-2160p", "sourceGuessed": true, "upscaled": true}, "src": "invented: an upscale that names no source"}

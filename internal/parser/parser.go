@@ -244,7 +244,14 @@ func parse(title string, tryTV, tryFilm bool) (r Release, matched bool) {
 		case matched && r.Title != "":
 			// Radarr: the film title is masked ("A.Movie") so title words
 			// aren't read as tags, then the group is masked ("RlsGrp").
-			masked := maskTitle(simpleReleaseTitle.replace(title, ""), r.Title)
+			simple := simpleReleaseTitle.replace(title, "")
+			masked := maskTitle(simple, r.Title)
+			if masked != simple && r.Year > 0 && (properRe.is(r.Title) || repackRe.is(r.Title) || realRe.is(r.Title)) {
+				// StayArrwhile's own: a word of the title ("The Proper
+				// Film", "REAL STEEL") isn't a proper or a REAL. Only a
+				// title the year ends is trusted for this.
+				r.Quality.Revision = parseRevision(masked, strings.TrimSpace(strings.ReplaceAll(masked, "_", " ")), filmQuality)
+			}
 			if r.Edition == "" {
 				if m := reportEditionRe.find(masked); m.ok() {
 					r.Edition = strings.ReplaceAll(m.group("edition"), ".", " ")

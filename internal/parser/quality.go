@@ -123,7 +123,7 @@ var (
 	properRe       = mustRe(`\b(?<proper>proper)\b`)
 	repackRe       = mustRe(`\b(?<repack>repack\d?|rerip\d?)\b`)
 	realRe         = mustRe(`\b(?<real>REAL)\b`, true)
-	altResolutinRe = mustRe(`\b(?<R2160p>UHD)\b|(?<R2160p>\[4K\])`)
+	altResolutinRe = mustRe(`(?<!-)\b(?<R2160p>UHD)\b|(?<R2160p>\[4K\])`) // StayArrwhile's (?<!-): not a group called UHD
 	otherSourceRe  = mustRe(`(?<hdtv>HD[-_. ]TV)|(?<sdtv>SD[-_. ]TV)`)
 	animeBlurayRe  = mustRe(`bd(?:720|1080|2160)|(?<=[-_. (\[])bd(?=[-_. )\]])`)
 	animeWebDLRe   = mustRe(`\[WEB\]|[\[\(]WEB[ .]`)
