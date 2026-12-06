@@ -80,6 +80,7 @@ type Service struct {
 	// artist refresh's take-in doesn't wait, and leaves a busy album for
 	// the next refresh.
 	Items    *itemlock.Locks
+	Keep     func(ctx context.Context, kind string, id int64) // record.go
 	TurnWait time.Duration
 
 	jobs *jobs.Queue // Register's: a Various Artists folder's compilations are added in the background
@@ -537,6 +538,7 @@ func (s *Service) Add(ctx context.Context, id int64, in AddInput) (AddResult, er
 	if err != nil {
 		return res, err
 	}
+	s.keep(ctx, r.Kind, res)
 	if !res.keep {
 		if err := s.DB.Q.DeleteFound(ctx, r.ID); err != nil {
 			s.Log.Warn("found on disk: added, but still listed; the next look tidies it", "path", r.Path, "err", err)
@@ -720,18 +722,6 @@ func (s *Service) linkEpisodes(ctx context.Context, sr dbgen.Series) (linked, un
 		return nil
 	})
 	return linked, unlinked, nil
-}
-
-func (s *Service) history(ctx context.Context, kind string, id int64, title string, r dbgen.FoundOnDisk) {
-	data, _ := json.Marshal(map[string]any{"what": "found", "from": r.Path, "to": title})
-	h := dbgen.AddHistoryParams{At: s.Clock.Now().UnixMilli(), ItemKind: kind, ItemID: id, Event: "changed", SourceTitle: r.Name, QualityID: r.QualityID, DataJson: string(data)}
-	switch kind {
-	case "series":
-		h.SeriesID = id
-	case "artist":
-		h.ArtistID = id
-	}
-	_, _ = s.DB.Q.AddHistory(ctx, h)
 }
 
 // JobKind is "Look now" on the Found on disk page: the root folders only,

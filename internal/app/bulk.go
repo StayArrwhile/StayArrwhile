@@ -61,7 +61,7 @@ func (a *App) buildBulk() {
 	a.Series.MoveFolder = a.Bulk.MoveFolder
 	a.Bulk.Register(a.Jobs)
 	a.Found = &found.Service{DB: a.DB, Clock: a.Clock, Log: a.Log, Bus: a.Bus, Settings: a.Settings, Films: a.Films, Series: a.Series,
-		LookupFilm: a.Films.Lookup, LookupSeries: a.Series.Lookup}
+		LookupFilm: a.Films.Lookup, LookupSeries: a.Series.Lookup, Keep: a.keepTitle}
 	if a.Music != nil {
 		// A found artist folder (item 105): matched and added like one from
 		// Music, its files linked where they are, then refreshed at

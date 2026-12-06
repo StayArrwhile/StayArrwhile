@@ -158,8 +158,14 @@ func (p *Profiles) DefinitionList(ctx context.Context) ([]decision.QualityDefini
 	return out, nil
 }
 
-// SaveDefinition updates one definition's limits.
-func (p *Profiles) SaveDefinition(ctx context.Context, d decision.QualityDefinition) error {
+// SaveDefinition updates one definition's limits. The files are checked
+// against them again.
+func (p *Profiles) SaveDefinition(ctx context.Context, d decision.QualityDefinition) (err error) {
+	defer func() {
+		if err == nil {
+			p.scoresChanged(ctx)
+		}
+	}()
 	q, ok := quality.ByID(d.QualityID)
 	if !ok {
 		return problem(422, "Unknown quality", fmt.Sprintf("There's no quality with id %d.", d.QualityID), "Use an id from the quality definitions list.")

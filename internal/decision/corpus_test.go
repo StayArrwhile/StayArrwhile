@@ -6,6 +6,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -49,6 +50,13 @@ type corpusCase struct {
 		SeriesType string `json:"seriesType"`
 	} `json:"item"`
 	Existing string `json:"existing"` // the title's file, a quality name
+	// ExistingGB is its size (GiB).
+	ExistingGB float64 `json:"existingGB"`
+	// Replace searches for a copy that fits over a file that doesn't: the
+	// lowest resolution it may have (0: any).
+	Replace *struct {
+		MinResolution int `json:"minResolution"`
+	} `json:"replace"`
 	// ExistingFile says more of that file: its release group, custom-format
 	// score and revision (a proper or repack, version 2).
 	ExistingFile *struct {
@@ -93,6 +101,30 @@ type corpusCase struct {
 	// Says: words a release's rejections must include, to say what is known
 	// rather than a guess (item 174).
 	Says map[string]string `json:"says"`
+
+	// MinFormatScore overrides the profile's minimum score (nil = its own).
+	MinFormatScore *int `json:"minFormatScore"`
+	// Formats score more formats in the profile: a new one matching a
+	// release-name pattern (Title), or a default one by its name.
+	Formats []struct {
+		Name  string `json:"name"`
+		Title string `json:"title"`
+		Score int    `json:"score"`
+	} `json:"formats"`
+	// File is the title's file in place, for the fit check: the release it
+	// came from, its size (sizeGB in GiB, as the releases' sizes, or bytes)
+	// and its quality.
+	File *struct {
+		Title   string  `json:"title"`
+		SizeGB  float64 `json:"sizeGB"`
+		Bytes   *int64  `json:"bytes"`
+		Quality string  `json:"quality"`
+	} `json:"file"`
+	// Fits is the fit check's verdict on File, MisfitCodes its reasons'
+	// codes (each once, in order) and MisfitSays words its reasons include.
+	Fits        *bool    `json:"fits"`
+	MisfitCodes []string `json:"misfitCodes"`
+	MisfitSays  []string `json:"misfitSays"`
 }
 
 func qualityID(t *testing.T, name string) int {
@@ -129,6 +161,18 @@ func corpusContext(t *testing.T, c corpusCase) (*Context, Item) {
 	for name, score := range scores[p.Name] {
 		p.FormatScores[ids[name]] = score
 	}
+	for _, f := range c.Formats {
+		id, ok := ids[f.Name]
+		if !ok {
+			if f.Title == "" {
+				t.Fatalf("no default format %q, and no pattern for a new one", f.Name)
+			}
+			id = len(fmts) + 1
+			fmts = append(fmts, CustomFormat{ID: id, Name: f.Name, Specs: []FormatSpec{{Name: f.Name, Implementation: SpecReleaseTitle, Value: f.Title}}})
+			ids[f.Name] = id
+		}
+		p.FormatScores[id] = f.Score
+	}
 	if c.Fallback != nil {
 		p.Fallback.MinSeeders = c.Fallback.MinSeeders
 		p.Fallback.Allow = []int{}
@@ -141,6 +185,9 @@ func corpusContext(t *testing.T, c corpusCase) (*Context, Item) {
 	}
 	if c.Language != "" {
 		p.Language = c.Language
+	}
+	if c.MinFormatScore != nil {
+		p.MinFormatScore = *c.MinFormatScore
 	}
 	ctx := &Context{
 		Now: now, Profile: p, Definitions: defs(), Formats: fmts,
@@ -198,11 +245,15 @@ func corpusContext(t *testing.T, c corpusCase) (*Context, Item) {
 		it.OtherFilms = func(string) ([]int, error) { return years, nil }
 	}
 	if c.Existing != "" {
-		it.Existing = &ExistingFile{QualityID: qualityID(t, c.Existing), Revision: quality.Revision{Version: 1}, Languages: []string{"english"}}
+		it.Existing = &ExistingFile{QualityID: qualityID(t, c.Existing), Revision: quality.Revision{Version: 1}, Languages: []string{"english"},
+			Size: int64(c.ExistingGB * (1 << 30))}
 		if f := c.ExistingFile; f != nil {
 			it.Existing.ReleaseGroup, it.Existing.CFScore = f.Group, f.Score
 			it.Existing.Revision = quality.Revision{Version: max(f.Version, 1), IsRepack: f.Repack}
 		}
+	}
+	if c.Replace != nil {
+		ctx.Replace = &Replace{MinResolution: c.Replace.MinResolution}
 	}
 	return ctx, it
 }
@@ -332,6 +383,44 @@ func runCorpusCase(t *testing.T, c corpusCase) {
 			if r.Message == "" {
 				t.Errorf("%s: %s has no message", d.Candidate.Title, r.Code)
 			}
+		}
+	}
+	if c.File != nil {
+		runFitCase(t, c, ctx, it)
+	}
+}
+
+// runFitCase checks the fit check's verdict on the case's file in place.
+func runFitCase(t *testing.T, c corpusCase, ctx *Context, it Item) {
+	t.Helper()
+	f := FileFacts{Title: c.File.Title, QualityID: qualityID(t, c.File.Quality), Size: int64(c.File.SizeGB * (1 << 30))}
+	if c.File.Bytes != nil {
+		f.Size = *c.File.Bytes
+	}
+	ms := CheckFit(ctx, it, f)
+	var codes, texts []string
+	for _, m := range ms {
+		if m.Text == "" {
+			t.Errorf("reason %s has no words", m.Code)
+		}
+		if !slices.Contains(codes, m.Code) {
+			codes = append(codes, m.Code)
+		}
+		texts = append(texts, m.Text)
+	}
+	if c.Fits != nil && *c.Fits != (len(ms) == 0) {
+		t.Fatalf("fits = %v, want %v; reasons %q", len(ms) == 0, *c.Fits, texts)
+	}
+	if c.MisfitCodes != nil && !slices.Equal(codes, c.MisfitCodes) {
+		t.Errorf("reasons' codes %v, want %v (%q)", codes, c.MisfitCodes, texts)
+	}
+	for _, words := range c.MisfitSays {
+		said := false
+		for _, s := range texts {
+			said = said || strings.Contains(s, words)
+		}
+		if !said {
+			t.Errorf("reasons say %q, want %q", texts, words)
 		}
 	}
 }

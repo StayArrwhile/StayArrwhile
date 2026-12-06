@@ -50,6 +50,10 @@ type episodeFile struct {
 	note    string // why it was skipped
 	// read is what the audio check read from it (item 174), kept for it.
 	read *mediainfo.Facts
+	// keep: it doesn't fit its profile, and goes in on a person's say.
+	keep []decision.Misfit
+	// over: the file that didn't fit, which this replace's copy goes over.
+	over *replaceOver
 }
 
 // SeriesPattern picks the naming pattern for a series type.
@@ -223,14 +227,35 @@ func (im *Importer) importSeries(ctx context.Context, d dbgen.Download, o Option
 				{Action: "inspect", Label: "Inspect files"}}}
 	}
 
-	// Upgrade check per file, against what's on disk now.
+	// Upgrade check per file, against what's on disk now; then whether it
+	// fits the profile (fit.go), a pack held to the size it was taken at as
+	// a whole.
+	var whole int64
+	for _, v := range main {
+		whole += v.Size
+	}
 	var todo []*episodeFile
+	var unfit []string
+	var mappedEps []dbgen.Episode
+	for _, ef := range mapped {
+		mappedEps = append(mappedEps, ef.eps...)
+	}
+	overs := im.seriesOvers(ctx, grabbed, mappedEps) // a replace's, over files that don't fit (fitreplace.go)
+	kept := 0
 	for _, ef := range mapped {
 		existing, err := im.Series.ExistingFor(ctx, dctx.Profile, ef.eps)
 		if err != nil {
 			return err
 		}
-		if existing != nil && !o.Force {
+		if !o.settled(CodeKeptFile) && im.keptOver(ctx, grabbed, fileIDsOf(ef.eps)...) {
+			ef.note = "you keep the file this was to replace"
+			skipped = append(skipped, fmt.Sprintf("%s (%s)", filepath.Base(ef.video.Name), ef.note))
+			kept++
+			continue
+		}
+		if allOver(ef.eps, overs) {
+			ef.over = firstOver(ef.eps, overs)
+		} else if existing != nil && !o.Force {
 			rank, _ := dctx.Profile.Rank(ef.quality.Quality.ID)
 			if !decision.IsUpgrade(dctx.Profile, existing, rank, ef.score, ef.quality.Revision, releaseGroup(grabbed, ef.parsed), sr.SeriesType == "anime", dctx.Settings.PropersAndRepacks) {
 				have, _ := quality.ByID(existing.QualityID)
@@ -242,7 +267,23 @@ func (im *Importer) importSeries(ctx context.Context, d dbgen.Download, o Option
 				continue
 			}
 		}
+		item := decision.Item{Kind: "episode", ID: sr.ID, RuntimeMin: library.EpisodesRuntime(sr.Runtime, ef.eps),
+			OriginalLanguage: sr.OriginalLanguage, EpisodeIDs: episodeIDs(ef.eps)}
+		keep, hold := im.judge(ctx, dctx, item, grabFacts(item, d.Title, grabbed, ef.parsed.Languages, ef.quality.Quality, ef.video), ef.video.Name, grabbed, o, whole)
+		if hold {
+			ef.note = misfitWords(keep)
+			skipped = append(skipped, fmt.Sprintf("%s (doesn't fit %s: %s)", filepath.Base(ef.video.Name), dctx.Profile.Name, ef.note))
+			unfit = append(unfit, fmt.Sprintf("%s: %s", filepath.Base(ef.video.Name), ef.note))
+			continue
+		}
+		ef.keep = keep
 		todo = append(todo, ef)
+	}
+	if len(todo) == 0 && len(unfit) > 0 {
+		return doesntFit(dctx.Profile.Name, grabbed.Replace, unfit, files)
+	}
+	if len(todo) == 0 && kept > 0 {
+		return keptHold(files)
 	}
 	if len(todo) == 0 {
 		return &Blocked{Code: "not_upgrade", Title: "Import blocked: not an upgrade any more",
@@ -254,7 +295,7 @@ func (im *Importer) importSeries(ctx context.Context, d dbgen.Download, o Option
 	srItem := decision.Item{Kind: "episode", Title: sr.Title, OriginalLanguage: sr.OriginalLanguage,
 		SpokenLanguages: library.SpokenLanguages(sr.SpokenLanguagesJson)}
 	var held *Blocked
-	if todo[0].read, held = im.audioCheck(ctx, dctx.Profile, srItem, todo[0].video.Name, d.Title, o.Force); held != nil {
+	if todo[0].read, held = im.audioCheck(ctx, dctx.Profile, srItem, todo[0].video.Name, d.Title, o.skipsAudio()); held != nil {
 		held.Files = files
 		return held
 	}
@@ -454,7 +495,7 @@ func (im *Importer) importSeries(ctx context.Context, d dbgen.Download, o Option
 			if err != nil {
 				return fmt.Errorf("check placed file: %w", err)
 			}
-			langs, _ := json.Marshal(p.ef.parsed.Languages)
+			langs, _ := json.Marshal(fileLanguages(srItem, d.Title, grabbed, p.ef.parsed.Languages))
 			q := p.ef.quality
 			mf, err := qtx.CreateMediaFile(ctx, dbgen.CreateMediaFileParams{
 				Kind: "episode", ItemID: sr.ID, Path: filepath.ToSlash(p.dest), Size: st.Size(), QualityID: int64(q.Quality.ID),
@@ -466,6 +507,9 @@ func (im *Importer) importSeries(ctx context.Context, d dbgen.Download, o Option
 				return fmt.Errorf("record imported file: %w", err)
 			}
 			newFiles = append(newFiles, mf.ID)
+			if err := fitRecords(ctx, qtx, mf.ID, "episode", p.ef.eps[0].ID, p.ef.keep, p.ef.over, now); err != nil {
+				return err
+			}
 			if p.ef.read != nil {
 				known[mf.ID] = p.ef.read
 			}

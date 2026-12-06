@@ -412,6 +412,7 @@ paths:
         - { name: profileId, in: query, schema: { type: integer, format: int64 } }
         - { name: qualityId, in: query, schema: { type: integer, format: int64 }, description: "The file's quality (phase 9)" }
         - { name: genre, in: query, schema: { type: string }, description: "A TMDB genre (phase 9)" }
+        - { name: fit, in: query, schema: { type: string, enum: [misfit] }, description: "misfit: only films whose file doesn't fit its profile" }
         - { name: sort, in: query, schema: { type: string, enum: [title, added, year, rating, size, status, quality, profile], default: title } }
         - { name: dir, in: query, schema: { type: string, enum: [asc, desc] }, description: "Sort direction; left out, each column starts in its own (v0.1.4)" }
         - { name: offset, in: query, schema: { type: integer, minimum: 0, default: 0 } }
@@ -577,6 +578,8 @@ paths:
       summary: Manual search — every candidate with its verdict and reasons
       parameters:
         - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: replace, in: query, schema: { type: boolean }, description: "Judge the releases as copies that fit, over a file that doesn't (the Replace dialog)" }
+        - { name: lower, in: query, schema: { type: boolean }, description: "With replace: a copy one step down may replace the file (the next resolution under the file's its profile takes, replace.lowerTo), never further" }
       responses:
         "200":
           description: Ranked candidates
@@ -584,6 +587,7 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/ManualSearch" }
         "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
 
   /films/{id}/releases/grab:
     post:
@@ -605,6 +609,29 @@ paths:
         "409": { $ref: "#/components/responses/Problem" }
         "422": { $ref: "#/components/responses/Problem" }
         "502": { $ref: "#/components/responses/Problem" }
+
+  /fit/keep:
+    post:
+      operationId: keepMisfit
+      x-access: admin
+      summary: Keep a film's file, or a series' episode files, that don't fit their profile as they are (or stop keeping them)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/FitKeepInput" }
+      responses:
+        "200":
+          description: How many files changed
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [changed]
+                properties:
+                  changed: { type: integer }
+        "404": { $ref: "#/components/responses/Problem" }
+        "422": { $ref: "#/components/responses/Problem" }
 
   /films/{id}/history:
     get:
@@ -1001,7 +1028,7 @@ paths:
       x-access: admin
       summary: Every step the autopilot took or offered, newest first, with its reason (v0.4.0)
       parameters:
-        - { name: area, in: query, schema: { type: string, enum: [stalled, imports, subtitles, vpn, leftovers, fallback, disk] } }
+        - { name: area, in: query, schema: { type: string, enum: [stalled, imports, subtitles, vpn, leftovers, fallback, disk, fit] } }
         - { name: limit, in: query, schema: { type: integer } }
       responses:
         "200":
@@ -2867,6 +2894,8 @@ paths:
         - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
         - { name: season, in: query, schema: { type: integer } }
         - { name: episodeId, in: query, schema: { type: integer, format: int64 } }
+        - { name: replace, in: query, schema: { type: boolean }, description: "Judge the releases as copies that fit, over the series' episode files that don't" }
+        - { name: lower, in: query, schema: { type: boolean }, description: "With replace: a copy one step down may replace the file (the next resolution under the file's its profile takes, replace.lowerTo), never further" }
       responses:
         "200":
           description: Ranked candidates
@@ -4645,7 +4674,7 @@ components:
 
     SeriesRow:
       type: object
-      required: [id, tmdbId, title, year, posterPath, status, seriesType, network, monitored, profileId, episodes, onDisk, missing, unaired, seasons, nextAir, sizeOnDisk, downloading, progress, state, lastSearchAt]
+      required: [id, tmdbId, title, year, posterPath, status, seriesType, network, monitored, profileId, episodes, onDisk, missing, unaired, seasons, nextAir, sizeOnDisk, downloading, progress, state, lastSearchAt, misfitEpisodes]
       properties:
         id: { type: integer, format: int64 }
         tmdbId: { type: integer, format: int64 }
@@ -4668,10 +4697,11 @@ components:
         progress: { type: number }
         state: { type: string, enum: [ondisk, downloading, wanted, upcoming, unmonitored] }
         lastSearchAt: { type: integer, format: int64, description: "When a missing episode was last searched for (0 = never; v0.1.4)" }
+        misfitEpisodes: { type: integer, description: "Episodes whose file doesn't fit the profile as it stands today" }
 
     SeriesList:
       type: object
-      required: [items, counts, nextSearchAt]
+      required: [items, counts, misfits, nextSearchAt]
       properties:
         items:
           type: array
@@ -4679,6 +4709,7 @@ components:
         counts:
           type: object
           additionalProperties: { type: integer }
+        misfits: { type: integer, description: "How many series have an episode whose file doesn't fit their profile (the Doesn't fit filter's count)" }
         nextSearchAt: { type: integer, format: int64, description: "When the scheduled missing search runs next (0 = it is off; v0.1.4)" }
 
     SeasonSummary:
@@ -4705,6 +4736,14 @@ components:
         quality: { type: string }
         score: { type: integer, format: int64 }
         cutoffMet: { type: boolean }
+        fit:
+          allOf: [{ $ref: "#/components/schemas/FileFit" }]
+          nullable: true
+          description: Why the file doesn't fit the series' profile; null when it fits
+        replaced:
+          allOf: [{ $ref: "#/components/schemas/FitReplaced" }]
+          nullable: true
+          description: The file came in by a replace of one that didn't fit (when, and from what); null otherwise
 
     Episode:
       type: object
@@ -4734,7 +4773,7 @@ components:
 
     SeriesDetail:
       type: object
-      required: [id, tmdbId, tvdbId, imdbId, title, originalTitle, year, overview, status, tmdbStatus, network, certification, genres, altTitles, originalLanguage, posterPath, backdropPath, rating, runtime, seriesType, monitored, monitorNew, profileId, profileName, path, seasonFolder, airTime, timezone, seasonPack, episodesThenPack, includeSpecials, tags, addedAt, lastSearchAt, seasons, episodes, onDisk, missing, unaired, sizeOnDisk, files, queue]
+      required: [id, tmdbId, tvdbId, imdbId, title, originalTitle, year, overview, status, tmdbStatus, network, certification, genres, altTitles, originalLanguage, posterPath, backdropPath, rating, runtime, seriesType, monitored, monitorNew, profileId, profileName, path, seasonFolder, airTime, timezone, seasonPack, episodesThenPack, includeSpecials, tags, addedAt, lastSearchAt, seasons, episodes, onDisk, missing, unaired, sizeOnDisk, files, queue, misfitEpisodes]
       properties:
         id: { type: integer, format: int64 }
         tmdbId: { type: integer, format: int64 }
@@ -4788,6 +4827,7 @@ components:
         unaired: { type: integer }
         sizeOnDisk: { type: integer, format: int64 }
         files: { type: integer }
+        misfitEpisodes: { type: integer, description: "Episodes whose file doesn't fit the profile as it stands today" }
         next: { $ref: "#/components/schemas/Episode" }
         queue:
           type: array
@@ -4852,6 +4892,7 @@ components:
           type: array
           items: { $ref: "#/components/schemas/IndexerResult" }
         searchedAt: { type: string, format: date-time }
+        replace: { $ref: "#/components/schemas/ReplaceInfo" }
 
     ForecastItem:
       type: object
@@ -5378,7 +5419,7 @@ components:
     # ---- v0.4.0: the autopilot (F8, F13, F15) ----
     AutopilotSettings:
       type: object
-      required: [stalled, imports, vpn, leftovers, fallback, disk]
+      required: [stalled, imports, vpn, leftovers, fallback, disk, fit]
       properties:
         stalled:
           type: object
@@ -5432,6 +5473,12 @@ components:
             smallerBelowGb: { type: integer, minimum: 0 }
             upgradesBelowGb: { type: integer, minimum: 0 }
             pauseUpgrades: { type: boolean }
+        fit:
+          type: object
+          description: "Files that don't fit their profile (v0.4.5): Ask me tells you in Needs you, with one card naming them and a link to the Films Doesn't fit filter; Off says nothing. Each title page has Replace and Keep this file; replacing many at once, or by itself, is planned for a later release. Left out of a save, it stays as it was."
+          required: [mode]
+          properties:
+            mode: { type: string, enum: [off, ask] }
 
     DiskStage:
       type: object
@@ -5517,7 +5564,7 @@ components:
       properties:
         id: { type: integer, format: int64 }
         at: { type: integer, format: int64 }
-        area: { type: string, enum: [stalled, imports, subtitles, vpn, leftovers, fallback, disk] }
+        area: { type: string, enum: [stalled, imports, subtitles, vpn, leftovers, fallback, disk, fit] }
         itemKind: { type: string }
         itemId: { type: integer, format: int64 }
         downloadId: { type: integer, format: int64 }
@@ -5533,7 +5580,7 @@ components:
       properties:
         id: { type: integer, format: int64 }
         key: { type: string }
-        area: { type: string, enum: [stalled, imports, subtitles, vpn, leftovers, fallback, disk] }
+        area: { type: string, enum: [stalled, imports, subtitles, vpn, leftovers, fallback, disk, fit] }
         itemKind: { type: string }
         itemId: { type: integer, format: int64 }
         downloadId: { type: integer, format: int64 }
@@ -5861,7 +5908,7 @@ components:
 
     FilmRow:
       type: object
-      required: [id, tmdbId, title, year, posterPath, monitored, profileId, hasFile, addedAt, runtime, rating, availableAt, digitalRelease, certification, fileQualityId, fileSize, fileScore, progress, downloadStatus, state, lastSearchAt]
+      required: [id, tmdbId, title, year, posterPath, monitored, profileId, hasFile, addedAt, runtime, rating, availableAt, digitalRelease, certification, fileQualityId, fileSize, fileScore, progress, downloadStatus, state, lastSearchAt, misfit]
       properties:
         id: { type: integer, format: int64 }
         tmdbId: { type: integer, format: int64 }
@@ -5884,6 +5931,7 @@ components:
         downloadStatus: { type: string }
         state: { $ref: "#/components/schemas/FilmState" }
         lastSearchAt: { type: integer, format: int64, description: "When StayArrwhile last searched for it (0 = never; v0.1.4)" }
+        misfit: { type: boolean, description: "Its file doesn't fit its profile as the profile stands today (FileFit says why)" }
 
     BulkInput:
       type: object
@@ -5902,6 +5950,7 @@ components:
             profileId: { type: integer, format: int64 }
             qualityId: { type: integer, format: int64 }
             genre: { type: string }
+            fit: { type: string, enum: [misfit], description: "misfit: only films whose file doesn't fit its profile" }
         change: { $ref: "#/components/schemas/BulkChange" }
         dryRun: { type: boolean, description: Plan only, for the confirm dialog }
         confirm: { type: string, description: What the owner typed when the plan asks (typeToConfirm) }
@@ -6032,7 +6081,7 @@ components:
 
     FilmPage:
       type: object
-      required: [items, total, counts, nextSearchAt]
+      required: [items, total, counts, misfits, nextSearchAt]
       properties:
         items:
           type: array
@@ -6041,6 +6090,7 @@ components:
         counts:
           type: object
           additionalProperties: { type: integer }
+        misfits: { type: integer, description: "How many films' files don't fit their profile (the Doesn't fit filter's count)" }
         nextSearchAt: { type: integer, format: int64, description: "When the scheduled missing search runs next (0 = it is off; v0.1.4)" }
 
     AddFilmInput:
@@ -6099,6 +6149,34 @@ components:
           type: array
           items: { type: string }
         dateAdded: { type: integer, format: int64 }
+        fit:
+          allOf: [{ $ref: "#/components/schemas/FileFit" }]
+          nullable: true
+          description: Why the file doesn't fit its title's profile; null when it fits
+        replaced:
+          allOf: [{ $ref: "#/components/schemas/FitReplaced" }]
+          nullable: true
+          description: The file came in by a replace of one that didn't fit (when, and from what); null otherwise
+
+    FileFit:
+      type: object
+      description: A file that doesn't fit its title's profile as the profile stands today, and what has been done about it
+      required: [reasons, checkedAt, kept, searchedAt, searchNote]
+      properties:
+        reasons:
+          type: array
+          items: { $ref: "#/components/schemas/Misfit" }
+        checkedAt: { type: integer, format: int64, description: When the check last found it so }
+        kept: { type: boolean, description: The owner keeps this file as it is (it is never offered for a replace) }
+        searchedAt: { type: integer, format: int64, description: When a search for a copy that fits last ran (0 = never) }
+        searchNote: { type: string, description: "Why that search took nothing (empty when none ran or it took one)" }
+
+    Misfit:
+      type: object
+      required: [code, text]
+      properties:
+        code: { type: string, enum: [quality_not_allowed, size_too_large, cf_score_below_min] }
+        text: { type: string, description: "The reason in plain words: 42.4 GB, which your “Size: over 10 GB” format scores -10000" }
 
     FilmDetail:
       type: object
@@ -6286,6 +6364,7 @@ components:
         label: { type: string, description: The episodes a series release covers, such as S02E05 or Season 2 }
         minSeeders: { type: integer, description: "Torrents: the fewest seeders this release needs (the highest of the profile's, the indexer's and the Media management minimum). Absent for Usenet." }
         fallback: { type: boolean, description: "The profile's fallback (F16) is what lets this release in: a lower quality, or fewer seeders" }
+        replace: { type: boolean, description: "A copy that fits, over a file that doesn't fit its profile (a replace search): it goes in over that file, lower quality or not" }
 
     IndexerResult:
       type: object
@@ -6312,6 +6391,47 @@ components:
           type: array
           items: { $ref: "#/components/schemas/IndexerResult" }
         searchedAt: { type: string, format: date-time }
+        replace: { $ref: "#/components/schemas/ReplaceInfo" }
+
+    ReplaceInfo:
+      type: object
+      description: The file a replace search works over (a film's; for a series, the lowest resolution of its files that don't fit), and where a file that is replaced goes
+      required: [lower, resolution, lowerTo, recycleBin, recycleDays]
+      properties:
+        fileId: { type: integer, format: int64 }
+        size: { type: integer, format: int64 }
+        quality: { type: string }
+        release: { type: string }
+        fit: { $ref: "#/components/schemas/FileFit" }
+        lower: { type: boolean, description: "The search took a copy one step down too (lowerTo)" }
+        resolution: { type: integer, description: "The file's resolution (0: not known)" }
+        lowerTo: { type: integer, description: "How far a lower quality goes: the next resolution under the file's its profile takes (0: nowhere: the profile takes nothing lower, or the file's resolution isn't known, so the dialog offers no lower)" }
+        recycleBin: { type: string, description: "Where a replaced file goes (empty: none is set, and the import waits for you in Needs you, as an upgrade's does)" }
+        recycleDays: { type: integer, description: "How long the recycle bin keeps it (0: until you empty it)" }
+
+    FitReplaced:
+      type: object
+      description: The file in place came in by a replace of one that didn't fit
+      required: [at, fromRelease, fromReasons]
+      properties:
+        at: { type: integer, format: int64 }
+        fromRelease: { type: string }
+        fromReasons:
+          type: array
+          items: { $ref: "#/components/schemas/Misfit" }
+
+    FitKeepInput:
+      type: object
+      required: [kind, id, kept]
+      properties:
+        kind: { type: string, enum: [film, series] }
+        id: { type: integer, format: int64 }
+        episodeIds:
+          type: array
+          maxItems: 5000
+          items: { type: integer, format: int64 }
+          description: "A series' episodes whose files to keep (left out: every episode file of the series, whether it fits now or not: a kept file stays kept should it stop fitting)"
+        kept: { type: boolean }
 
     GrabInput:
       type: object
@@ -6319,6 +6439,7 @@ components:
       properties:
         guid: { type: string }
         indexerId: { type: integer }
+        replace: { type: boolean, description: "A copy from the last replace search (searched with replace), to go over the file that doesn't fit" }
 
     DownloadFile:
       type: object
@@ -6351,6 +6472,10 @@ components:
               confirm: { type: string, description: "When set, asked before the choice runs" }
         at: { type: integer, format: int64 }
         match: { $ref: "#/components/schemas/AlbumMatch" }
+        answered:
+          type: array
+          items: { type: string }
+          description: "The cards a person answered on the way to this one, by code (v0.4.5): Import anyway on a doesnt_fit card lets in a file that doesn't fit, and the checks the other cards answered stay settled"
 
     QueueItem:
       type: object

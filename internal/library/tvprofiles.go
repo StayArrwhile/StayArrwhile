@@ -63,8 +63,14 @@ func (p *Profiles) TVDefinitionList(ctx context.Context) ([]decision.QualityDefi
 	return out, nil
 }
 
-// SaveTVDefinition updates one series size limit.
-func (p *Profiles) SaveTVDefinition(ctx context.Context, d decision.QualityDefinition) error {
+// SaveTVDefinition updates one series size limit. The files are checked
+// against it again.
+func (p *Profiles) SaveTVDefinition(ctx context.Context, d decision.QualityDefinition) (err error) {
+	defer func() {
+		if err == nil {
+			p.scoresChanged(ctx)
+		}
+	}()
 	q, ok := quality.ByID(d.QualityID)
 	if !ok {
 		return problem(422, "Unknown quality", fmt.Sprintf("There's no quality with id %d.", d.QualityID), "Use an id from the quality definitions list.")

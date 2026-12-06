@@ -62,6 +62,9 @@ func householdFilm(d *apigen.FilmDetail) {
 	if d.File != nil {
 		f := *d.File
 		f.Path, f.SceneName, f.ReleaseGroup, f.CfScore = "", "", "", 0
+		// Why a file doesn't fit names its score, formats and profile, and so
+		// does what it replaced and why.
+		f.Fit, f.Replaced = nil, nil
 		d.File = &f
 	}
 }
@@ -75,6 +78,7 @@ func householdEpisodes(eps []apigen.Episode) {
 		if eps[i].File != nil {
 			f := *eps[i].File
 			f.Path, f.Score = "", 0
+			f.Fit, f.Replaced = nil, nil
 			eps[i].File = &f
 		}
 	}
@@ -86,6 +90,7 @@ func householdSeries(d *apigen.SeriesDetail) {
 	// Where it is on disk, and where it is moving to, are the owner's and
 	// admins' (v0.3.2; item 159 A-4).
 	d.Path, d.MovingTo = "", nil
+	d.MisfitEpisodes = 0
 	for i := range d.Queue {
 		d.Queue[i] = *householdDownload(&d.Queue[i])
 	}
@@ -93,5 +98,15 @@ func householdSeries(d *apigen.SeriesDetail) {
 		next := []apigen.Episode{*d.Next}
 		householdEpisodes(next)
 		d.Next = &next[0]
+	}
+}
+
+// householdSeriesList is the Series grid for someone who isn't an owner or
+// admin: whether a title's files fit its profile is the owner's and
+// admins' business, as the profiles are.
+func householdSeriesList(l *apigen.SeriesList) {
+	l.Misfits = 0
+	for i := range l.Items {
+		l.Items[i].MisfitEpisodes = 0
 	}
 }
