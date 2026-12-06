@@ -447,7 +447,7 @@ func (s *Service) Undo(ctx context.Context, id int64) (string, error) {
 		}
 		moved++
 	}
-	note := fmt.Sprintf("Undone: its %d %s are back in the inbox, and stay there until you file them.", moved, plural(moved, "file", "files"))
+	note := fmt.Sprintf("Undone: its %d %s are back in the inbox. It isn't filed again by itself while its files stay as they are; Ignore it to keep it in the inbox for good.", moved, plural(moved, "file", "files"))
 	if j.ArtistAdded {
 		note += " The artist the filing added stays in the library, following nothing."
 	}

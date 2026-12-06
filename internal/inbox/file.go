@@ -277,39 +277,46 @@ func (s *Service) unitNow(ctx context.Context, root dbgen.RootFolder, row dbgen.
 // turn, the plan again, the journal, the files, the check, the records,
 // then the originals.
 func (s *Service) file(ctx context.Context, root dbgen.RootFolder, row dbgen.MusicInbox, g Guess, lib Library, af *importer.AlbumFolder) (Filed, error) {
-	ar, added, err := s.ensureArtist(ctx, root, g)
-	if err != nil {
-		s.unclaim(ctx, row, row.State, row.Note)
-		return Filed{}, err
-	}
 	// An artist added for the filing stays when it fails (as after an
 	// Undo), following nothing: it is said.
 	stays := ""
-	if added {
-		stays = fmt.Sprintf(" The artist it added, %s, stays in the library, following nothing.", ar.Name)
-	}
 	// refuse: only the owner can settle it; later: it can be tried again.
 	refuse := func(p *Problem) (Filed, error) {
 		p.Detail += stays
 		return s.needsYou(ctx, row, p)
 	}
-	later := func(p *Problem) (Filed, error) {
+	later := func(p *Problem) error {
 		p.Detail += stays
 		s.unclaim(ctx, row, row.State, strings.TrimSpace(row.Note+stays))
-		return Filed{}, p
+		return p
+	}
+	// What the library refused: a 4xx is the owner's to settle (an artist
+	// MusicBrainz no longer has, a folder that clashes), a 5xx can be tried
+	// again.
+	libraryRefused := func(err error) (Filed, error) {
+		var p *Problem
+		if !errors.As(err, &p) {
+			p = &Problem{500, "Couldn't be added to the library", err.Error(), "Try again in a moment."}
+		}
+		if p.Status >= 500 {
+			return Filed{}, later(p)
+		}
+		return refuse(p)
+	}
+	ar, added, err := s.ensureArtist(ctx, root, g)
+	if err != nil {
+		return libraryRefused(err)
+	}
+	if added {
+		stays = fmt.Sprintf(" The artist it added, %s, stays in the library, following nothing.", ar.Name)
 	}
 	al, err := s.ensureAlbum(ctx, ar, g)
 	if err != nil {
-		var p *Problem
-		if errors.As(err, &p) {
-			return refuse(p)
-		}
-		s.unclaim(ctx, row, row.State, strings.TrimSpace(row.Note+stays))
-		return Filed{}, err
+		return libraryRefused(err)
 	}
 	unlock, ok := s.turn(ctx, al.ID)
 	if !ok {
-		return later(&Problem{409, "Busy right now", al.Title + "'s files are being imported or moved right now.", "File it again once that has finished."})
+		return Filed{}, later(&Problem{409, "Busy right now", al.Title + "'s files are being imported or moved right now.", "File it again once that has finished."})
 	}
 	defer unlock()
 	// The plan again, now the artist is in the library (its own folder,

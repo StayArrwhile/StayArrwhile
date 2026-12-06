@@ -116,12 +116,18 @@ func (s *Service) FileSure(ctx context.Context, auto bool, progress func(done, t
 			progress(i, len(rows), r.Name)
 		}
 		if _, err := s.File(ctx, r.ID, Pick{Sure: true}); err != nil {
-			var p *Problem
-			if !errors.As(err, &p) {
-				return filed, left, err
+			if ctx.Err() != nil {
+				return filed, left, ctx.Err()
 			}
+			// One album's trouble is its own: it stays, saying why (a
+			// refusal), or is tried again next time; the rest go on.
 			left++
-			s.Log.Info("music inbox: a sure album wasn't filed", "name", r.Name, "why", p.Error())
+			var p *Problem
+			if errors.As(err, &p) {
+				s.Log.Info("music inbox: a sure album wasn't filed", "name", r.Name, "why", p.Error())
+			} else {
+				s.Log.Warn("music inbox: a sure album couldn't be filed", "name", r.Name, "err", err)
+			}
 			continue
 		}
 		filed++
