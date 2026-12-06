@@ -11,8 +11,8 @@
 #           the security checks
 #   green   (the default, last stage) everything: Full plus the 10k-library
 #           tests, the long runs and the timed budgets, and lint and the web
-#           again. The Nightly tier and tools/release.ps1 build this, and only
-#           this records the commit a release may reuse (stayarrwhile-ci:<sha>).
+#           again (make ci builds it). The Nightly runs the same checks on
+#           GitHub's runners, in parts (.github/workflows/nightly.yml).
 #
 # v0.4.0 (field notes item 66): the checks are stages of their own, which
 # BuildKit runs side by side, and the Go build cache, golangci-lint's cache
@@ -20,10 +20,10 @@
 # compiles what changed. Every check still runs on every build: the last
 # stage copies each stage's "passed" mark, and CI is green only with all.
 
-FROM golang:1.26-bookworm AS go
+FROM golang:1.26-bookworm@sha256:ea47ee45f1284d60f9cc09cb2c3bb4f508c256b640bd8bb30342ff13d1adcb52 AS go
 
 # alass, built as for the runtime image (a static musl binary).
-FROM rust:1.100-alpine AS alass
+FROM rust:1.100-alpine@sha256:18f976945a72e7862f00f6aa3b3c96e4abb0db4316dbb098498b0eb1b936c915 AS alass
 RUN apk add --no-cache musl-dev
 RUN cargo install alass-cli --version 2.0.0 --locked --root /out
 
@@ -46,7 +46,7 @@ COPY --from=nogit /nogit/ /
 
 # Playwright's image ships Node and the browsers that match @playwright/test.
 # ffmpeg (with ffprobe) and alass run the real-tool subtitle test.
-FROM mcr.microsoft.com/playwright:v1.65.2-noble AS base
+FROM mcr.microsoft.com/playwright:v1.65.2-noble@sha256:d25b33f3d4d72b7cdc149823ebe8ced8df5d9cd2ceb543cfc92e1bfac071d2e5 AS base
 RUN apt-get update \
  && apt-get install -y --no-install-recommends make gcc libc6-dev git ffmpeg \
  && rm -rf /var/lib/apt/lists/*
@@ -99,8 +99,7 @@ RUN if [ -f .git ]; then \
 FROM base AS lint
 RUN --mount=type=cache,id=stayarr-ci-gobuild,target=/root/.cache/go-build \
     --mount=type=cache,id=stayarr-ci-golangci,target=/root/.cache/golangci-lint \
-    make gen-check \
- && make lint \
+    sh deploy/ci-green.sh lint \
  && touch /passed
 
 # The whole Go suite under the race detector, then a second pass, twice
@@ -118,19 +117,15 @@ RUN --mount=type=cache,id=stayarr-ci-gobuild,target=/root/.cache/go-build \
 # Long runs, without the race detector, side by side: the parser fuzz's
 # full million titles, and two simulated days of every schedule on the fake
 # clock, with no goroutine or heap growth (a regression guard; the real
-# soak runs 7 days in Docker).
+# soak runs 7 days in Docker). deploy/ci-green.sh, as the Nightly runs it.
 FROM base AS long
 RUN --mount=type=cache,id=stayarr-ci-gobuild,target=/root/.cache/go-build \
-    go test -count=1 -run TestFuzzNoPanic ./internal/parser > /tmp/fuzz.log 2>&1 & fuzz=$!; \
-    STAYARR_SOAK_DAYS=2 go test -count=1 -timeout 30m -run TestSoakAccelerated -v ./internal/app > /tmp/soak.log 2>&1 & soak=$!; \
-    wait $fuzz; f=$?; wait $soak; s=$?; \
-    cat /tmp/fuzz.log /tmp/soak.log; \
-    test "$f" = 0 && test "$s" = 0 && touch /passed
+    sh deploy/ci-green.sh long \
+ && touch /passed
 
 # The web: vitest, then the Storybook build.
 FROM base AS web
-RUN make test-web \
- && npm --prefix web run build-storybook -- -o storybook-static --quiet \
+RUN sh deploy/ci-green.sh web \
  && touch /passed
 
 # The binary (under 60 MiB), then the browser suite in parallel lanes
@@ -174,14 +169,15 @@ COPY --from=lint /passed /after/lint
 # STAYARR_BUDGETS=1: the one place the budgets are asserted; elsewhere they
 # only log their times (internal/app/budgets_test.go, field notes item 146).
 RUN --mount=type=cache,id=stayarr-ci-gobuild,target=/root/.cache/go-build \
-    STAYARR_BUDGETS=1 go test -count=1 -run 'TestTenThousand|TestBulkTenThousand' -v ./internal/app \
+    sh deploy/ci-green.sh budgets \
  && touch /passed
 
 # The code half of the security checks (field notes F27,
 # deploy/ci-security.sh): govulncheck, OSV-Scanner, npm audit, Trivy on the
 # source tree, hadolint and the web-bundle check, judged by tools/secreport
 # against deploy/security/allowlist.yaml. Their JSON and report stay in the
-# green image as /security, for each release's report (tools/release.ps1).
+# image as /security (the Nightly keeps them as its security-<commit>
+# artifact, which each release's report reads: tools/release.ps1).
 FROM base AS security
 RUN --mount=type=cache,id=stayarr-ci-gobuild,target=/root/.cache/go-build \
     --mount=type=cache,id=stayarr-ci-trivy,target=/root/.cache/trivy \
@@ -251,8 +247,8 @@ COPY --from=web /passed /passed/web
 COPY --from=e2e /passed /passed/e2e
 COPY --from=budgets /passed /passed/budgets
 RUN ls /passed && echo "CI green: $(git rev-parse --short HEAD)$(git diff --quiet || echo ' + local changes')"
-# What this green run was built from, for tools/release.ps1: the full commit,
-# and nothing after it unless the checkout had uncommitted changes.
+# What this green run was built from: the full commit, and nothing after it
+# unless the checkout had uncommitted changes.
 RUN git status --porcelain | head -20 \
  && printf '%s%s\n' "$(git rev-parse HEAD)" "$(test -z "$(git status --porcelain)" || echo ' + local changes')" > /ci-green \
  && cat /ci-green

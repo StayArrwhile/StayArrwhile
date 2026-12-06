@@ -836,7 +836,7 @@ func isOptional(f Field) bool {
 }
 
 func copyVars(v map[string]any) map[string]any {
-	out := make(map[string]any, len(v)+1)
+	out := make(map[string]any, len(v)) // the seven search variables' table holds .Result too
 	for k, x := range v {
 		out[k] = x
 	}

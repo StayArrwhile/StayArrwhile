@@ -55,10 +55,11 @@ export const ACTIONS_APP_ID = 15368 // GitHub Actions, the app that reports the 
 // By ci.yml's job names; tools/ci/workflow-guards.mjs checks that only a run
 // that ran those jobs can report them.
 export const REQUIRED_CHECKS = ["Quick (GitHub's runners)", 'Full (in parts)']
-// Actions from outside GitHub's own that the workflows use: none (the image
-// publishing runs docker, cosign and Trivy itself, each pinned by digest).
-// A new one is added here and pinned to a SHA in its workflow.
-export const ACTION_PATTERNS = []
+// Actions from outside GitHub's own that the workflows use: only OpenSSF's
+// Scorecard (.github/workflows/scorecard.yml; the image publishing runs
+// docker, cosign and Trivy itself, each pinned by digest). A new one is
+// added here and pinned to a SHA in its workflow (the repo requires it).
+export const ACTION_PATTERNS = ['ossf/scorecard-action@*']
 export const VARIABLES = { FULL_RUNNER: 'hosted', QUICK_RUNNER: 'hosted', PUBLISH_IMAGES: 'true' }
 // Where the build PC may take jobs: the Nightly and the image publishing
 // from main and release tags only, never a branch or a pull request's copy.
@@ -75,7 +76,10 @@ export const PUBLIC_REFUSES = ['allow_forking']
 // to five, built two at a time, each merged only when every check in it
 // passed (ALLGREEN), and a group whose checks haven't reported in an hour
 // leaves the queue. ci.yml runs Quick and Full (in parts) for every merge
-// group, under the same required names. Two at a time because one CI run is
+// group, under the same required names. ALLGREEN is load-bearing: ci.yml
+// judges each group on its own diff, so a documentation group behind a
+// code one skips Full, which is safe only while every group must pass its
+// own checks (rulesetProblem refuses any other grouping). Two at a time because one CI run is
 // about fifteen jobs, and the organisation runs at most 20 of GitHub's jobs
 // at once: more builds would only wait for runners, and hold up every
 // branch's own CI meanwhile.
@@ -300,13 +304,19 @@ function ghExec(args, input) {
  * asking for up-to-date branches only in the same body that turns the merge
  * queue on: the queue is what then checks each pull request on main as it
  * will be. Either alone would let main take an untested combination.
+ * And the queue groups ALLGREEN only: CI judges each merge group on its own
+ * diff (a documentation one skips Full, .github/workflows/ci.yml), which is
+ * safe only while every group must pass its own checks to merge.
  */
 export function rulesetProblem(body) {
   if (!body || !Array.isArray(body.rules)) return ''
   const checks = body.rules.find((r) => r.type === 'required_status_checks')
-  const queue = body.rules.some((r) => r.type === 'merge_queue')
+  const queue = body.rules.find((r) => r.type === 'merge_queue')
   if (checks && checks.parameters?.strict_required_status_checks_policy === false && !queue) {
     return `the ruleset "${body.name}" would stop requiring up-to-date branches without turning the merge queue on in the same change`
+  }
+  if (queue && queue.parameters?.grouping_strategy !== 'ALLGREEN') {
+    return `the ruleset "${body.name}" would group the merge queue ${queue.parameters?.grouping_strategy ?? 'by default'}, not ALLGREEN: CI judges each group on its own diff, so every group must pass its own checks`
   }
   return ''
 }

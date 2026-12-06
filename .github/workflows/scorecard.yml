@@ -12,6 +12,12 @@
 # this workflow's identity) and uploading the findings needs
 # security-events. Scorecard accepts its result only from a job with no
 # run steps and only its approved actions, so this job has nothing else.
+#
+# By hand it runs from main only: a manual run can start from any branch,
+# with that branch's copy of this file, and this job's identity token and
+# security-events write must only ever serve main's reviewed copy (as
+# tools/ci/workflow-guards.mjs requires of every job that writes). Scorecard
+# publishes a result for the default branch only anyway.
 name: Scorecard
 
 on:
@@ -26,7 +32,10 @@ permissions: read-all
 jobs:
   scorecard:
     name: Scorecard
-    if: contains(fromJSON('["StayArrwhile/StayArrwhile"]'), github.repository) && contains(fromJSON('["push", "schedule", "workflow_dispatch"]'), github.event_name)
+    if: >-
+      ${{ contains(fromJSON('["StayArrwhile/StayArrwhile"]'), github.repository)
+      && contains(fromJSON('["push", "schedule", "workflow_dispatch"]'), github.event_name)
+      && (github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main') }}
     runs-on: ubuntu-latest
     permissions:
       contents: read

@@ -9,7 +9,7 @@ import (
 
 // Every definition in the bundled snapshot loads.
 func TestBundledDefinitionsLoad(t *testing.T) {
-	lib := Load("")
+	lib := Load(shipped(t), "")
 	if len(lib.Problems) > 0 {
 		byKind := map[string]int{}
 		for _, p := range lib.Problems {
@@ -41,7 +41,7 @@ func TestBundledDefinitionsLoad(t *testing.T) {
 
 // Every regex the bundled definitions use compiles.
 func TestBundledRegexesCompile(t *testing.T) {
-	lib := Load("")
+	lib := Load(shipped(t), "")
 	bad := 0
 	check := func(id string, fs []Filter) {
 		for _, f := range fs {
@@ -73,7 +73,7 @@ func TestBundledRegexesCompile(t *testing.T) {
 // info_flaresolverr note, and whether a browser's cookie can stand in for
 // the sign-in (a cookie sign-in, or a captcha).
 func TestDefinitionNeeds(t *testing.T) {
-	lib := Load(filepath.Join(root, "definitions"))
+	lib := Load(shipped(t), filepath.Join(root, "definitions"))
 	for _, c := range []struct {
 		id          string
 		flare, cook bool
