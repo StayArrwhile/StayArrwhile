@@ -189,9 +189,10 @@ func TestFitGuardsAnswerLeavesTheAudioCheck(t *testing.T) {
 
 // A pack grabbed by hand over a size format: its episodes are never one
 // size, so it goes by its videos all told against the size it was listed
-// at. A pack that adds up keeps its larger episodes (held each to an even
-// share, three of ten were left out); one file that is most of the pack,
-// or a pack bigger than it said, isn't what the person saw.
+// at. A pack that adds up was seen, every file of it (held each to an even
+// share, three of ten were left out); a pack bigger than it said, or a
+// download whose only file holds fewer episodes than the grab counted,
+// isn't what the person saw.
 func TestFitGuardHoldsAPackToTheSizeItWasListedAt(t *testing.T) {
 	dctx := guardCtx(map[string]int{decision.FormatOver10GB: -10000})
 	var over int
@@ -217,7 +218,9 @@ func TestFitGuardHoldsAPackToTheSizeItWasListedAt(t *testing.T) {
 	}{
 		{"an episode of a pack that adds up", ep, 2 << 30, 20 << 30, true},
 		{"a double-length opener of a pack that adds up", ep, 4 << 30, 20 << 30, true},
-		{"one episode that is most of the pack", ep, 12 << 30, 20 << 30, false},
+		{"one episode that is most of a pack that adds up (its size limit is apart)", ep, 12 << 30, 20 << 30, true},
+		{"the download's only file, one episode of a pack of ten", ep, 20 << 30, 20 << 30, false},
+		{"the download's only file, holding every episode", decision.Item{Kind: "episode", ID: 9, RuntimeMin: 450, EpisodeIDs: grabbed.EpisodeIDs}, 20 << 30, 20 << 30, true},
 		{"an episode of a pack bigger than it said", ep, 2 << 30, 30 << 30, false},
 		{"a two-episode file of a pack that adds up", decision.Item{Kind: "episode", ID: 9, RuntimeMin: 90, EpisodeIDs: []int64{3, 4}}, 6 << 30, 20 << 30, true},
 	} {
