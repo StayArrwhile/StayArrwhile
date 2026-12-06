@@ -363,10 +363,14 @@ func dedupeKey(f Found) string {
 	return fmt.Sprintf("%s:t:%s:%d", f.Indexer.Protocol, t, f.Release.Size>>26)
 }
 
-func (s *Service) candidates(found []Found) []decision.Candidate {
+// candidates turns what the indexers found into the engine's candidates.
+// video says the search was for a film or episodes (sizeguard.go).
+func (s *Service) candidates(found []Found, video bool) []decision.Candidate {
 	out := make([]decision.Candidate, 0, len(found))
 	for _, f := range found {
-		out = append(out, Candidate(f.Indexer, f.Release))
+		rel := f.Release
+		s.guardSize(f.Indexer, &rel, video)
+		out = append(out, Candidate(f.Indexer, rel))
 	}
 	return out
 }
@@ -397,7 +401,7 @@ func (s *Service) SearchFilm(ctx context.Context, fq FilmQuery) ([]decision.Cand
 	if err != nil {
 		return nil, nil, err
 	}
-	return s.candidates(found), results, nil
+	return s.candidates(found, true), results, nil
 }
 
 // SearchSeries queries every enabled search indexer in parallel for a
@@ -419,7 +423,7 @@ func (s *Service) SearchSeries(ctx context.Context, sq SeriesQuery) ([]decision.
 	if err != nil {
 		return nil, nil, err
 	}
-	return s.candidates(found), results, nil
+	return s.candidates(found, true), results, nil
 }
 
 // Filter narrows a raw search (feeds and the Prowlarr compat API).
@@ -593,6 +597,7 @@ func (s *Service) RSS(ctx context.Context) ([]RSSResult, error) {
 			if rel.GUID == st.LastRssGuid {
 				break // feeds are newest first; stop at the last one seen
 			}
+			s.guardSize(r, &rel, false)
 			res.Candidates = append(res.Candidates, Candidate(r, rel))
 		}
 		s.mu.Lock()

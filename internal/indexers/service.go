@@ -176,11 +176,7 @@ type Service struct {
 	defs    *cardigann.Library
 	engines map[int64]*engineEntry
 	ping    pingCache
-}
-
-type engineEntry struct {
-	stamp string
-	eng   *cardigann.Engine
+	sizes   sizeNotes // sizeguard.go
 }
 
 // New returns a service with the SSRF-guarded client.
