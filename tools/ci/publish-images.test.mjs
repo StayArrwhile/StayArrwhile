@@ -1,13 +1,15 @@
 // node --test tools/githooks tools/ci   (CI's Quick tier runs these)
 // The pure parts; the whole run is proven by --dry-run against a throwaway registry.
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import {
+  asThisUser,
   buildArgs,
   cosignArgs,
+  cosignEnvNames,
   IMAGES,
   KEYLESS_IDENTITY,
   labelsFor,
@@ -18,6 +20,7 @@ import {
   REPO_URL,
   tagArgs,
   tagsFor,
+  throwawayOnly,
 } from './publish-images.mjs'
 
 test('a release is vX.Y.Z, X.Y.Z, X.Y and latest; a suffixed one only its own', () => {
@@ -115,6 +118,49 @@ test('cosign: keyless in CI, a key offline; attestations are CycloneDX; verifica
   assert.ok(verify.includes(KEYLESS_IDENTITY) && verify.includes('https://token.actions.githubusercontent.com'))
   assert.ok(cosignArgs('verify', { sign: 'key=x', ref }).includes('--insecure-ignore-tlog=true'))
   assert.ok(cosignArgs('verify-attestation', { sign: 'key=x', ref, insecure: true }).includes('--allow-http-registry'))
-  assert.match('https://github.com/StayArrwhile/StayArrwhile/.github/workflows/images.yml@refs/tags/v0.4.5', new RegExp(KEYLESS_IDENTITY))
-  assert.doesNotMatch('https://github.com/someone/fork/.github/workflows/images.yml@refs/tags/v0.4.5', new RegExp(KEYLESS_IDENTITY))
+})
+
+test('the keyless identity: images.yml on main or a release tag, nowhere else', () => {
+  const id = new RegExp(KEYLESS_IDENTITY)
+  const at = (ref) => `https://github.com/StayArrwhile/StayArrwhile/.github/workflows/images.yml@${ref}`
+  // Where a signature comes from: a tag push, a manual run and the Nightly (both on main).
+  for (const ok of ['refs/tags/v0.4.5', 'refs/tags/v1.0.0', 'refs/tags/v0.7.0-rc.1', 'refs/tags/v10.20.30-beta.2', 'refs/heads/main']) {
+    assert.match(at(ok), id, ok)
+  }
+  // Another branch's copy, a pull request, an odd tag, or a ref that only starts like ours.
+  for (const bad of ['refs/heads/work/x', 'refs/heads/main-x', 'refs/heads/mainline', 'refs/pull/1/merge', 'refs/tags/v0.4', 'refs/tags/nightly', 'refs/tags/v0.4.5x', 'refs/tags/v0.4.5/x', 'refs/tags/v0.4.5-']) {
+    assert.doesNotMatch(at(bad), id, bad)
+  }
+  assert.doesNotMatch('https://github.com/someone/fork/.github/workflows/images.yml@refs/tags/v0.4.5', id)
+  assert.doesNotMatch('https://github.com/StayArrwhile/StayArrwhile/.github/workflows/ci.yml@refs/heads/main', id)
+  // Every tag a release publishes under is one the identity takes.
+  for (const v of ['v0.4.5', 'v0.7.0-rc.1', '1.2.3']) {
+    const vtag = tagsFor({ track: 'release', version: v })[0]
+    assert.match(at(`refs/tags/${vtag}`), id, vtag)
+  }
+  // The comment in images.yml shows people the same identity.
+  const images = readFileSync(new URL('../../.github/workflows/images.yml', import.meta.url), 'utf8')
+  assert.ok(images.includes(`--certificate-identity-regexp '${KEYLESS_IDENTITY}'`), 'images.yml prints KEYLESS_IDENTITY')
+})
+
+test("the dry run pushes only to its throwaway registry, and its signing never sees GitHub's token", () => {
+  const reg = 'stayarr-dryrun-registry:5000'
+  assert.deepEqual(throwawayOnly([`${reg}/ghcr/x`, `${reg}/dockerhub/x`], reg), [`${reg}/ghcr/x`, `${reg}/dockerhub/x`])
+  assert.throws(() => throwawayOnly([`${reg}/ghcr/x`, IMAGES.ghcr], reg), /outside its throwaway registry/)
+  assert.throws(() => throwawayOnly([`${reg}.evil/x`], reg), /outside/)
+  // A key (the dry run) gets its password only; keyless gets GitHub's OIDC request only.
+  assert.deepEqual(cosignEnvNames('key=/w/cosign.key'), ['COSIGN_PASSWORD'])
+  assert.deepEqual(cosignEnvNames('keyless'), ['ACTIONS_ID_TOKEN_REQUEST_URL', 'ACTIONS_ID_TOKEN_REQUEST_TOKEN'])
+})
+
+test("every container that writes into the work folder runs as this user (on Linux the folder is this user's alone)", () => {
+  assert.deepEqual(asThisUser({ getuid: () => 1001, getgid: () => 118 }), ['--user', '1001:118'])
+  assert.deepEqual(asThisUser({}), [], 'Windows has no uid: Docker Desktop maps the folder itself')
+  // The hosted dry run's first try: cosign's own user couldn't write the throwaway key.
+  const src = readFileSync(new URL('./publish-images.mjs', import.meta.url), 'utf8')
+  const mounts = src.split('\n').filter((l) => l.includes('${work}:/w'))
+  assert.equal(mounts.length, 2, mounts.join('\n'))
+  // tool() adds asThisUser() to its docker array; the key's generation passes it itself.
+  assert.match(src, /const docker = \['run'[^\n]*\n[\s\S]{0,200}docker\.push\(\.\.\.asThisUser\(\)\)/)
+  assert.match(mounts[1], /\.\.\.asThisUser\(\), '-v', `\$\{work\}:\/w`/)
 })

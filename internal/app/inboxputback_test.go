@@ -695,7 +695,9 @@ func TestAFailedUnitIsPutRightAtTheNextLook(t *testing.T) {
 
 // When a failed unit is put right, its note says what was found: a file
 // already back in the inbox, one in neither place (moved or deleted), and
-// how many went back.
+// how many went back. One in neither place stays in the journal the first
+// time, said to be missing; only when it is missing again, with the music
+// folder and the inbox there both times, is it let go.
 func TestAFailedUnitsNoteSaysWhatWasFound(t *testing.T) {
 	w := newInboxWorld(t)
 	w.drop(t, "Glass Weather", glassWeather())
@@ -713,13 +715,142 @@ func TestAFailedUnitsNoteSaysWhatWasFound(t *testing.T) {
 		t.Fatal(err)
 	}
 	w.svc().Recover(context.Background())
-	_, note := unitState(t, w, it.ID)
-	for _, said := range []string{"already back in the inbox", filepath.Base(m0.From), "in neither place", filepath.Base(m1.From)} {
+	st, note := unitState(t, w, it.ID)
+	if st != "failed" {
+		t.Errorf("the first time one is missing: %s %q", st, note)
+	}
+	for _, said := range []string{"already back in the inbox", filepath.Base(m0.From), "neither the inbox nor", filepath.Base(m1.From)} {
 		if !strings.Contains(note, said) {
-			t.Errorf("the note doesn't say %q: %q", said, note)
+			t.Errorf("the first note doesn't say %q: %q", said, note)
 		}
+	}
+	if j := unitJournal(t, w, it.ID); len(j.Placed) != 1 {
+		t.Errorf("the journal keeps %d files, want the missing one", len(j.Placed))
+	}
+	w.svc().Recover(context.Background())
+	st, note = unitState(t, w, it.ID)
+	if st == "failed" || !strings.Contains(note, "in neither place again") || !strings.Contains(note, filepath.Base(m1.From)) {
+		t.Errorf("missing twice: %s %q", st, note)
 	}
 	if strings.Contains(note, "were put back") {
 		t.Errorf("the note says files were put back: %q", note)
+	}
+}
+
+// unmount stands in for a share that isn't mounted: the music folder's
+// mount point is there, empty. It returns how to mount it again.
+func unmount(t *testing.T, w *inboxWorld) func() {
+	t.Helper()
+	aside := w.music + ".unmounted"
+	if err := os.Rename(w.music, aside); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(w.music, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	return func() {
+		t.Helper()
+		if err := os.Remove(w.music); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Rename(aside, w.music); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+// A look while the music share isn't mounted (its mount point there,
+// empty) doesn't take "not there" for "put back": a failed unit keeps its
+// journal, and is put right once the share is back.
+func TestAnUnmountedShareKeepsAFailedUnitsJournal(t *testing.T) {
+	w := newInboxWorld(t)
+	w.drop(t, "Glass Weather", glassWeather())
+	it := w.look(t, "Glass Weather")
+	before := contents(t, w.inbox)
+	w.svc().Disk = putBackFails(filepath.FromSlash(it.Plan.Moves[2].To))
+	if _, err := w.svc().File(context.Background(), it.ID, inbox.Pick{}); err == nil {
+		t.Fatal("set-up: the filing worked")
+	}
+	w.svc().Disk = inbox.Disk{}
+	mount := unmount(t, w)
+	lookInInbox(t, w.c)
+	w.svc().Recover(context.Background())
+	mount()
+	if st, note := unitState(t, w, it.ID); st != "failed" || len(unitJournal(t, w, it.ID).Placed) != 2 {
+		t.Fatalf("while the share was away the unit became %s %q", st, note)
+	}
+	lookInInbox(t, w.c)
+	now := contents(t, w.inbox)
+	for p, b := range before {
+		if now[p] != b {
+			t.Errorf("%s isn't back once the share is", p)
+		}
+	}
+	if st, _ := unitState(t, w, it.ID); st == "failed" {
+		t.Error("still failed once the share is back")
+	}
+}
+
+// A filing a stop left part-way, while the share isn't mounted at the
+// next start, isn't taken as put back: it is kept, failed, and put right
+// at the first look once the share is back.
+func TestAStopPartWayWithTheShareAwayWaitsForIt(t *testing.T) {
+	w := newInboxWorld(t)
+	w.drop(t, "Glass Weather", glassWeather())
+	it := w.look(t, "Glass Weather")
+	before := stopFilingPartWay(t, w, it)
+	mount := unmount(t, w)
+	w.svc().Recover(context.Background())
+	mount()
+	if st, note := unitState(t, w, it.ID); st != "failed" || len(unitJournal(t, w, it.ID).Placed) != 5 {
+		t.Fatalf("after a start with the share away: %s %q", st, note)
+	}
+	lookInInbox(t, w.c)
+	now := contents(t, w.inbox)
+	for p, b := range before {
+		if now[p] != b {
+			t.Errorf("%s isn't back", p)
+		}
+	}
+	if lib := contents(t, filepath.Join(w.music, "The Northern Arc")); len(lib) != 0 {
+		t.Errorf("left in the library: %v", fileNames(lib))
+	}
+	if st, _ := unitState(t, w, it.ID); st != "sure" {
+		t.Errorf("the unit: %s", st)
+	}
+}
+
+// A failed Undo's file that was retagged in the library since is where it
+// belongs: putting the Undo right files the rest again and says nothing
+// of "neither place".
+func TestAFailedUndosFileRetaggedInTheLibraryIsWhereItBelongs(t *testing.T) {
+	w := newInboxWorld(t)
+	w.drop(t, "Glass Weather", glassWeather())
+	it := w.look(t, "Glass Weather")
+	ctx := context.Background()
+	if _, err := w.svc().File(ctx, it.ID, inbox.Pick{}); err != nil {
+		t.Fatal(err)
+	}
+	j := unitJournal(t, w, it.ID)
+	back := 0
+	w.svc().Disk = inbox.Disk{Move: func(from, to string) error {
+		if strings.Contains(from, "_inbox") {
+			return errors.New("the share went away")
+		}
+		if back++; back == 4 {
+			return errors.New("the share went away")
+		}
+		return fsx.RenameNoReplace(from, to)
+	}}
+	if _, err := w.svc().Undo(ctx, it.ID); err == nil {
+		t.Fatal("undone")
+	}
+	w.svc().Disk = inbox.Disk{}
+	if err := os.WriteFile(j.Placed[6].To, []byte("retagged in the library"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	lookInInbox(t, w.c)
+	if st, note := unitState(t, w, it.ID); st != "filed" || strings.Contains(note, "neither") {
+		t.Errorf("after the look: %s %q", st, note)
 	}
 }

@@ -30,6 +30,7 @@ import { useShell } from '@/features/shell/ShellContext'
 import { usePageTitle } from '@/features/shell/usePageTitle'
 import { SchedulerTable } from './SchedulerTable'
 import { TMDBKey } from './TMDBKey'
+import { TrustedProxiesField } from './TrustedProxiesField'
 
 type General = Schemas['GeneralSettings']
 
@@ -250,9 +251,15 @@ export function GeneralSettingsPage() {
             <ApiKeyField />
             <SwitchRow
               title="Trust reverse-proxy headers"
-              help="Reads X-Forwarded-For and X-Forwarded-Proto, only from 127.0.0.1."
+              help="Reads X-Forwarded-For, X-Forwarded-Proto and X-Forwarded-Host from 127.0.0.1 and the trusted proxies below, so sign-in limits count per client and the session cookie is Secure over HTTPS."
               checked={s.security.trustProxyHeaders}
               onCheckedChange={(v) => edit('security', { trustProxyHeaders: v })}
+            />
+            <TrustedProxiesField
+              value={s.security.trustedProxies ?? []}
+              onChange={(list) => edit('security', { trustedProxies: list })}
+              setBy={overrides['security.trustedProxies']}
+              error={err?.field('security.trustedProxies')}
             />
           </SettingsGroup>
 
