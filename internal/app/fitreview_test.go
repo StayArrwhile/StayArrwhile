@@ -1,0 +1,128 @@
+package app_test
+
+// The import guard through the API, against what a sign-off review found it
+// got wrong: each test failed before its fix.
+
+import (
+	"fmt"
+	"net/http"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/stayarrwhile/stayarrwhile/internal/testfakes"
+)
+
+// "Import anyway" is one switch for every card. Pressed on a card about
+// something else (here: "can't tell which film this is"), it skipped the fit
+// hold too, and the 12 GiB file under an 8 GiB release went in kept, though
+// the person was never shown that it doesn't fit. Now the doesn't-fit card
+// comes next.
+func TestImportAnywayOnAnotherCardStillShowsThatTheFileDoesntFit(t *testing.T) {
+	title := "Northlight.1080p.WEB-DL.DDP5.1.H.264-GRP" // no year in the name
+	w := newFilmWorld(t, []testfakes.Release{{Title: title, Size: 8 << 30, Age: 48 * time.Hour, Seeders: 40,
+		Files: []testfakes.TorrentFile{{Path: title + ".mkv", Size: 12 << 30}}}}, nil)
+	var film map[string]any
+	expect(t, w.c.do("POST", "/api/v1/films", map[string]any{"tmdbId": 812001, "profileId": w.profiles["HD Space Saver"], "monitored": true, "search": false}, &film), http.StatusCreated)
+	id := int64(film["id"].(float64))
+	northlight := fmt.Sprint(id)
+
+	// Grabbed while TMDB knew one Northlight, as in yearless_test.go.
+	w.qbit.Stick(title, testfakes.Stuck{State: "downloading", Seeds: 12, Speed: 1 << 20})
+	var found struct {
+		Decisions []struct {
+			Candidate  struct{ Title, GUID string }
+			Rejections []struct{ Code, Message string }
+		}
+	}
+	expect(t, w.c.do("GET", "/api/v1/films/"+northlight+"/releases", nil, &found), http.StatusOK)
+	if len(found.Decisions) != 1 || len(found.Decisions[0].Rejections) != 0 {
+		t.Skipf("setup: wanted the release accepted at the grab: %+v", found.Decisions)
+	}
+	expect(t, w.c.do("POST", "/api/v1/films/"+northlight+"/releases/grab", map[string]any{"guid": found.Decisions[0].Candidate.GUID}, nil), http.StatusCreated)
+	w.tmdb.AddFilm(testfakes.Film{ID: 401987, IMDb: "tt4019870", Title: "Northlight", Year: 1987, Runtime: 95, Language: "en",
+		Overview: "A trawler's crew and a lighthouse that shouldn't be lit.", Digital: "1988-02-01", Status: "Released"})
+	if _, err := w.h.app.DB.SQL.Exec(`DELETE FROM metadata_cache WHERE key LIKE 'tmdb:/search/movie%'`); err != nil {
+		t.Fatal(err)
+	}
+	w.qbit.Unstick(title)
+
+	var dl int64
+	var status, blocked string
+	waitFor(t, "the import to wait in Needs you", 30*time.Second, func() bool {
+		_ = w.h.app.DB.SQL.QueryRow(`SELECT id, status, blocked_json FROM downloads WHERE title = ?`, title).Scan(&dl, &status, &blocked)
+		return status == "blocked" || status == "imported"
+	})
+	if status != "blocked" || !strings.Contains(blocked, `"name_mismatch"`) {
+		t.Skipf("setup: wanted the can't-tell-which-film card first, got %s: %s", status, blocked)
+	}
+	if strings.Contains(blocked, "doesn't fit") || strings.Contains(blocked, "Size: over 10 GB") {
+		t.Skipf("setup: the first card already says it doesn't fit: %s", blocked)
+	}
+
+	expect(t, w.c.do("POST", fmt.Sprintf("/api/v1/queue/%d/resolve", dl), map[string]string{"action": "import_anyway"}, nil), http.StatusAccepted)
+	waitFor(t, "the forced import to be decided", 30*time.Second, func() bool {
+		_ = w.h.app.DB.SQL.QueryRow(`SELECT status, blocked_json FROM downloads WHERE id = ?`, dl).Scan(&status, &blocked)
+		return status == "imported" || (status == "blocked" && !strings.Contains(blocked, `"name_mismatch"`))
+	})
+	if status == "imported" {
+		_, fit := fileFitOf(t, w, id)
+		t.Fatalf("Import anyway on the which-film card put the file in without showing that it doesn't fit; its fit now: %v", fit)
+	}
+	if !strings.Contains(blocked, `"doesnt_fit"`) {
+		t.Fatalf("after Import anyway: %s %s", status, blocked)
+	}
+	// Import anyway on the doesn't-fit card itself lets it in, kept as it is
+	// (and the which-film question stays answered).
+	expect(t, w.c.do("POST", fmt.Sprintf("/api/v1/queue/%d/resolve", dl), map[string]string{"action": "import_anyway"}, nil), http.StatusAccepted)
+	waitFor(t, "the second Import anyway to be decided", 30*time.Second, func() bool {
+		_ = w.h.app.DB.SQL.QueryRow(`SELECT status, blocked_json FROM downloads WHERE id = ?`, dl).Scan(&status, &blocked)
+		return status == "imported" || (status == "blocked" && !strings.Contains(blocked, `"doesnt_fit"`))
+	})
+	if status != "imported" {
+		t.Fatalf("Import anyway on the doesn't-fit card: %s %s", status, blocked)
+	}
+	if _, fit := fileFitOf(t, w, id); fit == nil || fit["kept"] != true {
+		t.Fatalf("the file let in from its card isn't kept: %v", fit)
+	}
+}
+
+// The import guard read the file's languages from the FILE's name only,
+// over the release name's. A German release whose file doesn't repeat
+// "GERMAN" was accepted by the grab and then held at import by the owner's
+// "Not German" format, as English.
+func TestTheImportGuardJudgesTheReleasesLanguage(t *testing.T) {
+	title := "Northlight.2024.GERMAN.1080p.BluRay.x264-GRP"
+	w := newFilmWorld(t, []testfakes.Release{{Title: title, Size: 8 << 30, Age: 72 * time.Hour, Seeders: 90, TMDbID: 812001,
+		Files: []testfakes.TorrentFile{{Path: "Northlight.2024.1080p.BluRay.x264-GRP.mkv", Size: 8 << 30}}}}, nil)
+	var made map[string]any
+	expect(t, w.c.do("POST", "/api/v1/custom-formats", map[string]any{
+		"id": 0, "name": "Language: Not German", "includeCustomFormatWhenRenaming": false,
+		"specifications": []map[string]any{{"name": "Not German", "implementation": "LanguageSpecification",
+			"negate": true, "required": true, "value": "4"}},
+	}, &made), http.StatusCreated)
+	var p map[string]any
+	expect(t, w.c.do("GET", fmt.Sprintf("/api/v1/profiles/%d", w.profiles["HD-1080p"]), nil, &p), http.StatusOK)
+	p["formatScores"] = map[string]any{fmt.Sprint(made["id"]): -10000}
+	p["language"] = "any"
+	expect(t, w.c.do("PUT", fmt.Sprintf("/api/v1/profiles/%d", w.profiles["HD-1080p"]), p, nil), http.StatusOK)
+
+	var film map[string]any
+	expect(t, w.c.do("POST", "/api/v1/films", map[string]any{"tmdbId": 812001, "profileId": w.profiles["HD-1080p"], "monitored": true, "search": true}, &film), http.StatusCreated)
+	var status, blocked string
+	var score int64
+	waitFor(t, "the German release grabbed and its import decided", 30*time.Second, func() bool {
+		_ = w.h.app.DB.SQL.QueryRow(`SELECT status, blocked_json, cf_score FROM downloads WHERE title = ?`, title).Scan(&status, &blocked, &score)
+		return status == "blocked" || status == "imported"
+	})
+	if status != "imported" {
+		t.Fatalf("the grab took the German release (score %d), and its import is held: %s", score, blocked)
+	}
+	var langs string
+	if err := w.h.app.DB.SQL.QueryRow(`SELECT languages_json FROM media_files WHERE kind = 'film'`).Scan(&langs); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(langs, "german") {
+		t.Errorf("the file is kept with languages %s, not the release's", langs)
+	}
+}

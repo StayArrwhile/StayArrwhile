@@ -36,6 +36,35 @@ func (q *Queries) AddFitReplaced(ctx context.Context, arg AddFitReplacedParams) 
 	return err
 }
 
+const clearKeptMisfitIf = `-- name: ClearKeptMisfitIf :execrows
+UPDATE misfit_files SET reasons_json = '[]', checked_at = ?1
+WHERE file_id = ?2 AND kept = 1 AND reasons_json <> '[]'
+  AND EXISTS (SELECT 1 FROM media_files WHERE id = ?2 AND path = ?3 AND size = ?4)
+`
+
+type ClearKeptMisfitIfParams struct {
+	CheckedAt int64
+	FileID    int64
+	Path      string
+	Size      int64
+}
+
+// A file the owner keeps that fits now, while the row is still the file
+// the check read: its reasons go, the row stays (with none), so the file is
+// still kept if they come back.
+func (q *Queries) ClearKeptMisfitIf(ctx context.Context, arg ClearKeptMisfitIfParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, clearKeptMisfitIf,
+		arg.CheckedAt,
+		arg.FileID,
+		arg.Path,
+		arg.Size,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
 const countReplacesInFlight = `-- name: CountReplacesInFlight :one
 SELECT count(*) FROM downloads
 WHERE status IN ('queued', 'downloading', 'paused', 'completed', 'importing')
@@ -50,16 +79,100 @@ func (q *Queries) CountReplacesInFlight(ctx context.Context) (int64, error) {
 	return count, err
 }
 
-const deleteMisfit = `-- name: DeleteMisfit :execrows
-DELETE FROM misfit_files WHERE file_id = ?
+const deleteMisfitIf = `-- name: DeleteMisfitIf :execrows
+DELETE FROM misfit_files
+WHERE file_id = ?1 AND kept = 0
+  AND EXISTS (SELECT 1 FROM media_files WHERE id = ?1 AND path = ?2 AND size = ?3)
 `
 
-func (q *Queries) DeleteMisfit(ctx context.Context, fileID int64) (int64, error) {
-	result, err := q.db.ExecContext(ctx, deleteMisfit, fileID)
+type DeleteMisfitIfParams struct {
+	FileID int64
+	Path   string
+	Size   int64
+}
+
+// A file that fits now, while the row is still the file the check read.
+func (q *Queries) DeleteMisfitIf(ctx context.Context, arg DeleteMisfitIfParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, deleteMisfitIf, arg.FileID, arg.Path, arg.Size)
 	if err != nil {
 		return 0, err
 	}
 	return result.RowsAffected()
+}
+
+const getFileForFit = `-- name: GetFileForFit :many
+SELECT mf.id, mf.kind, mf.path, mf.scene_name, mf.quality_id, mf.languages_json, mf.size, mf.cf_score,
+       f.id AS title_id, f.profile_id, f.original_language,
+       f.runtime AS title_runtime, CAST(0 AS INTEGER) AS episodes_runtime, CAST(1 AS INTEGER) AS episodes,
+       CAST(CASE WHEN json_valid(mf.mediainfo_json) THEN coalesce(json_extract(mf.mediainfo_json, '$.durationS'), 0) ELSE 0 END AS INTEGER) AS duration_s
+FROM media_files mf JOIN films f ON f.file_id = mf.id
+WHERE mf.id = ?1 AND mf.kind = 'film'
+UNION ALL
+SELECT mf.id, mf.kind, mf.path, mf.scene_name, mf.quality_id, mf.languages_json, mf.size, mf.cf_score,
+       s.id AS title_id, s.profile_id, s.original_language,
+       s.runtime AS title_runtime,
+       CAST((SELECT coalesce(sum(CASE WHEN e.runtime > 0 THEN e.runtime ELSE s.runtime END), 0) FROM episodes e WHERE e.file_id = mf.id) AS INTEGER) AS episodes_runtime,
+       CAST((SELECT count(*) FROM episodes e WHERE e.file_id = mf.id) AS INTEGER) AS episodes,
+       CAST(CASE WHEN json_valid(mf.mediainfo_json) THEN coalesce(json_extract(mf.mediainfo_json, '$.durationS'), 0) ELSE 0 END AS INTEGER) AS duration_s
+FROM media_files mf JOIN series s ON s.id = mf.item_id
+WHERE mf.id = ?1 AND mf.kind = 'episode'
+`
+
+type GetFileForFitRow struct {
+	ID               int64
+	Kind             string
+	Path             string
+	SceneName        string
+	QualityID        int64
+	LanguagesJson    string
+	Size             int64
+	CfScore          int64
+	TitleID          int64
+	ProfileID        int64
+	OriginalLanguage string
+	TitleRuntime     int64
+	EpisodesRuntime  int64
+	Episodes         int64
+	DurationS        int64
+}
+
+func (q *Queries) GetFileForFit(ctx context.Context, fileID int64) ([]GetFileForFitRow, error) {
+	rows, err := q.db.QueryContext(ctx, getFileForFit, fileID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []GetFileForFitRow{}
+	for rows.Next() {
+		var i GetFileForFitRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Kind,
+			&i.Path,
+			&i.SceneName,
+			&i.QualityID,
+			&i.LanguagesJson,
+			&i.Size,
+			&i.CfScore,
+			&i.TitleID,
+			&i.ProfileID,
+			&i.OriginalLanguage,
+			&i.TitleRuntime,
+			&i.EpisodesRuntime,
+			&i.Episodes,
+			&i.DurationS,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const getMisfit = `-- name: GetMisfit :one
@@ -111,7 +224,7 @@ SELECT mf.id, mf.kind, mf.path, mf.scene_name, mf.quality_id, mf.languages_json,
        f.runtime AS title_runtime, CAST(0 AS INTEGER) AS episodes_runtime, CAST(1 AS INTEGER) AS episodes,
        CAST(CASE WHEN json_valid(mf.mediainfo_json) THEN coalesce(json_extract(mf.mediainfo_json, '$.durationS'), 0) ELSE 0 END AS INTEGER) AS duration_s
 FROM media_files mf JOIN films f ON f.file_id = mf.id
-WHERE mf.kind = 'film' AND (CAST(?1 AS INTEGER) = 0 OR mf.id = ?1)
+WHERE mf.kind = 'film'
 UNION ALL
 SELECT mf.id, mf.kind, mf.path, mf.scene_name, mf.quality_id, mf.languages_json, mf.size, mf.cf_score,
        s.id AS title_id, s.profile_id, s.original_language,
@@ -120,7 +233,7 @@ SELECT mf.id, mf.kind, mf.path, mf.scene_name, mf.quality_id, mf.languages_json,
        CAST((SELECT count(*) FROM episodes e WHERE e.file_id = mf.id) AS INTEGER) AS episodes,
        CAST(CASE WHEN json_valid(mf.mediainfo_json) THEN coalesce(json_extract(mf.mediainfo_json, '$.durationS'), 0) ELSE 0 END AS INTEGER) AS duration_s
 FROM media_files mf JOIN series s ON s.id = mf.item_id
-WHERE mf.kind = 'episode' AND (CAST(?1 AS INTEGER) = 0 OR mf.id = ?1)
+WHERE mf.kind = 'episode'
 `
 
 type ListFilesForFitRow struct {
@@ -141,14 +254,14 @@ type ListFilesForFitRow struct {
 	DurationS        int64
 }
 
-// Every film and episode file (or the one file_id names) with what its
-// score and the fit check read: its title and the title's profile, the
-// runtime it is held to (a film's; an episode file's episodes' together,
-// each the episode's own runtime or else the series', as
-// library.EpisodesRuntime adds them) and the duration read from the file
-// itself (seconds, 0 = not read).
-func (q *Queries) ListFilesForFit(ctx context.Context, fileID int64) ([]ListFilesForFitRow, error) {
-	rows, err := q.db.QueryContext(ctx, listFilesForFit, fileID)
+// Every film and episode file with what its score and the fit check read:
+// its title and the title's profile, the runtime it is held to (a film's;
+// an episode file's episodes' together, each the episode's own runtime or
+// else the series', as library.EpisodesRuntime adds them) and the duration
+// read from the file itself (seconds, 0 = not read). GetFileForFit and
+// ListSeriesFilesForFit are the same for one file and one series, by key.
+func (q *Queries) ListFilesForFit(ctx context.Context) ([]ListFilesForFitRow, error) {
+	rows, err := q.db.QueryContext(ctx, listFilesForFit)
 	if err != nil {
 		return nil, err
 	}
@@ -199,6 +312,7 @@ FROM misfit_files mi
 JOIN media_files mf ON mf.id = mi.file_id
 LEFT JOIN films f ON mf.kind = 'film' AND f.file_id = mf.id
 LEFT JOIN series s ON mf.kind = 'episode' AND s.id = mf.item_id
+WHERE mi.reasons_json <> '[]'
 ORDER BY mi.checked_at, mi.file_id
 `
 
@@ -302,10 +416,78 @@ func (q *Queries) ListMisfits(ctx context.Context) ([]ListMisfitsRow, error) {
 	return items, nil
 }
 
+const listSeriesFilesForFit = `-- name: ListSeriesFilesForFit :many
+SELECT mf.id, mf.kind, mf.path, mf.scene_name, mf.quality_id, mf.languages_json, mf.size, mf.cf_score,
+       s.id AS title_id, s.profile_id, s.original_language,
+       s.runtime AS title_runtime,
+       CAST((SELECT coalesce(sum(CASE WHEN e.runtime > 0 THEN e.runtime ELSE s.runtime END), 0) FROM episodes e WHERE e.file_id = mf.id) AS INTEGER) AS episodes_runtime,
+       CAST((SELECT count(*) FROM episodes e WHERE e.file_id = mf.id) AS INTEGER) AS episodes,
+       CAST(CASE WHEN json_valid(mf.mediainfo_json) THEN coalesce(json_extract(mf.mediainfo_json, '$.durationS'), 0) ELSE 0 END AS INTEGER) AS duration_s
+FROM media_files mf JOIN series s ON s.id = mf.item_id
+WHERE mf.kind = 'episode' AND mf.item_id = ?1
+`
+
+type ListSeriesFilesForFitRow struct {
+	ID               int64
+	Kind             string
+	Path             string
+	SceneName        string
+	QualityID        int64
+	LanguagesJson    string
+	Size             int64
+	CfScore          int64
+	TitleID          int64
+	ProfileID        int64
+	OriginalLanguage string
+	TitleRuntime     int64
+	EpisodesRuntime  int64
+	Episodes         int64
+	DurationS        int64
+}
+
+func (q *Queries) ListSeriesFilesForFit(ctx context.Context, seriesID int64) ([]ListSeriesFilesForFitRow, error) {
+	rows, err := q.db.QueryContext(ctx, listSeriesFilesForFit, seriesID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListSeriesFilesForFitRow{}
+	for rows.Next() {
+		var i ListSeriesFilesForFitRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Kind,
+			&i.Path,
+			&i.SceneName,
+			&i.QualityID,
+			&i.LanguagesJson,
+			&i.Size,
+			&i.CfScore,
+			&i.TitleID,
+			&i.ProfileID,
+			&i.OriginalLanguage,
+			&i.TitleRuntime,
+			&i.EpisodesRuntime,
+			&i.Episodes,
+			&i.DurationS,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listSeriesMisfits = `-- name: ListSeriesMisfits :many
 SELECT e.id AS episode_id, mi.file_id, mi.reasons_json, mi.checked_at, mi.kept, mi.searched_at, mi.search_note
 FROM episodes e JOIN misfit_files mi ON mi.file_id = e.file_id
-WHERE e.series_id = ?
+WHERE e.series_id = ? AND mi.reasons_json <> '[]'
 `
 
 type ListSeriesMisfitsRow struct {
@@ -353,6 +535,7 @@ func (q *Queries) ListSeriesMisfits(ctx context.Context, seriesID int64) ([]List
 const seriesMisfitCounts = `-- name: SeriesMisfitCounts :many
 SELECT e.series_id, count(*) AS n
 FROM episodes e JOIN misfit_files mi ON mi.file_id = e.file_id
+WHERE mi.reasons_json <> '[]'
 GROUP BY e.series_id
 `
 
@@ -457,6 +640,31 @@ func (q *Queries) SetReplaceWanted(ctx context.Context, arg SetReplaceWantedPara
 	return result.RowsAffected()
 }
 
+const updateMediaFileScoreIf = `-- name: UpdateMediaFileScoreIf :execrows
+UPDATE media_files SET cf_score = ?1 WHERE id = ?2 AND path = ?3 AND size = ?4
+`
+
+type UpdateMediaFileScoreIfParams struct {
+	CfScore int64
+	ID      int64
+	Path    string
+	Size    int64
+}
+
+// A file's new score, while the row is still the file it was worked out for.
+func (q *Queries) UpdateMediaFileScoreIf(ctx context.Context, arg UpdateMediaFileScoreIfParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, updateMediaFileScoreIf,
+		arg.CfScore,
+		arg.ID,
+		arg.Path,
+		arg.Size,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
 const upsertMisfit = `-- name: UpsertMisfit :exec
 INSERT INTO misfit_files (file_id, reasons_json, checked_at, kept)
 VALUES (?1, ?2, ?3, ?4)
@@ -473,8 +681,8 @@ type UpsertMisfitParams struct {
 	Kept        int64
 }
 
-// A file found not to fit. Kept stays once set; a card's "Not now" holds
-// while the reasons are the same ones.
+// A file found not to fit, as it goes in (the import). Kept stays once
+// set; a card's "Not now" holds while the reasons are the same ones.
 func (q *Queries) UpsertMisfit(ctx context.Context, arg UpsertMisfitParams) error {
 	_, err := q.db.ExecContext(ctx, upsertMisfit,
 		arg.FileID,
@@ -483,4 +691,38 @@ func (q *Queries) UpsertMisfit(ctx context.Context, arg UpsertMisfitParams) erro
 		arg.Kept,
 	)
 	return err
+}
+
+const upsertMisfitIf = `-- name: UpsertMisfitIf :execrows
+INSERT INTO misfit_files (file_id, reasons_json, checked_at, kept)
+SELECT ?1, ?2, ?3, 0
+WHERE EXISTS (SELECT 1 FROM media_files WHERE id = ?1 AND path = ?4 AND size = ?5)
+ON CONFLICT (file_id) DO UPDATE SET
+    asked_at = CASE WHEN misfit_files.reasons_json = excluded.reasons_json THEN misfit_files.asked_at ELSE 0 END,
+    reasons_json = excluded.reasons_json, checked_at = excluded.checked_at
+`
+
+type UpsertMisfitIfParams struct {
+	FileID      int64
+	ReasonsJson string
+	CheckedAt   int64
+	Path        string
+	Size        int64
+}
+
+// The check's verdict for a file that doesn't fit, written only while the
+// row is still the file it read (an import may have replaced it since,
+// under the same id, or a person deleted it).
+func (q *Queries) UpsertMisfitIf(ctx context.Context, arg UpsertMisfitIfParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, upsertMisfitIf,
+		arg.FileID,
+		arg.ReasonsJson,
+		arg.CheckedAt,
+		arg.Path,
+		arg.Size,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
 }

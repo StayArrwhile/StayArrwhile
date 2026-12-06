@@ -211,7 +211,7 @@ func replaceWords(p apigen.FitReplacePlan, lower bool) string {
 	if lower {
 		how = "a lower quality where nothing fits at the file's own"
 	}
-	out := fmt.Sprintf("Looks for the best copy that fits for %d %s (%s now), %s, %d downloading at a time. What each copy weighs is known once it's found.",
+	out := fmt.Sprintf("Looks for the best copy that fits for %d %s (%s now), %s, %d at sea at a time. What each copy weighs is known once it's found.",
 		p.Files, map[bool]string{true: "file", false: "files"}[p.Files == 1], decision.ShownBytes(p.Size), how, acquire.MaxReplacesInFlight)
 	if p.RecycleBin != "" {
 		out += fmt.Sprintf(" The files they replace go to the recycle bin (%s) for %d days.", p.RecycleBin, p.RecycleDays)

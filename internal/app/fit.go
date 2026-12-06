@@ -44,9 +44,10 @@ func (a *App) fitChanged(titles []library.FitTitle) {
 }
 
 // fitOnChange checks a title's files again when the title changes (its
-// profile, its override, a file found for it), and every file when titles
-// change together (a bulk move to another profile). Only item.updated
-// starts it, which the check itself never publishes.
+// profile, its override, a file found for it). Only item.updated about one
+// title starts it, which the check itself never publishes; titles changed
+// together (a bulk change) are followed by the bulk change itself, and only
+// when it moved them to another profile.
 func (a *App) fitOnChange(ctx context.Context) {
 	sub := a.Bus.Subscribe(256, func(e events.Event) bool { return e.Type == library.EventItemUpdated })
 	defer sub.Close()
@@ -56,30 +57,38 @@ func (a *App) fitOnChange(ctx context.Context) {
 			return
 		case e := <-sub.C:
 			it, ok := e.Data.(library.ItemEvent)
-			if !ok || (it.Kind != "film" && it.Kind != "series") {
-				continue
+			if ok && it.ID != 0 {
+				a.checkTitle(ctx, it.Kind, it.ID)
 			}
-			if it.ID == 0 {
-				a.queueRescore(ctx)
-				continue
-			}
-			res, err := a.Profiles.CheckTitle(ctx, it.Kind, it.ID)
-			if err != nil {
-				if ctx.Err() == nil {
-					a.Log.Debug("check a title's files", "item_kind", it.Kind, "item_id", it.ID, "err", err)
-				}
-				continue
-			}
-			a.fitChanged(res.Titles)
 		}
 	}
 }
 
-// afterRefresh follows a metadata refresh: the storm warnings, and the
-// files held to the runtimes it may have changed.
-func (a *App) afterRefresh(ctx context.Context) {
-	a.evaluateStorms(ctx)
-	a.queueRescore(ctx)
+// checkTitle checks a film's or a series' files again, and tells the pages
+// what changed.
+func (a *App) checkTitle(ctx context.Context, kind string, id int64) {
+	if kind != "film" && kind != "series" {
+		return
+	}
+	res, err := a.Profiles.CheckTitle(ctx, kind, id)
+	if err != nil {
+		if ctx.Err() == nil {
+			a.Log.Debug("check a title's files", "item_kind", kind, "item_id", id, "err", err)
+		}
+		return
+	}
+	a.fitChanged(res.Titles)
+}
+
+// refreshed follows a refresh of films' and series' metadata: the files
+// are held to the runtimes it may have changed (one title's, or every
+// title's in a pass).
+func (a *App) refreshed(ctx context.Context, kind string, id int64) {
+	if id == 0 {
+		a.queueRescore(ctx)
+		return
+	}
+	a.checkTitle(ctx, kind, id)
 }
 
 // replaceFits has the replace job look for copies that fit over the files
