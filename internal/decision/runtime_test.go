@@ -37,6 +37,12 @@ func TestATitleWithNoRuntimeKeepsItsSizeLimits(t *testing.T) {
 		{"a 30 GB episode", tv, episode, "Undertow.S01E03.1080p.WEB-DL.DDP5.1.H.264-NTb", 30, CodeSizeTooLarge,
 			"Too large: 30.0 GB is over the 8.9 GB limit for WEBDL-1080p on 1 episode whose runtime isn't known (taken as 70 min each, the longest likely)"},
 		{"a real episode", tv, episode, "Undertow.S01E03.1080p.WEB-DL.DDP5.1.H.264-NTb", 1.4, "", ""},
+		// A cartoon's 7-minute episode is about 60 MB: taken whether its runtime is known or not.
+		{"a 62 MB episode of a 7-minute show", tv, func() Item { e := episode; e.RuntimeMin = 7; return e }(),
+			"Undertow.S01E03.1080p.WEB.H265-GRP", 62.0 / 1024, "", ""},
+		{"a 62 MB episode whose runtime isn't known", tv, episode, "Undertow.S01E03.1080p.WEB.H265-GRP", 62.0 / 1024, "", ""},
+		{"a 3 MB episode whose runtime isn't known", tv, episode, "Undertow.S01E03.1080p.WEB-DL.DDP5.1.H.264-NTb", 3.0 / 1024, CodeSizeTooSmall,
+			"Too small: 3.0 MB is under the 20.0 MB minimum for WEBDL-1080p on 1 episode whose runtime isn't known (taken as 5 min each, the shortest likely)"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			d := one(t, tc.ctx, tc.item, cand(tc.title, size(tc.gb)))

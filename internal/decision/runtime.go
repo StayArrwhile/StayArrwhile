@@ -6,12 +6,12 @@ import "fmt"
 // yet (TMDB has none for a title just announced) likely has. Its size
 // limits are judged over the range, the minimum on the shortest and the
 // maximum on the longest: a 300 GB or a 50 MB Bluray-1080p is refused, and
-// a real release of any likely length isn't. Before, such a title had no
-// size limits at all.
+// a real release of any likely length isn't (a cartoon's episode runs 7
+// minutes, a short 2 to 5). Before, such a title had no size limits at all.
 const (
 	FilmRuntimeShortest    = 60
 	FilmRuntimeLongest     = 180
-	EpisodeRuntimeShortest = 20
+	EpisodeRuntimeShortest = 5
 	EpisodeRuntimeLongest  = 70
 )
 

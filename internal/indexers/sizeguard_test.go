@@ -34,12 +34,12 @@ func (l *lockedBuffer) String() string {
 	return l.b.String()
 }
 
-// A film or episode release that reads under 50 MB was misread (a cell
+// A film or episode release that reads under 1 MB was misread (a cell
 // that runs on past the unit, a unit the parser doesn't know): a size of a
 // few bytes slipped past every size rule. It is unknown (0) instead, which
 // the decision engine doesn't let past a size rule, and the log says so
-// once for the indexer. An album or a book may weigh that little, and keeps
-// its size.
+// once for the indexer. A real short episode (7 minutes, 62 MB) keeps its
+// size, and so does an album, whatever it weighs.
 func TestATinyVideoSizeIsUnknown(t *testing.T) {
 	ctx := context.Background()
 	d := dbtest.Open(t)
@@ -51,9 +51,11 @@ func TestATinyVideoSizeIsUnknown(t *testing.T) {
 	var logs lockedBuffer
 	svc := New(d, sec, clk, events.New(clk.Now), slog.New(slog.NewTextHandler(&logs, nil)))
 	fake := testfakes.NewIndexer(true, "k", []testfakes.Release{
-		{Title: "Northlight.2024.1080p.BluRay.REMUX.AVC.DTS-HD.MA.7.1-GRP", Size: 21, Age: 30 * time.Hour, Seeders: 29, Category: 2040},
+		{Title: "Northlight.2024.1080p.BluRay.REMUX.AVC.DTS-HD.MA.7.1-GRP", Size: 41, Age: 30 * time.Hour, Seeders: 29, Category: 2040},
 		{Title: "Northlight.2024.1080p.WEB-DL.DDP5.1.H.264-FLUX", Size: 6 << 30, Age: 30 * time.Hour, Seeders: 40, Category: 2040},
 		{Title: "Undertow.S01E03.1080p.WEB-DL.DDP5.1.H.264-NTb", Size: 44 << 10, Age: 30 * time.Hour, Seeders: 12, Category: 5040},
+		{Title: "Harbour.Pups.S02E05.1080p.WEB.H265-GRP", Size: 62 << 20, Age: 30 * time.Hour, Seeders: 60, Category: 5040},     // 7 minutes
+		{Title: "Paper.Planets.S01E01.Short.480p.WEB.x264-GRP", Size: 3 << 20, Age: 30 * time.Hour, Seeders: 9, Category: 5030}, // 2 minutes
 		{Title: "The Northern Arc - Northlight (2024) [MP3 320]", Size: 21 << 20, Age: 30 * time.Hour, Seeders: 8, Category: 3010},
 	})
 	t.Cleanup(fake.Close)
@@ -102,6 +104,9 @@ func TestATinyVideoSizeIsUnknown(t *testing.T) {
 	}
 	if got["The Northern Arc - Northlight (2024) [MP3 320]"] != 21<<20 {
 		t.Errorf("RSS dropped an album's size: %v", got)
+	}
+	if got["Harbour.Pups.S02E05.1080p.WEB.H265-GRP"] != 62<<20 || got["Paper.Planets.S01E01.Short.480p.WEB.x264-GRP"] != 3<<20 {
+		t.Errorf("RSS dropped a real short episode's size: %v", got)
 	}
 }
 

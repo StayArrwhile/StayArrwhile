@@ -13,11 +13,11 @@ import (
 
 // Every popular public site with a page in testdata, through its bundled
 // definition unchanged: each film or TV release reads as the site shows it
-// (50 MB or more) or as unknown (0, the definition's stand-in), never as a
-// few bytes or kilobytes, which would slip past every size rule. The size
+// or as unknown (0, the definition's stand-in), never as a few bytes or
+// kilobytes, which would slip past every size rule. The size
 // field's raw words come with each release, for the log.
 func TestBundledSitesReadTheirSizes(t *testing.T) {
-	const minVideo = 50 << 20 // indexers.MinVideoSize
+	const minVideo = 1 << 20 // indexers.MinVideoSize
 	for _, c := range []struct {
 		id, fixture string
 		tls         bool
