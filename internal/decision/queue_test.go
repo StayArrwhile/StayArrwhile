@@ -125,3 +125,28 @@ func TestYearlessFilmNames(t *testing.T) {
 		t.Errorf("a name with the right year was refused: %v", codes(d))
 	}
 }
+
+// TestARevisionBesideAQueuedRelease: the queue check judges a proper or
+// repack beside a queued release as the import will over that release once
+// it is the file: a repack only by the queued release's group, a proper by
+// any.
+func TestARevisionBesideAQueuedRelease(t *testing.T) {
+	for _, c := range []struct {
+		name, release string
+		want          bool
+	}{
+		{"another group's repack", "Northlight.2024.REPACK.1080p.WEB-DL.DDP5.1.H.264-OTHER", false},
+		{"the queued group's own repack", "Northlight.2024.REPACK.1080p.WEB-DL.DDP5.1.H.264-GRP", true},
+		{"another group's proper", "Northlight.2024.PROPER.1080p.WEB-DL.DDP5.1.H.264-OTHER", true},
+	} {
+		p, fs := defaultProfile(t, ProfileAny)
+		ctx := &Context{Now: now, Profile: p, Definitions: defs(), Formats: fs,
+			DelayProfiles: []DelayProfile{DefaultDelayProfile()}, Settings: DefaultSettings(), Search: "rss", FreeSpace: -1}
+		q := Queued{Title: "Northlight.2024.1080p.WEB-DL.DDP5.1.H.264-GRP", QualityID: quality.WEBDL1080p.ID, Revision: quality.Revision{Version: 1}, Group: "GRP", Progress: 0.4}
+		ctx.InQueue = func(Item) *Queued { return &q }
+		d := one(t, ctx, northlight, cand(c.release, size(6)))
+		if d.Accepted() != c.want {
+			t.Errorf("%s beside GRP's queued release: accepted %v, want %v: %v", c.name, d.Accepted(), c.want, messages(d))
+		}
+	}
+}

@@ -157,3 +157,41 @@ func TestAHeldRepackSaysWhy(t *testing.T) {
 		t.Fatalf("another group's repack ended %q: %s", status, note)
 	}
 }
+
+// TestARepackWhoseVideoNamesNoGroupIsImported: the import judges a repack by
+// the group of the release grabbed, not its video's name: GRP's REPACK whose
+// video is named without the group is GRP's repack, as the grab took it.
+func TestARepackWhoseVideoNamesNoGroupIsImported(t *testing.T) {
+	t.Parallel()
+	rels := []testfakes.Release{
+		{Title: "Northlight.2024.1080p.WEB-DL.DDP5.1.H.264-GRP", Size: 6 << 30, Age: 72 * time.Hour, Seeders: 90, TMDbID: 812001},
+		{Title: "Northlight.2024.REPACK.1080p.WEB-DL.DDP5.1.H.264-GRP", Size: 6 << 30, Age: 24 * time.Hour, Seeders: 40, TMDbID: 812001,
+			Files: []testfakes.TorrentFile{{Path: "Northlight.2024.REPACK.1080p.WEB-DL.DDP5.1.H.264.mkv", Size: 2 << 20}}},
+	}
+	w := newFilmWorld(t, rels, nil)
+	w.torznab.Hide(map[int]bool{1: true})
+	var film map[string]any
+	expect(t, w.c.do("POST", "/api/v1/films", map[string]any{"tmdbId": 812001, "profileId": w.profiles["Any"], "monitored": true, "search": true}, &film), http.StatusCreated)
+	id := jsonNum(film["id"].(float64))
+	waitFor(t, "GRP's release on disk", 15*time.Second, func() bool {
+		w.c.do("GET", "/api/v1/films/"+id, nil, &film)
+		return film["state"] == "ondisk"
+	})
+	w.torznab.Hide(nil)
+	var res groupDecisions
+	expect(t, w.c.do("GET", "/api/v1/films/"+id+"/releases", nil, &res), http.StatusOK)
+	expect(t, w.c.do("POST", "/api/v1/films/"+id+"/releases/grab", map[string]any{"guid": w.torznab.URL + "/details/1"}, nil), http.StatusCreated)
+	var status, note string
+	waitFor(t, "the repack imported or held", 15*time.Second, func() bool {
+		_ = w.h.app.DB.SQL.QueryRow(`SELECT status, coalesce(blocked_json, '') FROM downloads WHERE title LIKE '%REPACK%'`).Scan(&status, &note)
+		return status == "imported" || status == "blocked"
+	})
+	if status != "imported" {
+		t.Fatalf("GRP's repack, its video named without the group, ended %q: %s", status, note)
+	}
+	var group string
+	_ = w.h.app.DB.SQL.QueryRow(`SELECT mf.release_group FROM films f JOIN media_files mf ON mf.id = f.file_id WHERE f.id = ?`, id).Scan(&group)
+	if group != "GRP" {
+		t.Fatalf("the repack's file is recorded with group %q, want GRP", group)
+	}
+}

@@ -32,7 +32,10 @@ type corpusCase struct {
 	// Language overrides the profile's language ("" = as it is): english,
 	// original, any (item 174).
 	Language string `json:"language"`
-	Item     *struct {
+	// Propers overrides Media management's "Propers and repacks" ("" = the
+	// default, preferAndUpgrade): doNotUpgrade, doNotPrefer.
+	Propers string `json:"propers"`
+	Item    *struct {
 		Kind     string `json:"kind"` // episode
 		Title    string `json:"title"`
 		Year     int    `json:"year"`
@@ -141,6 +144,9 @@ func corpusContext(t *testing.T, c corpusCase) (*Context, Item) {
 		Now: now, Profile: p, Definitions: defs(), Formats: fmts,
 		DelayProfiles: []DelayProfile{DefaultDelayProfile()}, Settings: DefaultSettings(), Search: "auto", FreeSpace: -1,
 		FallbackOn: c.FallbackOn,
+	}
+	if c.Propers != "" {
+		ctx.Settings.PropersAndRepacks = c.Propers
 	}
 	if c.Disk != nil {
 		ctx.Disk = DiskStage{PreferSmaller: c.Disk.PreferSmaller, PauseUpgrades: c.Disk.PauseUpgrades, Why: c.Disk.Why}
