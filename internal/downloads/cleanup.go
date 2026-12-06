@@ -291,6 +291,11 @@ func (s *Service) insideLibrary(ctx context.Context, p string) string {
 	if err != nil {
 		return "unknown (the root folders couldn't be read)"
 	}
+	return rootAround(roots, p)
+}
+
+// rootAround returns the root folder p is in, is or holds, or "".
+func rootAround(roots []dbgen.RootFolder, p string) string {
 	for _, r := range roots {
 		root := filepath.Clean(filepath.FromSlash(r.Path))
 		if rel, err := filepath.Rel(root, p); err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator)) {

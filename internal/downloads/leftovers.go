@@ -99,12 +99,26 @@ func (s *Service) findLeftovers(ctx context.Context) (Leftovers, error) {
 	if err != nil {
 		return out, fmt.Errorf("read the download clients: %w", err)
 	}
-	seen := map[string]bool{}
+	// Every download's files, any client's: a folder holding another
+	// download's is never one download's own (ownEntry).
+	rowsOf := map[int64][]dbgen.Download{}
+	var all []entryAt
 	for _, cfg := range clients {
 		rows, err := s.DB.Q.ListDownloadsOfClient(ctx, cfg.ID)
 		if err != nil {
 			return out, fmt.Errorf("read %s's downloads: %w", cfg.Name, err)
 		}
+		rowsOf[cfg.ID] = rows
+		for _, d := range rows {
+			if d.OutputPath != "" {
+				all = append(all, entryAt{d.ID, pathKey(s.LocalPath(ctx, cfg.ID, d.OutputPath))})
+			}
+		}
+	}
+	held := holders(all)
+	seen := map[string]bool{}
+	for _, cfg := range clients {
+		rows := rowsOf[cfg.ID]
 		if len(rows) == 0 {
 			continue
 		}
@@ -125,10 +139,11 @@ func (s *Service) findLeftovers(ctx context.Context) (Leftovers, error) {
 		}
 		var at []rowAt // newest first
 		folders := []string{}
+		guard := s.guardFor(ctx, cfg, held)
 		for _, d := range rows {
 			local := filepath.Clean(filepath.FromSlash(s.LocalPath(ctx, cfg.ID, d.OutputPath)))
 			at = append(at, rowAt{pathKey(local), d})
-			own := ownEntry(local, d.Title)
+			own := ownEntry(guard, d, local)
 			parent := filepath.Dir(own)
 			if !namedAfter(filepath.Base(own), d.Title) || filepath.Dir(parent) == parent || seen[pathKey(parent)] {
 				continue
@@ -201,21 +216,6 @@ func (s *Service) findLeftovers(ctx context.Context) (Leftovers, error) {
 		return a.Size > b.Size
 	})
 	return out, nil
-}
-
-// ownEntry is a download's own entry in its download folder: where its
-// files are, or the folder of its own they are in. qBittorrent names a
-// torrent of one file in a folder by the file, and that folder, taken for
-// a download folder, had the file listed as a leftover beside the folder:
-// its size counted twice, and removing the file left the folder behind.
-func ownEntry(local, title string) string {
-	for {
-		parent := filepath.Dir(local)
-		if filepath.Dir(parent) == parent || !namedAfter(filepath.Base(parent), title) {
-			return local
-		}
-		local = parent
-	}
 }
 
 // classify says what a leftover is.

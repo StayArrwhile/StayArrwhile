@@ -5,10 +5,33 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
+	dbgen "github.com/stayarrwhile/stayarrwhile/internal/db/gen"
 	"github.com/stayarrwhile/stayarrwhile/internal/downloads/client"
 )
+
+// savingClient is a listClient that says where it saves (client.Folders).
+type savingClient struct {
+	*listClient
+	folders []client.Folder
+	err     error
+}
+
+func (c *savingClient) SaveFolders(context.Context) ([]client.Folder, error) { return c.folders, c.err }
+
+// saves makes the world's client say where it saves: the folder holding
+// the category folder, as qBittorrent's save path with StayArrwhile's
+// categories under it, unless folders are given.
+func (w *leftWorld) saves(folders ...client.Folder) *savingClient {
+	if len(folders) == 0 {
+		folders = []client.Folder{{Path: filepath.ToSlash(filepath.Dir(w.cat)), Role: "save"}}
+	}
+	c := &savingClient{listClient: w.fc, folders: folders}
+	w.s.clients[w.cfg.ID] = c
+	return c
+}
 
 // A torrent of one file in a folder of its own is one leftover, its folder,
 // once the client has let go of it. qBittorrent names that file as the
@@ -22,6 +45,7 @@ func TestAOneFileTorrentIsOneLeftover(t *testing.T) {
 	for _, beside := range []bool{true, false} {
 		ctx := context.Background()
 		w := newLeftWorld(t)
+		w.saves()
 		if beside {
 			// Seeding, many files in a folder: the category folder is looked at.
 			x := filepath.Join(w.cat, "Lanternfall.2023.1080p.WEB-DL.H264-GRP")
@@ -60,4 +84,191 @@ func TestAOneFileTorrentIsOneLeftover(t *testing.T) {
 			t.Fatalf("beside another download %v: after its Remove, leftovers %+v, %v", beside, again.Items, err)
 		}
 	}
+}
+
+// What the look lists is what Remove deletes, so the folder a one-file
+// torrent is in is taken as its own only one level up, and never when it
+// is (or holds) a folder the client saves into, is in or holds a library
+// folder, or holds another download's files; nor when the client can't
+// say where it saves. Then the download's own entry stays where its files
+// are, as before.
+func TestOwnEntryTakesOnlyItsOwnFolder(t *testing.T) {
+	const title = "Northlight.2024.1080p.BluRay.x264-SPARKS"
+	type setup struct {
+		local  string          // where the client says the files are
+		others []entryAt       // other downloads' files
+		saves  []client.Folder // nil: the default save folder
+		silent bool            // the client can't say where it saves
+		fails  bool            // its answer fails
+		cat    string          // the client's films category ("": as it is)
+		root   string          // a library root folder to add
+	}
+	cases := []struct {
+		name string
+		set  func(w *leftWorld) setup
+		up   bool   // the folder is taken
+		why  string // the refusal, when it isn't
+	}{
+		{"a one-file torrent in its own folder", func(w *leftWorld) setup {
+			return setup{local: filepath.Join(w.cat, title, title+".mkv")}
+		}, true, ""},
+		{"the client can't say where it saves", func(w *leftWorld) setup {
+			return setup{local: filepath.Join(w.cat, title, title+".mkv"), silent: true}
+		}, false, "didn't say where it saves"},
+		{"the client's answer fails", func(w *leftWorld) setup {
+			return setup{local: filepath.Join(w.cat, title, title+".mkv"), fails: true}
+		}, false, "didn't say where it saves"},
+		{"the download folder's own name is the release's", func(w *leftWorld) setup {
+			save := filepath.Join(filepath.Dir(w.cat), title)
+			return setup{local: filepath.Join(save, title+".mkv"), saves: []client.Folder{{Path: filepath.ToSlash(save), Role: "save"}}}
+		}, false, "a folder the client saves into"},
+		{"a category's own folder is named after the release", func(w *leftWorld) setup {
+			own := filepath.Join(filepath.Dir(w.cat), "films", title)
+			return setup{local: filepath.Join(own, title+".mkv"), saves: []client.Folder{
+				{Path: filepath.ToSlash(filepath.Dir(w.cat)), Role: "save"},
+				{Path: filepath.ToSlash(own), Role: "category", Category: "films"}}}
+		}, false, "a folder the client saves into"},
+		{"StayArrwhile's category is named after the release", func(w *leftWorld) setup {
+			return setup{local: filepath.Join(filepath.Dir(w.cat), title, title+".mkv"), cat: title}
+		}, false, "a folder the client saves into"},
+		{"it holds the client's folder for unfinished downloads", func(w *leftWorld) setup {
+			return setup{local: filepath.Join(w.cat, title, title+".mkv"), saves: []client.Folder{
+				{Path: filepath.ToSlash(filepath.Dir(w.cat)), Role: "save"},
+				{Path: filepath.ToSlash(filepath.Join(w.cat, title, "incomplete")), Role: "incomplete"}}}
+		}, false, "a folder the client saves into"},
+		{"it is in the library", func(w *leftWorld) setup {
+			return setup{local: filepath.Join(w.lib, title, title+".mkv")}
+		}, false, "the library folder"},
+		{"it holds a library folder", func(w *leftWorld) setup {
+			return setup{local: filepath.Join(w.cat, title, title+".mkv"), root: filepath.Join(w.cat, title, "films")}
+		}, false, "the library folder"},
+		{"two downloads share it", func(w *leftWorld) setup {
+			one := filepath.Join(w.cat, title, title+".mkv")
+			return setup{local: one, others: []entryAt{{9, pathKey(one)}}}
+		}, false, "another download's files"},
+		{"another download's files are deeper in it", func(w *leftWorld) setup {
+			return setup{local: filepath.Join(w.cat, title, title+".mkv"),
+				others: []entryAt{{9, pathKey(filepath.Join(w.cat, title, "Sample", "sample.mkv"))}}}
+		}, false, "another download's files"},
+		{"another download's files are beside it, not in it", func(w *leftWorld) setup {
+			return setup{local: filepath.Join(w.cat, title, title+".mkv"),
+				others: []entryAt{{9, pathKey(filepath.Join(w.cat, title+".PROPER", title+".PROPER.mkv"))}}}
+		}, true, ""},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			ctx := context.Background()
+			w := newLeftWorld(t)
+			st := c.set(w)
+			if st.cat != "" {
+				if _, err := w.s.DB.SQL.Exec(`UPDATE download_clients SET category = ?`, st.cat); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if st.root != "" {
+				if _, err := w.s.DB.SQL.Exec(`INSERT INTO root_folders (path, kind, created_at) VALUES (?, 'film', 1)`, filepath.ToSlash(st.root)); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if !st.silent {
+				sc := w.saves(st.saves...)
+				if st.fails {
+					sc.err = errors.New("no answer")
+				}
+			}
+			cfg, err := w.s.DB.Q.GetDownloadClient(ctx, w.cfg.ID)
+			if err != nil {
+				t.Fatal(err)
+			}
+			g := w.s.guardFor(ctx, cfg, holders(append(st.others, entryAt{1, pathKey(st.local)})))
+			parent := filepath.Dir(st.local)
+			got, why := ownEntry(g, dbgen.Download{ID: 1, Title: title}, st.local), ownRefused(g, 1, parent)
+			switch {
+			case c.up && (got != parent || why != ""):
+				t.Fatalf("own entry %s (refused: %q), want the folder %s", got, why, parent)
+			case !c.up && got != st.local:
+				t.Fatalf("own entry %s, want the files' own path %s", got, st.local)
+			case !c.up && !strings.Contains(why, c.why):
+				t.Fatalf("refused %q, want %q", why, c.why)
+			}
+		})
+	}
+	ctx := context.Background()
+	w := newLeftWorld(t)
+	w.saves()
+	cfg, err := w.s.DB.Q.GetDownloadClient(ctx, w.cfg.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// One level at most: a folder named after the release, in another.
+	deep := filepath.Join(w.cat, title, title, title+".mkv")
+	g := w.s.guardFor(ctx, cfg, holders([]entryAt{{1, pathKey(deep)}}))
+	if got := ownEntry(g, dbgen.Download{ID: 1, Title: title}, deep); got != filepath.Dir(deep) {
+		t.Fatalf("own entry %s, want one level up only: %s", got, filepath.Dir(deep))
+	}
+	// A file not named after the release stays itself.
+	other := filepath.Join(w.cat, title, "movie.mkv")
+	if got := ownEntry(g, dbgen.Download{ID: 1, Title: title}, other); got != other {
+		t.Fatalf("own entry %s, want %s", got, other)
+	}
+}
+
+// Through the look, what can't be one download's own folder is never
+// listed as one, so Remove never deletes it: the client's save folder named
+// after the release, and a folder two downloads of the same release share
+// (one let go of, one still downloading).
+func TestTheLookNeverListsAFolderThatIsntTheDownloadsOwn(t *testing.T) {
+	const title = "Northlight.2024.1080p.BluRay.x264-SPARKS"
+	t.Run("the save folder named after the release", func(t *testing.T) {
+		ctx := context.Background()
+		w := newLeftWorld(t)
+		save := filepath.Join(filepath.Dir(w.cat), title)
+		w.saves(client.Folder{Path: filepath.ToSlash(save), Role: "save"})
+		one := filepath.Join(save, title+".mkv")
+		file(t, one, 1000)
+		lib := filepath.Join(w.lib, "Northlight (2024)", "Northlight (2024).mkv")
+		file(t, lib, 1000)
+		w.download(t, 1, title, "imported", 1, one, lib)
+		found, err := w.s.FindLeftovers(ctx, true)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, l := range found.Items {
+			if pathKey(filepath.FromSlash(l.Path)) == pathKey(save) {
+				t.Fatalf("the save folder is listed: %+v", l)
+			}
+		}
+		if _, err := w.s.RemoveLeftover(ctx, filepath.ToSlash(save)); !errors.Is(err, ErrNotLeftover) {
+			t.Fatalf("Remove on the save folder: %v", err)
+		}
+		if _, err := os.Stat(save); err != nil {
+			t.Fatalf("the save folder went: %v", err)
+		}
+	})
+	t.Run("two downloads of the release share its folder", func(t *testing.T) {
+		ctx := context.Background()
+		w := newLeftWorld(t)
+		w.saves()
+		dir := filepath.Join(w.cat, title)
+		one := filepath.Join(dir, title+".mkv")
+		file(t, one, 1000)
+		lib := filepath.Join(w.lib, "Northlight (2024)", "Northlight (2024).mkv")
+		file(t, lib, 1000)
+		w.download(t, 1, title, "imported", 1, one, lib)
+		w.download(t, 2, title+".2", "downloading", 0.5, one, "")
+		w.fc.items = []client.Item{{ID: "hash" + title + ".2", OutputPath: filepath.ToSlash(one), State: client.Downloading}}
+		found, err := w.s.FindLeftovers(ctx, true)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(found.Items) != 0 {
+			t.Fatalf("leftovers %+v, want none: the second download uses the folder", found.Items)
+		}
+		if _, err := w.s.RemoveLeftover(ctx, filepath.ToSlash(dir)); !errors.Is(err, ErrNotLeftover) {
+			t.Fatalf("Remove on the shared folder: %v", err)
+		}
+		if _, err := os.Stat(one); err != nil {
+			t.Fatalf("the shared file went: %v", err)
+		}
+	})
 }
