@@ -135,7 +135,7 @@ func TestEverySpec(t *testing.T) {
 		{name: "too large", prof: hd, cand: cand("Northlight.2024.1080p.WEB-DL.DDP5.1.H.264-NTb", size(60)), want: CodeSizeTooLarge, permanent: true,
 			message: "Too large: 60.0 GB is over the 43.8 GB limit for WEBDL-1080p on a 112-minute film"},
 		{name: "size unknown", prof: hd, cand: cand("Northlight.2024.1080p.WEB-DL.DDP5.1.H.264-NTb", size(0)), want: CodeSizeUnknown, permanent: true,
-			message: "Size unknown: Harbour gave no size that could be read, so it can't be checked against the size limits for WEBDL-1080p and Big"},
+			message: "Size unknown: Harbour gave no size that could be read, so it can't be checked against the size limits for WEBDL-1080p and Big; you can still grab it by hand from the release list"},
 		{name: "score below minimum", prof: func() Profile { p := uhd; p.MinFormatScore = 10; return p }(), cand: cand("Northlight.2024.2160p.WEB-DL.DDP5.1.H.265-FLUX"),
 			want: CodeScoreBelowMin, permanent: true, message: "Custom format score 0 is below the profile minimum of 10"},
 		{name: "required format missing", prof: func() Profile { p := uhd; p.RequiredFormats = []int{1}; return p }(), cand: cand("Northlight.2024.2160p.WEB-DL.DDP5.1.H.265-FLUX"),

@@ -6,13 +6,14 @@ import "fmt"
 // yet (TMDB has none for a title just announced) likely has. Its size
 // limits are judged over the range, the minimum on the shortest and the
 // maximum on the longest: a 300 GB or a 50 MB Bluray-1080p is refused, and
-// a real release of any likely length isn't (a cartoon's episode runs 7
-// minutes, a short 2 to 5). Before, such a title had no size limits at all.
+// a real release of any likely length isn't (a short film runs 30 minutes, a
+// cartoon's episode 7, a feature-length episode 120). Before, such a title
+// had no size limits at all.
 const (
-	FilmRuntimeShortest    = 60
+	FilmRuntimeShortest    = 30
 	FilmRuntimeLongest     = 180
 	EpisodeRuntimeShortest = 5
-	EpisodeRuntimeLongest  = 70
+	EpisodeRuntimeLongest  = 120
 )
 
 // runtimeRange is the shortest and longest likely runtime of an item whose

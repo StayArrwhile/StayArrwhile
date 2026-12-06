@@ -2,6 +2,7 @@ package decision
 
 import (
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/stayarrwhile/stayarrwhile/internal/quality"
@@ -29,12 +30,12 @@ func TestAnUnknownSizeIsRefusedOnlyWhereSizeIsLimited(t *testing.T) {
 	}{
 		{"no size rule", noLimits(map[int]int{}), false, ""},
 		{"a size format scored below zero", noLimits(map[int]int{50: -10000}), true,
-			"Size unknown: Harbour gave no size that could be read, so it can't be checked against Size: over 10 GB"},
+			"Size unknown: Harbour gave no size that could be read, so it can't be checked against Size: over 10 GB; you can still grab it by hand from the release list"},
 		// "Not over 10 GB" would match a size nobody knows, and reward it.
 		{"a negated size format scored above zero", noLimits(map[int]int{51: 100}), true,
-			"Size unknown: Harbour gave no size that could be read, so it can't be checked against Under 10 GB"},
+			"Size unknown: Harbour gave no size that could be read, so it can't be checked against Under 10 GB; you can still grab it by hand from the release list"},
 		{"the factory limits", ctxFor(t, profile("HD-1080p")), true,
-			"Size unknown: Harbour gave no size that could be read, so it can't be checked against the size limits for WEBDL-1080p and Big"},
+			"Size unknown: Harbour gave no size that could be read, so it can't be checked against the size limits for WEBDL-1080p and Big; you can still grab it by hand from the release list"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			d := one(t, tc.ctx, northlight, cand(title, size(0)))
@@ -58,7 +59,7 @@ func TestAnUnknownSizeIsRefusedOnlyWhereSizeIsLimited(t *testing.T) {
 
 // A release refused at 200 GB was taken at size 0 (unknown) as an upgrade
 // over a good file: the size format, the limits and the free-space floor
-// all skipped it (grab audit H1).
+// all skipped it.
 func TestAnUnknownSizeDoesntReplaceAFile(t *testing.T) {
 	p := profile("Any")
 	p.Cutoff = quality.Remux2160p.ID
@@ -83,5 +84,55 @@ func TestAnAlbumOfUnknownSizeIsntRefusedForIt(t *testing.T) {
 	d := one(t, ctx, glassWeather, cand("The Northern Arc - Glass Weather (2022) [FLAC]", size(0)))
 	if d.Has(CodeSizeUnknown) {
 		t.Errorf("an album refused for its unknown size: %v", messages(d))
+	}
+}
+
+// A size misread as a few bytes reaches the engine by any path: RSS matches
+// a film by its title, whatever the release's categories, so the indexers'
+// guard can't know it is a film. Under 1 MB a film or episode's size is
+// unknown here too, so a 41-byte DVDRip doesn't pass a profile whose SD
+// qualities have no minimum, with "Big" at -10000.
+func TestATinyFilmSizeIsUnknownByAnyPath(t *testing.T) {
+	ctx := ctxFor(t, profile("Any"))
+	ctx.Profile.FormatScores = map[int]int{9: -10000}
+	for _, title := range []string{"Northlight.2024.DVDRip.x264-GRP", "Northlight.2024.480p.WEB-DL.x264-GRP", "Northlight.2024.1080p.BluRay.x264-GRP"} {
+		d := one(t, ctx, northlight, cand(title, func(c *Candidate) { c.Size = 41 }))
+		if d.Accepted() || !d.Has(CodeSizeUnknown) || d.Candidate.Size != 0 {
+			t.Errorf("%s at 41 bytes: accepted %v, size %d, %v", title, d.Accepted(), d.Candidate.Size, messages(d))
+		}
+	}
+	// An album may weigh that little: its size stands.
+	if d := one(t, musicCtx(musicProfile(ProfileLossless)), glassWeather, cand("The Northern Arc - Glass Weather (2022) [FLAC]", func(c *Candidate) { c.Size = 41 })); d.Candidate.Size != 41 {
+		t.Errorf("an album's 41 bytes became %d", d.Candidate.Size)
+	}
+}
+
+// Why nothing was grabbed counts a size nobody knows under "size".
+func TestReasonCountsAnUnknownSizeUnderSize(t *testing.T) {
+	ctx := ctxFor(t, profile("HD-1080p"))
+	ctx.Profile.FormatScores = map[int]int{}
+	ds := Evaluate(ctx, northlight, []Candidate{
+		cand("Northlight.2024.1080p.WEB-DL.DDP5.1.H.264-NTb", size(0)),
+		cand("Northlight.2024.1080p.BluRay.x264-GRP", size(0)),
+		cand("Northlight.2024.1080p.BluRay.x264-SPARKS", size(300)),
+	})
+	if r := Reason(ds); !strings.Contains(r, "3 turned down for size") {
+		t.Errorf("Reason: %q", r)
+	}
+}
+
+// While the disk fills up a much smaller release goes first; one of unknown
+// size isn't taken for the smallest.
+func TestAnUnknownSizeIsntPreferredAsTheSmallest(t *testing.T) {
+	ctx := ctxFor(t, profile("HD-1080p"))
+	ctx.Profile.FormatScores = map[int]int{}
+	ctx.Definitions = map[int]QualityDefinition{} // no size rule: the unknown one is accepted
+	ctx.Disk = DiskStage{PreferSmaller: true}
+	ds := Evaluate(ctx, northlight, []Candidate{
+		cand("Northlight.2024.1080p.BluRay.x264-GRP", size(0)),
+		cand("Northlight.2024.1080p.BluRay.x264-SPARKS", size(8)),
+	})
+	if best, ok := Best(ds); !ok || best.Candidate.Size == 0 {
+		t.Errorf("grabbed %+v while the disk fills up, want the 8 GB release", best.Candidate)
 	}
 }

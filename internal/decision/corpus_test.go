@@ -42,6 +42,8 @@ type corpusCase struct {
 		// it. SpokenLanguages are TMDB's (nil = not known yet, item 174).
 		OriginalLanguage *string  `json:"originalLanguage"`
 		SpokenLanguages  []string `json:"spokenLanguages"`
+		// RuntimeMin overrides the title's runtime (0 = not known yet).
+		RuntimeMin *int `json:"runtimeMin"`
 	} `json:"item"`
 	Existing string `json:"existing"` // the title's file, a quality name
 	// OtherFilms are the years of other films TMDB knows by the title
@@ -171,6 +173,9 @@ func corpusContext(t *testing.T, c corpusCase) (*Context, Item) {
 			it.OriginalLanguage = *c.Item.OriginalLanguage
 		}
 		it.SpokenLanguages = c.Item.SpokenLanguages
+		if c.Item.RuntimeMin != nil {
+			it.RuntimeMin = *c.Item.RuntimeMin
+		}
 	}
 	it.SameTitleYears = c.SameTitleYears
 	switch {

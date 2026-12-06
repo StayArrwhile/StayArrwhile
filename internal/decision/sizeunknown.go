@@ -11,6 +11,13 @@ import (
 // may still grab it.
 const CodeSizeUnknown = "size_unknown"
 
+// MinVideoSize is a size no film or episode release can be under: 1 MB. A
+// smaller one was misread (a site's cell that ran on past the unit, as
+// 1337x's "21.4 GB29" read as 21 bytes did), so it is unknown. Every
+// misreading seen was tens of bytes; a real 7-minute cartoon episode is 60
+// MB, a 2-minute short a few MB.
+const MinVideoSize = 1 << 20
+
 // checkSizeKnown refuses a release of unknown size when the profile limits
 // size: a size format it scores (the default "Size: over 10 GB" at -10000;
 // a negated one, "not over 10 GB" at +100, would otherwise reward a size
@@ -40,7 +47,8 @@ func checkSizeKnown(s *evalState) string {
 	if who == "" {
 		who = "the indexer"
 	}
-	return fmt.Sprintf("Size unknown: %s gave no size that could be read, so it can't be checked against %s", who, andList(against))
+	return fmt.Sprintf("Size unknown: %s gave no size that could be read, so it can't be checked against %s; you can still grab it by hand from the release list",
+		who, andList(against))
 }
 
 // judgesSize reports whether a format has a size condition.
