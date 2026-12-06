@@ -435,7 +435,7 @@ func (s *Service) Rescue(ctx context.Context, d dbgen.Download, reason string) (
 }
 
 // Refuse removes a download its client says is a size the profile turns
-// down (audit F2: an indexer page showed another size), as Rescue does: it
+// down (#184: an indexer page showed another size), as Rescue does: it
 // is marked failed with the reason, removed from its client with its data,
 // the release is blocklisted on every indexer and a new search is queued.
 // History says it was refused for its size.

@@ -15,7 +15,7 @@ import (
 	"github.com/stayarrwhile/stayarrwhile/internal/downloads/client"
 )
 
-// Sizes the indexer got wrong (audit F2). A grab is judged on the size
+// Sizes the indexer got wrong (#184). A grab is judged on the size
 // the indexer's page gives, and a page can give the wrong one: 1337x's
 // "44.4 GB" read as 44 bytes let a release the owner's profile turns down
 // through, and nothing looked at its size again. Once the download client

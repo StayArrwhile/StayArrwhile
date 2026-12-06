@@ -16,7 +16,7 @@ import (
 // 44 GB releases that then replaced good files. Nothing looked at the size
 // again once it was known. Now, as soon as the download client says how big
 // a download really is, the release is judged again at that size, and one
-// the profile turns down is stopped before it downloads (audit F2).
+// the profile turns down is stopped before it downloads (#184).
 
 // sizeLiar is a Bluray-1080p release whose indexer page says 8 GiB while
 // its torrent holds 44.4 GB, with more seeders than the honest one so it is

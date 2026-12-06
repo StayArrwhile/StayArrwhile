@@ -48,7 +48,7 @@ const (
 	AreaLeftovers = "leftovers"
 	AreaFallback  = "fallback" // Lower the bar (F16)
 	AreaDisk      = "disk"     // Save disk space (F18)
-	AreaSize      = "size"     // Sizes the indexer got wrong (audit F2)
+	AreaSize      = "size"     // Sizes the indexer got wrong (#184)
 )
 
 // Actions in the log.
@@ -96,7 +96,7 @@ type Settings struct {
 	Fallback Fallback `json:"fallback"`
 	// Disk is "Save disk space" (F18).
 	Disk Disk `json:"disk"`
-	// Size is "Sizes the indexer got wrong" (audit F2, realsize.go).
+	// Size is "Sizes the indexer got wrong" (#184, realsize.go).
 	Size Size `json:"size"`
 }
 
