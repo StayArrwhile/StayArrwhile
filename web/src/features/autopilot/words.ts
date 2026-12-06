@@ -61,6 +61,7 @@ export const areaWords: Record<string, string> = {
   leftovers: 'Left in the download folder',
   fallback: 'Lower the bar',
   disk: 'Save disk space',
+  fit: "Files that don't fit",
 }
 
 /** The three-way choice every part of the autopilot has. */
@@ -68,6 +69,12 @@ export const modeItems = [
   { value: 'off', label: 'Off' },
   { value: 'ask', label: 'Ask me' },
   { value: 'auto', label: 'Automatic' },
+] as const
+
+/** Files that don't fit (v0.4.5): Off or Ask me; replacing them by itself comes later. */
+export const fitModeItems = [
+  { value: 'off', label: 'Off' },
+  { value: 'ask', label: 'Ask me' },
 ] as const
 
 /** The VPN guard's choice. */

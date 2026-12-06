@@ -52,6 +52,9 @@ type Service struct {
 
 	mu    sync.Mutex
 	cache map[int64]cached // manual-search results per film, for "grab this one"
+	// rcache: the same for a replace search, apart, so a search of one kind
+	// never hands its releases to a grab of the other.
+	rcache map[int64]cached
 	// Items makes evaluate-and-grab take turns per library item, with
 	// imports and moves too when the app gives them one: a search must not
 	// read a title as having no file while its import commits (item 157
@@ -73,6 +76,8 @@ func (s *Service) items() *itemlock.Locks {
 type cached struct {
 	at        time.Time
 	decisions []decision.Decision
+	// replace: a replace search's, what it judged (replace.go).
+	replace *replaceKey
 }
 
 // ManualResult is the Film page's release table.

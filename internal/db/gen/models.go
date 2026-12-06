@@ -282,6 +282,16 @@ type Film struct {
 	SpokenLanguagesJson string
 }
 
+type FitReplaced struct {
+	ID              int64
+	FileID          *int64
+	ItemKind        string
+	ItemID          int64
+	ReplacedAt      int64
+	FromRelease     string
+	FromReasonsJson string
+}
+
 type FoundOnDisk struct {
 	ID           int64
 	Kind         string
@@ -529,6 +539,16 @@ type MigrateRun struct {
 	ReportJson    string
 	Error         string
 	JobID         *int64
+}
+
+type MisfitFile struct {
+	FileID      int64
+	ReasonsJson string
+	CheckedAt   int64
+	AskedAt     int64
+	Kept        int64
+	SearchedAt  int64
+	SearchNote  string
 }
 
 type MusicInbox struct {

@@ -91,6 +91,7 @@ func (s *Server) filmDetail(ctx context.Context, f dbgen.Film) (apigen.FilmDetai
 	if f.FileID != nil {
 		if mf, err := s.DB.Q.GetMediaFile(ctx, *f.FileID); err == nil {
 			file := mediaFile(mf)
+			file.Fit, file.Replaced = s.fileFit(ctx, mf.ID), s.fileReplaced(ctx, "film", f.ID, mf.ID)
 			d.File = &file
 			ef := library.ExistingFromRow(mf)
 			d.CutoffMet = decision.CutoffMet(prof, &ef)
@@ -249,6 +250,9 @@ func (s *Server) ListFilms(w http.ResponseWriter, r *http.Request, params apigen
 	if params.Genre != nil {
 		q.Genre = *params.Genre
 	}
+	if params.Fit != nil && p.IsAdmin() {
+		q.Fit = string(*params.Fit) // whether files fit is the owner's and admins'
+	}
 	if !vf.Unlimited() {
 		q.CertFilter, q.Certs = true, users.AllowedCerts(vf.Country, vf.Limit)
 	}
@@ -267,7 +271,18 @@ func (s *Server) ListFilms(w http.ResponseWriter, r *http.Request, params apigen
 		s.fail(w, r, "count films", err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"items": rows, "total": total, "counts": counts, "nextSearchAt": s.nextMissingSearch(r.Context())})
+	misfits := 0
+	if p.IsAdmin() {
+		if misfits, err = s.Films.MisfitCount(r.Context(), q.CertFilter, q.Certs); err != nil {
+			s.fail(w, r, "count films", err)
+			return
+		}
+	} else {
+		for i := range rows {
+			rows[i].Misfit = false
+		}
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"items": rows, "total": total, "counts": counts, "misfits": misfits, "nextSearchAt": s.nextMissingSearch(r.Context())})
 }
 
 // ListFilmGenres implements GET /films/genres.
@@ -485,8 +500,12 @@ func (s *Server) RefreshFilm(w http.ResponseWriter, r *http.Request, id int64) {
 }
 
 // SearchFilmReleases implements GET /films/{id}/releases (manual search).
-func (s *Server) SearchFilmReleases(w http.ResponseWriter, r *http.Request, id int64) {
+func (s *Server) SearchFilmReleases(w http.ResponseWriter, r *http.Request, id int64, params apigen.SearchFilmReleasesParams) {
 	if _, ok := requireAdmin(w, r); !ok {
+		return
+	}
+	if params.Replace != nil && *params.Replace {
+		s.replaceFilmReleases(w, r, id, params.Lower != nil && *params.Lower) // handlers_fitreplace.go
 		return
 	}
 	res, err := s.Acquire.Manual(r.Context(), id)
@@ -517,9 +536,15 @@ func (s *Server) GrabFilmRelease(w http.ResponseWriter, r *http.Request, id int6
 	if in.IndexerId != nil {
 		idx = *in.IndexerId
 	}
-	dl, err := s.Acquire.GrabManual(r.Context(), id, in.Guid, idx)
+	grab := s.Acquire.GrabManual
+	if in.Replace != nil && *in.Replace {
+		grab = s.Acquire.GrabReplace // a copy from the replace search, over a file that doesn't fit
+	}
+	dl, err := grab(r.Context(), id, in.Guid, idx)
 	if err != nil {
-		s.grabFailed(w, r, err)
+		if !replaceProblem(w, err) {
+			s.grabFailed(w, r, err)
+		}
 		return
 	}
 	writeJSON(w, http.StatusCreated, s.queueItem(r.Context(), dl))

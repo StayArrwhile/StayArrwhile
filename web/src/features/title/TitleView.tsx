@@ -38,6 +38,7 @@ import { RemoveDialog } from './RemoveDialog'
 import { ServerLinks } from './ServerLinks'
 import { heroStanding, metaFacts } from './titleWords'
 import { FilmReleases, HistoryTab, SeriesReleases } from './Tools'
+import { FilmFitSection, SeriesFitSection } from './FitSection'
 
 /**
  * A title's page (v0.3.2: field notes F24; F25 decision 3). One page for
@@ -348,6 +349,7 @@ export function TitleView({ t, tab: asked, sheet }: { t: TitleDetail; tab?: stri
               ) : (
                 <StandingSection t={t} film={film.data} sheet={sheet} />
               )}
+              {admin && film.data?.file ? <FilmFitSection film={film.data} name={t.title} /> : null}
               <CastSection t={t} />
             </div>
             <div className="flex min-w-0 flex-col gap-6">
@@ -363,6 +365,7 @@ export function TitleView({ t, tab: asked, sheet }: { t: TitleDetail; tab?: stri
           <>
             {synopsis}
             {!lib || !series.data ? <StandingSection t={t} sheet={sheet} /> : null}
+            {admin && lib && series.data ? <SeriesFitSection series={series.data} /> : null}
             {lib && series.data ? (
               <LibraryEpisodes
                 t={t}

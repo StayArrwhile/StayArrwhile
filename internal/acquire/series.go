@@ -29,6 +29,8 @@ type seriesRequest struct {
 	// pass: one of many in a pass (the held releases coming due), which
 	// doesn't wait for the series' turn (passWait).
 	pass bool
+	// replace: a search for copies that fit over files that don't.
+	replace *decision.Replace
 }
 
 // seriesState is what the strategy needs to know about a series' episodes.
@@ -255,6 +257,7 @@ func (s *Service) evaluateSeries(ctx context.Context, sr dbgen.Series, cands []d
 	if err != nil {
 		return nil, err
 	}
+	dctx.Replace = req.replace // replace_series.go
 	pairs := make([]decision.Pair, 0, len(cands))
 	for _, c := range dedupe(cands) {
 		p := library.ParseFor(c.Title)

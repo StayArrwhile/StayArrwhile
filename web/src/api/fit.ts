@@ -1,0 +1,83 @@
+import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query'
+import { api, unwrap, type Schemas } from './client'
+import { stateOf } from './ownerAsked'
+
+// Files that don't fit their profile (v0.4.5): why, Keep this file, and the
+// title page's Replace dialog: its search and grab.
+
+export type FileFit = Schemas['FileFit']
+export type FitReplaced = Schemas['FitReplaced']
+export type ReplaceInfo = Schemas['ReplaceInfo']
+
+/** What a Replace dialog searches over: a film's file, or an episode's. */
+export type ReplaceTarget = { kind: 'film'; id: number } | { kind: 'series'; id: number; episodeId: number }
+
+export const fitKeys = {
+  replace: (t: ReplaceTarget, lower: boolean) => ['fit', 'replace', t, lower] as const,
+}
+
+/** The Replace dialog's search: every release judged as a copy that fits. */
+export const replaceSearchQuery = (t: ReplaceTarget, lower: boolean, enabled: boolean) =>
+  queryOptions({
+    queryKey: fitKeys.replace(t, lower),
+    queryFn: async () => {
+      if (t.kind === 'film') {
+        const r = await unwrap(
+          api.GET('/films/{id}/releases', {
+            params: { path: { id: t.id }, query: { replace: true, lower } },
+          }),
+        )
+        return { decisions: r.decisions, replace: r.replace, label: '' }
+      }
+      const r = await unwrap(
+        api.GET('/series/{id}/releases', {
+          params: {
+            path: { id: t.id },
+            query: { episodeId: t.episodeId, replace: true, lower },
+          },
+        }),
+      )
+      return { decisions: r.decisions, replace: r.replace, label: r.label }
+    },
+    enabled,
+    // Each dialog searches afresh: the server keeps one replace search per
+    // film or series for the grab, so another dialog's results, kept here,
+    // would offer a copy the grab no longer knows.
+    staleTime: 0,
+    gcTime: 0,
+    retry: false,
+  })
+
+/** Grab a copy from the Replace dialog's search. */
+export function useReplaceGrab(t: ReplaceTarget) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (body: { guid: string; indexerId?: number }) =>
+      t.kind === 'film'
+        ? unwrap(
+            api.POST('/films/{id}/releases/grab', {
+              params: { path: { id: t.id } },
+              body: { ...body, replace: true },
+            }),
+          )
+        : unwrap(
+            api.POST('/series/{id}/releases/grab', {
+              params: { path: { id: t.id } },
+              body: { ...body, replace: true },
+            }),
+          ),
+    onSuccess: () => {
+      void qc.invalidateQueries(stateOf([t.kind === 'film' ? 'films' : 'series']))
+      void qc.invalidateQueries({ queryKey: ['queue'] })
+    },
+  })
+}
+
+/** Keep this file (or stop keeping it). */
+export function useKeepMisfit() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (body: Schemas['FitKeepInput']) => unwrap(api.POST('/fit/keep', { body })),
+    onSuccess: (_, v) => void qc.invalidateQueries(stateOf([v.kind === 'film' ? 'films' : 'series'])),
+  })
+}

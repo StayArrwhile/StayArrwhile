@@ -11,6 +11,7 @@ import (
 	"sort"
 	"time"
 
+	"github.com/stayarrwhile/stayarrwhile/internal/acquire"
 	apigen "github.com/stayarrwhile/stayarrwhile/internal/api/gen"
 	"github.com/stayarrwhile/stayarrwhile/internal/bulk"
 	dbgen "github.com/stayarrwhile/stayarrwhile/internal/db/gen"
@@ -71,6 +72,9 @@ func (s *Server) ListSeries(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, "read the series", err)
 		return
 	}
+	if !p.IsAdmin() {
+		householdSeriesList(&out)
+	}
 	out.NextSearchAt = s.nextMissingSearch(ctx)
 	writeJSON(w, http.StatusOK, out)
 }
@@ -95,6 +99,7 @@ func (s *Server) seriesList(ctx context.Context, vf users.Filter) (apigen.Series
 		bySize[sz.SeriesID] = sz.Bytes
 	}
 	queue, _ := s.seriesQueue(ctx)
+	misfits, _ := s.Profiles.SeriesMisfitCounts(ctx)
 	out := apigen.SeriesList{Items: []apigen.SeriesRow{}, Counts: map[string]int{}}
 	for _, sr := range all {
 		if !vf.Unlimited() && !vf.Allows(sr.Certification) {
@@ -114,10 +119,14 @@ func (s *Server) seriesList(ctx context.Context, vf users.Filter) (apigen.Series
 			Network: sr.Network, Monitored: sr.Monitored != 0, ProfileId: sr.ProfileID, Episodes: int(st.Episodes),
 			OnDisk: int(st.OnDisk), Missing: int(st.Missing), Unaired: int(st.Unaired), Seasons: int(st.Seasons),
 			NextAir: st.NextAir, SizeOnDisk: bySize[sr.ID], Downloading: dl, Progress: float32(prog),
-			LastSearchAt: sr.LastSearchAt, // field-notes item 17
+			LastSearchAt:   sr.LastSearchAt, // field-notes item 17
+			MisfitEpisodes: misfits[sr.ID],
 		}
 		row.State = seriesState(row.Monitored, row.OnDisk, row.Missing, row.Unaired, len(queue[sr.ID]))
 		out.Counts[string(row.State)]++
+		if row.MisfitEpisodes > 0 {
+			out.Misfits++
+		}
 		out.Items = append(out.Items, row)
 		byID[sr.ID] = sr
 	}
@@ -211,6 +220,9 @@ func (s *Server) seriesDetail(ctx context.Context, sr dbgen.Series) (apigen.Seri
 		Seasons: []apigen.SeasonSummary{}, Queue: []apigen.QueueItem{},
 	}
 	_ = json.Unmarshal([]byte(sr.GenresJson), &d.Genres)
+	if fits, err := s.Profiles.SeriesFits(ctx, sr.ID); err == nil {
+		d.MisfitEpisodes = len(fits)
+	}
 	if tags, err := s.Series.Tags(ctx, sr.ID); err == nil && tags != nil {
 		d.Tags = tags
 	}
@@ -494,6 +506,9 @@ func (s *Server) ListEpisodes(w http.ResponseWriter, r *http.Request, id int64) 
 	}
 	// "Your copy" of every episode file (v0.3.2), read once for the series.
 	s.episodeCopies(ctx, sr.ID, out, files)
+	if p.IsAdmin() {
+		s.episodeFits(ctx, sr.ID, out)
+	}
 	if !p.IsAdmin() {
 		householdEpisodes(out)
 	}
@@ -564,6 +579,7 @@ func (s *Server) UpdateEpisode(w http.ResponseWriter, r *http.Request, id int64)
 		if mf, ok := files[out.File.Id]; ok {
 			out.Copy = s.fileCopy(r.Context(), mf, out.File.CutoffMet) // "your copy" (v0.3.2)
 		}
+		out.File.Fit = s.fileFit(r.Context(), out.File.Id)
 	}
 	writeJSON(w, http.StatusOK, out)
 }
@@ -630,9 +646,19 @@ func (s *Server) SearchSeriesReleases(w http.ResponseWriter, r *http.Request, id
 			"Choose one from the episode table.")
 		return
 	}
-	res, err := s.Acquire.ManualSeries(r.Context(), id, season, ep)
+	replace, lower := params.Replace != nil && *params.Replace, params.Lower != nil && *params.Lower
+	var res acquire.SeriesManualResult
+	var info acquire.ReplaceInfo
+	var err error
+	if replace {
+		res, info, err = s.Acquire.ManualSeriesReplace(r.Context(), id, season, ep, acquire.ReplaceOptions{Lower: lower})
+	} else {
+		res, err = s.Acquire.ManualSeries(r.Context(), id, season, ep)
+	}
 	if err != nil {
-		s.fail(w, r, "search for releases", err)
+		if !replace || !replaceProblem(w, err) {
+			s.fail(w, r, "search for releases", err)
+		}
 		return
 	}
 	out := make([]decision.Decision, len(res.Decisions))
@@ -641,6 +667,13 @@ func (s *Server) SearchSeriesReleases(w http.ResponseWriter, r *http.Request, id
 		out[i].Candidate.DownloadURL = ""
 	}
 	res.Decisions = out
+	if replace {
+		writeJSON(w, http.StatusOK, struct {
+			acquire.SeriesManualResult
+			Replace apigen.ReplaceInfo `json:"replace"`
+		}{res, s.replaceInfo(r.Context(), info)})
+		return
+	}
 	writeJSON(w, http.StatusOK, res)
 }
 
@@ -657,9 +690,15 @@ func (s *Server) GrabSeriesRelease(w http.ResponseWriter, r *http.Request, id in
 	if in.IndexerId != nil {
 		idx = *in.IndexerId
 	}
-	dl, err := s.Acquire.GrabSeriesManual(r.Context(), id, in.Guid, idx)
+	grab := s.Acquire.GrabSeriesManual
+	if in.Replace != nil && *in.Replace {
+		grab = s.Acquire.GrabSeriesReplace // copies from the replace search, over files that don't fit
+	}
+	dl, err := grab(r.Context(), id, in.Guid, idx)
 	if err != nil {
-		s.grabFailed(w, r, err)
+		if !replaceProblem(w, err) {
+			s.grabFailed(w, r, err)
+		}
 		return
 	}
 	writeJSON(w, http.StatusCreated, s.queueItem(r.Context(), dl))

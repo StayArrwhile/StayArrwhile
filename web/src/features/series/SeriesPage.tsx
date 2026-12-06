@@ -15,6 +15,7 @@ import { usePageTitle } from '@/features/shell/usePageTitle'
 import { useUrlSort } from '@/features/shell/useUrlSort'
 import { BrowseProvider } from '@/features/library/Browse'
 import { BulkLayer, SelectableCard } from '@/features/library/BulkSelect'
+import { FitToggle } from '@/features/library/FitFilter'
 import { useSelection } from '@/features/library/selection'
 import { CinematicBanner, useBanner } from '@/features/library/CinematicBanner'
 import { ago } from '@/features/library/bannerWords'
@@ -76,7 +77,7 @@ export function SeriesPage() {
   const tz = safeZone(summary?.timeZone)
   const clock24 = summary?.ui.clock24 ?? true
   // ?state=wanted comes from the rows' "See all" and the owner's Home.
-  const linked = useSearch({ strict: false }) as { state?: State; sort?: string }
+  const linked = useSearch({ strict: false }) as { state?: State; sort?: string; fit?: 'misfit' }
   const navigate = useNavigate()
   const [state, setStateOnly] = useState<State | undefined>(linked.state)
   // The address can change under the page ("See all", then Back): follow it.
@@ -91,6 +92,9 @@ export function SeriesPage() {
   const sort = (sorts.some((s) => s.value === urlSort?.key) ? urlSort!.key : 'title') as Sort
   const setSort = (v: Sort) => setUrlSort({ key: v, dir: 'asc' })
   const [profileId, setProfileId] = useState<number | undefined>()
+  // v0.4.5: series with an episode file that doesn't fit their profile.
+  const misfit = admin && linked.fit === 'misfit' // whether files fit is the owner's and admins'
+  const setMisfit = (on: boolean) => setAddress({ fit: on ? 'misfit' : undefined })
   const { data: profiles } = useQuery({ ...profilesQuery, enabled: admin })
   const setAddress = (patch: Record<string, unknown>) =>
     void navigate({
@@ -113,18 +117,20 @@ export function SeriesPage() {
           onClear: () => setProfileId(undefined),
         }
       : null,
+    misfit ? { key: 'fit', label: "Doesn't fit", onClear: () => setMisfit(false) } : null,
   ].filter((x): x is ActiveFilter => x !== null)
   const clearFilters = () => {
     setSearch('')
     setProfileId(undefined)
     setState(undefined)
+    setMisfit(false)
   }
   const view = useLibraryView('series', active.length > 0 || !!linked.sort)
   const list = view.shown !== 'rows'
   const chooseView = (v: LibraryView) => {
     if (v === 'rows') {
       clearFilters()
-      setAddress({ state: undefined, sort: undefined, dir: undefined })
+      setAddress({ state: undefined, fit: undefined, sort: undefined, dir: undefined })
     }
     view.choose(v)
   }
@@ -138,7 +144,8 @@ export function SeriesPage() {
       (s) =>
         (!state || s.state === state) &&
         (!term || s.title.toLowerCase().includes(term)) &&
-        (!profileId || s.profileId === profileId),
+        (!profileId || s.profileId === profileId) &&
+        (!misfit || s.misfitEpisodes > 0),
     )
     const byNext = (s: SeriesRow) => (s.nextAir > 0 ? s.nextAir : Number.MAX_SAFE_INTEGER)
     out.sort((a, b) =>
@@ -151,12 +158,12 @@ export function SeriesPage() {
             : a.title.localeCompare(b.title),
     )
     return out
-  }, [q.data, state, search, sort, profileId])
+  }, [q.data, state, search, sort, profileId, misfit])
   // F29 (v0.4.1): select many and change them together (owners and admins).
   const sel = useSelection(
     items.length,
     (i) => items[i]?.id,
-    JSON.stringify([state, search.trim(), profileId]),
+    JSON.stringify([state, search.trim(), profileId, misfit]),
     () => items.map((s) => s.id),
   )
   const selecting = admin && list && sel.on
@@ -174,6 +181,8 @@ export function SeriesPage() {
     else if (s.nextAir > 0) parts.push(`next ${formatWhen(s.nextAir, now, tz, clock24)}`)
     else if (s.status === 'ended') parts.push('ended')
     if (s.sizeOnDisk > 0 && s.downloading === 0 && s.nextAir === 0) parts.push(formatBytes(s.sizeOnDisk))
+    if (s.misfitEpisodes > 0)
+      parts.push(`▲ ${s.misfitEpisodes} ${s.misfitEpisodes === 1 ? "episode doesn't" : "episodes don't"} fit`)
     return parts.join(' · ')
   }
 
@@ -259,6 +268,14 @@ export function SeriesPage() {
                   )
                 })}
               </div>
+              {admin ? (
+                <FitToggle
+                  on={misfit}
+                  count={list && q.data ? q.data.misfits : undefined}
+                  noun="series"
+                  onChange={setMisfit}
+                />
+              ) : null}
               {phone ? titleField : null}
               {admin ? (
                 <FilterField label="Profile" htmlFor="s-profile">
