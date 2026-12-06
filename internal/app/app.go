@@ -411,6 +411,7 @@ func Build(ctx context.Context, cfg config.Config, o Options) (*App, error) {
 	a.buildBulk()
 	a.buildInbox(cfg.MusicInbox || o.MusicInbox)
 	a.buildHealth()
+	a.Health.Provide(a.renumberedChecks)
 	a.Updates = update.New(o.Version, a.Clock.Now)
 	a.restoreUpdateResult(ctx)
 	a.PosterColours = &postercolour.Service{DB: a.DB, Images: a.Images, Jobs: a.Jobs, Clock: a.Clock, Log: a.Log}

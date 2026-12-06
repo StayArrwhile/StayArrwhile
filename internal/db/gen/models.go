@@ -679,9 +679,20 @@ type RemotePathMapping struct {
 	LocalPath  string
 }
 
+type RenumberHeld struct {
+	EpisodeID int64
+	SeriesID  int64
+	Problem   string
+	At        int64
+}
+
 type RenumberedFile struct {
 	MediaFileID int64
 	MarkedAt    int64
+	NamedJson   string
+	RenamingTo  string
+	Problem     string
+	ProblemAt   int64
 }
 
 type Request struct {

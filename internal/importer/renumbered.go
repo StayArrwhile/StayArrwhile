@@ -3,10 +3,13 @@ package importer
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
+	"time"
 
 	dbgen "github.com/stayarrwhile/stayarrwhile/internal/db/gen"
 	"github.com/stayarrwhile/stayarrwhile/internal/decision"
@@ -19,8 +22,16 @@ import (
 )
 
 // EventRenamed: library files were renamed in place (episodes TMDB
-// renumbered). Media servers rescan their folders.
+// renumbered). Media servers rescan their folders: "paths" names each
+// file's old path and its new one.
 const EventRenamed = "files.renamed"
+
+// RenumberSettle is how long a renumbering must hold before its files are
+// renamed. TMDB's contributors undo a mistake now and then, and a file
+// renamed one way and then back is churn for Plex and Jellyfin: a change
+// TMDB takes back within it renames nothing. The refresh after it (the
+// nightly one) renames them.
+const RenumberSettle = 12 * time.Hour
 
 // TMDB renumbers a season now and then: a pilot split in two moves every
 // later episode up one. A refresh moves each episode with its file, but
@@ -34,29 +45,29 @@ type renumberedRename struct {
 	mf       dbgen.MediaFile
 	eps      []dbgen.Episode
 	from, to string // OS paths
+	problem  string // the last try's, as recorded
 }
 
 // RenameRenumbered renames a series' episode files marked as renumbered,
-// with their subtitles and other sidecars, when "Rename imported episodes"
-// is on (off, they keep their names, and their marks, for a later refresh
-// once it's on). It works in the series' turn and leaves the series for its
-// next refresh if an import or a move has it. Nothing is overwritten: a
-// file whose new name is taken (by a file that isn't renamed first, or
-// one on record) keeps its name and its mark. A file is renamed, then its
-// records changed at once; if the records can't be, the file goes back.
+// with their subtitles and everything else named after them, when "Rename
+// imported episodes" is on and the change has held for RenumberSettle (off,
+// they keep their names, and their marks, for a later refresh once it's
+// on). It works in the series' turn and leaves the series for its next
+// refresh if an import or a move has it. Nothing is overwritten: every step
+// is a rename that refuses a taken name, a file whose new name is taken (by
+// anything that isn't renamed first, or a file on record) keeps its name
+// and its mark, and so does one whose subtitles or artwork can't all
+// follow it, so nothing named after one video is left beside another. A
+// file is renamed, then its records changed at once; if they can't be, it
+// goes back. Files that swap names go through a temporary name. A rename a
+// stop interrupted is finished at the next refresh, and a mark TMDB's
+// numbering has come back to goes, even with renaming off. Why a file
+// keeps its name is recorded, for the System screen.
 func (im *Importer) RenameRenumbered(ctx context.Context, seriesID int64) (int, error) {
 	im.defaults()
-	marked, err := im.DB.Q.ListRenumberedFiles(ctx, seriesID)
-	if err != nil || len(marked) == 0 {
+	marks, err := im.DB.Q.ListRenumberedFiles(ctx, seriesID)
+	if err != nil || len(marks) == 0 {
 		return 0, err
-	}
-	mm, err := im.Settings.MediaManagement(ctx)
-	if err != nil {
-		return 0, err
-	}
-	if !mm.RenameEpisodes {
-		im.Log.Info("episode files TMDB renumbered keep their names: Rename imported episodes is off", "series_id", seriesID, "files", len(marked))
-		return 0, nil
 	}
 	unlock, ok := im.items().TryLock("series", seriesID)
 	if !ok {
@@ -68,35 +79,56 @@ func (im *Importer) RenameRenumbered(ctx context.Context, seriesID int64) (int, 
 	if err != nil {
 		return 0, fmt.Errorf("read series %d: %w", seriesID, err)
 	}
-	plans, err := im.planRenumbered(ctx, sr, mm, marked)
+	mm, err := im.Settings.MediaManagement(ctx)
 	if err != nil {
 		return 0, err
 	}
-	renamed := 0
-	var paths, labels []string
-	for _, p := range orderRenames(plans) {
-		if err := im.renameRenumbered(ctx, sr, p); err != nil {
-			im.Log.Warn("an episode file TMDB renumbered keeps its name for now", "series_id", sr.ID, "file", filepath.Base(p.from), "err", err)
-			continue
-		}
-		renamed++
-		paths = append(paths, filepath.ToSlash(p.to))
-		labels = append(labels, episodesLabel(p.eps))
+	plans, err := im.planRenumbered(ctx, sr, mm, marks)
+	if err != nil {
+		return 0, err
 	}
-	if renamed > 0 {
-		im.Log.Info("episode files TMDB renumbered renamed to match", "series_id", sr.ID, "title", sr.Title, "files", renamed,
+	if len(plans) == 0 {
+		return 0, nil
+	}
+	if !mm.RenameEpisodes {
+		im.Log.Info("episode files TMDB renumbered keep their names: Rename imported episodes is off", "series_id", seriesID, "files", len(plans))
+		for _, p := range plans { // the owner's choice now, not a problem
+			if p.problem != "" {
+				if err := im.DB.Q.SetRenumberedProblem(ctx, dbgen.SetRenumberedProblemParams{MediaFileID: p.mf.ID}); err != nil {
+					return 0, fmt.Errorf("clear why a renumbered file keeps its name: %w", err)
+				}
+			}
+		}
+		return 0, nil
+	}
+	chains, clashes := orderRenames(plans)
+	for _, p := range clashes {
+		im.renumberProblem(ctx, p, fmt.Errorf("another file would take its new name, %s, too. Rename or delete one of them, then refresh the series", filepath.Base(p.to)))
+	}
+	var paths, labels []string
+	for _, c := range chains {
+		for _, p := range im.runRenames(ctx, sr, mm, c) {
+			paths = append(paths, filepath.ToSlash(p.from), filepath.ToSlash(p.to))
+			labels = append(labels, episodesLabel(p.eps))
+		}
+	}
+	if len(labels) > 0 {
+		im.Log.Info("episode files TMDB renumbered renamed to match", "series_id", sr.ID, "title", sr.Title, "files", len(labels),
 			"episodes", strings.Join(labels, ", "))
 		im.Bus.Publish(EventRenamed, events.Everyone, map[string]any{"itemKind": "series", "itemId": sr.ID, "title": sr.Title, "paths": paths})
 		im.Bus.Publish(library.EventItemUpdated, events.Everyone, library.ItemEvent{Kind: "series", ID: sr.ID, Title: sr.Title})
 	}
-	return renamed, nil
+	return len(labels), nil
 }
 
-// planRenumbered works out each marked file's new name. A mark that needs
-// nothing more (the file holds no episode, or already has its name) goes;
-// so does one for a multi-episode file whose episodes are no longer in a
-// row, which no name can describe.
-func (im *Importer) planRenumbered(ctx context.Context, sr dbgen.Series, mm settings.MediaManagement, marked []int64) ([]*renumberedRename, error) {
+// planRenumbered works out each marked file's new name. It first finishes
+// a rename a stop interrupted. A mark that needs nothing more goes: the
+// file holds no episode, is outside the series' folder, already has its
+// name, its episodes are back at the numbers its name says (TMDB took the
+// change back), the numbers that changed aren't in its name, or it holds
+// episodes no longer in a row, which no name can describe. A mark newer
+// than RenumberSettle waits.
+func (im *Importer) planRenumbered(ctx context.Context, sr dbgen.Series, mm settings.MediaManagement, marks []dbgen.RenumberedFile) ([]*renumberedRename, error) {
 	eps, err := im.DB.Q.ListEpisodes(ctx, sr.ID)
 	if err != nil {
 		return nil, fmt.Errorf("list episodes: %w", err)
@@ -112,8 +144,10 @@ func (im *Importer) planRenumbered(ctx context.Context, sr dbgen.Series, mm sett
 		return nil, err
 	}
 	folder := filepath.FromSlash(sr.Path)
+	settled := im.Clock.Now().Add(-RenumberSettle).UnixMilli()
 	var plans []*renumberedRename
-	for _, id := range marked {
+	for _, m := range marks {
+		id := m.MediaFileID
 		mf, err := im.DB.Q.GetMediaFile(ctx, id)
 		if err != nil {
 			return nil, fmt.Errorf("read file %d: %w", id, err)
@@ -128,14 +162,109 @@ func (im *Importer) planRenumbered(ctx context.Context, sr dbgen.Series, mm sett
 			im.clearRenumbered(ctx, id) // not in the series' folder: not ours to rename
 			continue
 		}
-		to := filepath.Join(folder, filepath.FromSlash(episodeFileName(sr, held[id], mf, mm, dctx)))
-		if strings.EqualFold(to, from) { // already its name (a change of case alone is no rename)
+		p := &renumberedRename{mf: mf, eps: held[id], from: from, problem: m.Problem}
+		p.to = filepath.Join(folder, filepath.FromSlash(episodeFileName(sr, p.eps, mf, mm, dctx)))
+		if m.RenamingTo != "" || !exists(from) {
+			if !im.resumeRenumbered(ctx, sr, p, m) {
+				continue
+			}
+		}
+		if strings.EqualFold(p.to, p.from) { // already its name (a change of case alone is no rename)
 			im.clearRenumbered(ctx, id)
 			continue
 		}
-		plans = append(plans, &renumberedRename{mf: mf, eps: held[id], from: from, to: to})
+		var named []library.Numbered
+		_ = json.Unmarshal([]byte(m.NamedJson), &named)
+		if slices.Equal(named, library.NumbersOf(p.eps)) {
+			im.Log.Info("an episode file TMDB renumbered is back at the numbers its name says", "series_id", sr.ID, "file", filepath.Base(p.from))
+			im.clearRenumbered(ctx, id)
+			continue
+		}
+		if len(named) == len(p.eps) {
+			was := filepath.Join(folder, filepath.FromSlash(episodeFileName(sr, numberedAs(p.eps, named), mf, mm, dctx)))
+			if strings.EqualFold(was, p.to) { // the numbers that changed aren't in its name
+				im.clearRenumbered(ctx, id)
+				continue
+			}
+		}
+		if m.MarkedAt > settled {
+			continue // not held long enough yet
+		}
+		plans = append(plans, p)
 	}
 	return plans, nil
+}
+
+// resumeRenumbered finishes a rename a stop (a crash, a power cut) or a
+// failed put-back interrupted: the record names the file's old path, and
+// the file is gone from it. When it is at the name it was going to (or
+// the one its numbers give it now), the same size and on no other record,
+// it's adopted there: what was named after its old name follows where it
+// can, and its records name it where it is. It reports whether the file
+// can be planned on from where its record now says it is.
+func (im *Importer) resumeRenumbered(ctx context.Context, sr dbgen.Series, p *renumberedRename, m dbgen.RenumberedFile) bool {
+	if exists(p.from) { // it never moved, or went back
+		if m.RenamingTo != "" {
+			if err := im.DB.Q.SetRenumberedRenaming(ctx, dbgen.SetRenumberedRenamingParams{MediaFileID: p.mf.ID}); err != nil {
+				im.Log.Warn("clear a renumbered file's rename", "media_file_id", p.mf.ID, "err", err)
+			}
+		}
+		return true
+	}
+	var at string
+	for _, c := range []string{m.RenamingTo, filepath.ToSlash(p.to)} {
+		if c == "" {
+			continue
+		}
+		c = filepath.FromSlash(c)
+		st, err := os.Lstat(c)
+		if err != nil || !st.Mode().IsRegular() || st.Size() != p.mf.Size {
+			continue
+		}
+		if other, err := im.DB.Q.GetMediaFileByPath(ctx, filepath.ToSlash(c)); err == nil && other.ID != p.mf.ID {
+			continue
+		}
+		at = c
+		break
+	}
+	if at == "" {
+		return true // gone: the disk scan says so; nothing to rename meanwhile
+	}
+	cars := im.followOldName(p.from, at)
+	if subs, err := im.DB.Q.ListSubtitleFiles(ctx, p.mf.ID); err == nil {
+		for _, s := range subs {
+			old := filepath.FromSlash(s.Path)
+			if _, done := cars[old]; done || exists(old) || !strings.EqualFold(filepath.Dir(old), filepath.Dir(p.from)) {
+				continue
+			}
+			if suffix, ok := namedAfterSuffix(filepath.Base(old), stemOf(p.from)); ok {
+				if nu := filepath.Join(filepath.Dir(at), stemOf(at)+suffix); exists(nu) {
+					cars[old] = nu
+				}
+			}
+		}
+	}
+	final := strings.EqualFold(at, p.to)
+	if err := im.recordRenamed(ctx, sr, p, at, cars, final); err != nil {
+		im.Log.Warn("a renamed episode file a stop left couldn't be recorded", "series_id", sr.ID, "file", filepath.Base(at), "err", err)
+		return false
+	}
+	im.Log.Info("a rename a stop interrupted is finished", "series_id", sr.ID, "file", filepath.Base(at), "was", filepath.Base(p.from))
+	if final {
+		return false // renamed, recorded, its mark gone
+	}
+	p.from = at
+	p.mf.Path = filepath.ToSlash(at)
+	return true
+}
+
+// numberedAs is eps at the numbers a file's name says.
+func numberedAs(eps []dbgen.Episode, named []library.Numbered) []dbgen.Episode {
+	out := slices.Clone(eps)
+	for i := range out {
+		out[i].SeasonNumber, out[i].EpisodeNumber, out[i].AbsoluteNumber = named[i].Season, named[i].Episode, named[i].Absolute
+	}
+	return out
 }
 
 // episodeFileName is the name (under the series' folder) an import would
@@ -186,127 +315,145 @@ func episodesLabel(eps []dbgen.Episode) string {
 	return decision.EpisodeLabel(int(eps[0].SeasonNumber), nil, episodeNums(eps), false)
 }
 
-// orderRenames puts each rename after the one that frees its new name (a
-// pilot split in two: E03's file takes E04's old name once E04's file has
-// moved on to E05's). A rename in a loop of them (two files swapping
-// names) has nowhere to go without a third name, and is left out.
-func orderRenames(plans []*renumberedRename) []*renumberedRename {
+// renameStep is one rename: a file from one name to another, the last of
+// its own (final) or a temporary one on the way round a loop.
+type renameStep struct {
+	p        *renumberedRename
+	src, dst string
+	final    bool
+}
+
+// orderRenames puts the renames in chains whose steps never land one file
+// on another. A chain starts with a file whose new name no other renamed
+// file has now, and goes back along the files waiting for the name each
+// frees (a pilot split in two: E04's file moves on to E05's name, then
+// E03's takes E04's). Files whose new names go round in a loop (two
+// episodes swapped, or one moved earlier and the rest up one) start with
+// one stepping aside under a temporary name; the others follow round, and
+// it takes its new name last. Two files wanting one name are left out
+// (clashes).
+func orderRenames(plans []*renumberedRename) (chains [][]renameStep, clashes []*renumberedRename) {
 	key := func(p string) string { return strings.ToLower(filepath.Clean(p)) }
-	at := map[string]*renumberedRename{}
+	byTo := map[string]int{}
 	for _, p := range plans {
-		at[key(p.from)] = p
+		byTo[key(p.to)]++
 	}
-	var out []*renumberedRename
-	state := map[*renumberedRename]int{} // 1 visiting, 2 placed, 3 left out
-	var visit func(p *renumberedRename) bool
-	visit = func(p *renumberedRename) bool {
-		switch state[p] {
-		case 1, 3:
-			return false
-		case 2:
-			return true
-		}
-		state[p] = 1
-		if q, ok := at[key(p.to)]; ok && q != p && !visit(q) {
-			state[p] = 3
-			return false
-		}
-		state[p] = 2
-		out = append(out, p)
-		return true
-	}
+	byFrom := map[string]*renumberedRename{}
+	wantedBy := map[string]*renumberedRename{}
+	var ok []*renumberedRename
 	for _, p := range plans {
-		visit(p)
+		if byTo[key(p.to)] > 1 {
+			clashes = append(clashes, p)
+			continue
+		}
+		ok = append(ok, p)
+		byFrom[key(p.from)] = p
+		wantedBy[key(p.to)] = p
 	}
-	return out
+	pred := func(p *renumberedRename) *renumberedRename { return wantedBy[key(p.from)] }
+	seen := map[*renumberedRename]bool{}
+	for _, p := range ok {
+		if byFrom[key(p.to)] != nil {
+			continue // its new name is another's old one: it comes later
+		}
+		var chain []renameStep
+		for q := p; q != nil && !seen[q]; q = pred(q) {
+			seen[q] = true
+			chain = append(chain, renameStep{p: q, src: q.from, dst: q.to, final: true})
+		}
+		chains = append(chains, chain)
+	}
+	for _, p := range ok {
+		if seen[p] {
+			continue
+		}
+		seen[p] = true
+		tmp := renumberTemp(p)
+		chain := []renameStep{{p: p, src: p.from, dst: tmp}}
+		for q := pred(p); q != nil && !seen[q]; q = pred(q) {
+			seen[q] = true
+			chain = append(chain, renameStep{p: q, src: q.from, dst: q.to, final: true})
+		}
+		chains = append(chains, append(chain, renameStep{p: p, src: tmp, dst: p.to, final: true}))
+	}
+	return chains, clashes
 }
 
-// renameRenumbered renames one file and its sidecars, then its records.
-func (im *Importer) renameRenumbered(ctx context.Context, sr dbgen.Series, p *renumberedRename) error {
-	if _, err := os.Lstat(p.from); err != nil {
-		return fmt.Errorf("the file isn't there: %w", err)
-	}
-	if _, err := os.Lstat(p.to); err == nil {
-		return fmt.Errorf("its new name, %s, is taken", filepath.Base(p.to))
-	}
-	if other, err := im.DB.Q.GetMediaFileByPath(ctx, filepath.ToSlash(p.to)); err == nil && other.ID != p.mf.ID {
-		return fmt.Errorf("its new name, %s, is another file's on record", filepath.Base(p.to))
-	}
-	mm, _ := im.Settings.MediaManagement(ctx)
-	if err := os.MkdirAll(filepath.Dir(p.to), im.folderMode(mm)); err != nil {
-		return err
-	}
-	if err := im.Rename(p.from, p.to); err != nil {
-		return err
-	}
-	cars := im.renameSidecars(p.from, p.to)
-	err := im.DB.Tx(ctx, func(q *dbgen.Queries) error {
-		if err := q.UpdateMediaFilePath(ctx, dbgen.UpdateMediaFilePathParams{ID: p.mf.ID, Path: filepath.ToSlash(p.to)}); err != nil {
-			return err
+// runRenames takes a chain's steps in order, and returns the files that
+// took their new names. A step that can't be taken stops the chain: the
+// files after it wait for the name it would have freed. A loop's file
+// that stepped aside goes back to its old name if that is still free, or
+// else waits under the temporary one, on record there, for the next try.
+func (im *Importer) runRenames(ctx context.Context, sr dbgen.Series, mm settings.MediaManagement, chain []renameStep) []*renumberedRename {
+	var done []*renumberedRename
+	for i, st := range chain {
+		err := im.takeStep(ctx, sr, mm, st)
+		if err == nil {
+			if st.final {
+				done = append(done, st.p)
+			}
+			continue
 		}
-		now := im.Clock.Now().UnixMilli()
-		for from, to := range cars {
-			if err := q.RenameSubtitleFile(ctx, dbgen.RenameSubtitleFileParams{MediaFileID: p.mf.ID, OldPath: filepath.ToSlash(from),
-				NewPath: filepath.ToSlash(to), Now: now}); err != nil {
-				return err
+		im.renumberProblem(ctx, st.p, err)
+		for _, rest := range chain[i+1:] {
+			if rest.final && rest.p != st.p {
+				im.renumberProblem(ctx, rest.p, fmt.Errorf("%s%s's file, which keeps its name for now (each file's new name is the next one's old name)",
+					renumberWaits, episodesLabel(st.p.eps)))
 			}
 		}
-		for _, e := range p.eps {
-			data, _ := json.Marshal(map[string]any{"from": filepath.ToSlash(p.from), "path": filepath.ToSlash(p.to), "sidecars": len(cars),
-				"label": decision.EpisodeLabel(int(e.SeasonNumber), nil, []int{int(e.EpisodeNumber)}, false), "why": "renumbered"})
-			if _, err := q.AddHistory(ctx, dbgen.AddHistoryParams{At: now, ItemKind: "episode", ItemID: e.ID, SeriesID: sr.ID, Event: "renamed",
-				SourceTitle: p.mf.SceneName, QualityID: p.mf.QualityID, DataJson: string(data)}); err != nil {
-				return err
+		if first := chain[0]; !first.final && i > 0 {
+			back := renameStep{p: first.p, src: first.dst, dst: first.src}
+			if err := im.takeStep(ctx, sr, mm, back); err != nil {
+				im.renumberProblem(ctx, first.p, fmt.Errorf("it waits under a temporary name, %s, for the files it swaps names with: %w",
+					filepath.Base(first.dst), err))
 			}
 		}
-		return q.ClearRenumberedFile(ctx, p.mf.ID)
-	})
-	if err != nil {
-		// The records still name the old file: put it back.
-		for from, to := range cars {
-			_ = im.Rename(to, from)
-		}
-		if berr := im.Rename(p.to, p.from); berr != nil {
-			im.Log.Error("a renamed episode file couldn't be recorded or put back", "file", p.to, "was", p.from, "err", err, "back_err", berr)
-		}
-		return fmt.Errorf("record the new name: %w", err)
+		break
 	}
-	return nil
+	return done
 }
 
-// renameSidecars renames the files named after a video (subtitles, an
-// .nfo: "<name>.en.srt") to go with its new name, and returns them, old to
-// new. One whose new name is taken keeps its own.
-func (im *Importer) renameSidecars(from, to string) map[string]string {
-	dir := filepath.Dir(from)
-	stem := strings.TrimSuffix(filepath.Base(from), filepath.Ext(from)) + "."
-	newStem := strings.TrimSuffix(to, filepath.Ext(to)) + "."
-	entries, err := os.ReadDir(dir)
-	if err != nil {
-		return nil
+// renumberTemp is the temporary name a file steps aside to on a loop:
+// beside it, named so nothing else is named after it.
+func renumberTemp(p *renumberedRename) string {
+	name := fmt.Sprintf("stayarr-renumbering-%d-%s", p.mf.ID, filepath.Base(p.from))
+	if len(name) > 200 {
+		name = fmt.Sprintf("stayarr-renumbering-%d%s", p.mf.ID, strings.ToLower(filepath.Ext(p.from)))
 	}
-	out := map[string]string{}
-	for _, de := range entries {
-		name := de.Name()
-		if de.IsDir() || !strings.HasPrefix(name, stem) || parser.IsVideoExtension(filepath.Ext(name)) {
-			continue
-		}
-		src, dst := filepath.Join(dir, name), newStem+strings.TrimPrefix(name, stem)
-		if _, err := os.Lstat(dst); err == nil {
-			im.Log.Warn("a sidecar keeps its name: its new one is taken", "file", src, "new", filepath.Base(dst))
-			continue
-		}
-		if err := im.Rename(src, dst); err != nil {
-			im.Log.Warn("a sidecar keeps its name", "file", src, "err", err)
-			continue
-		}
-		out[src] = dst
+	return filepath.Join(filepath.Dir(p.from), name)
+}
+
+// renumberWaits begins the problem of a file that only waits on another
+// file's rename (whose own problem says why).
+const renumberWaits = "it waits on "
+
+// RenumberWaiting reports whether a renumbered file's recorded problem is
+// only that it waits on another file's, so the System screen can name the
+// one in the way first.
+func RenumberWaiting(problem string) bool { return strings.Contains(problem, ": "+renumberWaits) }
+
+// renumberProblem records why a file keeps its name, for the System
+// screen, and logs it when it's new.
+func (im *Importer) renumberProblem(ctx context.Context, p *renumberedRename, err error) {
+	why := fmt.Sprintf("%s's file keeps its old name, %s: %v.", episodesLabel(p.eps), filepath.Base(p.from), err)
+	if why != p.problem {
+		im.Log.Warn("an episode file TMDB renumbered keeps its name for now", "series_id", p.eps[0].SeriesID, "file", filepath.Base(p.from), "why", why)
 	}
-	return out
+	p.problem = why
+	if err := im.DB.Q.SetRenumberedProblem(ctx, dbgen.SetRenumberedProblemParams{MediaFileID: p.mf.ID, Problem: why, At: im.Clock.Now().UnixMilli()}); err != nil {
+		im.Log.Warn("record why a renumbered file keeps its name", "media_file_id", p.mf.ID, "err", err)
+	}
 }
 
 func (im *Importer) clearRenumbered(ctx context.Context, id int64) {
 	if err := im.DB.Q.ClearRenumberedFile(ctx, id); err != nil {
 		im.Log.Warn("clear a renumbered file's mark", "media_file_id", id, "err", err)
 	}
+}
+
+// exists reports whether something is at p (or might be: an error other
+// than "not there" counts as there).
+func exists(p string) bool {
+	_, err := os.Lstat(p)
+	return !errors.Is(err, os.ErrNotExist)
 }

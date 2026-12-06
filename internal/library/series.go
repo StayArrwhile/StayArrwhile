@@ -385,7 +385,7 @@ type episodeRow struct {
 
 // syncEpisodes brings seasons and episodes in line with TMDB. New seasons
 // follow monitor_new; new episodes in a known season follow that season.
-// Episodes TMDB dropped are kept (they may have files).
+// Episodes TMDB dropped are kept while they hold anything (followRenumbered).
 func (s *Series) syncEpisodes(ctx context.Context, sr dbgen.Series, t *tmdb.TV) error {
 	seasons, err := s.DB.Q.ListSeasons(ctx, sr.ID)
 	if err != nil {
@@ -414,7 +414,7 @@ func (s *Series) syncEpisodes(ctx context.Context, sr dbgen.Series, t *tmdb.TV) 
 		}
 	}
 	s.numberAbsolute(ctx, sr, t, rows)
-	if err := s.followRenumbered(ctx, sr, rows); err != nil {
+	if rows, err = s.followRenumbered(ctx, sr, rows); err != nil {
 		return err
 	}
 	for _, r := range rows {

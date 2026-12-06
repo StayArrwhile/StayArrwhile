@@ -78,6 +78,13 @@ func (j *Jobs) dropMissingEpisodeFile(ctx context.Context, sr dbgen.Series, mf d
 	}
 	defer unlock()
 	return j.dropMissing(ctx, mf, func(q *dbgen.Queries) error {
+		// A rename of a renumbered file a stop interrupted: it is at the
+		// name it was going to, and the next refresh records it there.
+		if rf, err := q.GetRenumberedFile(ctx, mf.ID); err == nil && rf.RenamingTo != "" {
+			if _, err := os.Lstat(filepath.FromSlash(rf.RenamingTo)); err == nil {
+				return errStillThere
+			}
+		}
 		eps, err := q.ListEpisodesByFile(ctx, &mf.ID)
 		if err != nil {
 			return err

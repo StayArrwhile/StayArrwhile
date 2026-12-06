@@ -16,7 +16,8 @@ import (
 // Jellyfin read the number from the name. With "Rename imported episodes"
 // on, a refresh now renames each such file to match, with its subtitles,
 // in an order that never lands one on another (E04's file moves on before
-// E03's takes its old name). With renaming off, a busy series, or a new
+// E03's takes its old name), once the new numbering has held for half a
+// day. With renaming off, before then, with the series busy, or with a new
 // name taken by a file that isn't moving, the files keep their names until
 // a later refresh can rename them; nothing is overwritten.
 func TestRenumberedEpisodeFilesTakeTheirNewNames(t *testing.T) {
@@ -91,8 +92,12 @@ func TestRenumberedEpisodeFilesTakeTheirNewNames(t *testing.T) {
 	}
 	kept("renaming off")
 
-	// On, but an import has the series: left for the next refresh.
+	// On, but the new numbering hasn't held for half a day yet.
 	mediaSettings(t, w.filmWorld, map[string]any{"renameEpisodes": true})
+	refresh()
+	kept("not held long enough")
+
+	// It has, but an import has the series: left for the next refresh.
 	unlock := w.h.app.Items.Lock("series", sid)
 	refresh()
 	unlock()
