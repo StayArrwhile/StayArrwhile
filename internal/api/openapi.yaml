@@ -5569,7 +5569,7 @@ components:
         itemId: { type: integer, format: int64 }
         downloadId: { type: integer, format: int64 }
         title: { type: string }
-        action: { type: string, enum: [rescued, asked, kept, gave_up, recovered, retried, healed, paused, resumed, warned, stopped, resolved, cleaned, lowered, raised, saving, eased, replacing] }
+        action: { type: string, enum: [rescued, asked, kept, gave_up, recovered, retried, healed, paused, resumed, warned, stopped, resolved, cleaned, lowered, raised, saving, eased] }
         outcome: { type: string, enum: [done, failed, waiting] }
         reason: { type: string }
         detail: { type: string }
@@ -6430,7 +6430,7 @@ components:
           type: array
           maxItems: 5000
           items: { type: integer, format: int64 }
-          description: "A series' episodes whose files to keep (left out: every episode file of the series that doesn't fit)"
+          description: "A series' episodes whose files to keep (left out: every episode file of the series, whether it fits now or not: a kept file stays kept should it stop fitting)"
         kept: { type: boolean }
 
     GrabInput:

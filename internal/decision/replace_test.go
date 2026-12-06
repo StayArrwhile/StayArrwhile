@@ -72,3 +72,21 @@ func TestAReplaceRefusesACopyOfUnknownSize(t *testing.T) {
 		t.Fatalf("an 8 GiB copy is refused: %+v", d.Rejections)
 	}
 }
+
+// A release over episode files is held to the highest floor among the
+// files it replaces, each file's own: never the series' lowest.
+func TestAReleaseIsHeldToTheFloorOfTheFilesItReplaces(t *testing.T) {
+	r := &Replace{Episodes: map[int64]int64{701: 1, 702: 2, 703: 2}, FileEpisodes: map[int64][]int64{1: {701}, 2: {702, 703}},
+		FileFloor: map[int64]int{1: 2160, 2: 1080}}
+	for _, c := range []struct {
+		eps  []int64
+		want int
+	}{{[]int64{701}, 2160}, {[]int64{702, 703}, 1080}, {[]int64{701, 702, 703}, 2160}, {[]int64{704}, 0}} {
+		if got := r.Floor(c.eps); got != c.want {
+			t.Errorf("Floor(%v) = %d, want %d", c.eps, got, c.want)
+		}
+	}
+	if got := (&Replace{MinResolution: 1080}).Floor(nil); got != 1080 {
+		t.Errorf("a film's floor: %d", got)
+	}
+}

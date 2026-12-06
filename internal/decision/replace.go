@@ -7,8 +7,8 @@ import (
 )
 
 // Replace is a search for a copy that fits its profile, over a file that
-// doesn't (CheckFit): the title page's "Replace with a copy that fits", or
-// a Needs you card's or Select mode's for many. Over that file the engine
+// doesn't (CheckFit): the title page's "Replace with a copy that fits". Over
+// that file the engine
 // takes the best release that fits, even one of a lower quality than the
 // file: its cutoff and the upgrade rule don't apply, since a file that
 // breaks the profile is no measure of better. Every other rule holds, and a
@@ -16,10 +16,17 @@ import (
 // Only a replace search sets it, after checking the file still doesn't fit;
 // the importer checks again before a lower quality goes in.
 type Replace struct {
-	// MinResolution is the lowest resolution a copy may have: the file's
-	// own, or with a lower quality allowed the next one down its profile
-	// takes (LowerFloor); 0: any (a file of no known resolution).
+	// MinResolution is the lowest resolution a film's copy may have: the
+	// file's own, or with a lower quality allowed the next one down its
+	// profile takes (LowerFloor); 0: any (a file of no known resolution).
 	MinResolution int
+	// FileFloor is the same for each episode file that doesn't fit (by
+	// file id): a release is held to the highest floor among the files it
+	// replaces, each file's own and never the series' lowest.
+	FileFloor map[int64]int
+	// Lower: the floors are one step down (a person allowed it), not the
+	// files' own resolutions.
+	Lower bool
 	// For a series: Episodes maps each episode whose file doesn't fit to
 	// that file, FileEpisodes each such file to every episode it holds, and
 	// Fitting are the episodes whose file fits. A release replaces only
@@ -77,17 +84,40 @@ func (r *Replace) Covers(episodeIDs []int64) bool {
 	return hit
 }
 
-// checkLowerThanFile keeps a replacement at the file's own resolution
-// unless the person allowed lower.
+// Floor is the lowest resolution a release over these episodes (none: a
+// film) may have: a film's MinResolution, or the highest floor among the
+// episode files that don't fit it would replace (0: any).
+func (r *Replace) Floor(episodeIDs []int64) int {
+	if len(r.FileFloor) == 0 {
+		return r.MinResolution
+	}
+	floor := 0
+	for _, e := range episodeIDs {
+		if f, ok := r.Episodes[e]; ok {
+			floor = max(floor, r.FileFloor[f])
+		}
+	}
+	return floor
+}
+
+// checkLowerThanFile keeps a replacement at the resolution of the file it
+// replaces unless the person allowed one step down.
 func checkLowerThanFile(s *evalState) string {
-	if !s.replace || s.ctx.Replace.MinResolution <= 0 || s.q.Resolution >= s.ctx.Replace.MinResolution {
+	if !s.replace {
+		return ""
+	}
+	floor := s.ctx.Replace.Floor(s.item.EpisodeIDs)
+	if floor <= 0 || s.q.Resolution >= floor {
 		return ""
 	}
 	got := "unknown resolution"
 	if s.q.Resolution > 0 {
 		got = fmt.Sprintf("%dp", s.q.Resolution)
 	}
-	return fmt.Sprintf("%s is lower than your file's %dp: allow a lower quality to take it", got, s.ctx.Replace.MinResolution)
+	if s.ctx.Replace.Lower {
+		return fmt.Sprintf("%s is more than one step down from your file: %dp is as low as a copy goes", got, floor)
+	}
+	return fmt.Sprintf("%s is lower than your file's %dp: allow a lower quality to take it", got, floor)
 }
 
 // LowerFloor is the resolution a copy may go down to over a file of res
@@ -139,20 +169,4 @@ func checkNoSpare(s *evalState) string {
 		return ""
 	}
 	return fmt.Sprintf("%s is within 5%% of your size formats: that close it would score %d, under the minimum of %d", ShownBytes(s.cand.Size), at, min)
-}
-
-// NothingFits reports whether a replace search's verdicts hold for now: no
-// copy was taken, and the closest candidates were turned down for good,
-// not for what passes (seeders, a download on its way, a resting indexer).
-// No candidates at all is nothing that fits too.
-func NothingFits(ds []Decision) bool {
-	if len(ds) == 0 {
-		return true
-	}
-	for _, d := range closest(ds) {
-		if d.Accepted() || d.TemporarilyRejected() {
-			return false
-		}
-	}
-	return true
 }

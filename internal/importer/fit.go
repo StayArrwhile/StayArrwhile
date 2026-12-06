@@ -41,7 +41,7 @@ func fitVerdict(dctx *decision.Context, item decision.Item, f decision.FileFacts
 	if len(ms) == 0 {
 		return nil, false
 	}
-	if (o.Force && slices.Contains(o.Answered, CodeDoesntFit)) || chosenDespite(dctx, item, f, grabbed, ms, whole) {
+	if o.settled(CodeDoesntFit) || chosenDespite(dctx, item, f, grabbed, ms, whole) {
 		return ms, false
 	}
 	return ms, true
@@ -169,6 +169,13 @@ func fileLanguages(item decision.Item, release string, grabbed decision.Decision
 	return decision.NamedLanguages(named, grabbed.Candidate.Languages, fromFile)
 }
 
+// settled reports whether a person answered a card of this code for the
+// download with Import anyway (or Replace anyway): only that card's own
+// answer settles its check.
+func (o Options) settled(code string) bool {
+	return o.Force && slices.Contains(o.Answered, code)
+}
+
 // skipsAudio says whether the audio check is settled by a person's Import
 // anyway: on its own card, or on any card but the doesn't-fit one, which
 // says nothing of the audio (the check still runs after it).
@@ -253,7 +260,7 @@ func notUpgrade(dctx *decision.Context, existing *decision.ExistingFile, q parse
 func (im *Importer) filmChecks(ctx context.Context, dctx *decision.Context, film dbgen.Film, item decision.Item, d dbgen.Download,
 	q parser.QualityResult, score int, group string, langs []string, video FileInfo, grabbed decision.Decision, files []FileInfo, o Options) (*replaceOver, []decision.Misfit, *Blocked) {
 	over := im.overMisfit(ctx, grabbed, film.FileID)
-	if over == nil && !o.Force && im.keptOver(ctx, grabbed, film.FileID) {
+	if over == nil && !o.settled(CodeKeptFile) && im.keptOver(ctx, grabbed, film.FileID) {
 		return nil, nil, keptHold(files)
 	}
 	if over == nil {
