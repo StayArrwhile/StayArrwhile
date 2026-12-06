@@ -168,8 +168,10 @@ func better(ctx *Context, a, b Decision) bool {
 	if a.Fallback != b.Fallback && a.Accepted() {
 		return !a.Fallback
 	}
-	if a.QualityRank != b.QualityRank {
-		return a.QualityRank > b.QualityRank
+	// A 2160p that names no source ranks just below a named Bluray-1080p
+	// (rankAt); every other quality where the ladder puts it.
+	if ra, rb := ctx.Profile.decisionAt(a), ctx.Profile.decisionAt(b); ra != rb {
+		return ra > rb
 	}
 	// While the disk fills up, a much smaller release of the same quality
 	// goes first, ahead of the score (F18).

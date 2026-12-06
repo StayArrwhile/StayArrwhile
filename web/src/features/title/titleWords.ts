@@ -158,6 +158,9 @@ export function copyChips(c: FileCopy, wanted: string[] = []): CopyChip[] {
     if (text && !out.some((x) => x.text === text)) out.push({ text, tone })
   }
   add(c.resolution)
+  // v0.4.5: the release name says the picture isn't what its label says.
+  if (c.upscaled) add('Upscaled from a lower resolution', 'warn')
+  if (c.interpolated) add('Interpolated to a higher frame rate', 'warn')
   add(c.source)
   add(c.videoCodec)
   c.hdr.forEach((h) => add(h))

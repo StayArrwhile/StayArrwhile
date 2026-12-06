@@ -481,7 +481,7 @@ func (im *Importer) importFilm(ctx context.Context, d dbgen.Download, o Options)
 		_, score = decision.ScoreFormats(dctx.Formats, dctx.Profile, decision.FormatInput{Title: d.Title, Parsed: parsed, Quality: q.Quality,
 			Languages: decision.ResolveLanguages(parsed.Languages, film.OriginalLanguage), OriginalLanguage: film.OriginalLanguage, Size: video.Size})
 	}
-	if held := notUpgrade(dctx, item.Existing, q, score, releaseGroup(grabbed, parsed), files, o); held != nil {
+	if held := notUpgrade(dctx, item.Existing, q, score, releaseGroup(grabbed, parsed), !sourceNamed(false, filepath.Base(video.Name), d.Title, grabbed.Candidate.Title), files, o); held != nil {
 		return held
 	}
 	keep, held := im.filmFit(ctx, dctx, item, d, q, parsed.Languages, video, grabbed, files, o)

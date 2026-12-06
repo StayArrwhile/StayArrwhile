@@ -103,7 +103,7 @@ func TestRadarrCompat(t *testing.T) {
 	expect(t, tool.do("PUT", "/api/v3/customformat/"+jsonNum(cfID), created, nil), http.StatusAccepted)
 	var cfs []map[string]any
 	expect(t, tool.do("GET", "/api/v3/customformat", nil, &cfs), http.StatusOK)
-	if len(cfs) != 5 { // the four v0.2.1 video formats and this one
+	if len(cfs) != 7 { // the four v0.2.1 video formats, Upscaled and Interpolated (v0.4.5), and this one
 		t.Fatalf("formats = %v", cfs)
 	}
 

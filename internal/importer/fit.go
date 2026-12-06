@@ -225,13 +225,15 @@ func keepMisfit(ctx context.Context, q *dbgen.Queries, fileID int64, keep []deci
 // notUpgrade holds a film's import that is no longer an upgrade over the
 // file it now has (another import may have come first). group is the
 // release's group (releaseGroup): a repack replaces only its own group's.
-func notUpgrade(dctx *decision.Context, existing *decision.ExistingFile, q parser.QualityResult, score int, group string, files []FileInfo, o Options) *Blocked {
+// guessed: none of the download's names gives its source, so a 2160p ranks
+// as the engine ranked it, below a named Bluray-1080p (v0.4.5).
+func notUpgrade(dctx *decision.Context, existing *decision.ExistingFile, q parser.QualityResult, score int, group string, guessed bool, files []FileInfo,
+	o Options) *Blocked {
 	if existing == nil || o.Force {
 		return nil
 	}
-	rank, _ := dctx.Profile.Rank(q.Quality.ID)
 	propers := dctx.Settings.PropersAndRepacks
-	if decision.IsUpgrade(dctx.Profile, existing, rank, score, q.Revision, group, false, propers) {
+	if decision.IsUpgradeOf(dctx.Profile, existing, q.Quality.ID, guessed, score, q.Revision, group, false, propers) {
 		return nil
 	}
 	have, _ := quality.ByID(existing.QualityID)
