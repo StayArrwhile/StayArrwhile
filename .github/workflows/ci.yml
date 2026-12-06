@@ -332,9 +332,16 @@ jobs:
         run: make lint
       # vitest runs beside the Go tests (which mostly wait), and its step
       # below waits for it and shows its output.
+      # - set +e: GitHub runs a step as bash -e, and the subshell inherits
+      #   it, so a failing vitest left before its exit code was written,
+      #   and the step below waited out its 10 minutes and printed nothing.
+      # - vitest is timeout(1)'s own child (not make's, whose shell dies at
+      #   once on SIGTERM): timeout stops it at 8 minutes (it takes about
+      #   one), waits for it to say what was still running (web/src/test/
+      #   stillRunning.ts) and exit, and kills it 30 s later if it can't.
       - name: Web unit tests (vitest), started
         if: ${{ !cancelled() && steps.ready.conclusion != 'skipped' && steps.ready.conclusion != 'cancelled' }}
-        run: ( make test-web > "$RUNNER_TEMP/vitest.log" 2>&1; echo $? > "$RUNNER_TEMP/vitest.code" ) &
+        run: ( set +e; cd web && timeout -k 30s 8m ./node_modules/.bin/vitest run > "$RUNNER_TEMP/vitest.log" 2>&1; echo $? > "$RUNNER_TEMP/vitest.code" ) &
       - name: Go unit tests (go test -short; deploy/ci-unit.sh)
         if: ${{ !cancelled() && steps.ready.conclusion != 'skipped' && steps.ready.conclusion != 'cancelled' }}
         run: sh deploy/ci-unit.sh
@@ -342,9 +349,14 @@ jobs:
         if: ${{ !cancelled() && steps.ready.conclusion != 'skipped' && steps.ready.conclusion != 'cancelled' }}
         timeout-minutes: 10
         run: |
+          trap 'cat "$RUNNER_TEMP/vitest.log" 2> /dev/null || echo "vitest left no output"' EXIT
           while [ ! -f "$RUNNER_TEMP/vitest.code" ]; do sleep 1; done
-          cat "$RUNNER_TEMP/vitest.log"
-          exit "$(cat "$RUNNER_TEMP/vitest.code")"
+          code=$(cat "$RUNNER_TEMP/vitest.code")
+          case "$code" in
+            124) echo "::error::vitest didn't finish within 8 minutes (it takes about one) and was stopped: what was still running is at the end of its output below" ;;
+            137) echo "::error::vitest didn't finish within 8 minutes and didn't stop when asked, so it was killed: its output below ends where it hung" ;;
+          esac
+          exit "$code"
 
       - name: Go caches, save
         if: ${{ !cancelled() && steps.gocache.conclusion == 'success' && (github.ref == 'refs/heads/main' || steps.gocache.outputs.cache-matched-key == '') }}
@@ -583,6 +595,33 @@ jobs:
           compression-level: 0 # docker save keeps the layers compressed (tools/ci/full-part.mjs)
           overwrite: true # a re-run of this job replaces it
 
+  # Windows PowerShell 5.1, which runs install.ps1 on people's PCs (install.cmd)
+  # and the release command on the release PC: every script parses under it,
+  # and the installer's, the release command's and the privacy check's tests
+  # run under it (tools/ci/windows-powershell.ps1). Everywhere else they run
+  # under pwsh on Linux. Beside Full's parts, when they run; Full's verdict
+  # needs it.
+  full-windows:
+    name: Full, Windows PowerShell
+    needs: [quick, quick-pc, changes]
+    if: >-
+      ${{ !cancelled()
+      && (needs.quick.outputs.passed == 'true' || needs.quick-pc.result == 'success')
+      && needs.changes.outputs.docs_only != 'true'
+      && (github.event_name == 'merge_group' || inputs.simulate == 'merge-group'
+      || github.event_name == 'pull_request' && !github.event.pull_request.draft
+      || (github.event_name == 'push' && github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch') && ((inputs.full_runner && inputs.full_runner != 'default') && inputs.full_runner || vars.FULL_RUNNER || 'pc') == 'hosted') }}
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # the privacy check's test reads an old release's files
+      - name: Every script parses, and the tests pass, under Windows PowerShell 5.1
+        shell: powershell
+        run: .\tools\ci\windows-powershell.ps1
+
   # Full in parts: FULL_RUNNER=hosted (the public repo), a fork's pull
   # request, or split-pc (trials on the build PC). Each part fits one of
   # GitHub's standard runners: 4 CPUs, 16 GB of memory, about 14 GB of disk.
@@ -684,7 +723,7 @@ jobs:
   # once Quick did, saying so, with no parts to wait for.
   full-split:
     name: ${{ (github.event_name == 'merge_group' || inputs.simulate == 'merge-group' || github.event_name == 'pull_request' && !github.event.pull_request.draft || (github.event_name == 'push' && github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch') && ((inputs.full_runner && inputs.full_runner != 'default') && inputs.full_runner || vars.FULL_RUNNER || 'pc') == 'hosted' || ((inputs.full_runner && inputs.full_runner != 'default') && inputs.full_runner || vars.FULL_RUNNER) == 'split-pc' && contains(fromJSON('["GREMLINX/StayArrwhile", "StayArrwhile/StayArrwhile"]'), github.repository) && contains(fromJSON('["push", "workflow_dispatch"]'), github.event_name) && (github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main') && inputs.simulate != 'merge-group') && 'Full (in parts)' || 'Full (not run here)' }}
-    needs: [quick, quick-pc, changes, full-base, full-part]
+    needs: [quick, quick-pc, changes, full-base, full-part, full-windows]
     if: >-
       ${{ !cancelled() && (github.event_name == 'merge_group' || inputs.simulate == 'merge-group'
       || github.event_name == 'pull_request' && !github.event.pull_request.draft
@@ -707,8 +746,8 @@ jobs:
       - name: Every part passed?
         if: runner.environment == 'github-hosted' && needs.changes.outputs.docs_only != 'true'
         run: |
-          echo "Quick passed: ${{ needs.quick.outputs.passed == 'true' || needs.quick-pc.result == 'success' }}. The base image: ${{ needs.full-base.result }}. Full's parts: ${{ needs.full-part.result }}"
-          exit ${{ (needs.quick.outputs.passed == 'true' || needs.quick-pc.result == 'success') && needs.full-base.result == 'success' && needs.full-part.result == 'success' && '0' || '1' }}
+          echo "Quick passed: ${{ needs.quick.outputs.passed == 'true' || needs.quick-pc.result == 'success' }}. The base image: ${{ needs.full-base.result }}. Full's parts: ${{ needs.full-part.result }}. Windows PowerShell: ${{ needs.full-windows.result }}"
+          exit ${{ (needs.quick.outputs.passed == 'true' || needs.quick-pc.result == 'success') && needs.full-base.result == 'success' && needs.full-part.result == 'success' && needs.full-windows.result == 'success' && '0' || '1' }}
       - name: Every part passed? (build PC)
         if: runner.environment == 'self-hosted'
         shell: cmd

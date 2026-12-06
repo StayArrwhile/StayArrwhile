@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { execFileSync } from 'node:child_process'
-import { axe, login, openPalette, openTab, showGrid, titleMenu } from './helpers'
+import { axe, call, login, openPalette, openTab, showGrid, titleMenu, waitForJob } from './helpers'
 
 // Phase 2: films end to end through the UI against the fakes (TMDB,
 // Torznab, qBittorrent), plus axe-core on every new route.
@@ -161,6 +161,15 @@ test('films grid stays virtualised with 10,000 films', async ({ page }) => {
     },
   )
   await login(page)
+  // The seed's files are made up: one minute after a fresh install starts,
+  // its first disk scan takes them off disk (about ten seconds for these
+  // 10,000), and the newest of these films becomes the first wanted card on
+  // Films. Depending on the runner, that landed in the middle of the tests
+  // below or not. The scan runs here instead, so every test after this one
+  // sees what it leaves.
+  test.setTimeout(120_000)
+  await call(page, 'POST', '/system/schedules/disk_scan/run')
+  await waitForJob(page, 'disk_scan')
   const started = Date.now()
   await page.goto('/films')
   // Films opens in Rows (v0.3.0); the grid is one click away.
