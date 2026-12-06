@@ -199,9 +199,10 @@ RUN --mount=type=cache,id=stayarr-ci-gobuild,target=/root/.cache/go-build \
     sh deploy/ci-unit.sh \
  && touch /passed
 
-# vitest alone (the web stage also builds Storybook).
+# vitest alone (the web stage also builds Storybook), stopped at 8 minutes
+# if it hangs, as in Quick (it takes about one).
 FROM base AS vitest
-RUN make test-web \
+RUN timeout -k 30s 8m make test-web \
  && touch /passed
 
 # Quick, on the build PC: when GitHub's hosted runners can't take it

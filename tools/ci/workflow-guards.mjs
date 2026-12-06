@@ -16,6 +16,11 @@
 //   - an upload whose path has a folder or file starting with a dot (.stress/)
 //     sets include-hidden-files: true: upload-artifact skips them by default,
 //     and the upload only warns "No files were found";
+//   - work started in the background with its output in a log under
+//     $RUNNER_TEMP (vitest beside the Go tests) runs under timeout(1),
+//     stopped before the step that waits for it times out, and that log is
+//     printed in a trap on EXIT: a vitest that hung ran out its step's time
+//     and left nothing to read;
 //   - values a fork controls (its branch name, a title, a body, a commit
 //     message) reach a script only through env, never pasted into it;
 //   - main's required checks (tools/ci/go-public.mjs) come only from runs
@@ -186,6 +191,46 @@ export function auditUploads(text) {
   return problems
 }
 
+/** A timeout(1) duration (8m, 90s, 1h, 300) in minutes, or NaN. */
+function limitMinutes(command) {
+  const m = /\btimeout\s+(?:(?:-[ks]\s+\S+|--\S+)\s+)*(\d+(?:\.\d+)?)([smhd]?)(?=\s)/.exec(command)
+  if (!m) return NaN
+  return Number(m[1]) * { '': 1 / 60, s: 1 / 60, m: 1, h: 60, d: 1440 }[m[2]]
+}
+
+/**
+ * Problems with work a step starts in the background for a later step to
+ * wait for, writing its output to a log under $RUNNER_TEMP (vitest beside
+ * the Go tests): it runs under timeout(1), stopped before the waiting
+ * step's timeout-minutes, and a later step prints the log in a trap on
+ * EXIT, so it is shown however that step ends. A vitest that hung once ran
+ * out its step's time and left nothing to read.
+ */
+export function auditBackground(text) {
+  const lines = text.split(/\r?\n/)
+  const problems = []
+  lines.forEach((line, i) => {
+    const log = /[^&]&\s*$/.test(line) && /\s>\s*"?(\$RUNNER_TEMP\/[\w.-]+\.log)"?/.exec(line)?.[1]
+    if (!log) return
+    if (!/\btimeout\s/.test(line)) {
+      problems.push(`line ${i + 1}: the work started in the background (its output in ${log}) runs without timeout(1): a hang lasts until the step waiting for it is killed`)
+    }
+    const at = lines.findIndex((l, j) => j > i && /\btrap\s+'[^']*'\s+EXIT\b/.test(l) && l.includes(`cat "${log}"`))
+    if (at < 0) {
+      problems.push(`line ${i + 1}: no later step prints ${log} in a trap on EXIT (trap 'cat "${log}"' EXIT), so a step that fails or runs out of time shows nothing`)
+      return
+    }
+    // The waiting step's timeout-minutes, from its own lines.
+    let step = at
+    while (step > 0 && !/^\s*-\s/.test(lines[step])) step--
+    const minutes = Number(lines.slice(step, at).find((l) => /^\s*timeout-minutes:/.test(l))?.replace(/^\s*timeout-minutes:\s*/, '') ?? NaN)
+    if (minutes && !(limitMinutes(line) < minutes)) {
+      problems.push(`line ${i + 1}: timeout(1) stops the work in ${log} no sooner than its step's timeout-minutes (${minutes}): stop it sooner, so the step lives to print it`)
+    }
+  })
+  return problems
+}
+
 const LITERAL = "'((?:[^']|'')*)'"
 const unquote = (s) => s.replaceAll("''", "'")
 // ${{ (C) && '<required>' || '<other>' }}: a name that is the required one exactly when C.
@@ -286,7 +331,7 @@ export function requiredCheckCount(workflows, required = REQUIRED_CHECKS) {
 /** The problems with one workflow file's text, as sentences. */
 export function auditWorkflow(text) {
   const lines = text.split(/\r?\n/)
-  const problems = [...auditUses(text), ...auditUploads(text), ...auditRequiredNames(text)]
+  const problems = [...auditUses(text), ...auditUploads(text), ...auditBackground(text), ...auditRequiredNames(text)]
 
   const onStart = lines.findIndex((l) => /^(on|"on"|'on'):/.test(l))
   const onBlock = []
@@ -379,7 +424,7 @@ export function auditRepo(root = ROOT) {
       } catch {
         continue
       }
-      out.push({ file: `.github/actions/${d.name}/${name}`, problems: [...auditUses(text), ...auditUploads(text)] })
+      out.push({ file: `.github/actions/${d.name}/${name}`, problems: [...auditUses(text), ...auditUploads(text), ...auditBackground(text)] })
     }
   }
   return out

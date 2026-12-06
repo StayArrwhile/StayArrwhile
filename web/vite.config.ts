@@ -40,5 +40,8 @@ export default defineConfig({
     setupFiles: ['./src/test/setup.ts'],
     include: ['src/**/*.test.{ts,tsx}'],
     css: false,
+    // stillRunning names the tests still running when CI's time limit
+    // stops a run that hangs (src/test/stillRunning.ts).
+    reporters: ['default', './src/test/stillRunning.ts'],
   },
 })

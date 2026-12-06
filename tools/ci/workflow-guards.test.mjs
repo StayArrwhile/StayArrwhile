@@ -110,6 +110,31 @@ test('an upload of a hidden folder or file must include hidden files', () => {
   assert.match(auditUploads(upload('.stress/').replace(/^ {6}/gm, '    ')).join(), /include-hidden-files/)
 })
 
+test('work started in the background runs under a time limit, and its log is always printed', () => {
+  const steps = ({ start = 'timeout -k 30s 8m make test-web', trap = true, minutes = 10 } = {}) =>
+    [
+      `      - run: ( ${start} > "$RUNNER_TEMP/vitest.log" 2>&1; echo $? > "$RUNNER_TEMP/vitest.code" ) &`,
+      '      - run: sh deploy/ci-unit.sh',
+      '      - name: Web unit tests (vitest)',
+      `        timeout-minutes: ${minutes}`,
+      '        run: |',
+      trap ? `          trap 'cat "$RUNNER_TEMP/vitest.log"' EXIT` : '',
+      '          while [ ! -f "$RUNNER_TEMP/vitest.code" ]; do sleep 1; done',
+      '          exit "$(cat "$RUNNER_TEMP/vitest.code")"',
+    ]
+      .filter(Boolean)
+      .join('\n')
+  assert.deepEqual(problems(workflow(job({ steps: steps() }))), [])
+  has(workflow(job({ steps: steps({ start: 'make test-web' }) })), /runs without timeout\(1\)/)
+  has(workflow(job({ steps: steps({ trap: false }) })), /in a trap on EXIT/)
+  // Stopped no sooner than the step that waits for it gives up: the step dies first, silent.
+  has(workflow(job({ steps: steps({ minutes: 8 }) })), /no sooner than its step's timeout-minutes \(8\)/)
+  has(workflow(job({ steps: steps({ start: 'timeout 600 make test-web' }) })), /no sooner than/)
+  assert.deepEqual(problems(workflow(job({ steps: steps({ start: 'timeout 300 make test-web' }) }))), [])
+  // Background work that writes no log a step reads (the disk clean-up) is left alone.
+  assert.deepEqual(problems(workflow(job({ steps: '      - run: ( sudo rm -rf /opt/ghc; touch "$RUNNER_TEMP/room-cleared" ) > /dev/null 2>&1 &' }))), [])
+})
+
 test('a checkout must not keep its credentials', () => {
   const bare = workflow(job({}).replace('          persist-credentials: false\n', ''))
   has(bare, /keeps its credentials/)
