@@ -39,12 +39,13 @@ func sizeCtx(t *testing.T, name string, defs []decision.QualityDefinition) *deci
 }
 
 // atReal is newMisfits for a release grabbed as grabbed whose real size is
-// size, scored at that size as AtRealSize scores it.
+// size, scored at that size and at the grabbed size as AtRealSize scores
+// them, by the profile as it is.
 func atReal(ctx *decision.Context, item decision.Item, grabbed decision.Decision, size int64) []decision.Misfit {
 	c := grabbed.Candidate
 	c.Size = size
 	now := decision.Score(ctx, item, c)
-	return newMisfits(ctx, item, grabbed, size, now.Score, now.Formats)
+	return newMisfits(ctx, item, baseline(judged{grabbed: grabbed, dctx: ctx, item: item}), size, now.Score, now.Formats)
 }
 
 func codesOf(ms []decision.Misfit) map[string]bool {
