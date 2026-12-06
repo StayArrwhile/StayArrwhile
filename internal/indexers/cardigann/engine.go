@@ -1052,7 +1052,7 @@ func (e *Engine) release(res map[string]any, pageURL *url.URL) (newznab.Release,
 	}
 	// As Jackett: the download link identifies a release (a details page can list several).
 	r.GUID = firstNonEmpty(r.Link, r.MagnetURL, r.InfoURL)
-	r.Size = ParseSize(get("size"))
+	r.Size, r.SizeText = e.pageSize(get("size"))
 	r.Grabs = ParseInt(get("grabs"))
 	r.Seeders = ParseInt(get("seeders"))
 	leech := ParseInt(get("leechers"))
