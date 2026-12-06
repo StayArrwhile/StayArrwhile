@@ -30,7 +30,18 @@ A release is one pull request, one command, and the owner's check of the draft. 
 
   Tell the command where it is in one of three ways: `-PrivateDir <folder>`, the environment variable `STAYARR_PRIVATE_DIR`, or the folder on the first line of `.dev\private-dir.txt` in the checkout. Without one, it stops and says so.
 - **`.dev\owner-details.txt`** in the checkout: the privacy check's list, one per line, of the details this PC can't learn by itself (a NAS share's name, a server's address). The check adds the Windows user name, the e-mails in the history and this PC's home-network addresses itself. The release stops if the file is missing.
-- **Docker Hub and GitHub's registry** are set up once (the `PUBLISH_IMAGES` variable, and the `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` secrets). The first release that publishes an image needs one web-only step after the image exists: the package on GitHub (Packages, stayarrwhile, Package settings) set to public. The assets run checks that anyone can read it and says so if not.
+- **Docker Hub and GitHub's registry** are set up once: the `PUBLISH_IMAGES` variable, and Docker Hub's sign-in in the `registries` Environment (below). The first release that publishes an image needs one web-only step after the image exists: the package on GitHub (Packages, stayarrwhile, Package settings) set to public. The assets run checks that anyone can read it and says so if not.
+
+### The `registries` Environment
+
+Docker Hub's sign-in (`DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN`) is kept in an Environment, so that only runs on main and on a release's tag can ever read it, whatever a workflow file on another branch says. The two jobs of `images.yml` that publish (Images, and Images (latest)) name it, and so does nothing else; `tools/ci/workflow-guards.mjs` fails any other job that reads those secrets. The Nightly's call of `images.yml` runs those same jobs, so it gets them from the Environment too. Once, in the repo's Settings:
+
+1. **Environments → New environment**, named `registries`.
+2. **Deployment branches and tags → Selected branches and tags**: add the branch rule `main` and the tag rule `v*`. Leave reviewers and the wait timer off: a release's tag push must publish without anyone clicking.
+3. **Environment secrets**: add `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` (a Docker Hub access token with Read & Write).
+4. **Secrets and variables → Actions → Repository secrets**: remove `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` there, so the Environment's are the only ones.
+
+Until step 3 is done, the jobs still read the repository's secrets of those names (an Environment's secret only takes their place). If neither has them, Images publishes to ghcr.io alone and says so in a notice ("Docker Hub is skipped"); it never fails or publishes anywhere else for want of them, but a release then stops at its assets run, which needs both registries. Until step 1 is done, GitHub makes an Environment of that name, with no rules, the first time one of the jobs runs: do the steps before then.
 
 ## 1. The release's pull request
 
@@ -79,7 +90,8 @@ Either run can be started by hand too: Actions → Release → Run workflow (sta
 ### If it stops
 
 - **Before the tag is pushed:** nothing was published. Fix the cause and run it again. A candidate run that failed for a passing reason (GitHub, a registry, the network): use **Re-run failed jobs** on it, then run the command again; it reads the run's latest attempt. A cause in the code needs a fix in a pull request: the release is the commit after it.
-- **After the tag is pushed:** the tag stays (release tags can't be moved or deleted), and so do the files already in `dist\`. Run the same command again: it sees the tag on this commit with no published release and picks up after step 4, using again the runs that passed.
+- **After the tag is pushed:** the tag stays (release tags can't be moved or deleted), and so do the files already in `dist\`. Run the same command again: it sees the tag on this commit with no published release and picks up after step 4. It needs the candidate run that passed on this commit before the tag (and checks its files' privacy again); it never starts a candidate after the tag, and if none passed it stops and says to release the next patch.
+- **A version given up after its tag was pushed keeps its public image for good.** Images published `vX.Y.Z` and `X.Y.Z` to Docker Hub and ghcr.io when the tag was pushed, and a published release's image is never replaced or removed: anyone can still pull that version by name or digest. Nothing points `latest` or `X.Y` at it unless its release is published, so leave its draft unpublished (or delete the draft) and release the next patch, which replaces it as the newest release everyone gets.
 - **If Images failed on the tag:** open that run (the command prints its link) and use **Re-run failed jobs** (Re-run all jobs if its publish job was skipped). It has to be that same run: its signature names `images.yml` at the tag, which the assets run checks, while Run workflow by hand is main's and won't pass. When the re-run has passed, run the release command again. If the cause is in the tagged code itself, a re-run can't fix it: release the next patch. Images never rebuilds a release that is already published: running it again only copies the image to a registry that lacks it, and a registry it can't read stops it rather than counting as "not published".
 - **If the assets run failed:** **Re-run failed jobs** on it for a passing cause, then run the command again. A cause in the tagged code: release the next patch.
 - **If making the draft failed:** run the command again. A draft that was made is finished, not made twice: its title and notes are set again and every file is uploaded again (`--clobber`).
