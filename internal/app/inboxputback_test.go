@@ -8,13 +8,16 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"syscall"
 	"testing"
+	"time"
 
 	"github.com/stayarrwhile/stayarrwhile/internal/audio"
 	"github.com/stayarrwhile/stayarrwhile/internal/fsx"
 	"github.com/stayarrwhile/stayarrwhile/internal/inbox"
+	"github.com/stayarrwhile/stayarrwhile/internal/testfakes"
 )
 
 // The music inbox's filing and Undo when putting a file back fails too, or
@@ -105,8 +108,10 @@ func TestAPutBackThatFailsIsKeptAndSaysWhereEachFileIs(t *testing.T) {
 	}
 	check("after the filing")
 
-	w.svc().Disk = inbox.Disk{}
-	lookInInbox(t, w.c) // its files changed (two are in the library): it is kept as it is
+	// A look, with the share still failing: it tries the put-back again,
+	// can't, and keeps the unit as it is (its files changed: two are in the
+	// library), never identifying it again.
+	lookInInbox(t, w.c)
 	check("after a look")
 	if n := unitsNamed(t, w, "Glass Weather"); n != 1 {
 		t.Errorf("%d units called Glass Weather", n)
@@ -168,7 +173,7 @@ func TestAFileRecordedSinceStaysInTheLibrary(t *testing.T) {
 
 // An Undo that fails part-way, and can't file again what it had moved
 // back, says where each of those files is and is "failed", its records
-// kept; the next start files them again, as they were.
+// kept; the next look (or start) files them again, as they were.
 func TestAnUndoThatCantBeRedoneSaysWhereEachFileIs(t *testing.T) {
 	w := newInboxWorld(t)
 	w.drop(t, "Glass Weather", glassWeather())
@@ -204,20 +209,20 @@ func TestAnUndoThatCantBeRedoneSaysWhereEachFileIs(t *testing.T) {
 	if recs := trackRecords(t, w); len(recs) != 8 {
 		t.Errorf("%d records kept, want 8", len(recs))
 	}
-	w.svc().Disk = inbox.Disk{}
-	lookInInbox(t, w.c)
+	lookInInbox(t, w.c) // the share still failing: it stays failed, one unit
 	if st, _ := unitState(t, w, it.ID); st != "failed" || unitsNamed(t, w, "Glass Weather") != 1 {
 		t.Errorf("after a look: %s, %d units", st, unitsNamed(t, w, "Glass Weather"))
 	}
-	w.svc().Recover(ctx)
+	w.svc().Disk = inbox.Disk{}
+	lookInInbox(t, w.c) // the share is back: the look puts it right
 	if lib := contents(t, filepath.Join(w.music, "The Northern Arc", "Glass Weather (2022)")); len(lib) != 8 {
 		t.Errorf("the library holds %d of 8", len(lib))
 	}
 	if left := contents(t, filepath.Join(w.inbox, "Glass Weather")); len(left) != 0 {
 		t.Errorf("left in the inbox: %v", fileNames(left))
 	}
-	if st, note := unitState(t, w, it.ID); st != "filed" {
-		t.Errorf("after the start: %s %q", st, note)
+	if st, note := unitState(t, w, it.ID); st != "filed" || unitsNamed(t, w, "Glass Weather") != 1 {
+		t.Errorf("after the look that put it right: %s %q, %d units", st, note, unitsNamed(t, w, "Glass Weather"))
 	}
 	if _, err := w.svc().Undo(ctx, it.ID); err != nil {
 		t.Fatalf("the Undo again: %v", err)
@@ -451,8 +456,13 @@ func TestUndoFinishesTheFilingsRemovalsFirst(t *testing.T) {
 			t.Errorf("%s isn't back as it was", p)
 		}
 	}
-	if _, err := os.Stat(filepath.Join(w.music, "The Northern Arc")); !errors.Is(err, os.ErrNotExist) {
-		t.Errorf("the artist folder the filing made stayed: %v", err)
+	// The album folder the filing made goes; the artist's stays, with the
+	// artist, who stays in the library.
+	if _, err := os.Stat(filepath.Join(w.music, "The Northern Arc", "Glass Weather (2022)")); !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("the album folder the filing made stayed: %v", err)
+	}
+	if st, err := os.Stat(filepath.Join(w.music, "The Northern Arc")); err != nil || !st.IsDir() {
+		t.Errorf("the folder of the artist who stays went: %v", err)
 	}
 }
 
@@ -503,14 +513,18 @@ func TestAFailedFilingSaysTheArtistItAddedStays(t *testing.T) {
 }
 
 // A file changed in the inbox while it is being filed (after its link,
-// which a share made as a copy) isn't moved instead: the filing stops,
-// takes back the name its link made, and leaves the changed file in the
-// inbox, nothing out of place.
+// which a share made as a copy) isn't moved instead: the filing stops.
+// The copy at the new name is the only copy of the file as it left, so it
+// stays, and the unit says where it is.
 func TestAFileChangedWhileFiledIsNotMovedInstead(t *testing.T) {
 	w := newInboxWorld(t)
 	src := w.drop(t, "Glass Weather", glassWeather())
 	it := w.look(t, "Glass Weather")
 	first := filepath.FromSlash(it.Plan.Moves[0].From)
+	original, err := os.ReadFile(first)
+	if err != nil {
+		t.Fatal(err)
+	}
 	w.svc().Disk = inbox.Disk{Link: func(from, to string) error {
 		if err := copyAsLink(from, to); err != nil {
 			return err
@@ -523,13 +537,189 @@ func TestAFileChangedWhileFiledIsNotMovedInstead(t *testing.T) {
 	if _, err := w.svc().File(context.Background(), it.ID, 0); err == nil || !strings.Contains(err.Error(), "changed in the inbox") {
 		t.Fatalf("filing: %v", err)
 	}
-	if lib := contents(t, filepath.Join(w.music, "The Northern Arc")); len(lib) != 0 {
-		t.Errorf("left in the library: %v", fileNames(lib))
+	kept := filepath.FromSlash(it.Plan.Moves[0].To)
+	if b, err := os.ReadFile(kept); err != nil || string(b) != string(original) {
+		t.Errorf("the file as it left the inbox is gone from %s: %v", kept, err)
 	}
 	if now := contents(t, src); len(now) != 8 || now[filepath.Base(first)] != "re-tagged meanwhile" {
 		t.Errorf("the inbox: %v", fileNames(now))
 	}
-	if st, note := unitState(t, w, it.ID); st == "failed" || !strings.Contains(note, "nothing was") {
+	if st, note := unitState(t, w, it.ID); st != "failed" || !strings.Contains(note, kept) || strings.Contains(note, "nothing was") {
 		t.Errorf("the unit: %s %q", st, note)
+	}
+}
+
+// A filing fails after a linked file's inbox name was replaced (a safe
+// save: a new file renamed over it). The library name is then the only
+// name of the file as it left: it is never taken away, and the unit says
+// where it is.
+func TestAReplacedInboxNameNeverCostsTheOriginal(t *testing.T) {
+	w := newInboxWorld(t)
+	w.drop(t, "Glass Weather", glassWeather())
+	it := w.look(t, "Glass Weather")
+	first := filepath.FromSlash(it.Plan.Moves[0].From)
+	original, err := os.ReadFile(first)
+	if err != nil {
+		t.Fatal(err)
+	}
+	links := 0
+	w.svc().Disk = inbox.Disk{Link: func(from, to string) error {
+		if links++; links == 2 {
+			tmp := first + ".part"
+			if err := os.WriteFile(tmp, []byte("a newer version"), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.Rename(tmp, first); err != nil {
+				t.Fatal(err)
+			}
+			_ = os.WriteFile(to, []byte("theirs"), 0o644) // and the filing fails here
+		}
+		return os.Link(from, to)
+	}}
+	if _, err := w.svc().File(context.Background(), it.ID, 0); err == nil {
+		t.Fatal("filed")
+	}
+	kept := filepath.FromSlash(it.Plan.Moves[0].To)
+	if b, err := os.ReadFile(kept); err != nil || string(b) != string(original) {
+		t.Errorf("the original bytes of %s aren't at %s any more: %v", filepath.Base(first), kept, err)
+	}
+	if st, note := unitState(t, w, it.ID); st != "failed" || !strings.Contains(note, kept) || strings.Contains(note, "nothing was") {
+		t.Errorf("the unit: %s %q", st, note)
+	}
+	w.svc().Disk = inbox.Disk{}
+	w.svc().Recover(context.Background()) // and a start doesn't take it either
+	if b, err := os.ReadFile(kept); err != nil || string(b) != string(original) {
+		t.Errorf("after a start, the original bytes aren't at %s: %v", kept, err)
+	}
+}
+
+// Two Undos at once (a double click, two tabs) while the filing's inbox
+// names weren't all removed: the second, waiting for the album's turn,
+// reads the unit again and finds it undone; it never marks it filed again.
+func TestTwoUndosAtOnceLeaveNoGhostFiling(t *testing.T) {
+	w := newInboxWorld(t)
+	src := w.drop(t, "Glass Weather", glassWeather())
+	it := w.look(t, "Glass Weather")
+	ctx := context.Background()
+	w.svc().Disk = inbox.Disk{Remove: func(p string) error {
+		if strings.Contains(p, "_inbox") {
+			return errors.New("the share went away")
+		}
+		return os.Remove(p)
+	}}
+	if _, err := w.svc().File(ctx, it.ID, 0); err != nil {
+		t.Fatal(err)
+	}
+	w.svc().Disk = inbox.Disk{}
+	j := unitJournal(t, w, it.ID)
+	if j.OriginalsRemoved {
+		t.Fatal("set-up: the originals went")
+	}
+	unlock := w.h.app.Items.Lock("album", j.AlbumID)
+	var wg sync.WaitGroup
+	errs := make([]error, 2)
+	for i := range 2 {
+		wg.Add(1)
+		go func() { defer wg.Done(); _, errs[i] = w.svc().Undo(ctx, it.ID) }()
+	}
+	waitFor(t, "two Undos in line", 10*time.Second, func() bool { return w.h.app.Items.Waiting("album", j.AlbumID) == 2 })
+	unlock()
+	wg.Wait()
+	if (errs[0] == nil) == (errs[1] == nil) {
+		t.Errorf("one Undo should go ahead and the other find nothing to undo: %v / %v", errs[0], errs[1])
+	}
+	if st, note := unitState(t, w, it.ID); st == "filed" {
+		t.Errorf("after two Undos at once the unit is filed again (%q) with %d files back in the inbox", note, len(contents(t, src)))
+	}
+	if n := len(contents(t, src)); n != 8 {
+		t.Errorf("the inbox holds %d of 8", n)
+	}
+	if recs := trackRecords(t, w); len(recs) != 0 {
+		t.Errorf("records left: %v", recs)
+	}
+}
+
+// An album whose artist MusicBrainz no longer has can't be filed, and the
+// answer says so in plain words (an inbox refusal, never a bare error);
+// the unit is let go as it was.
+func TestAnArtistMusicBrainzNoLongerHasIsSaidPlainly(t *testing.T) {
+	w := newInboxWorld(t)
+	w.drop(t, "Brightwater", testfakes.AlbumSpec{Artist: "Brightwater", Album: "Brightwater", Year: 2026, Tracks: testfakes.BrightwaterTracks})
+	it := w.look(t, "Brightwater")
+	if it.State != "sure" {
+		t.Fatalf("set-up: %+v", it)
+	}
+	w.mb.Remove(testfakes.ArtistMBID(2))
+	_, err := w.svc().File(context.Background(), it.ID, 0)
+	var p *inbox.Problem
+	if !errors.As(err, &p) || p.Status != 404 || p.Fix == "" {
+		t.Fatalf("filing: %#v", err)
+	}
+	if st, _ := unitState(t, w, it.ID); st == "filing" || st == "failed" {
+		t.Errorf("the unit: %s", st)
+	}
+}
+
+// A unit whose filing couldn't put every file back is put right at the
+// next look, in its album's turn (a look that can't have the turn leaves
+// it for the next).
+func TestAFailedUnitIsPutRightAtTheNextLook(t *testing.T) {
+	w := newInboxWorld(t)
+	w.drop(t, "Glass Weather", glassWeather())
+	it := w.look(t, "Glass Weather")
+	before := contents(t, w.inbox)
+	w.svc().Disk = putBackFails(filepath.FromSlash(it.Plan.Moves[2].To))
+	if _, err := w.svc().File(context.Background(), it.ID, 0); err == nil {
+		t.Fatal("filed")
+	}
+	w.svc().Disk = inbox.Disk{}
+	j := unitJournal(t, w, it.ID)
+	unlock := w.h.app.Items.Lock("album", j.AlbumID) // an import holds the album
+	w.svc().TurnWait = 200 * time.Millisecond
+	lookInInbox(t, w.c)
+	if st, _ := unitState(t, w, it.ID); st != "failed" {
+		t.Errorf("put right without the album's turn: %s", st)
+	}
+	unlock()
+	lookInInbox(t, w.c)
+	now := contents(t, w.inbox)
+	for p, b := range before {
+		if now[p] != b {
+			t.Errorf("%s isn't back", p)
+		}
+	}
+	if st, note := unitState(t, w, it.ID); st == "failed" || !strings.Contains(note, "at this look") {
+		t.Errorf("after the look: %s %q", st, note)
+	}
+}
+
+// When a failed unit is put right, its note says what was found: a file
+// already back in the inbox, one in neither place (moved or deleted), and
+// how many went back.
+func TestAFailedUnitsNoteSaysWhatWasFound(t *testing.T) {
+	w := newInboxWorld(t)
+	w.drop(t, "Glass Weather", glassWeather())
+	it := w.look(t, "Glass Weather")
+	w.svc().Disk = putBackFails(filepath.FromSlash(it.Plan.Moves[2].To))
+	if _, err := w.svc().File(context.Background(), it.ID, 0); err == nil {
+		t.Fatal("filed")
+	}
+	w.svc().Disk = inbox.Disk{}
+	m0, m1 := it.Plan.Moves[0], it.Plan.Moves[1]
+	if err := os.Rename(filepath.FromSlash(m0.To), filepath.FromSlash(m0.From)); err != nil { // the owner put it back
+		t.Fatal(err)
+	}
+	if err := os.Remove(filepath.FromSlash(m1.To)); err != nil { // and deleted the other
+		t.Fatal(err)
+	}
+	w.svc().Recover(context.Background())
+	_, note := unitState(t, w, it.ID)
+	for _, said := range []string{"already back in the inbox", filepath.Base(m0.From), "in neither place", filepath.Base(m1.From)} {
+		if !strings.Contains(note, said) {
+			t.Errorf("the note doesn't say %q: %q", said, note)
+		}
+	}
+	if strings.Contains(note, "were put back") {
+		t.Errorf("the note says files were put back: %q", note)
 	}
 }

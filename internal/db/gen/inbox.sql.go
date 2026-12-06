@@ -226,6 +226,34 @@ func (q *Queries) SetInboxJournal(ctx context.Context, arg SetInboxJournalParams
 	return err
 }
 
+const setInboxJournalIf = `-- name: SetInboxJournalIf :execrows
+UPDATE music_inbox SET state = ?1, note = ?2, plan_json = ?3 WHERE id = ?4 AND state = ?5
+`
+
+type SetInboxJournalIfParams struct {
+	State    string
+	Note     string
+	PlanJson string
+	ID       int64
+	Was      string
+}
+
+// The same, only while the unit is still in the state it was read in: an
+// Undo that finished meanwhile is never turned back into "filed".
+func (q *Queries) SetInboxJournalIf(ctx context.Context, arg SetInboxJournalIfParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, setInboxJournalIf,
+		arg.State,
+		arg.Note,
+		arg.PlanJson,
+		arg.ID,
+		arg.Was,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
 const setInboxState = `-- name: SetInboxState :exec
 UPDATE music_inbox SET state = ?1, note = ?2 WHERE id = ?3
 `
