@@ -379,7 +379,7 @@ func Build(ctx context.Context, cfg config.Config, o Options) (*App, error) {
 	a.Forecast = &forecast.Service{DB: a.DB, Clock: a.Clock, Series: a.Series, Films: a.Films, Profiles: a.Profiles,
 		Indexers: a.Indexers, Bus: a.Bus, Log: a.Log, Zone: o.Zone, Settings: a.Settings, FreeSpace: freeSpace}
 	a.Forecast.Register(a.Jobs)
-	(&acquire.Jobs{S: a.Acquire, Importer: a.Importer, Settings: a.Settings, Bus: a.Bus, AfterRefresh: a.afterRefresh,
+	(&acquire.Jobs{S: a.Acquire, Importer: a.Importer, Settings: a.Settings, Bus: a.Bus, AfterRefresh: a.evaluateStorms, Refreshed: a.refreshed,
 		FoundOnDisk: a.foundScan}).Register(a.Jobs)
 	a.Migrate = &migrate.Service{DB: a.DB, Secrets: a.Secrets, Settings: a.Settings, Profiles: a.Profiles, Jobs: a.Jobs,
 		Bus: a.Bus, Clock: a.Clock, Log: a.Log, Client: migrate.NewClient(30*time.Second, !o.UnguardedHTTP),
