@@ -142,7 +142,10 @@ func (s *Service) judgeSize(ctx context.Context, mode string, d dbgen.Download, 
 	case Auto:
 		if err := s.refuseSize(ctx, d, title, realSizeWords(size, rs.Was), refusedWords(rs), false); err != nil {
 			// Still in the queue and not removed: the owner is asked instead.
-			rs.Note = "It couldn't be removed by itself: " + err.Error() + "."
+			rs.Note = "It couldn't be removed automatically: remove it by hand, or try again."
+			if errors.Is(err, downloads.ErrKeptChanging) {
+				rs.Note = "It couldn't be removed automatically because it kept changing in the download client: remove it by hand, or try again."
+			}
 			s.askSize(ctx, d, title, rs)
 		}
 	}
@@ -430,7 +433,14 @@ func (s *Service) tidySize(ctx context.Context) {
 			continue
 		}
 		d, err := s.DB.Q.GetDownload(ctx, *c.DownloadID)
-		if err == nil && (d.Status == "queued" || d.Status == "downloading" || d.Status == "paused") {
+		switch {
+		case errors.Is(err, sql.ErrNoRows):
+		case err != nil:
+			// Can't be told: the card stays, else a paused download would be
+			// left with nothing asking about it.
+			s.Log.Warn("read the download a size card asks about; the card stays", "card", c.CardKey, "download_id", *c.DownloadID, "err", err)
+			continue
+		case d.Status == "queued" || d.Status == "downloading" || d.Status == "paused":
 			continue
 		}
 		s.drop(ctx, c.CardKey)

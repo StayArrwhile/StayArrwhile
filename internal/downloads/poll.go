@@ -458,8 +458,12 @@ func (s *Service) Refuse(ctx context.Context, d dbgen.Download, reason string) (
 			return true, err
 		}
 	}
-	return false, errors.New("it kept changing in the download client while it was being removed; try again")
+	return false, ErrKeptChanging
 }
+
+// ErrKeptChanging: a download kept changing in its client while it was
+// being removed, and is still in the queue.
+var ErrKeptChanging = errors.New("it kept changing in the download client while it was being removed; try again")
 
 // removeBlocked is Rescue and Refuse: fail, blocklist on every indexer,
 // search again, then remove from the client with the data.
