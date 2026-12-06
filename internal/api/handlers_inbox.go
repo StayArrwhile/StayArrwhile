@@ -100,6 +100,10 @@ func (s *Server) FileFromMusicInbox(w http.ResponseWriter, r *http.Request, id i
 	if !s.inboxFiles(w, r) {
 		return
 	}
+	if _, err := s.Inbox.DB.Q.GetInboxUnit(r.Context(), id); err != nil {
+		problem(w, http.StatusNotFound, "Not in the inbox", "That album isn't in the music inbox (any more).", "Look in the inbox again.")
+		return
+	}
 	s.queueInboxJob(w, r, inbox.FileJob, a)
 }
 
@@ -117,11 +121,19 @@ func (s *Server) IgnoreInMusicInbox(w http.ResponseWriter, r *http.Request, id i
 	if _, ok := requireAdmin(w, r); !ok || !s.inboxReady(w) {
 		return
 	}
-	var in apigen.IgnoreInMusicInboxJSONRequestBody
+	// "ignore" is required: left out, it would read as "bring it back".
+	var in struct {
+		Ignore *bool `json:"ignore"`
+	}
 	if !decode(w, r, &in) {
 		return
 	}
-	it, err := s.Inbox.Ignore(r.Context(), id, in.Ignore)
+	if in.Ignore == nil {
+		problem(w, http.StatusBadRequest, "Ignore or bring back?", `The body needs "ignore": true to ignore the album, or false to bring it back.`,
+			`Send {"ignore": true} or {"ignore": false}.`)
+		return
+	}
+	it, err := s.Inbox.Ignore(r.Context(), id, *in.Ignore)
 	if err != nil {
 		s.inboxFail(w, r, "change it", err)
 		return

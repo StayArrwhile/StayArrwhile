@@ -254,6 +254,38 @@ func (q *Queries) SetInboxJournalIf(ctx context.Context, arg SetInboxJournalIfPa
 	return result.RowsAffected()
 }
 
+const setInboxSeen = `-- name: SetInboxSeen :exec
+UPDATE music_inbox SET seen_at = ?1 WHERE id = ?2
+`
+
+type SetInboxSeenParams struct {
+	Now int64
+	ID  int64
+}
+
+// A unit leaving filing, filed or undoing counts as seen now, so a look
+// under way never forgets it.
+func (q *Queries) SetInboxSeen(ctx context.Context, arg SetInboxSeenParams) error {
+	_, err := q.db.ExecContext(ctx, setInboxSeen, arg.Now, arg.ID)
+	return err
+}
+
+const setInboxStamp = `-- name: SetInboxStamp :exec
+UPDATE music_inbox SET stamp = ?1 WHERE id = ?2
+`
+
+type SetInboxStampParams struct {
+	Stamp string
+	ID    int64
+}
+
+// The unit's files as they are now, so a look doesn't take them for a
+// change.
+func (q *Queries) SetInboxStamp(ctx context.Context, arg SetInboxStampParams) error {
+	_, err := q.db.ExecContext(ctx, setInboxStamp, arg.Stamp, arg.ID)
+	return err
+}
+
 const setInboxState = `-- name: SetInboxState :exec
 UPDATE music_inbox SET state = ?1, note = ?2 WHERE id = ?3
 `
@@ -350,6 +382,28 @@ func (q *Queries) SetInboxVerdict(ctx context.Context, arg SetInboxVerdictParams
 		arg.Now,
 		arg.ID,
 	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
+const takeInboxKeyFrom = `-- name: TakeInboxKeyFrom :execrows
+DELETE FROM music_inbox
+WHERE unit_key = ?1 AND id <> ?2 AND state NOT IN ('filing', 'filed', 'undoing', 'failed')
+`
+
+type TakeInboxKeyFromParams struct {
+	UnitKey string
+	ID      int64
+}
+
+// An undone unit takes its key back from a unit a look made of what its
+// filing left in the folder (a file matching no track, one that couldn't
+// be read): that one goes, as the undone unit is that folder again. Never
+// from a unit being filed, filed, being undone or failed.
+func (q *Queries) TakeInboxKeyFrom(ctx context.Context, arg TakeInboxKeyFromParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, takeInboxKeyFrom, arg.UnitKey, arg.ID)
 	if err != nil {
 		return 0, err
 	}

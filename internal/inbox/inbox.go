@@ -71,6 +71,7 @@ type Service struct {
 	mu       sync.Mutex
 	closed   bool           // stopping: no new filing or Undo
 	inflight sync.WaitGroup // filings and Undos under way (Close waits)
+	active   map[int64]bool // units this server is filing or undoing now (working)
 }
 
 // Item is one unit as the API shows it.
@@ -142,7 +143,9 @@ func (s *Service) InboxOf(rootPath string) string {
 // failed filing or Undo couldn't (putRightFailed), each in its album's
 // turn, so a share that came back isn't waited on until the next start.
 func (s *Service) Look(ctx context.Context, progress func(done, total int, name string)) (Summary, error) {
-	s.putRightFailed(ctx, s.Disk.orDefaults(), "at this look")
+	d := s.Disk.orDefaults()
+	s.putRightStale(ctx, d)
+	s.putRightFailed(ctx, d, "at this look")
 	var sum Summary
 	roots, err := s.DB.Q.ListRootFolders(ctx)
 	if err != nil {
@@ -158,13 +161,15 @@ func (s *Service) Look(ctx context.Context, progress func(done, total int, name 
 			continue
 		}
 		inbox := s.InboxOf(root.Path)
-		units, err := Units(ctx, inbox, s.Audio)
+		// Taken before the listing: a unit touched from here on (an Undo
+		// that finishes while this look runs) is never forgotten by it.
+		start := s.Clock.Now().UnixMilli()
+		units, complete, err := UnitsRead(ctx, inbox, s.Audio)
 		if err != nil {
 			s.Log.Warn("music inbox: read it", "inbox", inbox, "err", err)
 			continue // unreachable: keep what was found there
 		}
 		sum.Inboxes++
-		start := s.Clock.Now().UnixMilli()
 		lib := Library{Root: filepath.FromSlash(root.Path), Inbox: inbox, MM: mm, ArtistPath: s.artistPath(ctx)}
 		for i, u := range units {
 			if ctx.Err() != nil {
@@ -178,10 +183,15 @@ func (s *Service) Look(ctx context.Context, progress func(done, total int, name 
 				return sum, err
 			}
 		}
-		// What's gone is forgotten only when the inbox itself is there: a
-		// missing one is a share not mounted yet as often as an empty inbox,
-		// and forgetting would lose what the owner ignored.
-		if st, err := os.Stat(inbox); err != nil || !st.IsDir() {
+		// What's gone is forgotten only when the inbox itself is there and
+		// every folder in it could be read: a missing one is a share not
+		// mounted yet as often as an empty inbox, an unreadable folder may
+		// still hold its album, and forgetting would lose what the owner
+		// ignored or undid.
+		if st, err := os.Stat(inbox); err != nil || !st.IsDir() || !complete {
+			if !complete {
+				s.Log.Warn("music inbox: a folder in it couldn't be read, so nothing is forgotten this time", "inbox", inbox)
+			}
 			continue
 		}
 		if _, err := s.DB.Q.DeleteInboxNotSeen(ctx, dbgen.DeleteInboxNotSeenParams{RootFolderID: root.ID, Before: start}); err != nil {
@@ -290,11 +300,7 @@ func (s *Service) owned(ctx context.Context, groupMBID string) (bool, string) {
 	if err != nil {
 		return false, ""
 	}
-	files, err := s.DB.Q.ListAlbumTrackFiles(ctx, al.ID)
-	if err != nil || len(files) == 0 {
-		return false, ""
-	}
-	return true, fmt.Sprintf("%d %s", len(files), plural(len(files), "track", "tracks"))
+	return s.albumHas(ctx, al.ID)
 }
 
 // artistPath finds a library artist's folder by MusicBrainz id.
