@@ -70,6 +70,7 @@ type Service struct {
 	mu       sync.Mutex
 	closed   bool           // stopping: no new filing or Undo
 	inflight sync.WaitGroup // filings and Undos under way (Close waits)
+	active   map[int64]bool // units this server is filing or undoing now (working)
 }
 
 // Item is one unit as the API shows it.
@@ -141,7 +142,9 @@ func (s *Service) InboxOf(rootPath string) string {
 // failed filing or Undo couldn't (putRightFailed), each in its album's
 // turn, so a share that came back isn't waited on until the next start.
 func (s *Service) Look(ctx context.Context, progress func(done, total int, name string)) (Summary, error) {
-	s.putRightFailed(ctx, s.Disk.orDefaults(), "at this look")
+	d := s.Disk.orDefaults()
+	s.putRightStale(ctx, d)
+	s.putRightFailed(ctx, d, "at this look")
 	var sum Summary
 	roots, err := s.DB.Q.ListRootFolders(ctx)
 	if err != nil {
@@ -276,11 +279,7 @@ func (s *Service) owned(ctx context.Context, groupMBID string) (bool, string) {
 	if err != nil {
 		return false, ""
 	}
-	files, err := s.DB.Q.ListAlbumTrackFiles(ctx, al.ID)
-	if err != nil || len(files) == 0 {
-		return false, ""
-	}
-	return true, fmt.Sprintf("%d %s", len(files), plural(len(files), "track", "tracks"))
+	return s.albumHas(ctx, al.ID)
 }
 
 // artistPath finds a library artist's folder by MusicBrainz id.

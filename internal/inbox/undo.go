@@ -38,11 +38,11 @@ func (s *Service) Close() {
 // putBack undoes what place did, file by file, newest first (takeBack),
 // then takes away the folders it made, while empty. The files it couldn't
 // put back stay in the journal (with the folders made); it says where
-// each of them is. retry: putting right a unit that failed or was stopped
-// earlier, when a file in neither place may be on a share that is away:
-// it stays in the journal, said to be missing, and is let go only when it
-// is missing a second time in a row (both times with the music folder and
-// the inbox there: rootsHere).
+// each of them is. A file found in neither place is never taken for put
+// back (a share that went away reads as "not there"): it stays in the
+// journal, said to be missing, and only a retry (putting right a unit that
+// failed or was stopped earlier, with the music folder and the inbox
+// there: rootsHere) lets it go, when it is missing a second time in a row.
 func (s *Service) putBack(d Disk, j *Journal, retry bool) []string {
 	var kept []Placed
 	var where []string
@@ -52,9 +52,9 @@ func (s *Service) putBack(d Disk, j *Journal, retry bool) []string {
 		switch {
 		case retry && inNeither(d, p) && p.Missing >= 1:
 			s.Log.Warn("music inbox: a file a filing couldn't put back was in neither place twice; it is let go", "file", p.From)
-		case retry && inNeither(d, p):
+		case inNeither(d, p):
 			p.Missing++
-			w = fmt.Sprintf("%s is in neither the inbox nor %s (moved or deleted?); if that was meant, it is let go at the next look", filepath.Base(p.From), p.To)
+			w = fmt.Sprintf("%s is in neither the inbox nor %s (its share away? moved or deleted?); if it is gone for good, it is let go once it is found missing twice", filepath.Base(p.From), p.To)
 		default:
 			p.Missing = 0
 			w = s.takeBack(d, p)
@@ -84,16 +84,25 @@ func inNeither(d Disk, p Placed) bool {
 // neither the inbox nor the library's folders, and a file "not there"
 // then says nothing: putting right waits until they are.
 func (s *Service) rootsHere(ctx context.Context, row dbgen.MusicInbox) bool {
+	return s.rootsCheck(ctx, row)()
+}
+
+// rootsCheck reads a unit's music root folder once and gives a check of
+// whether it and its inbox are there, to ask again at each step.
+func (s *Service) rootsCheck(ctx context.Context, row dbgen.MusicInbox) func() bool {
 	root, err := s.DB.Q.GetRootFolder(ctx, row.RootFolderID)
 	if err != nil {
-		return false
+		return func() bool { return false }
 	}
-	for _, dir := range []string{filepath.FromSlash(root.Path), s.InboxOf(root.Path)} {
-		if st, err := os.Stat(dir); err != nil || !st.IsDir() {
-			return false
+	dirs := []string{filepath.FromSlash(root.Path), s.InboxOf(root.Path)}
+	return func() bool {
+		for _, dir := range dirs {
+			if st, err := os.Stat(dir); err != nil || !st.IsDir() {
+				return false
+			}
 		}
+		return true
 	}
-	return true
 }
 
 // takeBack undoes one placement, telling the file by its size and time as
@@ -127,8 +136,9 @@ func (s *Service) takeBack(d Disk, p Placed) string {
 			return "" // the inbox name holds a file; the new name's isn't this one
 		}
 		s.Log.Error("music inbox: a file isn't in the inbox, and the file at its filed name isn't it as it left", "file", p.To)
-		return fmt.Sprintf("%s isn't in the inbox, and the file at %s isn't it as it left", name, p.To)
+		return fmt.Sprintf("%s is not in the inbox, and the file at %s is not it as it left", name, p.To)
 	case errors.Is(errA, fs.ErrNotExist):
+		_ = os.MkdirAll(filepath.Dir(p.From), 0o755) //nolint:gosec // the inbox folder it came from, if it went meanwhile
 		if err := d.Move(p.To, p.From); err != nil {
 			s.Log.Error("music inbox: couldn't put a file back in the inbox; it is kept where it was put", "file", p.To, "inbox", p.From, "err", err)
 			return fmt.Sprintf("%s is at %s", name, p.To)
@@ -509,6 +519,10 @@ func (s *Service) Undo(ctx context.Context, id int64) (string, error) {
 	if err := s.undoable(ctx, d, j); err != nil {
 		return "", err
 	}
+	if !s.working(row.ID, true) {
+		return "", &Problem{409, "Being undone", "It is being undone right now.", "Wait a moment."}
+	}
+	defer s.working(row.ID, false)
 	if n, err := s.DB.Q.ClaimInboxUndo(ctx, dbgen.ClaimInboxUndoParams{ID: row.ID, Note: "Being undone", UnitKey: j.UnitKey}); err != nil || n == 0 {
 		return "", &Problem{409, "Being undone", "It is being undone right now, or was undone already.", "Look again in a moment."}
 	}
@@ -622,3 +636,65 @@ func (s *Service) undoable(ctx context.Context, d Disk, j Journal) error {
 }
 
 func msTime(ms int64) time.Time { return time.UnixMilli(ms) }
+
+// working marks a unit as being filed or undone by this server now (on),
+// or no longer; false when it already was. A unit "filing" or "undoing"
+// that isn't is one a write that failed (or a stop) left so.
+func (s *Service) working(id int64, on bool) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.active == nil {
+		s.active = map[int64]bool{}
+	}
+	switch {
+	case on && s.active[id]:
+		return false
+	case on:
+		s.active[id] = true
+	default:
+		delete(s.active, id)
+	}
+	return true
+}
+
+func (s *Service) isWorking(id int64) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.active[id]
+}
+
+// putRightStale puts right, at a look, a unit left "filing" or "undoing"
+// with nothing under way (a database write that failed part-way), as the
+// next start would: in its album's turn, read again in it, while its music
+// folder and inbox are there.
+func (s *Service) putRightStale(ctx context.Context, d Disk) {
+	for _, state := range []string{StateFiling, StateUndoing} {
+		for _, r := range s.inState(ctx, state) {
+			j, ok := s.journalOf(r)
+			if !ok || s.isWorking(r.ID) || !s.rootsHere(ctx, r) || !s.begin() {
+				continue
+			}
+			func() {
+				defer s.inflight.Done()
+				unlock, ok := s.turn(ctx, j.AlbumID)
+				if !ok {
+					return
+				}
+				defer unlock()
+				row, err := s.DB.Q.GetInboxUnit(ctx, r.ID)
+				if err != nil || row.State != state || s.isWorking(row.ID) {
+					return
+				}
+				if j, ok = s.journalOf(row); !ok {
+					return
+				}
+				if state == StateUndoing {
+					s.refileAll(ctx, d, row, j, "An Undo didn't finish", "An Undo didn't finish; its files went back to the library at this look, as filed. Undo it again if you want.")
+					return
+				}
+				s.putBackOr(ctx, d, row, &j, true, "A filing didn't finish",
+					"A filing didn't finish; at this look its placed files went back, so nothing of it was filed. File it again.", "")
+			}()
+		}
+	}
+}
