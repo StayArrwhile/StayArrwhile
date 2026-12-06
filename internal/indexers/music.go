@@ -113,7 +113,7 @@ func (s *Service) SearchAlbum(ctx context.Context, aq AlbumQuery) ([]decision.Ca
 		found = more
 		results = mergeResults(results, res)
 	}
-	return s.candidates(found), results, nil
+	return s.candidates(found, false), results, nil
 }
 
 // mergeResults adds a fallback round's counts and errors to the first's.

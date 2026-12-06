@@ -199,6 +199,12 @@ func (s *FormatSpec) matchesRaw(in FormatInput) bool {
 		v, _ := strconv.Atoi(s.Value)
 		return v != 0 && in.IndexerFlags&v == v
 	case SpecSize:
+		if in.Size <= 0 {
+			// An unknown size can't be judged either way: neither "over 10
+			// GB" nor "not over 10 GB" matches (checkSizeKnown refuses it
+			// where a profile scores either).
+			return s.Negate
+		}
 		gb := float64(in.Size) / (1 << 30)
 		return gb > s.Min && (s.Max == 0 || gb <= s.Max)
 	case SpecYear:

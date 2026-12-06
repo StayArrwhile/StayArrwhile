@@ -157,7 +157,8 @@ export function ReleaseTable({
                     <span className="font-mono text-xs text-muted">{c.protocol}</span>
                   </td>
                   <td className="whitespace-nowrap border-b border-line px-3 py-3 text-right align-top font-mono text-[13px]">
-                    {formatBytes(c.size)}
+                    {/* An unknown size (the indexer gave none, or one that couldn't be read) says so. */}
+                    {c.size > 0 ? formatBytes(c.size) : <span className="text-muted">size unknown</span>}
                   </td>
                   <td className="whitespace-nowrap border-b border-line px-3 py-3 text-right align-top font-mono text-[13px]">
                     {age(c.publishDate, now)}
