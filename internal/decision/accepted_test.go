@@ -14,6 +14,10 @@ func TestOwnerAccepted(t *testing.T) {
 		Rejections: []Rejection{{Code: CodeScoreBelowMin}, {Code: CodeSizeTooLarge}, {Code: CodeQualityNotAllowed}}}
 	overX265 := Decision{Candidate: Candidate{Size: 8 << 30}, Score: -100, Formats: []FormatMatch{x265},
 		Rejections: []Rejection{{Code: CodeScoreBelowMin}}}
+	over12GB := Decision{Candidate: Candidate{Size: 12_000_000_000}, Score: -10000, Formats: []FormatMatch{big},
+		Rejections: []Rejection{{Code: CodeScoreBelowMin}}}
+	overUnknown := over12GB
+	overUnknown.Candidate.Size = 0
 	low, large, quality := Misfit{Code: CodeScoreBelowMin}, Misfit{Code: CodeSizeTooLarge}, Misfit{Code: CodeQualityNotAllowed}
 	for _, c := range []struct {
 		name    string
@@ -39,6 +43,11 @@ func TestOwnerAccepted(t *testing.T) {
 		{"grabbed by hand over x265, and an upscale too, a bonus making up the score", overX265, low, 8 << 30, -100,
 			[]FormatMatch{x265, upscaled, bonus}, false},
 		{"grabbed by hand over x265, and over 10 GB too", overX265, low, 44_400_000_000, -10100, []FormatMatch{x265, big}, false},
+		// A size format scores every size over its bound alike: a format
+		// refusal taken at 12 GB covers about 12 GB, not 44.4 GB.
+		{"grabbed by hand over the size format at 12 GB, and 12.5 GB", over12GB, low, 12_500_000_000, -10000, []FormatMatch{big}, true},
+		{"grabbed by hand over the size format at 12 GB, and 44.4 GB", over12GB, low, 44_400_000_000, -10000, []FormatMatch{big}, false},
+		{"a format refusal taken at no known size", overUnknown, low, 44_400_000_000, -10000, []FormatMatch{big}, true},
 	} {
 		if got := OwnerAccepted(c.d, c.m, c.size, c.score, c.formats); got != c.want {
 			t.Errorf("%s: %v, want %v", c.name, got, c.want)

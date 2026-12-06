@@ -11,10 +11,13 @@ package decision
 // judged now, the release at its real size or a file of it, must be no
 // worse than what they took:
 //   - a size no bigger than the candidate's, give or take FitMargin;
-//   - a score no lower than its score, and no format scored below zero that
-//     it didn't match then. Every custom format refusal has the one code, so
-//     a grab by hand over a "-100 for x265" format mustn't let in a copy
-//     that turns out to match "Size: over 10 GB" or "Upscaled" as well.
+//   - for a format refusal, a score no lower than its score, no format
+//     scored below zero that it didn't match then, and, when the size it
+//     was taken at is known, no bigger a size either. Every custom format
+//     refusal has the one code, so a grab by hand over a "-100 for x265"
+//     format mustn't let in a copy that turns out to match "Size: over 10
+//     GB" or "Upscaled" as well; and a size format scores 12 GB and 44.4 GB
+//     alike, so one taken at 12 GB mustn't cover 44.4 GB.
 //
 // size, score and formats are what is judged now: its size, its score and
 // the formats it matches.
@@ -26,7 +29,7 @@ func OwnerAccepted(grabbed Decision, m Misfit, size int64, score int, formats []
 	case CodeSizeTooLarge:
 		return grabbed.Candidate.Size > 0 && float64(size) <= float64(grabbed.Candidate.Size)*(1+FitMargin)
 	case CodeScoreBelowMin:
-		if score < grabbed.Score {
+		if score < grabbed.Score || grabbed.Candidate.Size > 0 && float64(size) > float64(grabbed.Candidate.Size)*(1+FitMargin) {
 			return false
 		}
 		for _, f := range formats {

@@ -111,3 +111,25 @@ func TestTakingOneFormatIsntTakingAnother(t *testing.T) {
 		}
 	}
 }
+
+// TestTheGuardHoldsA44GBFileOnA12GBGrabByHand: a refusal that came from a
+// size format is cf_score_below_min, with the same score and formats at
+// 12 GB and 44.4 GB ("Size: over 10 GB", -10000); taken by hand at 12 GB, a
+// 44.4 GB file is more than the owner took.
+func TestTheGuardHoldsA44GBFileOnA12GBGrabByHand(t *testing.T) {
+	ctx := spaceSaver(t)
+	film := decision.Item{Kind: "film", Title: "Northlight", Year: 2024, RuntimeMin: 112, OriginalLanguage: "english"}
+	const title = "Northlight.2024.1080p.BluRay.x264-GRP"
+	c := decision.Candidate{Title: title, Size: 12_000_000_000}
+	at := decision.Score(ctx, film, c) // as the engine judged it at the grab
+	if at.Score != -10000 || len(at.Formats) == 0 {
+		t.Fatalf("at the grab: score %d, formats %+v", at.Score, at.Formats)
+	}
+	grabbed := decision.Decision{Candidate: c, Quality: quality.Bluray1080p, Score: at.Score, Formats: at.Formats,
+		Rejections: []decision.Rejection{{Code: decision.CodeScoreBelowMin, Message: "Custom format score -10000 is below the profile minimum of 0", Permanent: true}}}
+	f := decision.FileFacts{Title: title, QualityID: quality.Bluray1080p.ID, Size: 44_400_000_000, Languages: []string{"english"}}
+	keep, held := fitVerdict(ctx, film, f, grabbed, Options{})
+	if !held {
+		t.Errorf("grabbed by hand at 12 GB over the size format, the file is 44.4 GB: not held (misfits %+v), want held", keep)
+	}
+}

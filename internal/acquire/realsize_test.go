@@ -89,10 +89,10 @@ func TestNewMisfitsAreWhatTheRealSizeBrings(t *testing.T) {
 		{"grabbed by hand over a low score, and the size scores it lower still", scored(grab(8<<30, decision.CodeScoreBelowMin), -100), 44_400_000_000,
 			[]string{decision.CodeScoreBelowMin}},
 		{"kept at 44.4 GB, and still 44.4 GB", grab(44_400_000_000, decision.CodeScoreBelowMin), 44_400_000_000, nil},
-		{"kept at 44.4 GB, and it grows to 60 GB: over the limit too", grab(44_400_000_000, decision.CodeScoreBelowMin), 60 * gb,
-			[]string{decision.CodeSizeTooLarge}},
+		{"kept at 44.4 GB, and it grows to 60 GB: over the limit, and more than was kept", grab(44_400_000_000, decision.CodeScoreBelowMin), 60 * gb,
+			[]string{decision.CodeSizeTooLarge, decision.CodeScoreBelowMin}},
 		{"grabbed by hand at 50 GB over the size limit, and it is 60 GB", grab(50*gb, decision.CodeSizeTooLarge, decision.CodeScoreBelowMin), 60 * gb,
-			[]string{decision.CodeSizeTooLarge}},
+			[]string{decision.CodeSizeTooLarge, decision.CodeScoreBelowMin}},
 		{"the page said 8.6 GB, it is 60 GB: over Bluray-1080p's limit as well", grab(8 << 30), 60 * gb,
 			[]string{decision.CodeScoreBelowMin, decision.CodeSizeTooLarge}},
 	} {
@@ -161,7 +161,7 @@ func TestARefusalTakenAtTheGrabIsKeptOnlyWhileItHolds(t *testing.T) {
 		want  []string
 	}{
 		{"as big, scoring the same", 51_000_000_000, -100, []string{decision.CodeSizeTooLarge, decision.CodeScoreBelowMin, decision.CodeQualityNotAllowed}},
-		{"bigger", 60_000_000_000, -100, []string{decision.CodeScoreBelowMin, decision.CodeQualityNotAllowed}},
+		{"bigger", 60_000_000_000, -100, []string{decision.CodeQualityNotAllowed}},
 		{"scoring lower", 50_000_000_000, -10100, []string{decision.CodeSizeTooLarge, decision.CodeQualityNotAllowed}},
 	} {
 		var got []string

@@ -64,3 +64,34 @@ func TestAProfileEditedWhileDownloadingRemovesNothing(t *testing.T) {
 		t.Fatalf("the size check acted on a profile's change: %+v", log.Entries)
 	}
 }
+
+// TestAGrabByHandOverTheSizeFormatCoversThatSize: the owner grabs by hand a
+// release HD Space Saver turns down for its size format at the 12 GB its
+// page shows ("Size: over 10 GB", -10000). Its torrent holds 44.4 GB, 3.7
+// times what they took: it went into the library, neither stopped while it
+// downloaded nor held at the import.
+func TestAGrabByHandOverTheSizeFormatCoversThatSize(t *testing.T) {
+	t.Parallel()
+	title := "Northlight.2024.1080p.BluRay.x264-HUGE"
+	w := newFilmWorld(t, []testfakes.Release{{Title: title, Size: 12_000_000_000, Age: 72 * time.Hour, Seeders: 90, TMDbID: 812001,
+		Files: []testfakes.TorrentFile{{Path: title + ".mkv", Size: 44_400_000_000}}}}, nil)
+	var film map[string]any
+	expect(t, w.c.do("POST", "/api/v1/films", map[string]any{"tmdbId": 812001, "profileId": w.profiles["HD Space Saver"], "monitored": true, "search": false}, &film), http.StatusCreated)
+	id := jsonNum(film["id"].(float64))
+	var res struct {
+		Decisions []struct {
+			Rejections []struct{ Code, Message string }
+		}
+	}
+	expect(t, w.c.do("GET", "/api/v1/films/"+id+"/releases", nil, &res), http.StatusOK)
+	if len(res.Decisions) != 1 || len(res.Decisions[0].Rejections) != 1 || res.Decisions[0].Rejections[0].Code != "cf_score_below_min" {
+		t.Fatalf("decisions = %+v, want the release refused for its score at 12 GB", res.Decisions)
+	}
+	expect(t, w.c.do("POST", "/api/v1/films/"+id+"/releases/grab", map[string]any{"guid": w.torznab.URL + "/details/0"}, nil), http.StatusCreated)
+	st, blocked := downloadOutcome(t, w, title)
+	var size int64
+	_ = w.h.app.DB.SQL.QueryRow(`SELECT size FROM downloads WHERE title = ?`, title).Scan(&size)
+	if st == "imported" {
+		t.Errorf("taken by hand at 12 GB, really %d bytes: the download was %s, want it stopped (failed) or held (blocked) %s", size, st, blocked)
+	}
+}
