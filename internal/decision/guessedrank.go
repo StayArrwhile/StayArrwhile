@@ -44,17 +44,18 @@ func candidateAt(s *evalState) int {
 // quality and whether its source is only a guess, as the importer checks a
 // finished download: a guessed 2160p counts just below Bluray-1080p
 // (rankAt), and doesn't replace a file whose source is known
-// (guessedOverKnown).
-func IsUpgradeOf(p Profile, e *ExistingFile, qualityID int, guessed bool, candScore int, candRev quality.Revision, propers string) bool {
+// (guessedOverKnown). candGroup and anime are as for IsUpgrade.
+func IsUpgradeOf(p Profile, e *ExistingFile, qualityID int, guessed bool, candScore int, candRev quality.Revision, candGroup string, anime bool,
+	propers string) bool {
 	if q, ok := quality.ByID(qualityID); ok && guessed && q.Resolution >= 2160 && e != nil && !e.SourceGuessed {
 		return false
 	}
-	return isUpgradeAt(p, e, p.rankAt(qualityID, guessed), candScore, candRev, propers)
+	return isUpgradeAt(p, e, p.rankAt(qualityID, guessed), candScore, candRev, candGroup, anime, propers)
 }
 
 // isUpgradeAt is IsUpgrade with the candidate's place on the doubled scale
 // (rankAt).
-func isUpgradeAt(p Profile, e *ExistingFile, candAt, candScore int, candRev quality.Revision, propers string) bool {
+func isUpgradeAt(p Profile, e *ExistingFile, candAt, candScore int, candRev quality.Revision, candGroup string, anime bool, propers string) bool {
 	if e == nil {
 		return true
 	}
@@ -66,11 +67,17 @@ func isUpgradeAt(p Profile, e *ExistingFile, candAt, candScore int, candRev qual
 		return false
 	}
 	// Same quality: a proper or repack, or a better custom-format score.
-	if propers != PropersDoNotUpgrade && candRev.Compare(e.Revision) > 0 {
-		return true
-	}
-	if candRev.Compare(e.Revision) < 0 {
-		return false
+	// "Treat like any release" (doNotPrefer) leaves the revision out
+	// altogether, as in Radarr: a proper is no upgrade by being one, and an
+	// older revision with a better score is.
+	if propers != PropersDoNotPrefer {
+		rev := candRev.Compare(e.Revision)
+		if rev > 0 && propers != PropersDoNotUpgrade && revisionWhyNot(e, candRev, candScore, candGroup, anime) == "" {
+			return true
+		}
+		if rev < 0 {
+			return false
+		}
 	}
 	return e.CFScore < p.CutoffFormatScore && candScore >= e.CFScore+max(p.MinUpgradeFormatScore, 1)
 }

@@ -888,67 +888,6 @@ func (q *Queries) ListAllFilms(ctx context.Context) ([]Film, error) {
 	return items, nil
 }
 
-const listFilesForScoring = `-- name: ListFilesForScoring :many
-SELECT mf.id, mf.kind, mf.path, mf.scene_name, mf.quality_id, mf.languages_json, mf.size, mf.cf_score,
-       f.profile_id, f.original_language
-FROM media_files mf JOIN films f ON f.file_id = mf.id
-WHERE mf.kind = 'film'
-UNION ALL
-SELECT mf.id, mf.kind, mf.path, mf.scene_name, mf.quality_id, mf.languages_json, mf.size, mf.cf_score,
-       s.profile_id, s.original_language
-FROM media_files mf JOIN series s ON s.id = mf.item_id
-WHERE mf.kind = 'episode'
-`
-
-type ListFilesForScoringRow struct {
-	ID               int64
-	Kind             string
-	Path             string
-	SceneName        string
-	QualityID        int64
-	LanguagesJson    string
-	Size             int64
-	CfScore          int64
-	ProfileID        int64
-	OriginalLanguage string
-}
-
-// Every film and episode file with what its custom-format score depends on
-// (audit R1-8: scores are kept current when formats or profiles change).
-func (q *Queries) ListFilesForScoring(ctx context.Context) ([]ListFilesForScoringRow, error) {
-	rows, err := q.db.QueryContext(ctx, listFilesForScoring)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []ListFilesForScoringRow{}
-	for rows.Next() {
-		var i ListFilesForScoringRow
-		if err := rows.Scan(
-			&i.ID,
-			&i.Kind,
-			&i.Path,
-			&i.SceneName,
-			&i.QualityID,
-			&i.LanguagesJson,
-			&i.Size,
-			&i.CfScore,
-			&i.ProfileID,
-			&i.OriginalLanguage,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const listFilmTMDBIDs = `-- name: ListFilmTMDBIDs :many
 SELECT id, tmdb_id FROM films
 `

@@ -34,7 +34,7 @@ func TestIsUpgradeOfAGuess(t *testing.T) {
 		{"a guessed 2160p over a guessed 1080p file", guess(quality.HDTV1080p), quality.HDTV2160p, true, true},
 		{"a WEB-DL 1080p over a guessed 2160p file", guess(quality.HDTV2160p), quality.WEBDL1080p, false, false},
 	} {
-		if got := IsUpgradeOf(p, c.e, c.q.ID, c.guessed, 0, v1, PropersPreferAndUpgrade); got != c.want {
+		if got := IsUpgradeOf(p, c.e, c.q.ID, c.guessed, 0, v1, "", false, PropersPreferAndUpgrade); got != c.want {
 			t.Errorf("%s: upgrade %v, want %v", c.what, got, c.want)
 		}
 	}

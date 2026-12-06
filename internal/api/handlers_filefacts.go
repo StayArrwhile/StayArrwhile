@@ -11,6 +11,7 @@ import (
 	apigen "github.com/stayarrwhile/stayarrwhile/internal/api/gen"
 	dbgen "github.com/stayarrwhile/stayarrwhile/internal/db/gen"
 	"github.com/stayarrwhile/stayarrwhile/internal/filefacts"
+	"github.com/stayarrwhile/stayarrwhile/internal/library"
 	"github.com/stayarrwhile/stayarrwhile/internal/mediainfo"
 	"github.com/stayarrwhile/stayarrwhile/internal/parser"
 	"github.com/stayarrwhile/stayarrwhile/internal/quality"
@@ -228,14 +229,10 @@ func copyOf(mf dbgen.MediaFile, cutoffMet bool, x copyExtras) *apigen.FileCopy {
 
 // alteredCopy says whether the release name (the scene name, else the
 // file's name) says the picture was upscaled or its frames interpolated
-// (v0.4.5): ffprobe can't tell, the name can. It reads the name as the
-// file's score does (library.ScoreFile), without a full parse per episode.
+// (v0.4.5): ffprobe can't tell, the name can. It reads the name the file's
+// score reads (library.FileTitle), without a full parse per episode.
 func alteredCopy(c *apigen.FileCopy, mf dbgen.MediaFile) {
-	name := strings.TrimSpace(mf.SceneName)
-	if name == "" {
-		name = strings.TrimSuffix(path.Base(mf.Path), path.Ext(mf.Path))
-	}
-	up, interp := parser.Altered(name, mf.Kind == "episode")
+	up, interp := parser.Altered(library.FileTitle(mf.SceneName, mf.Path), mf.Kind == "episode")
 	if up {
 		c.Upscaled = &up
 	}

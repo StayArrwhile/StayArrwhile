@@ -223,7 +223,8 @@ func TestCopyAlteredAgreesWithScore(t *testing.T) {
 		mf.MediainfoJson = "{}"
 		c := copyOf(mf, false, copyExtras{})
 		chip := (c.Upscaled != nil && *c.Upscaled) || (c.Interpolated != nil && *c.Interpolated)
-		score := library.ScoreFile(dctx, dbgen.ListFilesForScoringRow{Kind: mf.Kind, Path: mf.Path, SceneName: mf.SceneName, LanguagesJson: "[]"})
+		_, score, _ := decision.FileScore(dctx, decision.Item{Kind: map[bool]string{true: "episode", false: "film"}[mf.Kind == "episode"]},
+			decision.FileFacts{Title: library.FileTitle(mf.SceneName, mf.Path)})
 		if chip != (score < 0) {
 			t.Errorf("%s: the page says altered %v, the score is %d", mf.Path, chip, score)
 		}

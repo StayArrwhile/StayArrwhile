@@ -4,7 +4,6 @@ import (
 	"context"
 	"testing"
 
-	dbgen "github.com/stayarrwhile/stayarrwhile/internal/db/gen"
 	"github.com/stayarrwhile/stayarrwhile/internal/decision"
 	"github.com/stayarrwhile/stayarrwhile/internal/quality"
 )
@@ -40,8 +39,8 @@ func TestScoreFileUpscaled(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		score := ScoreFile(dctx, dbgen.ListFilesForScoringRow{Kind: "film", Path: tc.path, SceneName: tc.scene,
-			QualityID: int64(quality.WEBDL2160p.ID), LanguagesJson: `["english"]`, Size: 20 << 30, OriginalLanguage: "english"})
+		_, score, _ := decision.FileScore(dctx, decision.Item{Kind: "film", OriginalLanguage: "english"},
+			decision.FileFacts{Title: FileTitle(tc.scene, tc.path), QualityID: quality.WEBDL2160p.ID, Size: 20 << 30, Languages: []string{"english"}})
 		if got := score <= decision.ScoreUpscaled+1000; got != tc.refused {
 			t.Errorf("%s %q: score %d, refused %v, want %v", tc.profile, tc.scene+tc.path, score, got, tc.refused)
 		}

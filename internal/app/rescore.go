@@ -9,18 +9,24 @@ import (
 )
 
 // JobRescoreFiles scores every film and episode file again with its
-// title's current profile and custom formats (audit R1-8). It is queued
-// when a custom format or a profile's scores change, and once after the
-// upgrade to v0.4.3, whose files were scored when they were grabbed.
+// title's current profile and custom formats (audit R1-8), and checks each
+// still fits its profile (fit.go). It is queued when a custom format, a
+// profile's scores or a quality size changes, after a metadata refresh,
+// and once after the upgrades to v0.4.3 (files scored when they were
+// grabbed) and v0.4.5 (files never checked).
 const JobRescoreFiles = "rescore_files"
 
-// rescoredKey records that the one-off re-score after the upgrade ran. A
-// migration that changes scores clears it to have the files scored again
-// at the next start (00041, v0.4.5: the Upscaled and Interpolated formats).
-const rescoredKey = "files.rescored_v043"
+// rescoredKey and fitCheckedKey record that the one-off passes after the
+// upgrades ran. A migration that changes scores clears rescoredKey to have
+// the files scored again at the next start (00041, v0.4.5: the Upscaled
+// and Interpolated formats).
+const (
+	rescoredKey   = "files.rescored_v043"
+	fitCheckedKey = "files.fit_checked_v045"
+)
 
 func (a *App) registerRescore() {
-	a.Jobs.Register(jobs.Kind{Name: JobRescoreFiles, Label: "Score files again", Pool: "system", Handler: a.rescoreFiles, Rerun: true})
+	a.Jobs.Register(jobs.Kind{Name: JobRescoreFiles, Label: "Score and check files", Pool: "system", Handler: a.rescoreFiles, Rerun: true})
 	a.Profiles.OnScoresChanged = a.queueRescore
 	a.rescore.enqueue = func(ctx context.Context, args any) (jobs.View, bool, error) {
 		return a.Jobs.Enqueue(ctx, JobRescoreFiles, args, jobs.EnqueueOptions{Trigger: jobs.TriggerSystem, Priority: -5})
@@ -34,12 +40,14 @@ func (a *App) queueRescore(ctx context.Context) {
 	}
 }
 
-// QueueRescoreOnce queues the re-score once after the upgrade, when the
-// library has files.
+// QueueRescoreOnce queues the pass once after an upgrade that needs it,
+// when the library has files.
 func (a *App) QueueRescoreOnce(ctx context.Context) {
-	var done bool
-	if err := a.Settings.LoadJSON(ctx, rescoredKey, &done); err == nil && done {
-		return
+	var rescored, checked bool
+	if err := a.Settings.LoadJSON(ctx, rescoredKey, &rescored); err == nil && rescored {
+		if err := a.Settings.LoadJSON(ctx, fitCheckedKey, &checked); err == nil && checked {
+			return
+		}
 	}
 	if n, err := a.DB.Q.CountScoredFiles(ctx); err != nil || n == 0 {
 		return
@@ -48,16 +56,22 @@ func (a *App) QueueRescoreOnce(ctx context.Context) {
 }
 
 func (a *App) rescoreFiles(ctx context.Context, r *jobs.Run) error {
+	var misfits int
 	changed, err := a.rescore.run(ctx, func(ctx context.Context) (int, error) {
-		return a.Profiles.RescoreFiles(ctx, func(done, total int) {
+		res, err := a.Profiles.CheckFiles(ctx, 0, func(done, total int) {
 			r.Progress(ctx, float64(done)/float64(max(total, 1)), fmt.Sprintf("%d of %d files", done, total))
 		})
+		misfits = res.Misfits
+		a.fitChanged(res.Titles)
+		return res.Rescored, err
 	})
 	if err != nil {
 		return err
 	}
 	_ = a.Settings.SaveJSON(ctx, rescoredKey, true)
-	r.Progress(ctx, 1, fmt.Sprintf("%d %s scored differently now", changed, map[bool]string{true: "file", false: "files"}[changed == 1]))
+	_ = a.Settings.SaveJSON(ctx, fitCheckedKey, true)
+	r.Progress(ctx, 1, fmt.Sprintf("%d %s scored differently now · %d %s fit %s profile", changed, map[bool]string{true: "file", false: "files"}[changed == 1],
+		misfits, map[bool]string{true: "doesn't", false: "don't"}[misfits == 1], map[bool]string{true: "its", false: "their"}[misfits == 1]))
 	return nil
 }
 

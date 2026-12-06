@@ -237,6 +237,9 @@ type ExistingFile struct {
 	// where it came from, so its quality is a guess too. A release that
 	// names no source may replace only such a file (checkUpgrade).
 	SourceGuessed bool `json:"sourceGuessed,omitempty"`
+	// ReleaseGroup is the group whose release the file is ("" unknown): a
+	// repack replaces only its own group's release.
+	ReleaseGroup string `json:"releaseGroup,omitempty"`
 }
 
 // Item is what a release is evaluated for: a film here; episodes and albums
@@ -313,6 +316,9 @@ type Item struct {
 
 // IsEpisode reports whether the item is a set of episodes.
 func (it Item) IsEpisode() bool { return it.Kind == "episode" }
+
+// IsAnime reports whether the item is episodes of an anime series.
+func (it Item) IsAnime() bool { return it.IsEpisode() && it.SeriesType == "anime" }
 
 // Rejection says why a release can't be grabbed. Permanent ones won't be
 // fixed by waiting.

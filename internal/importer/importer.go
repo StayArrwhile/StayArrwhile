@@ -34,7 +34,6 @@ import (
 	"github.com/stayarrwhile/stayarrwhile/internal/mediainfo"
 	"github.com/stayarrwhile/stayarrwhile/internal/naming"
 	"github.com/stayarrwhile/stayarrwhile/internal/parser"
-	"github.com/stayarrwhile/stayarrwhile/internal/quality"
 	"github.com/stayarrwhile/stayarrwhile/internal/settings"
 	"github.com/stayarrwhile/stayarrwhile/internal/subtitles"
 )
@@ -76,7 +75,8 @@ type Blocked struct {
 	Choices []Choice   `json:"choices"`
 	At      int64      `json:"at"`
 	// Match compares files and tracks for a doubtful album import (phase 8).
-	Match *AlbumMatch `json:"match,omitempty"`
+	Match    *AlbumMatch `json:"match,omitempty"`
+	Answered []string    `json:"answered,omitempty"` // the cards answered before this one
 }
 
 func (b *Blocked) Error() string { return b.Title + ": " + b.Detail }
@@ -159,6 +159,8 @@ func (im *Importer) afterFiles(ctx context.Context, ids ...int64) {
 type Options struct {
 	// Force skips the name and upgrade checks (a person said "import anyway").
 	Force bool
+	// Answered are the cards a person answered on the way, in order (fit.go).
+	Answered []string
 	// DeleteOld deletes the files being replaced instead of recycling them
 	// (a person chose "Replace without keeping the old file").
 	DeleteOld bool
@@ -217,7 +219,7 @@ func (im *Importer) Import(ctx context.Context, id int64, o Options) error {
 	var b *Blocked
 	switch {
 	case errors.As(err, &b):
-		b.At = now
+		b.At, b.Answered = now, o.Answered
 		withExits(b)
 		bj, _ := json.Marshal(b)
 		still, err := im.Downloads.ImportOutcome(bg, d.ID, "blocked", b.Title, string(bj))
@@ -469,7 +471,7 @@ func (im *Importer) importFilm(ctx context.Context, d dbgen.Download, o Options)
 	if fromFile := parser.ParseQuality(filepath.Base(video.Name)); fromFile.Named() {
 		q = fromFile
 	}
-	q = parser.FileQuality(q, grabbedQuality(grabbed))
+	q = fileQuality(q, grabbed)
 	dctx, err := im.Profiles.ItemContext(ctx, film.ProfileID, "film", film.ID, "auto")
 	if err != nil {
 		return err
@@ -479,16 +481,14 @@ func (im *Importer) importFilm(ctx context.Context, d dbgen.Download, o Options)
 		_, score = decision.ScoreFormats(dctx.Formats, dctx.Profile, decision.FormatInput{Title: d.Title, Parsed: parsed, Quality: q.Quality,
 			Languages: decision.ResolveLanguages(parsed.Languages, film.OriginalLanguage), OriginalLanguage: film.OriginalLanguage, Size: video.Size})
 	}
-	if item.Existing != nil && !o.Force {
-		if !upgradeOver(dctx, item.Existing, q, score, false, filepath.Base(video.Name), d.Title, grabbed.Candidate.Title) {
-			have, _ := quality.ByID(item.Existing.QualityID)
-			return &Blocked{Code: "not_upgrade", Title: "Import blocked: not an upgrade any more",
-				Detail:  fmt.Sprintf("You now have %s (score %d); this is %s (score %d).", have.Name, item.Existing.CFScore, q.Quality.Name, score),
-				Files:   files,
-				Choices: []Choice{{Action: "remove", Label: "Remove download", Primary: true}, {Action: "import_anyway", Label: "Replace anyway"}}}
-		}
+	if held := notUpgrade(dctx, item.Existing, q, score, releaseGroup(grabbed, parsed), !sourceNamed(false, filepath.Base(video.Name), d.Title, grabbed.Candidate.Title), files, o); held != nil {
+		return held
 	}
-	read, held := im.audioCheck(ctx, dctx.Profile, item, video.Name, d.Title, o.Force)
+	keep, held := im.filmFit(ctx, dctx, item, d, q, parsed.Languages, video, grabbed, files, o)
+	if held != nil {
+		return held
+	}
+	read, held := im.audioCheck(ctx, dctx.Profile, item, video.Name, d.Title, o.skipsAudio())
 	if held != nil {
 		held.Files = files
 		return held
@@ -587,7 +587,7 @@ func (im *Importer) importFilm(ctx context.Context, d dbgen.Download, o Options)
 		extras = im.importExtras(src, video.Name, dest, d.Protocol, mm)
 	}
 
-	langs, _ := json.Marshal(parsed.Languages)
+	langs, _ := json.Marshal(fileLanguages(item, d.Title, grabbed, parsed.Languages))
 	tx, err := im.DB.SQL.BeginTx(ctx, nil)
 	if err != nil {
 		return err
@@ -614,7 +614,7 @@ func (im *Importer) importFilm(ctx context.Context, d dbgen.Download, o Options)
 	mf, err := qtx.CreateMediaFile(ctx, dbgen.CreateMediaFileParams{
 		Kind: "film", ItemID: film.ID, Path: filepath.ToSlash(dest), Size: fi.Size(), QualityID: int64(q.Quality.ID),
 		RevisionVersion: int64(q.Revision.Version), RevisionReal: int64(q.Revision.Real), IsRepack: b2i(q.Revision.IsRepack),
-		CfScore: int64(score), ReleaseGroup: parsed.ReleaseGroup, SceneName: d.Title, Edition: parsed.Edition,
+		CfScore: int64(score), ReleaseGroup: releaseGroup(grabbed, parsed), SceneName: d.Title, Edition: parsed.Edition,
 		LanguagesJson: string(langs), MediainfoJson: "{}", DateAdded: im.Clock.Now().UnixMilli(),
 	})
 	if err != nil {
@@ -622,6 +622,9 @@ func (im *Importer) importFilm(ctx context.Context, d dbgen.Download, o Options)
 	}
 	if err := qtx.SetFilmFile(ctx, dbgen.SetFilmFileParams{ID: film.ID, FileID: &mf.ID}); err != nil {
 		return fmt.Errorf("link file to film: %w", err)
+	}
+	if err := keepMisfit(ctx, qtx, mf.ID, keep, im.Clock.Now().UnixMilli()); err != nil {
+		return err
 	}
 	event := "imported"
 	if oldFile != nil {
@@ -1178,10 +1181,4 @@ func markImported(ctx context.Context, q *dbgen.Queries, id, now int64) error {
 		return fmt.Errorf("mark the download imported: %w", err)
 	}
 	return nil
-}
-
-// grabbedQuality is the grabbed release's quality, as the decision judged
-// it (Unknown when nothing was grabbed: an import by hand).
-func grabbedQuality(d decision.Decision) parser.QualityResult {
-	return parser.QualityResult{Quality: d.Quality, Revision: d.Revision}
 }

@@ -33,6 +33,10 @@ type Jobs struct {
 	MissingBatch int
 	// AfterRefresh runs after metadata refreshes (storm-warning evaluation).
 	AfterRefresh func(ctx context.Context)
+	// Refreshed follows a refresh of a film's or a series' metadata (kind
+	// "" and id 0: every film and series), whose runtimes their files are
+	// held to.
+	Refreshed func(ctx context.Context, kind string, id int64)
 	// FoundOnDisk lists the root folders for what no title owns (v0.4.1,
 	// item 97) and says what it found, for the scan's summary.
 	FoundOnDisk func(ctx context.Context) string
@@ -244,6 +248,7 @@ func (j *Jobs) refreshMetadata(ctx context.Context, r *jobs.Run) error {
 		}
 	}
 	j.afterRefresh(ctx)
+	j.refreshed(ctx, "", 0)
 	msg := fmt.Sprintf("Refreshed %d films and %d series from TMDB", len(films)-failed, int(nSeries)-seriesFailed)
 	if nArtists > 0 {
 		msg += fmt.Sprintf(" · %d artists from MusicBrainz", int(nArtists)-artistsFailed)
@@ -267,6 +272,7 @@ func (j *Jobs) refreshFilm(ctx context.Context, r *jobs.Run) error {
 	if err != nil {
 		return err
 	}
+	j.refreshed(ctx, "film", a.FilmID)
 	r.Progress(ctx, 1, "Refreshed "+f.Title)
 	return nil
 }
@@ -312,15 +318,16 @@ func (j *Jobs) filmSearch(ctx context.Context, r *jobs.Run) error {
 
 func (j *Jobs) importDownload(ctx context.Context, r *jobs.Run) error {
 	var a struct {
-		DownloadID int64 `json:"downloadId"`
-		Force      bool  `json:"force"`
-		DeleteOld  bool  `json:"deleteOld"`
+		DownloadID int64    `json:"downloadId"`
+		Force      bool     `json:"force"`
+		DeleteOld  bool     `json:"deleteOld"`
+		Answered   []string `json:"answered"`
 	}
 	if err := r.Args(&a); err != nil {
 		return err
 	}
 	r.Progress(ctx, 0.1, "Importing")
-	if err := j.Importer.Import(ctx, a.DownloadID, importer.Options{Force: a.Force, DeleteOld: a.DeleteOld}); err != nil {
+	if err := j.Importer.Import(ctx, a.DownloadID, importer.Options{Force: a.Force, DeleteOld: a.DeleteOld, Answered: a.Answered}); err != nil {
 		return err
 	}
 	d, err := j.S.DB.Q.GetDownload(ctx, a.DownloadID)
