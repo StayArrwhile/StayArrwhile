@@ -501,3 +501,35 @@ func TestAFailedFilingSaysTheArtistItAddedStays(t *testing.T) {
 		}
 	}
 }
+
+// A file changed in the inbox while it is being filed (after its link,
+// which a share made as a copy) isn't moved instead: the filing stops,
+// takes back the name its link made, and leaves the changed file in the
+// inbox, nothing out of place.
+func TestAFileChangedWhileFiledIsNotMovedInstead(t *testing.T) {
+	w := newInboxWorld(t)
+	src := w.drop(t, "Glass Weather", glassWeather())
+	it := w.look(t, "Glass Weather")
+	first := filepath.FromSlash(it.Plan.Moves[0].From)
+	w.svc().Disk = inbox.Disk{Link: func(from, to string) error {
+		if err := copyAsLink(from, to); err != nil {
+			return err
+		}
+		if from == first {
+			return os.WriteFile(from, []byte("re-tagged meanwhile"), 0o644)
+		}
+		return nil
+	}}
+	if _, err := w.svc().File(context.Background(), it.ID, 0); err == nil || !strings.Contains(err.Error(), "changed in the inbox") {
+		t.Fatalf("filing: %v", err)
+	}
+	if lib := contents(t, filepath.Join(w.music, "The Northern Arc")); len(lib) != 0 {
+		t.Errorf("left in the library: %v", fileNames(lib))
+	}
+	if now := contents(t, src); len(now) != 8 || now[filepath.Base(first)] != "re-tagged meanwhile" {
+		t.Errorf("the inbox: %v", fileNames(now))
+	}
+	if st, note := unitState(t, w, it.ID); st == "failed" || !strings.Contains(note, "nothing was") {
+		t.Errorf("the unit: %s %q", st, note)
+	}
+}

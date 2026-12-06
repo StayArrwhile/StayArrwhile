@@ -519,7 +519,12 @@ func (s *Service) verify(d Disk, p Placed, af infos) error {
 		return fmt.Errorf("%s can't be told to be the file that left the inbox", filepath.Base(m.To))
 	}
 	if p.How == "link" {
-		if src, err := d.Lstat(m.From); err != nil || !p.is(src) || !fsx.Same(src, dst) {
+		src, err := d.Lstat(m.From)
+		if err != nil || !p.is(src) {
+			// Changed (or gone) in the inbox meanwhile: not moved instead.
+			return fmt.Errorf("%s changed in the inbox while it was being filed", filepath.Base(m.From))
+		}
+		if !fsx.Same(src, dst) {
 			return fmt.Errorf("%s %w", filepath.Base(m.To), errCantTell)
 		}
 	}
