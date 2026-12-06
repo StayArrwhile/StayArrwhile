@@ -109,7 +109,18 @@ test('Left in the download folder: a waiting leftover says why, and Remove all s
     // Its own Remove asks first and doesn't wait.
     await row.getByRole('button', { name: `Remove ${mine!.name}` }).click()
     const ask = page.getByRole('alertdialog', { name: `Remove ${mine!.name}?` })
+    // Its answer first: while the dialog is open the page behind it is
+    // hidden from the accessibility tree, so the row "is hidden" at once,
+    // and a look then could still find the folder being deleted.
+    const answered = page.waitForResponse(
+      (r) =>
+        r.request().method() === 'POST' &&
+        new URL(r.url()).pathname.endsWith('/api/v1/downloads/leftovers/remove'),
+    )
     await ask.getByRole('button', { name: 'Remove', exact: true }).click()
+    const answer = await answered
+    expect(answer.status(), `Remove: ${answer.status()} ${await answer.text()}`).toBe(200)
+    await expect(ask).toBeHidden()
     await expect(row).toBeHidden()
     expect((await leftovers(page)).items.find((l) => l.name.startsWith(release))).toBeUndefined()
     removed = true
