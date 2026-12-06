@@ -20,9 +20,11 @@ import (
 // counts as one that fits: a release over it is judged by the upgrade rule.
 
 // seriesReplace is the replace mode over a series' episode files that don't
-// fit, checked again now, with the files it works over (by id). ErrFits:
-// none left.
-func (s *Service) seriesReplace(ctx context.Context, sr dbgen.Series, opts ReplaceOptions) (*decision.Replace, ReplaceInfo, error) {
+// fit, checked again now. Each file has its own floor (its resolution, or
+// one step down), and a release is held to the highest among the files it
+// replaces. The info is for the dialog: one episode's own file
+// (episodeID), else the highest-resolution file. ErrFits: none left.
+func (s *Service) seriesReplace(ctx context.Context, sr dbgen.Series, episodeID int64, opts ReplaceOptions) (*decision.Replace, ReplaceInfo, error) {
 	if _, err := s.Profiles.CheckTitle(ctx, "series", sr.ID); err != nil {
 		return nil, ReplaceInfo{}, err
 	}
@@ -34,8 +36,8 @@ func (s *Service) seriesReplace(ctx context.Context, sr dbgen.Series, opts Repla
 	if err != nil {
 		return nil, ReplaceInfo{}, err
 	}
-	r := &decision.Replace{Episodes: map[int64]int64{}, FileEpisodes: map[int64][]int64{}, Fitting: map[int64]bool{}}
-	lowest := 0
+	r := &decision.Replace{Episodes: map[int64]int64{}, FileEpisodes: map[int64][]int64{}, Fitting: map[int64]bool{}, FileFloor: map[int64]int{}}
+	res := map[int64]int{}
 	for _, e := range eps {
 		if e.FileID == nil {
 			continue
@@ -47,9 +49,8 @@ func (s *Service) seriesReplace(ctx context.Context, sr dbgen.Series, opts Repla
 		r.Episodes[e.ID] = *e.FileID
 		if len(r.FileEpisodes[*e.FileID]) == 0 {
 			if mf, err := s.DB.Q.GetMediaFile(ctx, *e.FileID); err == nil {
-				if q, _ := quality.ByID(int(mf.QualityID)); lowest == 0 || q.Resolution < lowest {
-					lowest = q.Resolution
-				}
+				q, _ := quality.ByID(int(mf.QualityID))
+				res[*e.FileID] = q.Resolution
 			}
 		}
 		r.FileEpisodes[*e.FileID] = append(r.FileEpisodes[*e.FileID], e.ID)
@@ -61,10 +62,20 @@ func (s *Service) seriesReplace(ctx context.Context, sr dbgen.Series, opts Repla
 	if err != nil {
 		return nil, ReplaceInfo{}, fmt.Errorf("read the series' profile: %w", err)
 	}
-	var lowerTo int
-	r.MinResolution, lowerTo = replaceFloor(p, lowest, opts)
-	info := ReplaceInfo{Lower: opts.Lower && lowerTo > 0, Resolution: lowest, LowerTo: lowerTo}
-	return r, info, nil
+	for id, rs := range res {
+		r.FileFloor[id], _ = replaceFloor(p, rs, opts)
+	}
+	shown := 0 // the dialog's file: the episode's own, else the highest
+	if f, ok := r.Episodes[episodeID]; ok {
+		shown = res[f]
+	} else {
+		for _, rs := range res {
+			shown = max(shown, rs)
+		}
+	}
+	_, lowerTo := replaceFloor(p, shown, opts)
+	r.Lower = opts.Lower && lowerTo > 0
+	return r, ReplaceInfo{Lower: r.Lower, Resolution: shown, LowerTo: lowerTo}, nil
 }
 
 // fileIDs are the files a series replace works over, sorted.
@@ -85,7 +96,7 @@ func (s *Service) ManualSeriesReplace(ctx context.Context, seriesID int64, seaso
 	if err != nil {
 		return SeriesManualResult{}, ReplaceInfo{}, err
 	}
-	r, info, err := s.seriesReplace(ctx, sr, opts)
+	r, info, err := s.seriesReplace(ctx, sr, episodeID, opts)
 	if err != nil {
 		return SeriesManualResult{}, info, err
 	}
@@ -150,12 +161,15 @@ func (s *Service) GrabSeriesReplace(ctx context.Context, seriesID int64, guid st
 		return dbgen.Download{}, err
 	}
 	defer unlock()
-	r, _, err := s.seriesReplace(ctx, sr, ReplaceOptions{Lower: key.lower})
+	r, _, err := s.seriesReplace(ctx, sr, 0, ReplaceOptions{Lower: key.lower})
 	if err != nil {
 		return dbgen.Download{}, err
 	}
 	if !r.Covers(d.EpisodeIDs) {
 		return dbgen.Download{}, &ErrNotACopy{Reason: "its episodes' files fit now, or it covers only part of a file that doesn't"}
+	}
+	if floor := r.Floor(d.EpisodeIDs); floor > 0 && d.Quality.Resolution < floor {
+		return dbgen.Download{}, &ErrNotACopy{Reason: fmt.Sprintf("it is lower than %dp, as low as a copy over those files goes", floor)}
 	}
 	for _, e := range d.EpisodeIDs {
 		if f, ok := r.Episodes[e]; ok && !slices.Contains(key.fileIDs, f) {

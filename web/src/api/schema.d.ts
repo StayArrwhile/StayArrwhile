@@ -5060,7 +5060,7 @@ export interface components {
             downloadId?: number;
             title: string;
             /** @enum {string} */
-            action: "rescued" | "asked" | "kept" | "gave_up" | "recovered" | "retried" | "healed" | "paused" | "resumed" | "warned" | "stopped" | "resolved" | "cleaned" | "lowered" | "raised" | "saving" | "eased" | "replacing";
+            action: "rescued" | "asked" | "kept" | "gave_up" | "recovered" | "retried" | "healed" | "paused" | "resumed" | "warned" | "stopped" | "resolved" | "cleaned" | "lowered" | "raised" | "saving" | "eased";
             /** @enum {string} */
             outcome: "done" | "failed" | "waiting";
             reason: string;
@@ -5860,7 +5860,7 @@ export interface components {
             kind: "film" | "series";
             /** Format: int64 */
             id: number;
-            /** @description A series' episodes whose files to keep (left out: every episode file of the series that doesn't fit) */
+            /** @description A series' episodes whose files to keep (left out: every episode file of the series, whether it fits now or not: a kept file stays kept should it stop fitting) */
             episodeIds?: number[];
             kept: boolean;
         };

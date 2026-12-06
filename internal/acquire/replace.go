@@ -97,8 +97,9 @@ func (s *Service) filmReplace(ctx context.Context, film dbgen.Film, opts Replace
 	r := &decision.Replace{}
 	var lowerTo int
 	r.MinResolution, lowerTo = replaceFloor(p, q.Resolution, opts)
+	r.Lower = opts.Lower && lowerTo > 0
 	return r, ReplaceInfo{FileID: mf.ID, Size: mf.Size, Quality: q.Name, Release: library.FileTitle(mf.SceneName, mf.Path), Fit: *fit,
-		Lower: opts.Lower && lowerTo > 0, Resolution: q.Resolution, LowerTo: lowerTo}, nil
+		Lower: r.Lower, Resolution: q.Resolution, LowerTo: lowerTo}, nil
 }
 
 // ManualReplace searches every indexer for a copy that fits, over a film's
@@ -158,12 +159,15 @@ func (s *Service) GrabReplace(ctx context.Context, filmID int64, guid string, in
 		return dbgen.Download{}, err
 	}
 	defer unlock()
-	_, info, err := s.filmReplace(ctx, film, ReplaceOptions{Lower: key.lower})
+	r, info, err := s.filmReplace(ctx, film, ReplaceOptions{Lower: key.lower})
 	if err != nil {
 		return dbgen.Download{}, err
 	}
 	if len(key.fileIDs) != 1 || key.fileIDs[0] != info.FileID {
 		return dbgen.Download{}, &ErrNotACopy{Reason: "the film's file changed since the search: search again"}
+	}
+	if floor := r.Floor(nil); floor > 0 && d.Quality.Resolution < floor {
+		return dbgen.Download{}, &ErrNotACopy{Reason: fmt.Sprintf("it is lower than %dp, as low as a copy over this file goes", floor)}
 	}
 	return s.Downloads.Grab(ctx, downloads.GrabRequest{ItemKind: "film", ItemID: filmID, ItemName: film.Title, Decision: d, Manual: true})
 }

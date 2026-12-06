@@ -456,7 +456,6 @@ const (
 	AutopilotEntryActionPaused    AutopilotEntryAction = "paused"
 	AutopilotEntryActionRaised    AutopilotEntryAction = "raised"
 	AutopilotEntryActionRecovered AutopilotEntryAction = "recovered"
-	AutopilotEntryActionReplacing AutopilotEntryAction = "replacing"
 	AutopilotEntryActionRescued   AutopilotEntryAction = "rescued"
 	AutopilotEntryActionResolved  AutopilotEntryAction = "resolved"
 	AutopilotEntryActionResumed   AutopilotEntryAction = "resumed"
@@ -488,8 +487,6 @@ func (e AutopilotEntryAction) Valid() bool {
 	case AutopilotEntryActionRaised:
 		return true
 	case AutopilotEntryActionRecovered:
-		return true
-	case AutopilotEntryActionReplacing:
 		return true
 	case AutopilotEntryActionRescued:
 		return true
@@ -6741,7 +6738,7 @@ type FilmState string
 
 // FitKeepInput defines model for FitKeepInput.
 type FitKeepInput struct {
-	// EpisodeIds A series' episodes whose files to keep (left out: every episode file of the series that doesn't fit)
+	// EpisodeIds A series' episodes whose files to keep (left out: every episode file of the series, whether it fits now or not: a kept file stays kept should it stop fitting)
 	EpisodeIds *[]int64         `json:"episodeIds,omitempty"`
 	Id         int64            `json:"id"`
 	Kept       bool             `json:"kept"`

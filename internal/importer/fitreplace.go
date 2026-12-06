@@ -105,7 +105,9 @@ func firstOver(eps []dbgen.Episode, overs map[int64]*replaceOver) *replaceOver {
 }
 
 // CodeKeptFile holds a replace's copy whose file a person chose to keep as
-// it is while the copy was on its way.
+// it is while the copy was on its way. Only Replace anyway on this card
+// lets the copy go over the kept file: an answer on any other card for the
+// download leaves it.
 const CodeKeptFile = "kept_file"
 
 // keptHold is the card for it.

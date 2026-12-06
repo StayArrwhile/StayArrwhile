@@ -247,7 +247,7 @@ func (im *Importer) importSeries(ctx context.Context, d dbgen.Download, o Option
 		if err != nil {
 			return err
 		}
-		if !o.Force && im.keptOver(ctx, grabbed, fileIDsOf(ef.eps)...) {
+		if !o.settled(CodeKeptFile) && im.keptOver(ctx, grabbed, fileIDsOf(ef.eps)...) {
 			ef.note = "you keep the file this was to replace"
 			skipped = append(skipped, fmt.Sprintf("%s (%s)", filepath.Base(ef.video.Name), ef.note))
 			kept++
