@@ -273,18 +273,22 @@ function Get-RegistryDigest([string]$repoName, [string]$tag) {
   } catch { }
   return ''
 }
+# A registry's JSON answer, read (an unknown media type comes back as bytes).
+function Get-RegistryJson([string]$repoName, [string]$path, [string]$accept = '') {
+  $content = (Invoke-Registry $repoName $path 'GET' $accept).Content
+  if ($content -is [byte[]]) { $content = [Text.Encoding]::UTF8.GetString($content) }
+  return ($content | ConvertFrom-Json)
+}
 # The commit an image says it was built from (its amd64 image's revision label), read as anyone ('' if unread).
 function Get-RegistryRevision([string]$repoName, [string]$digest) {
   try {
-    $index = (Invoke-Registry $repoName "manifests/$digest" 'GET' $script:ManifestTypes).Content | ConvertFrom-Json
-    $manifest = $index
-    if ($index.manifests) {
-      $amd64 = @($index.manifests | Where-Object { $_.platform.os -eq 'linux' -and $_.platform.architecture -eq 'amd64' })[0]
-      $manifest = (Invoke-Registry $repoName "manifests/$($amd64.digest)" 'GET' $script:ManifestTypes).Content | ConvertFrom-Json
+    $manifest = Get-RegistryJson $repoName "manifests/$digest" $script:ManifestTypes
+    if ($manifest.manifests) {
+      $amd64 = @($manifest.manifests | Where-Object { $_.platform.os -eq 'linux' -and $_.platform.architecture -eq 'amd64' })[0]
+      $manifest = Get-RegistryJson $repoName "manifests/$($amd64.digest)" $script:ManifestTypes
     }
-    $config = (Invoke-Registry $repoName "blobs/$($manifest.config.digest)").Content
-    if ($config -is [byte[]]) { $config = [Text.Encoding]::UTF8.GetString($config) }
-    return "$(($config | ConvertFrom-Json).config.Labels.'org.opencontainers.image.revision')"
+    $config = Get-RegistryJson $repoName "blobs/$($manifest.config.digest)"
+    return "$($config.config.Labels.'org.opencontainers.image.revision')"
   } catch { return '' }
 }
 
