@@ -42,12 +42,19 @@ func replacing(ctx *Context, item Item) bool {
 	if !item.IsEpisode() {
 		return true
 	}
-	covered := make(map[int64]bool, len(item.EpisodeIDs))
-	for _, id := range item.EpisodeIDs {
+	return r.Covers(item.EpisodeIDs)
+}
+
+// Covers reports whether a release over these episodes replaces whole
+// files that don't fit (at least one), and no episode whose file fits.
+// Episodes with no file don't count against it.
+func (r *Replace) Covers(episodeIDs []int64) bool {
+	covered := make(map[int64]bool, len(episodeIDs))
+	for _, id := range episodeIDs {
 		covered[id] = true
 	}
 	hit := false
-	for _, id := range item.EpisodeIDs {
+	for _, id := range episodeIDs {
 		if r.Fitting[id] {
 			return false
 		}
@@ -102,4 +109,20 @@ func checkNoSpare(s *evalState) string {
 		return ""
 	}
 	return fmt.Sprintf("%s is within 5%% of your size formats: that close it would score %d, under the minimum of %d", ShownBytes(s.cand.Size), at, min)
+}
+
+// NothingFits reports whether a replace search's verdicts hold for now: no
+// copy was taken, and the closest candidates were turned down for good,
+// not for what passes (seeders, a download on its way, a resting indexer).
+// No candidates at all is nothing that fits too.
+func NothingFits(ds []Decision) bool {
+	if len(ds) == 0 {
+		return true
+	}
+	for _, d := range closest(ds) {
+		if d.Accepted() || d.TemporarilyRejected() {
+			return false
+		}
+	}
+	return true
 }

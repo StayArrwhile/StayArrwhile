@@ -52,6 +52,8 @@ type episodeFile struct {
 	read *mediainfo.Facts
 	// keep: it doesn't fit its profile, and goes in on a person's say.
 	keep []decision.Misfit
+	// over: the file that didn't fit, which this replace's copy goes over.
+	over *replaceOver
 }
 
 // SeriesPattern picks the naming pattern for a series type.
@@ -229,12 +231,19 @@ func (im *Importer) importSeries(ctx context.Context, d dbgen.Download, o Option
 	// fits the profile (fit.go).
 	var todo []*episodeFile
 	var unfit []string
+	var mappedEps []dbgen.Episode
+	for _, ef := range mapped {
+		mappedEps = append(mappedEps, ef.eps...)
+	}
+	overs := im.seriesOvers(ctx, grabbed, mappedEps) // a replace's, over files that don't fit (fitreplace.go)
 	for _, ef := range mapped {
 		existing, err := im.Series.ExistingFor(ctx, dctx.Profile, ef.eps)
 		if err != nil {
 			return err
 		}
-		if existing != nil && !o.Force {
+		if allOver(ef.eps, overs) {
+			ef.over = firstOver(ef.eps, overs)
+		} else if existing != nil && !o.Force {
 			rank, _ := dctx.Profile.Rank(ef.quality.Quality.ID)
 			if !decision.IsUpgrade(dctx.Profile, existing, rank, ef.score, ef.quality.Revision, dctx.Settings.PropersAndRepacks) {
 				have, _ := quality.ByID(existing.QualityID)
@@ -257,7 +266,7 @@ func (im *Importer) importSeries(ctx context.Context, d dbgen.Download, o Option
 		todo = append(todo, ef)
 	}
 	if len(todo) == 0 && len(unfit) > 0 {
-		return doesntFit(dctx.Profile.Name, unfit, files)
+		return doesntFit(dctx.Profile.Name, grabbed.Replace, unfit, files)
 	}
 	if len(todo) == 0 {
 		return &Blocked{Code: "not_upgrade", Title: "Import blocked: not an upgrade any more",
@@ -481,7 +490,7 @@ func (im *Importer) importSeries(ctx context.Context, d dbgen.Download, o Option
 				return fmt.Errorf("record imported file: %w", err)
 			}
 			newFiles = append(newFiles, mf.ID)
-			if err := keepMisfit(ctx, qtx, mf.ID, p.ef.keep, now); err != nil {
+			if err := fitRecords(ctx, qtx, mf.ID, "episode", p.ef.eps[0].ID, p.ef.keep, p.ef.over, now); err != nil {
 				return err
 			}
 			if p.ef.read != nil {

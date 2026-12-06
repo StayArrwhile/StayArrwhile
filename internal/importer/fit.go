@@ -55,8 +55,13 @@ func chosenDespite(grabbed decision.Decision, ms []decision.Misfit) bool {
 }
 
 // doesntFit is the hold for files that don't fit, naming each and why.
-func doesntFit(profile string, why []string, files []FileInfo) *Blocked {
-	return &Blocked{Code: CodeDoesntFit, Title: "Import blocked: this copy doesn't fit " + profile,
+// A replacement that doesn't fit either says so.
+func doesntFit(profile string, replacing bool, why []string, files []FileInfo) *Blocked {
+	title := "Import blocked: this copy doesn't fit " + profile
+	if replacing {
+		title = "Import blocked: the replacement doesn't fit " + profile + " either"
+	}
+	return &Blocked{Code: CodeDoesntFit, Title: title,
 		Detail: strings.Join(why, " ") + " Blocking it keeps it from being grabbed again; Import anyway keeps it as it is.",
 		Files:  files,
 		Choices: []Choice{{Action: "blocklist_search", Label: "Block and search again", Primary: true},
@@ -107,14 +112,23 @@ func notUpgrade(dctx *decision.Context, existing *decision.ExistingFile, q parse
 		Choices: []Choice{{Action: "remove", Label: "Remove download", Primary: true}, {Action: "import_anyway", Label: "Replace anyway"}}}
 }
 
-// filmFit is the guard for a film's file.
-func filmFit(dctx *decision.Context, item decision.Item, d dbgen.Download, q parser.QualityResult, langs []string, size int64,
-	grabbed decision.Decision, files []FileInfo, o Options) ([]decision.Misfit, *Blocked) {
+// filmChecks are a film import's checks before anything moves: it is still
+// an upgrade over the file it has, or a replace over a file that still
+// doesn't fit (fitreplace.go); and the new file fits. It returns what a
+// replace goes over and why a file that goes in anyway is kept.
+func (im *Importer) filmChecks(ctx context.Context, dctx *decision.Context, film dbgen.Film, item decision.Item, d dbgen.Download,
+	q parser.QualityResult, score int, langs []string, size int64, grabbed decision.Decision, files []FileInfo, o Options) (*replaceOver, []decision.Misfit, *Blocked) {
+	over := im.overMisfit(ctx, grabbed, film.FileID)
+	if over == nil {
+		if held := notUpgrade(dctx, item.Existing, q, score, files, o); held != nil {
+			return nil, nil, held
+		}
+	}
 	keep, hold := fitVerdict(dctx, item, decision.FileFacts{Title: d.Title, QualityID: q.Quality.ID, Size: size, Languages: langs}, grabbed, o)
 	if hold {
-		return nil, doesntFit(dctx.Profile.Name, []string{misfitWords(keep)}, files)
+		return nil, nil, doesntFit(dctx.Profile.Name, grabbed.Replace, []string{misfitWords(keep)}, files)
 	}
-	return keep, nil
+	return over, keep, nil
 }
 
 // episodeIDs are the episodes' row ids.

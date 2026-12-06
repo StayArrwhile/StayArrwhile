@@ -54,6 +54,7 @@ func (j *Jobs) Register(q *jobs.Queue) {
 	q.Register(jobs.Kind{Name: "refresh_metadata", Label: "Refresh metadata", Pool: "metadata", Handler: j.refreshMetadata})
 	q.Register(jobs.Kind{Name: "disk_scan", Label: "Disk scan", Pool: "import", Handler: j.diskScan})
 	q.Register(jobs.Kind{Name: "film_search", Label: "Film search", Pool: "search", Handler: j.filmSearch, Rerun: true})
+	j.registerFit(q) // fitjobs.go
 	q.Register(jobs.Kind{Name: "import", Label: "Import", Pool: "import", Handler: j.importDownload})
 	q.Register(jobs.Kind{Name: "refresh_film", Label: "Refresh film", Pool: "metadata", Handler: j.refreshFilm})
 	j.registerSeries(q)
