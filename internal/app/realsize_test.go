@@ -270,3 +270,20 @@ func episodeFiles(season, n int, size int64) []testfakes.TorrentFile {
 	}
 	return out
 }
+
+// TestASizeCardGoesWithItsDownload: a card asking about a download closes
+// once the download is removed another way, even with nothing else in the
+// queue to poll.
+func TestASizeCardGoesWithItsDownload(t *testing.T) {
+	t.Parallel()
+	w := newFilmWorld(t, []testfakes.Release{sizeLiar}, nil)
+	setSizeMode(t, w, "ask")
+	addSpaceSaverFilm(t, w)
+	card := waitSizeCard(t, w)
+	expect(t, w.c.do("DELETE", fmt.Sprintf("/api/v1/queue/%d", card.DownloadID), nil, nil), http.StatusNoContent)
+	waitFor(t, "the card to close", 10*time.Second, func() bool {
+		var cs sizeCards
+		w.c.do("GET", "/api/v1/autopilot/cards", nil, &cs)
+		return len(cs.Cards) == 0
+	})
+}

@@ -603,9 +603,10 @@ func (s *Service) Run(ctx context.Context) {
 	for {
 		s.HealDue(ctx)
 		s.vpnTick(ctx)
-		// A card about a download that left the queue (the poll stops when
+		// Cards about downloads that left the queue (the poll stops when
 		// nothing is in it).
 		s.tidyStalled(ctx)
+		s.tidySize(ctx)
 		s.leftoversTick(ctx)
 		s.fallbackTick(ctx)
 		s.diskTick(ctx)
