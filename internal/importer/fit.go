@@ -89,21 +89,20 @@ func chosenDespite(dctx *decision.Context, item decision.Item, f decision.FileFa
 }
 
 // sizeSeen reports whether a file is the size the person saw: the release's
-// listed size, within decision.FitMargin. A file of a pack goes by the
-// pack's videos all told (whole), as episodes are never one size, and
-// isn't far over its share of it (twice an even share): a pack that adds
-// up keeps its double-length opener, and one file that is most of the pack
-// is held.
+// listed size, within decision.FitMargin. A pack goes by its videos all
+// told (whole): when they add up to what it was listed at, every file of it
+// was seen, whatever each weighs (episodes are never one size: a
+// double-length opener, a season still airing). A download whose only video
+// holds fewer episodes than the grab counted isn't the pack the person
+// took, and isn't seen. A file far over its quality's size limit is still
+// held for that, which the grab didn't object to.
 func sizeSeen(item decision.Item, f decision.FileFacts, grabbed decision.Decision, whole int64) bool {
 	listed := float64(grabbed.Candidate.Size)
 	if listed <= 0 || float64(max(f.Size, whole)) > listed*(1+decision.FitMargin) {
 		return false
 	}
-	if n := len(grabbed.EpisodeIDs); item.Kind == "episode" && whole > f.Size && n > 0 && len(item.EpisodeIDs) < n {
-		share := listed * float64(max(len(item.EpisodeIDs), 1)) / float64(n)
-		return float64(f.Size) <= 2*share
-	}
-	return true
+	lone := whole <= f.Size // the download's only video
+	return item.Kind != "episode" || !lone || len(item.EpisodeIDs) >= len(grabbed.EpisodeIDs)
 }
 
 // judge is fitVerdict, and again on the file's own length when a size
