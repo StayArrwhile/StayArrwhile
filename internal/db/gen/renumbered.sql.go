@@ -74,6 +74,48 @@ func (q *Queries) EpisodeQueued(ctx context.Context, arg EpisodeQueuedParams) (i
 	return count, err
 }
 
+const findSeriesFileFolded = `-- name: FindSeriesFileFolded :one
+SELECT id, kind, item_id, path, size, quality_id, revision_version, revision_real, is_repack, cf_score, release_group, scene_name, edition, languages_json, mediainfo_json, date_added, probed_at, probe_size, probe_mtime, probe_error, probe_tries FROM media_files
+WHERE kind = 'episode' AND item_id = ?1 AND lower(path) = lower(?2)
+ORDER BY id LIMIT 1
+`
+
+type FindSeriesFileFoldedParams struct {
+	SeriesID int64
+	Path     string
+}
+
+// A series' episode file at a path, ignoring case, as the disks and shares
+// libraries sit on do ("season 01" on record, "Season 01" by the pattern).
+func (q *Queries) FindSeriesFileFolded(ctx context.Context, arg FindSeriesFileFoldedParams) (MediaFile, error) {
+	row := q.db.QueryRowContext(ctx, findSeriesFileFolded, arg.SeriesID, arg.Path)
+	var i MediaFile
+	err := row.Scan(
+		&i.ID,
+		&i.Kind,
+		&i.ItemID,
+		&i.Path,
+		&i.Size,
+		&i.QualityID,
+		&i.RevisionVersion,
+		&i.RevisionReal,
+		&i.IsRepack,
+		&i.CfScore,
+		&i.ReleaseGroup,
+		&i.SceneName,
+		&i.Edition,
+		&i.LanguagesJson,
+		&i.MediainfoJson,
+		&i.DateAdded,
+		&i.ProbedAt,
+		&i.ProbeSize,
+		&i.ProbeMtime,
+		&i.ProbeError,
+		&i.ProbeTries,
+	)
+	return i, err
+}
+
 const getRenumberedFile = `-- name: GetRenumberedFile :one
 SELECT media_file_id, marked_at, named_json, renaming_to, problem, problem_at FROM renumbered_files WHERE media_file_id = ?
 `

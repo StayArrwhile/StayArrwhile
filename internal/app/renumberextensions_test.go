@@ -197,3 +197,112 @@ func TestAStopMidRenameIsFinishedWhateverTheSizeOnRecord(t *testing.T) {
 		t.Errorf("the System screen still says %q", c.Detail)
 	}
 }
+
+// otherEpisodesVideoSaid fails unless the System screen names old E03's
+// video, S01E04's file, as what's in the way, and says nothing about
+// deleting it.
+func (r *renumberWorld) otherEpisodesVideoSaid(t *testing.T) {
+	t.Helper()
+	c := r.renumberCheck(t)
+	if c == nil {
+		t.Fatal("the System screen says nothing")
+	}
+	if !strings.Contains(c.Detail, "S01E04's file, Undertow - S01E03.mkv,") || strings.Contains(strings.ToLower(c.Detail), "delete") {
+		t.Errorf("the System screen says %q: want whose video is in the way, and nothing about deleting it", c.Detail)
+	}
+}
+
+// TestARecordInAnotherCaseIsStillAnotherEpisodesVideo: the disks and shares
+// libraries sit on ignore case, and a record's folder can be "season 01"
+// where the pattern says "Season 01". Looked up by its exact name, the
+// video in the way wasn't found on record, and the System screen called
+// another episode's video a stranger to move or delete. Records are now
+// matched ignoring case.
+func TestARecordInAnotherCaseIsStillAnotherEpisodesVideo(t *testing.T) {
+	t.Parallel()
+	r := newRenumberWorld(t, true)
+	r.placeAs(t, 2, ".mp4")
+	r.placeAs(t, 3, ".mkv")
+	db := r.w.h.app.DB.SQL
+	if _, err := db.Exec(`UPDATE media_files SET path = replace(path, '/Season 01/', '/season 01/') WHERE id = ?`, r.ids[3]); err != nil {
+		t.Fatal(err)
+	}
+	r.refresh(t, splitPilot())
+	// Old E03's file isn't renamed this time (TMDB moved it again since).
+	if _, err := db.Exec(`UPDATE renumbered_files SET marked_at = marked_at + 86400000 WHERE media_file_id = ?`, r.ids[3]); err != nil {
+		t.Fatal(err)
+	}
+	r.settle(t)
+	if got := contents(r.named(2, ".mp4")); got != "episode file 2" {
+		t.Errorf("S01E02.mp4 holds %q, want it kept", got)
+	}
+	r.otherEpisodesVideoSaid(t)
+}
+
+// TestASeasonFolderRecordedInLowerCaseIsNoStranger: the same on a disk that
+// ignores case, with the season folder itself "season 01" on disk and on
+// record, as a scan of an existing library records it.
+func TestASeasonFolderRecordedInLowerCaseIsNoStranger(t *testing.T) {
+	t.Parallel()
+	r := newRenumberWorld(t, true)
+	r.placeAs(t, 2, ".mp4")
+	r.placeAs(t, 3, ".mkv")
+	lower := filepath.Join(r.root, "season 01")
+	if err := os.Rename(r.season, r.season+".x"); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Rename(r.season+".x", lower); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(r.season); err != nil {
+		t.Skip("this disk tells case apart")
+	}
+	db := r.w.h.app.DB.SQL
+	if _, err := db.Exec(`UPDATE media_files SET path = replace(path, '/Season 01/', '/season 01/')`); err != nil {
+		t.Fatal(err)
+	}
+	r.refresh(t, splitPilot())
+	if _, err := db.Exec(`UPDATE renumbered_files SET marked_at = marked_at + 86400000 WHERE media_file_id = ?`, r.ids[3]); err != nil {
+		t.Fatal(err)
+	}
+	r.settle(t)
+	r.otherEpisodesVideoSaid(t)
+}
+
+// TestAFileAsideWaitingOnRenamingTurnedOffSaysSo: a loop stopped, leaving
+// a file under its temporary name, and the owner then turned renaming off.
+// That file still goes for its name, which the file it waits on keeps now
+// renaming is off; the System screen pointed at that file's own line,
+// which renaming off had cleared. It now says to turn renaming back on.
+func TestAFileAsideWaitingOnRenamingTurnedOffSaysSo(t *testing.T) {
+	t.Parallel()
+	var refuse atomic.Bool
+	refuse.Store(true)
+	hook := func(o *app.Options) {
+		o.Rename = func(from, to string) error {
+			if refuse.Load() && filepath.Base(from) == "Undertow - S01E03.mkv" {
+				return errors.New("the share said no")
+			}
+			return fsx.RenameNoReplace(from, to)
+		}
+	}
+	r := newRenumberWorldWith(t, true, hook, 2, 3, 4)
+	r.refresh(t, reordered(map[int]int{4: 2, 2: 3, 3: 4}))
+	r.settle(t)
+	mediaSettings(t, r.w.filmWorld, map[string]any{"renameEpisodes": false})
+	refuse.Store(false)
+	r.settle(t)
+	c := r.renumberCheck(t)
+	if c == nil || !strings.Contains(c.Detail, "Rename imported episodes is off: turn it back on") {
+		t.Errorf("the System screen says %+v, want to turn renaming back on", c)
+	}
+	mediaSettings(t, r.w.filmWorld, map[string]any{"renameEpisodes": true})
+	r.settle(t)
+	r.wantNamed(t, 2, 4)
+	r.wantNamed(t, 3, 2)
+	r.wantNamed(t, 4, 3)
+	r.noTemporaryNames(t)
+	if c := r.renumberCheck(t); c != nil {
+		t.Errorf("the System screen still says %q", c.Detail)
+	}
+}

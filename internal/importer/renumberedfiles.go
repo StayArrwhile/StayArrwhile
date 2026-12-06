@@ -33,7 +33,7 @@ func (im *Importer) takeStep(ctx context.Context, sr dbgen.Series, mm settings.M
 	if !exists(st.src) {
 		return fmt.Errorf("it isn't there any more. Run a disk scan from System, then refresh the series")
 	}
-	if err := im.inTheWay(ctx, p, st.src, st.dst); err != nil {
+	if err := im.inTheWay(ctx, sr, mm, p, st.src, st.dst); err != nil {
 		return err
 	}
 	dir := filepath.Dir(st.dst)
@@ -168,12 +168,18 @@ func sidecarsOf(video string) []string {
 // after it in its folder (dst itself, "<name>.mkv" for a "<name>.mp4",
 // "<name>.en.srt", ...): a subtitle left from another file would show as
 // its own. A library file on record there is another episode's video: the
-// owner is told whose, and never to delete it.
-func (im *Importer) inTheWay(ctx context.Context, p *renumberedRename, src, dst string) error {
+// owner is told whose, and never to delete it. Names on record are matched
+// ignoring case, as the disks and shares libraries sit on do: a season
+// folder recorded as "season 01" is the pattern's "Season 01".
+func (im *Importer) inTheWay(ctx context.Context, sr dbgen.Series, mm settings.MediaManagement, p *renumberedRename, src, dst string) error {
 	dir := filepath.Dir(dst)
 	names := namedAfter(dst, src)
-	for _, n := range append([]string{filepath.Base(dst)}, names...) {
-		other, err := im.DB.Q.GetMediaFileByPath(ctx, filepath.ToSlash(filepath.Join(dir, n)))
+	for i, n := range append([]string{filepath.Base(dst)}, names...) {
+		at := filepath.ToSlash(filepath.Join(dir, n))
+		other, err := im.DB.Q.GetMediaFileByPath(ctx, at)
+		if err != nil && i > 0 { // there on disk: on record under another case?
+			other, err = im.DB.Q.FindSeriesFileFolded(ctx, dbgen.FindSeriesFileFoldedParams{SeriesID: sr.ID, Path: at})
+		}
 		if err != nil || other.ID == p.mf.ID {
 			continue
 		}
@@ -182,6 +188,10 @@ func (im *Importer) inTheWay(ctx context.Context, p *renumberedRename, src, dst 
 			whose = episodesLabel(eps) + "'s file"
 		}
 		if _, err := im.DB.Q.GetRenumberedFile(ctx, other.ID); err == nil {
+			if !mm.RenameEpisodes {
+				return fmt.Errorf("%s, %s, still has the name it needs. It would be renamed first, but Rename imported episodes is off: "+
+					"turn it back on in Settings · Files and naming, then refresh the series", whose, n)
+			}
 			return fmt.Errorf("%s, %s, still has the name it needs, and is to be renamed too. It goes once that one has moved on (see its own line); "+
 				"nothing to do but refresh the series later", whose, n)
 		}

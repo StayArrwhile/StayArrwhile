@@ -66,3 +66,10 @@ ORDER BY s.sort_title, h.at DESC;
 -- there: only while it still holds no file (an import may have finished
 -- since the refresh looked).
 DELETE FROM episodes WHERE id = ? AND file_id IS NULL;
+
+-- name: FindSeriesFileFolded :one
+-- A series' episode file at a path, ignoring case, as the disks and shares
+-- libraries sit on do ("season 01" on record, "Season 01" by the pattern).
+SELECT * FROM media_files
+WHERE kind = 'episode' AND item_id = @series_id AND lower(path) = lower(@path)
+ORDER BY id LIMIT 1;

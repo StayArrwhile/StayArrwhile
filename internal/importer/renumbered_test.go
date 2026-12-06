@@ -108,3 +108,26 @@ func TestNamedAfterSuffix(t *testing.T) {
 		}
 	}
 }
+
+// TestAClashNamesBothFilesAndDeletesNeither: two files whose new names
+// differ only by extension clash (a name is a name without its
+// extension). Each one's line names the other, and never says to delete
+// either: both are library videos on record.
+func TestAClashNamesBothFilesAndDeletesNeither(t *testing.T) {
+	t.Parallel()
+	dir := filepath.Join("lib", "Season 01")
+	a := &renumberedRename{mf: dbgen.MediaFile{ID: 1}, eps: []dbgen.Episode{{SeasonNumber: 1, EpisodeNumber: 3}},
+		from: filepath.Join(dir, "S01E02.mp4"), to: filepath.Join(dir, "S01E03.mp4")}
+	b := &renumberedRename{mf: dbgen.MediaFile{ID: 2}, eps: []dbgen.Episode{{SeasonNumber: 1, EpisodeNumber: 4}},
+		from: filepath.Join(dir, "S01E05.mkv"), to: filepath.Join(dir, "s01e03.mkv")}
+	_, clashes := orderRenames([]*renumberedRename{a, b})
+	if len(clashes) != 2 {
+		t.Fatalf("%d clashes, want both files", len(clashes))
+	}
+	for p, other := range map[*renumberedRename]string{a: "S01E04's file, S01E05.mkv", b: "S01E03's file, S01E02.mp4"} {
+		msg := clashProblem(p, clashes).Error()
+		if !strings.Contains(msg, other) || strings.Contains(strings.ToLower(msg), "delete") {
+			t.Errorf("file %d's line says %q: want it to name %s, and nothing about deleting", p.mf.ID, msg, other)
+		}
+	}
+}

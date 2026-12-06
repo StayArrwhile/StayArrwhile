@@ -112,7 +112,7 @@ func (im *Importer) RenameRenumbered(ctx context.Context, seriesID int64) (int, 
 	}
 	chains, clashes := orderRenames(plans)
 	for _, p := range clashes {
-		im.renumberProblem(ctx, p, fmt.Errorf("another file would take its new name, %s, too. Rename or delete one of them, then refresh the series", filepath.Base(p.to)))
+		im.renumberProblem(ctx, p, clashProblem(p, clashes))
 	}
 	var paths, labels []string
 	for _, c := range chains {
@@ -243,6 +243,10 @@ func (im *Importer) resumeRenumbered(ctx context.Context, sr dbgen.Series, p *re
 		if other, err := im.DB.Q.GetMediaFileByPath(ctx, filepath.ToSlash(c)); err == nil && other.ID != p.mf.ID {
 			continue
 		}
+		// Nor another file on record under another case of the name.
+		if other, err := im.DB.Q.FindSeriesFileFolded(ctx, dbgen.FindSeriesFileFoldedParams{SeriesID: sr.ID, Path: filepath.ToSlash(c)}); err == nil && other.ID != p.mf.ID {
+			continue
+		}
 		at = c
 		break
 	}
@@ -334,6 +338,26 @@ func episodesLabel(eps []dbgen.Episode) string {
 	return decision.EpisodeLabel(int(eps[0].SeasonNumber), nil, episodeNums(eps), false)
 }
 
+// clashProblem says why p and the others wanting its new name keep their
+// names: two library videos, both on record, neither to be deleted.
+func clashProblem(p *renumberedRename, clashes []*renumberedRename) error {
+	var others []string
+	for _, q := range clashes {
+		if q != p && nameKey(q.to) == nameKey(p.to) {
+			others = append(others, fmt.Sprintf("%s's file, %s,", episodesLabel(q.eps), filepath.Base(q.from)))
+		}
+	}
+	return fmt.Errorf("%s would take the same name, %s (whatever the extension), and two files can't share one. "+
+		"Look at the series' files (one may be a duplicate, or hold other episodes than TMDB says), then refresh the series",
+		strings.Join(others, " and "), stemOf(p.to))
+}
+
+// nameKey is a file's name as renames go by: its folder and its name
+// without its extension, ignoring case.
+func nameKey(p string) string {
+	return strings.ToLower(filepath.Join(filepath.Dir(filepath.Clean(p)), stemOf(p)))
+}
+
 // renameStep is one rename: a file from one name to another, the last of
 // its own (final) or a temporary one on the way round a loop.
 type renameStep struct {
@@ -355,9 +379,7 @@ type renameStep struct {
 // "S01E03.mkv" is in the way of "S01E03.mp4" (and of its subtitles), so
 // the .mp4 comes after the .mkv has moved on.
 func orderRenames(plans []*renumberedRename) (chains [][]renameStep, clashes []*renumberedRename) {
-	key := func(p string) string {
-		return strings.ToLower(filepath.Join(filepath.Dir(filepath.Clean(p)), stemOf(p)))
-	}
+	key := nameKey
 	byTo := map[string]int{}
 	for _, p := range plans {
 		byTo[key(p.to)]++
