@@ -61,6 +61,12 @@ func (s *Server) RemoveLeftovers(w http.ResponseWriter, r *http.Request) {
 		problem(w, http.StatusNotFound, "Not left over any more", "It isn't in the download folders' leftovers now: a download may be using it, or it is gone.", "Look again.")
 		return
 	}
+	var keptNow *downloads.KeptError
+	if errors.As(err, &keptNow) {
+		// Changed since the look: kept on purpose, nothing failed.
+		problem(w, http.StatusUnprocessableEntity, "Kept for now", keptNow.Name+" was kept, because "+keptNow.Why+".", "Look again.")
+		return
+	}
 	if err != nil && len(removed) == 0 {
 		problem(w, http.StatusUnprocessableEntity, "Couldn't delete it", err.Error(), "Check StayArrwhile may delete in that folder, or delete it by hand.")
 		return

@@ -45,6 +45,8 @@ type ops struct {
 	// Linux and macOS (os.Rename refuses to replace even an empty folder
 	// there), os.Rename on Windows (where folders never take this path).
 	rename func(from, to string) error
+	// mark sets a claimed placeholder's mark (markClaim).
+	mark func(name string) error
 	// afterClaim runs once the destination's name is claimed (tests only).
 	afterClaim func(to string)
 }
@@ -52,7 +54,7 @@ type ops struct {
 // errUnsupported: this step can't be used here; try the next.
 var errUnsupported = errors.New("not supported here")
 
-var std = ops{lstat: os.Lstat, link: os.Link, remove: os.Remove, noReplace: noReplace, atomic: atomicNoReplace, rename: renameOver}
+var std = ops{lstat: os.Lstat, link: os.Link, remove: os.Remove, noReplace: noReplace, atomic: atomicNoReplace, rename: renameOver, mark: markClaim}
 
 // RenameNoReplace moves from to to on the same filesystem, and refuses
 // with ErrExist when anything is at to. In order:
@@ -148,29 +150,35 @@ func LeftClaim(fi fs.FileInfo) bool {
 	return fi.Mode().IsRegular() && fi.Size() == 0 && d < 2*time.Second && d > -2*time.Second
 }
 
+func markClaim(name string) error { return os.Chtimes(name, claimMark, claimMark) }
+
 // claimThenRename takes the destination's name with an exclusive, empty
 // placeholder, checks just before the rename that it is still exactly
 // that, then renames onto it.
 func (o ops) claimThenRename(from, to string, dir bool) error {
-	var claim error
 	if dir {
-		claim = os.Mkdir(to, 0o755) //nolint:gosec // a library folder's mode
+		if err := os.Mkdir(to, 0o755); err != nil { //nolint:gosec // a library folder's mode
+			return claimErr(from, to, err)
+		}
 	} else {
-		var f *os.File
-		if f, claim = os.OpenFile(to, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o644); claim == nil { //nolint:gosec // media files must be readable by Jellyfin and Plex
-			if claim = f.Close(); claim == nil {
-				claim = os.Chtimes(to, claimMark, claimMark)
+		f, err := os.OpenFile(to, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o644) //nolint:gosec // media files must be readable by Jellyfin and Plex
+		if err != nil {
+			return claimErr(from, to, err)
+		}
+		made, _ := pinned(o.lstat(to)) // the exclusive create made it: ours
+		if err = f.Close(); err == nil {
+			err = o.mark(to)
+		}
+		if err != nil {
+			// Unmarked, it would block the name as an empty file nothing
+			// recognises: it goes, while it is still the empty file made.
+			if now, lerr := o.lstat(to); made != nil && lerr == nil && os.SameFile(made, now) && now.Mode().IsRegular() && now.Size() == 0 {
+				_ = os.Remove(to)
 			}
+			return linkErr(from, to, err)
 		}
 	}
-	if claim != nil {
-		if errors.Is(claim, fs.ErrExist) {
-			return linkErr(from, to, ErrExist)
-		}
-		_ = o.removeClaim(to, nil, dir)
-		return linkErr(from, to, claim)
-	}
-	held, err := o.lstat(to)
+	held, err := pinned(o.lstat(to))
 	if err != nil {
 		return linkErr(from, to, err)
 	}
@@ -208,14 +216,18 @@ func (o ops) stillClaim(to string, held fs.FileInfo, dir bool) bool {
 
 // removeClaim takes the placeholder away, only while it is still ours.
 func (o ops) removeClaim(to string, held fs.FileInfo, dir bool) error {
-	if held == nil {
-		if fi, err := o.lstat(to); err != nil || (!dir && !LeftClaim(fi)) {
-			return nil
-		}
-	} else if !o.stillClaim(to, held, dir) {
+	if !o.stillClaim(to, held, dir) {
 		return nil
 	}
 	return os.Remove(to)
+}
+
+// claimErr is a claim that couldn't be made: a taken name is ErrExist.
+func claimErr(from, to string, err error) error {
+	if errors.Is(err, fs.ErrExist) {
+		return linkErr(from, to, ErrExist)
+	}
+	return linkErr(from, to, err)
 }
 
 // RenamingMark is in the temporary name a case-only rename passes through:
@@ -251,6 +263,16 @@ func Same(a, b fs.FileInfo) bool {
 		return false
 	}
 	return os.SameFile(a, b) || (Links(a) >= 2 && Links(b) >= 2)
+}
+
+// pinned reads a file's identity now: on Windows, os.SameFile reads a
+// file's ID by its path only when first asked, by which time another file
+// may be at that path.
+func pinned(fi fs.FileInfo, err error) (fs.FileInfo, error) {
+	if err == nil {
+		_ = os.SameFile(fi, fi)
+	}
+	return fi, err
 }
 
 func linkErr(from, to string, err error) error {

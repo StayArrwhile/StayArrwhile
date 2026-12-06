@@ -145,22 +145,14 @@ func TestAnAIUpscaleIsReplacedByARealBluRay(t *testing.T) {
 	upscale, bluray, dvd := "Northlight.2024.Open.Matte.2160p.AI.Upscaled.WEB-DL.60FPS.AV1-GRP", "Northlight.2024.1080p.BluRay.x264-SPARKS", "Northlight.2024.DVDRip.x264-SPARKS"
 	w := newFilmWorld(t, []testfakes.Release{sized(upscale, 8<<30, 812001), sized(bluray, 7<<30, 812001), sized(dvd, 1500<<20, 812001)}, nil)
 	w.torznab.Hide(map[int]bool{1: true, 2: true})
+	// Grabbed before its profile scored upscales down (a new install's
+	// profiles do from the start).
+	formatScore(t, w, "Any", "Upscaled", 0)
+	formatScore(t, w, "Any", "Interpolated", 0)
 	id := addWithFile(t, w, 812001, "Any") // the "2160p" ranks first
 	w.torznab.Hide(nil)
-	var made map[string]any
-	expect(t, w.c.do("POST", "/api/v1/custom-formats", map[string]any{
-		"id": 0, "name": "Upscaled", "includeCustomFormatWhenRenaming": false,
-		"specifications": []map[string]any{{"name": "AI upscale", "implementation": "ReleaseTitleSpecification", "negate": false, "required": false, "value": `\bAI[ ._-]?Upscal`}},
-	}, &made), http.StatusCreated)
-	var p map[string]any
-	expect(t, w.c.do("GET", fmt.Sprintf("/api/v1/profiles/%d", w.profiles["Any"]), nil, &p), http.StatusOK)
-	scores, _ := p["formatScores"].(map[string]any)
-	if scores == nil {
-		scores = map[string]any{}
-	}
-	scores[fmt.Sprint(made["id"])] = -10000
-	p["formatScores"] = scores
-	expect(t, w.c.do("PUT", fmt.Sprintf("/api/v1/profiles/%d", w.profiles["Any"]), p, nil), http.StatusOK)
+	formatScore(t, w, "Any", "Upscaled", -10000)
+	formatScore(t, w, "Any", "Interpolated", -10000)
 	waitMisfits(t, w, 1)
 	var rs replaceSearch
 	expect(t, w.c.do("GET", fmt.Sprintf("/api/v1/films/%d/releases?replace=true", id), nil, &rs), http.StatusOK)

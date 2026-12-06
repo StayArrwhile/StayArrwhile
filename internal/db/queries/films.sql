@@ -81,7 +81,7 @@ ORDER BY f.last_search_at ASC, f.added_at DESC
 LIMIT @lim;
 
 -- name: ListFilmsWithFiles :many
-SELECT f.*, mf.quality_id AS file_quality_id, mf.cf_score AS file_cf_score
+SELECT f.*, mf.quality_id AS file_quality_id, mf.cf_score AS file_cf_score, mf.path AS file_path, mf.scene_name AS file_scene_name
 FROM films f JOIN media_files mf ON mf.id = f.file_id
 WHERE f.monitored = 1
 ORDER BY f.last_search_at ASC;

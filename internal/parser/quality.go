@@ -63,12 +63,14 @@ type qualityRules struct {
 	ext                                       map[string]quality.Quality
 }
 
+// Both apps' WEB-DL words, and StayArrwhile's own WBDL, a misspelt WEB-DL
+// that read as HDTV from the resolution alone.
 var (
 	filmQuality = qualityRules{
 		film: true,
 		source: mustRe(`\b(?:` +
 			`(?<bluray>M?Blu[-_. ]?Ray|HD[-_. ]?DVD|BD(?!$)|UHD2?BD|BDISO|BDMux|BD25|BD50|BR[-_. ]?DISK)|` +
-			`(?<webdl>WEB[-_. ]?DL(?:mux)?|AmazonHD|AmazonSD|iTunesHD|MaxdomeHD|NetflixU?HD|WebHD|HBOMaxHD|DisneyHD|[. ]WEB[. ](?:[xh][ .]?26[45]|AVC|HEVC|DDP?5[. ]1)|[. ](?-i:WEB)$|(?:\d{3,4}0p)[-. ](?:Hybrid[-_. ]?)?WEB[-. ]|[-. ]WEB[-. ]\d{3,4}0p|\b\s\/\sWEB\s\/\s\b|(?:AMZN|NF|DP)[. -]WEB[. -](?!Rip))|` +
+			`(?<webdl>WEB[-_. ]?DL(?:mux)?|WBDL|AmazonHD|AmazonSD|iTunesHD|MaxdomeHD|NetflixU?HD|WebHD|HBOMaxHD|DisneyHD|[. ]WEB[. ](?:[xh][ .]?26[45]|AVC|HEVC|DDP?5[. ]1)|[. ](?-i:WEB)$|(?:\d{3,4}0p)[-. ](?:Hybrid[-_. ]?)?WEB[-. ]|[-. ]WEB[-. ]\d{3,4}0p|\b\s\/\sWEB\s\/\s\b|(?:AMZN|NF|DP)[. -]WEB[. -](?!Rip))|` +
 			`(?<webrip>WebRip|Web-Rip|WEBMux)|` +
 			`(?<hdtv>HDTV)|` +
 			`(?<bdrip>BDRip|BDLight|HD[-_. ]?DVDRip|UHDBDRip)|` +
@@ -87,7 +89,7 @@ var (
 			`(?<tvrip>TVRip)` +
 			`)(?:\b|$|[ .])`),
 		version:    mustRe(`\d[-._ ]?v(?<version>\d)[-._ ]|\[v(?<version>\d)\]|repack(?<version>\d)|rerip(?<version>\d)`),
-		resolution: mustRe(`\b(?:(?<R360p>360p)|(?<R480p>480p|480i|640x480|848x480)|(?<R540p>540p)|(?<R576p>576p)|(?<R720p>720p|1280x720|960p)|(?<R1080p>1080p|1920x1080|1440p|FHD|1080i|4kto1080p)|(?<R2160p>2160p|3840x2160|4k[-_. ](?:UHD|HEVC|BD|H\.?265)|(?:UHD|HEVC|BD|H\.?265)[-_. ]4k))\b`),
+		resolution: mustRe(`\b(?:(?<R360p>360p)|(?<R480p>480p|480i|640x480|848x480)|(?<R540p>540p)|(?<R576p>576p)|(?<R720p>720p|1280x720|960p)|(?<R1080p>1080p|1920x1080|1440p|FHD|1080i|4kto1080p)|(?<R2160p>2160p|3840x2160|4k[-_. ](?:UHD|HEVC|BD|H\.?265)|(?:UHD|HEVC|BD|H\.?265)[-_. ]4k))(?:(?<=\d[pi])(?:50|60))?\b`), // StayArrwhile's own: "1080p60"
 		codec:      mustRe(`\b(?:(?<x264>x264)|(?<h264>h264)|(?<xvidhd>XvidHD)|(?<xvid>X-?vid)|(?<divx>divx))\b`),
 		remux:      mustRe(`(?:[_. \[]|\d{4}p-|\bHybrid-)(?<remux>(?:(BD|UHD)[-_. ]?)?Remux)\b|(?<remux>(?:(BD|UHD)[-_. ]?)?Remux[_. ]\d{4}p)`),
 		ext:        extensionQualities(".mkv", quality.WEBDL720p, ".mk3d", quality.WEBDL720p, ".ts", quality.SDTV, ".wtv", quality.SDTV),
@@ -96,7 +98,7 @@ var (
 	episodeQuality = qualityRules{
 		source: mustRe(`\b(?:` +
 			`(?<bluray>BluRay|Blu-Ray|HD-?DVD|BDMux|BD(?!$))|` +
-			`(?<webdl>WEB[-_. ]DL(?:mux)?|WEBDL|AmazonHD|AmazonSD|iTunesHD|MaxdomeHD|NetflixU?HD|WebHD|HBOMaxHD|DisneyHD|[. ]WEB[. ](?:[xh][ .]?26[456]|AVC|HEVC|EAC3|DDP?[ .]?5[. ]1)|[. ](?-i:WEB)$|(?:720|1080|2160)p[-. ]WEB[-. ]|[-. ]WEB[-. ](?:720|1080|2160)p|\b\s\/\sWEB\s\/\s\b|(?:AMZN|ATVP|DP|NF)[. -]WEB[. -](?!Rip))|` +
+			`(?<webdl>WEB[-_. ]DL(?:mux)?|WEBDL|WBDL|AmazonHD|AmazonSD|iTunesHD|MaxdomeHD|NetflixU?HD|WebHD|HBOMaxHD|DisneyHD|[. ]WEB[. ](?:[xh][ .]?26[456]|AVC|HEVC|EAC3|DDP?[ .]?5[. ]1)|[. ](?-i:WEB)$|(?:720|1080|2160)p[-. ]WEB[-. ]|[-. ]WEB[-. ](?:720|1080|2160)p|\b\s\/\sWEB\s\/\s\b|(?:AMZN|ATVP|DP|NF)[. -]WEB[. -](?!Rip))|` +
 			`(?<webrip>WebRip|Web-Rip|WEBMux)|` +
 			`(?<hdtv>HDTV)|` +
 			`(?<bdrip>BDRip|BDLight)|` +
@@ -108,7 +110,7 @@ var (
 			`(?<tvrip>TVRip)` +
 			`)(?:\b|$|[ .])`),
 		version:    mustRe(`\d[-._ ]?v(?<version>\d)[-._ ]|\[v(?<version>\d)\]|repack(?<version>\d)|rerip(?<version>\d)|(?:480|576|720|1080|2160)p[._ ]v(?<version>\d)`),
-		resolution: mustRe(`\b(?:(?<R360p>360p)|(?<R480p>480p|480i|640x480|848x480)|(?<R540p>540p)|(?<R576p>576p)|(?<R720p>720p|1280x720|960p)|(?<R1080p>1080p|1920x1080|1440p|FHD|1080i|4kto1080p)|(?<R2160p>2160p|3840x2160|4k[-_. ](?:UHD|HEVC|BD|H26[56])|(?:UHD|HEVC|BD|H26[56])[-_. ]4k))\b`),
+		resolution: mustRe(`\b(?:(?<R360p>360p)|(?<R480p>480p|480i|640x480|848x480)|(?<R540p>540p)|(?<R576p>576p)|(?<R720p>720p|1280x720|960p)|(?<R1080p>1080p|1920x1080|1440p|FHD|1080i|4kto1080p)|(?<R2160p>2160p|3840x2160|4k[-_. ](?:UHD|HEVC|BD|H26[56])|(?:UHD|HEVC|BD|H26[56])[-_. ]4k))(?:(?<=\d[pi])(?:50|60))?\b`), // StayArrwhile's own: "1080p50"
 		codec:      mustRe(`\b(?:(?<x264>x264)|(?<h264>h264)|(?<xvidhd>XvidHD)|(?<xvid>Xvid)|(?<divx>divx))\b`),
 		remux:      mustRe(`(?:[_. ]|\d{4}p-|\bHybrid-)(?<remux>(?:(BD|UHD)[-_. ]?)?Remux)\b|(?<remux>(?:(BD|UHD)[-_. ]?)?Remux[_. ]\d{4}p)`),
 		ext:        extensionQualities(".mkv", quality.HDTV720p, ".ts", quality.HDTV720p, ".wtv", quality.HDTV720p),
@@ -121,7 +123,7 @@ var (
 	properRe       = mustRe(`\b(?<proper>proper)\b`)
 	repackRe       = mustRe(`\b(?<repack>repack\d?|rerip\d?)\b`)
 	realRe         = mustRe(`\b(?<real>REAL)\b`, true)
-	altResolutinRe = mustRe(`\b(?<R2160p>UHD)\b|(?<R2160p>\[4K\])`)
+	altResolutinRe = mustRe(`(?<!-)\b(?<R2160p>UHD)\b|\b(?<R2160p>UHD)\b(?!(?:\.\w{2,4})?$)|(?<R2160p>\[4K\])`) // StayArrwhile's: not a group called UHD
 	otherSourceRe  = mustRe(`(?<hdtv>HD[-_. ]TV)|(?<sdtv>SD[-_. ]TV)`)
 	animeBlurayRe  = mustRe(`bd(?:720|1080|2160)|(?<=[-_. (\[])bd(?=[-_. )\]])`)
 	animeWebDLRe   = mustRe(`\[WEB\]|[\[\(]WEB[ .]`)

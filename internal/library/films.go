@@ -22,6 +22,7 @@ import (
 	"github.com/stayarrwhile/stayarrwhile/internal/metadata/tmdb"
 	"github.com/stayarrwhile/stayarrwhile/internal/naming"
 	"github.com/stayarrwhile/stayarrwhile/internal/parser"
+	"github.com/stayarrwhile/stayarrwhile/internal/quality"
 	"github.com/stayarrwhile/stayarrwhile/internal/settings"
 )
 
@@ -546,6 +547,7 @@ func ExistingFromRow(mf dbgen.MediaFile) decision.ExistingFile {
 	ef.Revision.Real = int(mf.RevisionReal)
 	ef.Revision.IsRepack = mf.IsRepack != 0
 	_ = json.Unmarshal([]byte(mf.LanguagesJson), &ef.Languages)
+	ef.SourceGuessed = FileSourceGuessed(mf.Kind, mf.SceneName, mf.Path, mf.QualityID)
 	// Files imported before v0.4.5 kept the group their own name gave, none
 	// for a video named without it; the release they came from names it.
 	if ef.ReleaseGroup == "" && mf.SceneName != "" {
@@ -556,4 +558,46 @@ func ExistingFromRow(mf dbgen.MediaFile) decision.ExistingFile {
 		}
 	}
 	return ef
+}
+
+// Existing is ExistingFromRow as a pointer, for decision.CutoffMet.
+func Existing(mf dbgen.MediaFile) *decision.ExistingFile {
+	ef := ExistingFromRow(mf)
+	return &ef
+}
+
+// FileSourceGuessed reports whether a library file's quality is only a
+// guess: its release name (the scene name, else its own name) doesn't say
+// where it came from (Blu-ray, WEB-DL, HDTV…), and its quality is the one
+// that name would guess. With a release name, that alone decides: a file
+// the app renamed "Northlight (2024) [HDTV-2160p].mkv" carries its guessed
+// quality in its new name. A file whose quality came from elsewhere (its
+// own name at import, Radarr or Sonarr, its folder) is known, even when it
+// is called just "Northlight (2024).mkv". Wherever a file is judged
+// against its profile's cutoff, it goes into
+// decision.ExistingFile.SourceGuessed.
+func FileSourceGuessed(kind, sceneName, path string, qualityID int64) bool {
+	name := strings.TrimSpace(sceneName)
+	if name == "" {
+		name = path[strings.LastIndexAny(path, `/\`)+1:]
+	}
+	if name == "" {
+		return false
+	}
+	q := parser.ParseQuality(name)
+	if kind == "episode" {
+		q = parser.ParseEpisodeQuality(name)
+	}
+	return !q.Named() && int64(q.Quality.ID) == qualityID
+}
+
+// CutoffSourceGuessed is FileSourceGuessed for a cutoff check alone: only a
+// 2160p's guess changes where it ranks (decision's rankAt), so the names of
+// other files aren't parsed (the upgrade search and the Overview check
+// every film).
+func CutoffSourceGuessed(kind, sceneName, path string, qualityID int64) bool {
+	if q, ok := quality.ByID(int(qualityID)); !ok || q.Resolution < 2160 {
+		return false
+	}
+	return FileSourceGuessed(kind, sceneName, path, qualityID)
 }

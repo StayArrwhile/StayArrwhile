@@ -17,7 +17,9 @@ import (
 const JobRescoreFiles = "rescore_files"
 
 // rescoredKey and fitCheckedKey record that the one-off passes after the
-// upgrades ran.
+// upgrades ran. A migration that changes scores clears rescoredKey to have
+// the files scored again at the next start (00041, v0.4.5: the Upscaled
+// and Interpolated formats).
 const (
 	rescoredKey   = "files.rescored_v043"
 	fitCheckedKey = "files.fit_checked_v045"

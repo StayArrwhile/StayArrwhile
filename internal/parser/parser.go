@@ -220,9 +220,12 @@ func parse(title string, tryTV, tryFilm bool) (r Release, matched bool) {
 	}
 
 	defer func() {
-		episode := r.Kind == "episode" || r.Kind == "daily" || r.Kind == "season"
+		episode := r.Kind == "episode" || r.Kind == "daily" || r.Kind == "season" || (r.Kind == "unknown" && tryTV && !tryFilm)
+		// What the name says was done to the picture, read as the title
+		// page reads it (Altered): an episode's frame rate isn't read.
+		r.Flags.Upscaled, r.Flags.Interpolated = Altered(title, episode)
 		switch {
-		case episode || (r.Kind == "unknown" && tryTV && !tryFilm):
+		case episode:
 			// Sonarr: group from the release title, languages from the
 			// part after the episode numbering.
 			r.Quality = ParseEpisodeQuality(title)
@@ -244,7 +247,19 @@ func parse(title string, tryTV, tryFilm bool) (r Release, matched bool) {
 		case matched && r.Title != "":
 			// Radarr: the film title is masked ("A.Movie") so title words
 			// aren't read as tags, then the group is masked ("RlsGrp").
-			masked := maskTitle(simpleReleaseTitle.replace(title, ""), r.Title)
+			simple := simpleReleaseTitle.replace(title, "")
+			masked := maskTitle(simple, r.Title)
+			head := "" // the title without its last word
+			if i := strings.LastIndex(r.Title, " "); i > 0 {
+				head = r.Title[:i]
+			}
+			if masked != simple && r.Year > 0 && (properRe.is(head) || repackRe.is(head) || realRe.is(head)) {
+				// StayArrwhile's own: a word of the title ("The Proper
+				// Film", "REAL STEEL") isn't a proper or a REAL. Only a
+				// title the year ends is trusted for this, and not its last
+				// word, which is a tag the year follows ("Film.PROPER.2024").
+				r.Quality.Revision = parseRevision(masked, strings.TrimSpace(strings.ReplaceAll(masked, "_", " ")), filmQuality)
+			}
 			if r.Edition == "" {
 				if m := reportEditionRe.find(masked); m.ok() {
 					r.Edition = strings.ReplaceAll(m.group("edition"), ".", " ")

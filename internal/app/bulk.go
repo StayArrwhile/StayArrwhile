@@ -90,6 +90,9 @@ func (a *App) foundScan(ctx context.Context) string {
 	if a.Found == nil {
 		return ""
 	}
+	if a.Inbox != nil {
+		a.Inbox.QueueLook(ctx, a.Jobs, jobs.TriggerSystem) // the music inbox, on MusicBrainz's pace
+	}
 	sum, err := a.Found.Scan(ctx)
 	if err != nil {
 		a.Log.Warn("found on disk", "err", err)

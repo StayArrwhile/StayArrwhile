@@ -11,6 +11,7 @@ import (
 	apigen "github.com/stayarrwhile/stayarrwhile/internal/api/gen"
 	dbgen "github.com/stayarrwhile/stayarrwhile/internal/db/gen"
 	"github.com/stayarrwhile/stayarrwhile/internal/filefacts"
+	"github.com/stayarrwhile/stayarrwhile/internal/library"
 	"github.com/stayarrwhile/stayarrwhile/internal/mediainfo"
 	"github.com/stayarrwhile/stayarrwhile/internal/parser"
 	"github.com/stayarrwhile/stayarrwhile/internal/quality"
@@ -207,6 +208,7 @@ func copyOf(mf dbgen.MediaFile, cutoffMet bool, x copyExtras) *apigen.FileCopy {
 		c.FactsFrom = apigen.FileCopyFactsFromName
 		nameCopy(c, mf)
 	}
+	alteredCopy(c, mf)
 	// Subtitles inside the file (ffprobe's tracks, or the languages the old
 	// app listed), then the files beside it the subtitle tables know.
 	if facts.Read() || facts.From == mediainfo.FromImport {
@@ -223,6 +225,20 @@ func copyOf(mf dbgen.MediaFile, cutoffMet bool, x copyExtras) *apigen.FileCopy {
 			Format: mediainfo.SubtitleFormat(r.Codec), Where: apigen.CopySubtitleWhere("sidecar")})
 	}
 	return c
+}
+
+// alteredCopy says whether the release name (the scene name, else the
+// file's name) says the picture was upscaled or its frames interpolated
+// (v0.4.5): ffprobe can't tell, the name can. It reads the name the file's
+// score reads (library.FileTitle), without a full parse per episode.
+func alteredCopy(c *apigen.FileCopy, mf dbgen.MediaFile) {
+	up, interp := parser.Altered(library.FileTitle(mf.SceneName, mf.Path), mf.Kind == "episode")
+	if up {
+		c.Upscaled = &up
+	}
+	if interp {
+		c.Interpolated = &interp
+	}
 }
 
 // factsCopy fills what the file (or the old app's reading of it) says.

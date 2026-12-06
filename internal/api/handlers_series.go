@@ -281,7 +281,7 @@ func (s *Server) seriesDetail(ctx context.Context, sr dbgen.Series) (apigen.Seri
 					seenFile[mf.ID] = true
 					ss.SizeOnDisk += mf.Size
 				}
-				if err == nil && !decision.CutoffMet(prof, &decision.ExistingFile{QualityID: int(mf.QualityID), CFScore: int(mf.CfScore)}) {
+				if err == nil && !decision.CutoffMet(prof, library.Existing(mf)) {
 					ss.CutoffMet = false
 				}
 			}
@@ -349,7 +349,7 @@ func (s *Server) episodeOut(sr dbgen.Series, e dbgen.Episode, files map[int64]db
 		if mf, ok := files[*e.FileID]; ok {
 			q, _ := quality.ByID(int(mf.QualityID))
 			out.File = &apigen.EpisodeFile{Id: mf.ID, Path: mf.Path, Size: mf.Size, Quality: q.Name, Score: mf.CfScore,
-				CutoffMet: decision.CutoffMet(prof, &decision.ExistingFile{QualityID: int(mf.QualityID), CFScore: int(mf.CfScore)})}
+				CutoffMet: decision.CutoffMet(prof, library.Existing(mf))}
 		}
 	}
 	if q, ok := byEp[e.ID]; ok {

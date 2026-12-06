@@ -22,6 +22,13 @@ const implementations = [
   { value: 'BitDepthSpecification', label: 'Bit depth (music)' },
   { value: 'SampleRateSpecification', label: 'Sample rate, kHz (music)' },
   { value: 'AudioSourceSpecification', label: 'Audio source (music)' },
+  { value: 'ReleaseFlagSpecification', label: 'What the name says was done' },
+]
+
+/** The release flags a condition can name (v0.4.5), as StayArrwhile reads a name. */
+const releaseFlags = [
+  { value: 'upscaled', label: 'Upscaled from a lower resolution' },
+  { value: 'interpolated', label: 'Interpolated to a higher frame rate (films)' },
 ]
 
 const sources = [
@@ -45,6 +52,7 @@ const kindDefault: Record<string, string> = {
   SourceSpecification: '9',
   QualityModifierSpecification: '5',
   AudioSourceSpecification: 'web',
+  ReleaseFlagSpecification: 'upscaled',
 }
 
 const resolutions = ['360', '480', '540', '576', '720', '1080', '2160'].map((v) => ({
@@ -146,6 +154,13 @@ export function FormatEditor({ format, onClose }: { format: CustomFormat; onClos
                     label="Audio source"
                     value={s.value || 'web'}
                     options={audioSources}
+                    onChange={(e) => setSpec(i, { value: e.target.value })}
+                  />
+                ) : s.implementation === 'ReleaseFlagSpecification' ? (
+                  <SelectField
+                    label="The name says"
+                    value={s.value || 'upscaled'}
+                    options={releaseFlags}
                     onChange={(e) => setSpec(i, { value: e.target.value })}
                   />
                 ) : s.implementation === 'SourceSpecification' ? (
