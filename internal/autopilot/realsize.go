@@ -115,6 +115,9 @@ func (s *Service) judgeSize(ctx context.Context, mode string, d dbgen.Download, 
 		// releases lately that every one seems to lie (a whole site's sizes
 		// misread), or the owner leaves private torrents alone: then it asks.
 		switch n := s.refusedLately(ctx, d); {
+		case rs.TakenByHand:
+			mode = Ask
+			rs.Note = "You took it over a refusal yourself, so it waits for you rather than being removed."
 		case s.grabbedBefore(ctx, d):
 			mode = Ask
 			rs.Note = "It was grabbed before sizes were checked as they download, so it waits for you rather than being removed."
@@ -137,9 +140,12 @@ func (s *Service) judgeSize(ctx context.Context, mode string, d dbgen.Download, 
 // sizeSinceKey keeps when the size check first ran on this install.
 const sizeSinceKey = "autopilot.size_since"
 
-// sizeSince is when the size check first ran on this install (Unix ms).
+// sizeSince is when the size check first ran on this install (Unix ms),
+// and the newest download's id then: a download at or under it was grabbed
+// before, whatever the clock says.
 type sizeSince struct {
-	At int64 `json:"at"`
+	At    int64 `json:"at"`
+	MaxID int64 `json:"maxId"`
 }
 
 // StartSizeCheck records, once, when the size check first runs (the first
@@ -155,6 +161,9 @@ func (s *Service) StartSizeCheck(ctx context.Context) {
 		return
 	}
 	since.At = s.Clock.Now().UnixMilli()
+	if n, err := s.DB.Q.MaxDownloadID(ctx); err == nil {
+		since.MaxID = n
+	}
 	if err := s.Settings.SaveJSON(ctx, sizeSinceKey, since); err != nil {
 		s.Log.Warn("record when the size check started", "err", err)
 	}
@@ -170,7 +179,7 @@ func (s *Service) grabbedBefore(ctx context.Context, d dbgen.Download) bool {
 	if err := s.Settings.LoadJSON(ctx, sizeSinceKey, &since); err != nil || since.At == 0 {
 		return true
 	}
-	return d.GrabbedAt < since.At
+	return d.ID <= since.MaxID || d.GrabbedAt < since.At
 }
 
 // sizeMaxRefused is how many of one title's releases Automatic removes for

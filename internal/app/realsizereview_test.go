@@ -72,7 +72,8 @@ func TestAProfileEditedWhileDownloadingRemovesNothing(t *testing.T) {
 // release HD Space Saver turns down for its size format at the 12 GB its
 // page shows ("Size: over 10 GB", -10000). Its torrent holds 44.4 GB, 3.7
 // times what they took: it went into the library, neither stopped while it
-// downloaded nor held at the import.
+// downloaded nor held at the import. Now it is stopped and asked about (a
+// release taken over a refusal is never removed by itself).
 func TestAGrabByHandOverTheSizeFormatCoversThatSize(t *testing.T) {
 	t.Parallel()
 	title := "Northlight.2024.1080p.BluRay.x264-HUGE"
@@ -91,11 +92,9 @@ func TestAGrabByHandOverTheSizeFormatCoversThatSize(t *testing.T) {
 		t.Fatalf("decisions = %+v, want the release refused for its score at 12 GB", res.Decisions)
 	}
 	expect(t, w.c.do("POST", "/api/v1/films/"+id+"/releases/grab", map[string]any{"guid": w.torznab.URL + "/details/0"}, nil), http.StatusCreated)
-	st, blocked := downloadOutcome(t, w, title)
-	var size int64
-	_ = w.h.app.DB.SQL.QueryRow(`SELECT size FROM downloads WHERE title = ?`, title).Scan(&size)
-	if st == "imported" {
-		t.Errorf("taken by hand at 12 GB, really %d bytes: the download was %s, want it stopped (failed) or held (blocked) %s", size, st, blocked)
+	card := waitSizeCard(t, w)
+	if len(removedWithData(w.qbit)) != 0 || !slices.Equal(w.qbit.Paused(), []string{title}) || !strings.Contains(card.Title, "44.4 GB, not the 12.0 GB") {
+		t.Errorf("taken by hand at 12 GB, really 44.4 GB: removed %v, paused %v, card %+v", removedWithData(w.qbit), w.qbit.Paused(), card)
 	}
 }
 
@@ -316,4 +315,115 @@ func TestAKeptPackWithUnevenEpisodesIsImported(t *testing.T) {
 		}
 		return true
 	})
+}
+
+// qualityByHand: Automatic (the default). The owner grabs by hand a 2160p
+// release HD Space Saver refuses for its quality alone. Its page shows
+// 8.0 GiB; the torrent holds real bytes. The refusal has nothing to do with
+// size, and the import guard takes such a file as chosen.
+func qualityByHand(t *testing.T, real int64) (status, blocked string, removed []string, log sizeLog) {
+	t.Helper()
+	const title = "Northlight.2024.2160p.WEB-DL.x265-GRP"
+	w := newFilmWorld(t, []testfakes.Release{{Title: title, Size: 8 << 30, Age: 72 * time.Hour, Seeders: 90, TMDbID: 812001,
+		Files: []testfakes.TorrentFile{{Path: title + ".mkv", Size: real}}}}, nil)
+	var film map[string]any
+	expect(t, w.c.do("POST", "/api/v1/films", map[string]any{"tmdbId": 812001, "profileId": w.profiles["HD Space Saver"], "monitored": true, "search": false}, &film), http.StatusCreated)
+	id := jsonNum(film["id"].(float64))
+	var res struct {
+		Decisions []struct {
+			Rejections []struct{ Code, Message string }
+		}
+	}
+	expect(t, w.c.do("GET", "/api/v1/films/"+id+"/releases", nil, &res), http.StatusOK)
+	if len(res.Decisions) != 1 || len(res.Decisions[0].Rejections) != 1 || res.Decisions[0].Rejections[0].Code != "quality_not_allowed" {
+		t.Fatalf("decisions = %+v, want the release refused for its quality alone", res.Decisions)
+	}
+	expect(t, w.c.do("POST", "/api/v1/films/"+id+"/releases/grab", map[string]any{"guid": w.torznab.URL + "/details/0"}, nil), http.StatusCreated)
+	status, blocked = downloadOutcome(t, w, title)
+	expect(t, w.c.do("GET", "/api/v1/autopilot/log?area=size", nil, &log), http.StatusOK)
+	return status, blocked, removedWithData(w.qbit), log
+}
+
+// TestAQualityTakenByHandAtThePagesSize goes in as chosen.
+func TestAQualityTakenByHandAtThePagesSize(t *testing.T) {
+	t.Parallel()
+	st, blocked, removed, log := qualityByHand(t, 8<<30+3<<20)
+	if st != "imported" || len(removed) != 0 {
+		t.Errorf("control (a size 0.04%% over the page's): %s, removed %v, log %+v (%s)", st, removed, log.Entries, blocked)
+	}
+}
+
+// TestAQualityTakenByHandSevenPercentOver: 7.5% over the page's size, it
+// was removed with its data, as a refusal taken at a smaller size; no size
+// makes a quality refusal more or less.
+func TestAQualityTakenByHandSevenPercentOver(t *testing.T) {
+	t.Parallel()
+	st, blocked, removed, log := qualityByHand(t, 9_234_000_000)
+	if st != "imported" || len(removed) != 0 {
+		t.Errorf("taken by hand over its quality, the size 7.5%% over the page's: %s, removed with data %v, size log %+v (%s)", st, removed, log.Entries, blocked)
+	}
+}
+
+// TestAFormatRefusalTakenByHandIsAskedAbout: the owner grabs by hand a
+// release refused for a "-100 for x264" format; it is 7.5% over the page's
+// size, more than they took. A release the owner took over a refusal is
+// never removed by itself: Automatic asks.
+func TestAFormatRefusalTakenByHandIsAskedAbout(t *testing.T) {
+	t.Parallel()
+	const title = "Northlight.2024.1080p.BluRay.x264-GRP"
+	w := newFilmWorld(t, []testfakes.Release{{Title: title, Size: 8 << 30, Age: 72 * time.Hour, Seeders: 90, TMDbID: 812001,
+		Files: []testfakes.TorrentFile{{Path: title + ".mkv", Size: 9_234_000_000}}}}, nil)
+	scoreFormat(t, w, "HD Space Saver", "No x264", `\bx264\b`, -100)
+	var film map[string]any
+	expect(t, w.c.do("POST", "/api/v1/films", map[string]any{"tmdbId": 812001, "profileId": w.profiles["HD Space Saver"], "monitored": true, "search": false}, &film), http.StatusCreated)
+	grab(t, w, jsonNum(film["id"].(float64)), 0)
+	card := waitSizeCard(t, w)
+	if len(removedWithData(w.qbit)) != 0 || !strings.Contains(card.Detail, "You took it over a refusal yourself") {
+		t.Fatalf("removed %v, card %+v", removedWithData(w.qbit), card)
+	}
+}
+
+// TestASizeTakenByHandDeselectedThenSelectedAgainIsAskedAbout: taken by hand
+// at 50 GiB over the size limit (the page honest), a file deselected in the
+// client (45 GiB) and selected again (50 GiB, what was taken): the size
+// taken had ratcheted down to 45 GiB, and the download was removed. A
+// release taken by hand is asked about instead.
+func TestASizeTakenByHandDeselectedThenSelectedAgainIsAskedAbout(t *testing.T) {
+	t.Parallel()
+	const title = "Northlight.2024.1080p.BluRay.x264-GRP"
+	w := newFilmWorld(t, []testfakes.Release{{Title: title, Size: 50 << 30, Age: 72 * time.Hour, Seeders: 90, TMDbID: 812001,
+		Files: []testfakes.TorrentFile{{Path: title + ".mkv", Size: 50 << 30}}}}, nil)
+	w.qbit.Stick(title, testfakes.Stuck{State: "downloading", Seeds: 12, Speed: 1 << 20})
+	var film map[string]any
+	expect(t, w.c.do("POST", "/api/v1/films", map[string]any{"tmdbId": 812001, "profileId": w.profiles["HD Space Saver"], "monitored": true, "search": false}, &film), http.StatusCreated)
+	grab(t, w, jsonNum(film["id"].(float64)), 0)
+	waitFor(t, "the grab", 15*time.Second, func() bool { return len(w.qbit.Added()) == 1 })
+	w.qbit.SetSize(title, 45<<30)
+	calls := w.qbit.InfoCalls()
+	waitFor(t, "three more polls", 15*time.Second, func() bool { return w.qbit.InfoCalls() >= calls+3 })
+	w.qbit.SetSize(title, 50<<30)
+	card := waitSizeCard(t, w)
+	if len(removedWithData(w.qbit)) != 0 || !strings.Contains(card.Detail, "You took it over a refusal yourself") {
+		t.Fatalf("removed %v, card %+v", removedWithData(w.qbit), card)
+	}
+}
+
+// TestADownloadAtOrUnderTheWatermarkIsAskedAbout: a download whose id is at
+// or under the newest when the size check first ran was grabbed before it,
+// whatever the clock says.
+func TestADownloadAtOrUnderTheWatermarkIsAskedAbout(t *testing.T) {
+	t.Parallel()
+	w := newFilmWorld(t, []testfakes.Release{sizeLiar}, nil)
+	type since struct {
+		At    int64 `json:"at"`
+		MaxID int64 `json:"maxId"`
+	}
+	if err := w.h.app.Settings.SaveJSON(context.Background(), "autopilot.size_since", since{At: 1, MaxID: 1000}); err != nil {
+		t.Fatal(err)
+	}
+	addSpaceSaverFilm(t, w)
+	card := waitSizeCard(t, w)
+	if len(removedWithData(w.qbit)) != 0 || !strings.Contains(card.Detail, "grabbed before sizes were checked") {
+		t.Fatalf("removed %v, card %+v", removedWithData(w.qbit), card)
+	}
 }

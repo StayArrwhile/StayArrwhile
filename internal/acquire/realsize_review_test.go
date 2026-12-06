@@ -174,3 +174,65 @@ func TestARefusalTakenByHandDoesntCoverAFormatAddedSince(t *testing.T) {
 			"the import takes the file (score %d, \"Upscaled\" at -10000) as chosen, unasked", stored.Score, len(stored.Formats), stored.Rejections, score)
 	}
 }
+
+// TestAQualityRefusalTakenByHandIsntBoundBySize: a release taken by hand
+// over a refusal that has nothing to do with size, its quality (2160p under
+// HD Space Saver). The page showed 8.0 GiB, the client reports 8.6 GiB (7.5%
+// over). No size makes a quality refusal more or less; it counted as a
+// refusal taken at a smaller size, and Automatic removed the download.
+func TestAQualityRefusalTakenByHandIsntBoundBySize(t *testing.T) {
+	ctx := sizeCtx(t, decision.ProfileHDSpaceSaver, decision.DefaultDefinitions())
+	film := decision.Item{Kind: "film", Title: "Northlight", Year: 2024, RuntimeMin: 112, OriginalLanguage: "english"}
+	c := decision.Candidate{Title: "Northlight.2024.2160p.WEB-DL.x265-GRP", Size: 8 << 30}
+	grabbed := decision.Score(ctx, film, c) // as a grab by hand keeps it: with its refusals
+	t.Logf("as grabbed: quality %s, score %d, refusals %+v", grabbed.Quality.Name, grabbed.Score, grabbed.Rejections)
+	if !grabbed.Has(decision.CodeQualityNotAllowed) {
+		t.Fatalf("not refused for its quality: %+v", grabbed.Rejections)
+	}
+	for _, real := range []int64{c.Size + 1, c.Size * 104 / 100, 9_234_000_000} {
+		ms, stored, fits := judge(ctx, film, grabbed, real)
+		f := decision.FileFacts{Title: c.Title, QualityID: grabbed.Quality.ID, Size: real, Languages: grabbed.Languages}
+		formats, score, _ := decision.FileScore(ctx, film, f)
+		importTakes := true
+		for _, m := range decision.CheckFit(ctx, film, f) {
+			importTakes = importTakes && decision.OwnerAccepted(stored, m, real, score, formats)
+		}
+		if len(ms) != 0 {
+			t.Errorf("real size %d (%.1f%% over the page's), taken by hand over its quality: misfits %+v (Automatic removes it with its data); fits %v; the import would take it: %v",
+				real, 100*float64(real-c.Size)/float64(c.Size), ms, fits, importTakes)
+		}
+	}
+}
+
+// TestASizeFormatBoundStraddledWithinTheMargin: the fit check scores at the
+// kindest size within 5% (a size format counts only when it holds whichever
+// way the size was rounded); worse() compared exact-size scores. A release
+// shown at 9.9 GiB that is 10.3 GiB (4% over; HD Space Saver's "over
+// 10 GB" isn't held against it by the fit check), with a profile edited
+// since the grab: the profile refuses it at either size alike.
+func TestASizeFormatBoundStraddledWithinTheMargin(t *testing.T) {
+	film := decision.Item{Kind: "film", Title: "Northlight", Year: 2024, RuntimeMin: 112, OriginalLanguage: "english"}
+	c := decision.Candidate{Title: "Northlight.2024.1080p.BluRay.x264-GRP", Size: 99 * (1 << 30) / 10}
+	then := sizeCtx(t, decision.ProfileHDSpaceSaver, decision.DefaultDefinitions())
+	at := decision.Score(then, film, c)
+	grabbed := decision.Decision{Candidate: c, Quality: quality.Bluray1080p, Languages: []string{"english"}, Score: at.Score, Formats: at.Formats}
+	if grabbed.Score != 0 {
+		t.Fatalf("score at the grab %d", grabbed.Score)
+	}
+	real := int64(103 * (1 << 30) / 10)
+	// Without the edit: the size brings nothing (within the margin).
+	if ms := atReal(then, film, grabbed, real); len(ms) != 0 {
+		t.Fatalf("no edit, 4%% over: %+v", ms)
+	}
+	now := sizeCtx(t, decision.ProfileHDSpaceSaver, decision.DefaultDefinitions())
+	now.Formats = append(now.Formats, decision.CustomFormat{ID: 99, Name: "Upscaled",
+		Specs: []decision.FormatSpec{{Name: "x264", Implementation: decision.SpecReleaseTitle, Value: `\bx264\b`}}})
+	now.Profile.FormatScores[99] = -10000
+	a := decision.CheckFit(now, film, decision.FileFacts{Title: c.Title, QualityID: quality.Bluray1080p.ID, Size: c.Size, Languages: []string{"english"}})
+	b := decision.CheckFit(now, film, decision.FileFacts{Title: c.Title, QualityID: quality.Bluray1080p.ID, Size: real, Languages: []string{"english"}})
+	t.Logf("fit check at the page's size: %+v", a)
+	t.Logf("fit check at the real size:   %+v", b)
+	if ms := atReal(now, film, grabbed, real); len(ms) != 0 {
+		t.Errorf("a profile edited since, a size 4%% over the page's, the same fit-check words at both sizes: misfits %+v (Automatic removes it)", ms)
+	}
+}

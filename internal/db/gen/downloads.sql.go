@@ -1312,6 +1312,19 @@ func (q *Queries) ListRemotePathMappings(ctx context.Context) ([]RemotePathMappi
 	return items, nil
 }
 
+const maxDownloadID = `-- name: MaxDownloadID :one
+SELECT CAST(COALESCE(MAX(id), 0) AS INTEGER) FROM downloads
+`
+
+// The newest download's id (0 with none): what the size check marks as
+// grabbed before it first ran.
+func (q *Queries) MaxDownloadID(ctx context.Context) (int64, error) {
+	row := q.db.QueryRowContext(ctx, maxDownloadID)
+	var column_1 int64
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
 const recentAlbumArrivals = `-- name: RecentAlbumArrivals :many
 SELECT h.at, h.event, h.quality_id, al.id AS album_id, al.title AS album_title, al.artist_id, ar.name AS artist_name
 FROM history h

@@ -130,6 +130,11 @@ WHERE id = @id AND status = @from_status;
 UPDATE downloads SET output_path = @output_path, client_state = @client_state, updated_at = @now
 WHERE id = @id;
 
+-- name: MaxDownloadID :one
+-- The newest download's id (0 with none): what the size check marks as
+-- grabbed before it first ran.
+SELECT CAST(COALESCE(MAX(id), 0) AS INTEGER) FROM downloads;
+
 -- name: SetDownloadRelease :execrows
 -- The grab judged again at the size its client reports: the release with
 -- that size, its formats and score. Only a download still in the client's

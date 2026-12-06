@@ -238,7 +238,9 @@ func TestOffLeavesItToTheImport(t *testing.T) {
 // release the engine turned down at 50 GB, over Bluray-1080p's 47.0 GB for
 // the film. As big as the page said (within 5%), it goes in, as they chose.
 // One that turns out 60 GB is more than they chose: it is stopped while it
-// downloads, and with the size check off the import holds it.
+// downloads (paused and asked about: a release the owner took over a
+// refusal is never removed by itself), and with the size check off the
+// import holds it.
 func TestAGrabByHandOverASizeRefusalCoversThatSize(t *testing.T) {
 	t.Parallel()
 	for _, tc := range []struct {
@@ -246,7 +248,7 @@ func TestAGrabByHandOverASizeRefusalCoversThatSize(t *testing.T) {
 		real             int64
 	}{
 		{"as big as the page said", "auto", "imported", 51_000_000_000},
-		{"bigger: stopped while it downloads", "auto", "failed", 60_000_000_000},
+		{"bigger: stopped while it downloads, and asked about", "auto", "asked", 60_000_000_000},
 		{"bigger, with the size check off: held at the import", "off", "blocked", 60_000_000_000},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -268,6 +270,13 @@ func TestAGrabByHandOverASizeRefusalCoversThatSize(t *testing.T) {
 				t.Fatalf("decisions = %+v, want the release refused as too large", res.Decisions)
 			}
 			expect(t, w.c.do("POST", "/api/v1/films/"+id+"/releases/grab", map[string]any{"guid": w.torznab.URL + "/details/0"}, nil), http.StatusCreated)
+			if tc.want == "asked" {
+				waitSizeCard(t, w)
+				if len(removedWithData(w.qbit)) != 0 || !slices.Equal(w.qbit.Paused(), []string{title}) {
+					t.Fatalf("removed %v, paused %v", removedWithData(w.qbit), w.qbit.Paused())
+				}
+				return
+			}
 			st, blocked := downloadOutcome(t, w, title)
 			if st != tc.want || (st == "blocked" && !strings.Contains(blocked, `"code":"doesnt_fit"`)) {
 				t.Fatalf("%s: the download was %s (%s), want %s", tc.name, st, blocked, tc.want)

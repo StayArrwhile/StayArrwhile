@@ -33,6 +33,10 @@ type RealSize struct {
 	// Fits says the release fits its profile at the real size: every misfit
 	// there is one the owner took.
 	Fits bool
+	// TakenByHand says the owner took the release over a refusal (a grab by
+	// hand over the engine's objection, or Keep downloading): the autopilot
+	// never removes one of those by itself.
+	TakenByHand bool
 }
 
 // judged is what judging a download's release again needs: the release as
@@ -99,7 +103,7 @@ func (s *Service) AtRealSize(ctx context.Context, d dbgen.Download, size int64) 
 	if !ok || err != nil || size <= 0 {
 		return RealSize{}, false, err
 	}
-	rs = RealSize{Was: j.grabbed.Candidate.Size, Profile: j.dctx.Profile.Name}
+	rs = RealSize{Was: j.grabbed.Candidate.Size, Profile: j.dctx.Profile.Name, TakenByHand: len(j.grabbed.Rejections) > 0}
 	rs.Misfits, rs.Release, rs.Fits = judge(j.dctx, j.item, j.grabbed, size)
 	return rs, true, nil
 }
@@ -111,13 +115,16 @@ func (s *Service) AtRealSize(ctx context.Context, d dbgen.Download, size int64) 
 // release fits at that size (every misfit one the owner took).
 func judge(dctx *decision.Context, item decision.Item, grabbed decision.Decision, size int64) (misfits []decision.Misfit, release decision.Decision, fits bool) {
 	// The profile as it is today, at the size grabbed on and at the real one.
-	then := decision.Score(dctx, item, grabbed.Candidate)
 	c := grabbed.Candidate
 	c.Size = size
 	now := decision.Score(dctx, item, c)
 	atGrab := decision.CheckFit(dctx, perEpisode(item), facts(grabbed, item, grabbed.Candidate.Size))
 	atReal := decision.CheckFit(dctx, perEpisode(item), facts(grabbed, item, size))
-	misfits = newMisfits(grabbed, then, atGrab, atReal, size, now.Score, now.Formats)
+	// Worse or not is judged as the fit check judges a score: at the kindest
+	// size within its margin, so the two can't disagree about a size format
+	// that one rounding of the size meets and another doesn't.
+	then, kind := kindest(dctx, item, grabbed.Candidate), kindest(dctx, item, c)
+	misfits = newMisfits(grabbed, then, atGrab, atReal, size, kind.Score, kind.Formats)
 	release = grabbed
 	release.Candidate, release.Formats, release.Score = c, now.Formats, now.Score
 	release.Rejections = stillTaken(grabbed, size, now.Score, now.Formats)
@@ -126,6 +133,24 @@ func judge(dctx *decision.Context, item decision.Item, grabbed decision.Decision
 		fits = fits && release.Has(m.Code)
 	}
 	return misfits, release, fits
+}
+
+// kindest is the engine's decision on a candidate at the size within
+// decision.FitMargin of its own that scores best, as the fit check scores a
+// file.
+func kindest(dctx *decision.Context, item decision.Item, c decision.Candidate) decision.Decision {
+	best := decision.Score(dctx, item, c)
+	if c.Size <= 0 {
+		return best
+	}
+	for _, n := range []int64{int64(float64(c.Size) / (1 + decision.FitMargin)), int64(float64(c.Size) * (1 + decision.FitMargin))} {
+		o := c
+		o.Size = n
+		if d := decision.Score(dctx, item, o); d.Score > best.Score {
+			best = d
+		}
+	}
+	return best
 }
 
 // stillTaken are the refusals the owner took the release with (grabbed as
@@ -214,8 +239,9 @@ func newMisfits(grabbed, then decision.Decision, atGrab, atReal []decision.Misfi
 		switch {
 		case known[m.Code]:
 			// Taken by hand at the size grabbed on: more than 5% bigger is more
-			// than the owner took.
-			takenSmaller := grew && grabbed.Has(m.Code)
+			// than the owner took, for the kinds a size bounds (a refusal for
+			// the quality alone isn't one: no size makes it more or less).
+			takenSmaller := grew && grabbed.Has(m.Code) && (m.Code == decision.CodeSizeTooLarge || m.Code == decision.CodeScoreBelowMin)
 			if !worse(then, m, grew, score, formats) && !takenSmaller {
 				continue
 			}
