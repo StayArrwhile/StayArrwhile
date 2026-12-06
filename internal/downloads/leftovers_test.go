@@ -200,7 +200,10 @@ func TestLeftoversSkipAClientItCantAsk(t *testing.T) {
 		t.Fatal(err)
 	}
 	found, err := w.s.FindLeftovers(context.Background(), true)
-	if err != nil || len(found.Items) != 0 || len(found.Skipped) != 1 {
+	// Its folders weren't looked at, and anything another client's look
+	// lists as no one's may be one of its torrents.
+	if err != nil || len(found.Items) != 0 || len(found.Skipped) != 2 ||
+		!strings.Contains(found.Skipped[0], "turned off") || !strings.Contains(found.Skipped[1], "couldn't be asked what it has") {
 		t.Fatalf("found %+v, %v", found, err)
 	}
 }

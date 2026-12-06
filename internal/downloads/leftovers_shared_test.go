@@ -320,3 +320,61 @@ func TestAnOwnEntryHoldingOtherDownloadsFilesIsntListed(t *testing.T) {
 		mustStay(t, "Remove all imported", stranger, cormorant)
 	}
 }
+
+// A client turned off (or not answering) may still have torrents in a
+// folder another client's look reads. Nothing is ever taken for a
+// download's but a known download's own entry, so Remove all imported is
+// as before; what is listed as no one's says, in its line and in Remove's
+// confirm (the note), that it may be that client's torrent, and the look
+// names the client.
+func TestAClientThatCouldntBeAskedMakesNoOnesLeftoversSaySo(t *testing.T) {
+	for _, off := range []bool{true, false} {
+		w := newLeftWorld(t)
+		w.saves()
+		sab := secondClient(t, w, "SABnzbd")
+		if off {
+			if _, err := w.s.DB.SQL.Exec(`UPDATE download_clients SET enabled = 0 WHERE id = 2`); err != nil {
+				t.Fatal(err)
+			}
+		} else {
+			w.s.clients[2] = failingClient{sab}
+		}
+		title := "Northlight.2024.1080p.BluRay.x264-SPARKS"
+		dir := filepath.Join(w.cat, title)
+		file(t, filepath.Join(dir, title+".mkv"), 1000)
+		lib := filepath.Join(w.lib, "Northlight (2024)", "Northlight (2024).mkv")
+		file(t, lib, 1000)
+		w.download(t, 1, title, "imported", 1, dir, lib)
+		// SABnzbd's own job in the shared folder, which no one could ask about.
+		theirs := filepath.Join(w.cat, "Some.Show.S01.1080p.WEB")
+		file(t, filepath.Join(theirs, "episode.mkv"), 3000)
+		touch(t, w.cat, statusNow.Add(-2*time.Hour))
+
+		found, removed := lookAndRemoveAll(t, w)
+		l, ok := listedAt(found, theirs)
+		if !ok || l.Kind != LeftUnknown || !strings.Contains(l.Note, "SABnzbd couldn't be asked what it has, so this may be one of its torrents: check before you remove it.") {
+			t.Fatalf("off %v: the other client's job: %+v (listed %+v)", off, l, found.Items)
+		}
+		if mine, ok := listedAt(found, dir); !ok || mine.Kind != LeftImported || strings.Contains(mine.Note, "couldn't be asked") {
+			t.Fatalf("off %v: the known download's own folder: %+v", off, found.Items)
+		}
+		said := false
+		for _, s := range found.Skipped {
+			said = said || strings.HasPrefix(s, "SABnzbd couldn't be asked what it has")
+		}
+		if !said {
+			t.Fatalf("off %v: the look doesn't name the client: %q", off, found.Skipped)
+		}
+		if len(removed) != 1 || pathKey(filepath.FromSlash(removed[0].Path)) != pathKey(dir) {
+			t.Fatalf("off %v: removed %+v, want only the known download's own folder", off, removed)
+		}
+		mustStay(t, "Remove all imported", theirs)
+	}
+}
+
+// failingClient is a client that can't say what it has.
+type failingClient struct{ *listClient }
+
+func (failingClient) Items(context.Context, string) ([]client.Item, error) {
+	return nil, errors.New("no answer")
+}

@@ -21,7 +21,11 @@ import (
 //   - nothing in, or holding, a folder a client saves into is listed, nor
 //     anything in a folder of a client that couldn't say what it has;
 //   - a download's own entry that also holds other downloads' files, or
-//     is a folder a client saves into, isn't listed, and the look says so.
+//     is a folder a client saves into, isn't listed, and the look says so;
+//   - only a known download's own entry is imported or partial (and only
+//     imported ones go by themselves); when a client couldn't be asked
+//     what it has (turned off, or not answering), what is listed as no
+//     one's says it may be that client's, and the look names the client.
 
 // asked is a client the look could ask what it has and where it saves.
 type asked struct {
@@ -71,31 +75,59 @@ func (s *Service) findLeftovers(ctx context.Context) (Leftovers, error) {
 	// Each client: where it saves and what it has. One that can't say
 	// where it saves isn't looked at; one that can't say what it has isn't
 	// either, and nothing in the folders it saves into is listed.
-	var looked []asked
+	//
+	// Every client is asked what it has, StayArrwhile's downloads in it or
+	// not: its torrents are never anyone's leftovers. One that couldn't be
+	// asked (turned off, or not answering) may have torrents in a folder
+	// another client's look reads, so what is listed as no one's says so.
+	var looked, answered []asked
+	var unasked []string
 	var saves, unsure ownGuard
 	for _, cfg := range clients {
-		if len(rowsOf[cfg.ID]) == 0 {
+		rows := len(rowsOf[cfg.ID]) > 0
+		if cfg.Enabled == 0 {
+			unasked = append(unasked, cfg.Name)
+			if rows {
+				out.Skipped = append(out.Skipped, cfg.Name+" is turned off, so its folders weren't looked at.")
+			}
 			continue
 		}
-		if cfg.Enabled == 0 {
-			out.Skipped = append(out.Skipped, cfg.Name+" is turned off, so its folders weren't looked at.")
+		items, err := s.client(ctx, cfg).Items(ctx, "")
+		if err != nil {
+			unasked = append(unasked, cfg.Name)
+			if g := s.guardFor(ctx, cfg, held); !g.failed {
+				unsure.folders = append(unsure.folders, g.folders...)
+				saves.folders = append(saves.folders, g.folders...)
+			}
+			if rows {
+				out.Skipped = append(out.Skipped, cfg.Name+" couldn't be asked what it has, so its folders weren't looked at.")
+			}
 			continue
 		}
 		g := s.guardFor(ctx, cfg, held)
 		saves.folders = append(saves.folders, g.folders...)
+		answered = append(answered, asked{cfg, items, g})
+		if !rows {
+			continue
+		}
 		if g.failed {
 			// Without every folder it saves into, a category's folder could
 			// be taken for a leftover and deleted whole.
 			out.Skipped = append(out.Skipped, cfg.Name+" couldn't say which folders it saves into, so its folders weren't looked at.")
 			continue
 		}
-		items, err := s.client(ctx, cfg).Items(ctx, "")
-		if err != nil {
-			unsure.folders = append(unsure.folders, g.folders...)
-			out.Skipped = append(out.Skipped, cfg.Name+" couldn't be asked what it has, so its folders weren't looked at.")
-			continue
-		}
 		looked = append(looked, asked{cfg, items, g})
+	}
+	mayBeTheirs := ""
+	if len(unasked) > 0 {
+		who, have, its := unasked[0], "what it has", "its"
+		if len(unasked) > 1 {
+			who = strings.Join(unasked[:len(unasked)-1], ", ") + " and " + unasked[len(unasked)-1]
+			have, its = "what they have", "their"
+		}
+		mayBeTheirs = who + " couldn't be asked " + have + ", so this may be one of " + its + " torrents: check before you remove it."
+		out.Skipped = append(out.Skipped, who+" couldn't be asked "+have+", so what is listed as no one's may be one of "+its+
+			" torrents: check before you remove it.")
 	}
 
 	// Each download's own entry, and the folders around them.
@@ -148,7 +180,7 @@ func (s *Service) findLeftovers(ctx context.Context) (Leftovers, error) {
 		// one-file torrent in a folder: qBittorrent's content_path is the
 		// file) or around it (item 157 D-4), whichever client's download
 		// led here. Two clients may share a folder.
-		for _, a := range looked {
+		for _, a := range answered {
 			if _, used := s.itemAt(ctx, a.cfg, a.items, p, ""); used {
 				return
 			}
@@ -213,6 +245,9 @@ func (s *Service) findLeftovers(ctx context.Context) (Leftovers, error) {
 					}
 				}
 			}
+		}
+		if l.Kind == LeftUnknown && mayBeTheirs != "" {
+			l.Note += " " + mayBeTheirs // Remove's confirm says it too
 		}
 		if l.Kind == LeftImported {
 			l.Wait, l.WaitUntil = s.waitFor(changed)
