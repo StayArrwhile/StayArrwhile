@@ -34,6 +34,6 @@ test('Settings · Autopilot: Files that don’t fit is Off or Ask me, Ask me fir
   await expect(group.getByRole('button', { name: 'Ask me' })).toHaveAttribute('aria-pressed', 'true')
   await expect(group.getByRole('button', { name: 'Off' })).toBeVisible()
   await expect(group.getByRole('button', { name: 'Automatic' })).toHaveCount(0)
-  await expect(group).toContainText('Replacing them by itself comes in a later release.')
+  await expect(group).toContainText('Replacing many at once, or by itself, comes in a later release.')
   await axe(page, '/settings/autopilot with Files that don’t fit at 1440 px')
 })

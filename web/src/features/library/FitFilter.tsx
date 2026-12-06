@@ -1,7 +1,5 @@
-import { useState } from 'react'
-import { Button, cx } from '@/components/primitives'
+import { cx } from '@/components/primitives'
 import { choiceCls } from './FilterSheet'
-import { ReplaceManyDialog, type ReplaceMany } from './ReplaceMany'
 
 /**
  * The Films and Series filter for files that don't fit their profile
@@ -32,23 +30,6 @@ export function FitToggle({
           </span>
         ) : null}
       </button>
-    </div>
-  )
-}
-
-/**
- * "Replace all N" on the filtered list: every title the filter shows, the
- * plan first (ReplaceManyDialog).
- */
-export function ReplaceAll({ count, target }: { count: number; target: ReplaceMany }) {
-  const [open, setOpen] = useState(false)
-  if (count === 0) return null
-  return (
-    <div>
-      <Button variant="secondary" onClick={() => setOpen(true)}>
-        Replace {count === 1 ? 'it' : `all ${count}`} with copies that fit…
-      </Button>
-      {open ? <ReplaceManyDialog target={target} onClose={() => setOpen(false)} /> : null}
     </div>
   )
 }

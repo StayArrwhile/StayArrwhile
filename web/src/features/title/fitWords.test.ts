@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { FilmRow } from '@/api/films'
 import { statusLine } from '@/features/films/filmStatus'
-import { fitHeading, fitStanding, replacedLine, resWords, sizeChange } from './fitWords'
+import { binWords, fitHeading, fitStanding, replacedLine, resWords, sizeChange } from './fitWords'
 
 const clock = { now: Date.UTC(2026, 11, 6, 12, 0), timeZone: 'UTC', clock24: true }
 const reasons = [
@@ -43,6 +43,19 @@ describe('a file that doesn’t fit its profile', () => {
     expect(sizeChange(0, 42.4e9)).toBe('')
     expect(resWords(2160)).toBe('2160p')
     expect(resWords(0)).toBe('an unknown resolution')
+  })
+
+  it('says where the replaced file goes, and for how long', () => {
+    expect(binWords({ recycleBin: '/media/_recycle', recycleDays: 7 })).toBe(
+      "Once it's in, your current file goes to the recycle bin (/media/_recycle) for 7 days.",
+    )
+    expect(binWords({ recycleBin: '/media/_recycle', recycleDays: 0 })).toBe(
+      "Once it's in, your current file goes to the recycle bin (/media/_recycle) until you empty it.",
+    )
+    expect(binWords({ recycleBin: '', recycleDays: 7 })).toMatch(
+      /No recycle bin is set.*waits for you in Needs you/,
+    )
+    expect(binWords(undefined)).toBe('')
   })
 
   it('shows in the line under the poster, never as a new badge', () => {

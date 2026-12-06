@@ -2,15 +2,12 @@ import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query
 import { api, unwrap, type Schemas } from './client'
 import { stateOf } from './ownerAsked'
 
-// Files that don't fit their profile (v0.4.5): why, Keep this file, the
-// Replace dialog's search and grab, and Replace for many (Select mode,
-// Replace all).
+// Files that don't fit their profile (v0.4.5): why, Keep this file, and the
+// title page's Replace dialog: its search and grab.
 
 export type FileFit = Schemas['FileFit']
 export type FitReplaced = Schemas['FitReplaced']
 export type ReplaceInfo = Schemas['ReplaceInfo']
-export type FitReplacePlan = Schemas['FitReplacePlan']
-export type FitReplaceInput = Schemas['FitReplaceInput']
 
 /** What a Replace dialog searches over: a film, or a series' episode or season. */
 export type ReplaceTarget =
@@ -80,18 +77,5 @@ export function useKeepMisfit() {
   return useMutation({
     mutationFn: (body: Schemas['FitKeepInput']) => unwrap(api.POST('/fit/keep', { body })),
     onSuccess: (_, v) => void qc.invalidateQueries(stateOf([v.kind === 'film' ? 'films' : 'series'])),
-  })
-}
-
-/** Replace for many: the plan (dryRun) and the request. */
-export function useReplaceMisfits() {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: (body: FitReplaceInput) => unwrap(api.POST('/fit/replace', { body })),
-    onSuccess: (_, v) => {
-      if (v.dryRun) return
-      void qc.invalidateQueries(stateOf([v.kind === 'film' ? 'films' : 'series']))
-      void qc.invalidateQueries({ queryKey: ['autopilot'] })
-    },
   })
 }

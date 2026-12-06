@@ -420,10 +420,9 @@ function Groups({ initial }: { initial: AutopilotSettings }) {
           <>
             A film's or an episode's file that breaks its profile as the profile stands today: a size format
             or a format like Upscaled scoring it under the minimum, a size well over its quality's limit, or a
-            quality above anything the profile takes. Ask me raises one card naming them; its Replace looks
-            for the best copy that fits each, at the file's own resolution, five at sea at a time, and the
-            files they replace go to the recycle bin. Films and Series filter on them, and every title page
-            has Replace and Keep this file by hand. Replacing them by itself comes in a later release.
+            quality above anything the profile takes. Ask me tells you in Needs you, with one card naming them
+            and a link to them; Off says nothing. Films and Series filter on them, and every title page has
+            Replace and Keep this file. Replacing many at once, or by itself, comes in a later release.
           </>
         }
         actions={actions('fit')}

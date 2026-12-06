@@ -30,7 +30,6 @@ const actionWords: Record<string, string> = {
   raised: 'Back to the profile',
   saving: 'Saving space',
   eased: 'Back to normal',
-  replacing: 'Replacing',
 }
 
 const actionTones: Record<string, Tone> = {
@@ -51,7 +50,6 @@ const actionTones: Record<string, Tone> = {
   raised: 'ok',
   saving: 'warn',
   eased: 'ok',
-  replacing: 'progress',
 }
 
 /** What an area of the autopilot is called. */

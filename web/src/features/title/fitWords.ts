@@ -1,4 +1,4 @@
-import type { FileFit, FitReplaced } from '@/api/fit'
+import type { FileFit, FitReplaced, ReplaceInfo } from '@/api/fit'
 import type { Clock } from './titleWords'
 import { formatBytes } from '@/lib/format'
 import { stamp } from './titleWords'
@@ -41,4 +41,17 @@ export function sizeChange(copy: number, file: number): string {
 /** A resolution in words: "2160p", or "an unknown resolution". */
 export function resWords(res: number): string {
   return res > 0 ? `${res}p` : 'an unknown resolution'
+}
+
+/**
+ * Where the file a copy replaces goes, once the copy is in: "Once it's in,
+ * your current file goes to the recycle bin (/media/_recycle) for 7 days."
+ * A bin kept until you empty it says so; no bin set says the import waits.
+ */
+export function binWords(info?: Pick<ReplaceInfo, 'recycleBin' | 'recycleDays'>): string {
+  if (!info) return ''
+  if (!info.recycleBin)
+    return "No recycle bin is set in Media management, so once it's in, the import waits for you in Needs you before your current file goes."
+  const howLong = info.recycleDays > 0 ? `for ${info.recycleDays} days` : 'until you empty it'
+  return `Once it's in, your current file goes to the recycle bin (${info.recycleBin}) ${howLong}.`
 }

@@ -4,7 +4,6 @@ import { useKeepMisfit } from '@/api/fit'
 import type { Episode, SeriesDetail } from '@/api/series'
 import { Button, StatusText } from '@/components/primitives'
 import { useClock } from '@/features/library/LibraryRows'
-import { ReplaceManyDialog } from '@/features/library/ReplaceMany'
 import { InlineProblem } from '@/features/shell/ErrorPanel'
 import { fitHeading, fitStanding, replacedLine } from './fitWords'
 import { Section } from './Overview'
@@ -69,13 +68,10 @@ export function FilmFitSection({ film, name }: { film: FilmDetail; name: string 
 }
 
 /**
- * A series' episode files that don't fit its profile: how many, and
- * Replace them (the plan first, then a copy that fits for each, a few
- * at sea at a time). Each episode's row says why, with its own
- * Replace and Keep this file.
+ * A series' episode files that don't fit its profile: how many. Each
+ * episode's row says why, with its own Replace and Keep this file.
  */
 export function SeriesFitSection({ series }: { series: SeriesDetail }) {
-  const [open, setOpen] = useState(false)
   const n = series.misfitEpisodes
   if (!n) return null
   return (
@@ -84,14 +80,6 @@ export function SeriesFitSection({ series }: { series: SeriesDetail }) {
         {n} {n === 1 ? "episode doesn't" : "episodes don't"} fit {series.profileName}
       </StatusText>
       <p className="t-small m-0">Their rows below say why, each with its own Replace and Keep this file.</p>
-      <div className="flex flex-wrap gap-2.5">
-        <Button variant="secondary" onClick={() => setOpen(true)}>
-          Replace {n === 1 ? 'it' : `the ${n}`}…
-        </Button>
-      </div>
-      {open ? (
-        <ReplaceManyDialog target={{ kind: 'series', ids: [series.id] }} onClose={() => setOpen(false)} />
-      ) : null}
     </div>
   )
 }

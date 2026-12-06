@@ -46,7 +46,7 @@ import {
 import { LibraryHeader } from '@/features/library/LibraryHeader'
 import { LibraryRowsView } from '@/features/library/LibraryRows'
 import { SearchAllWanted, SearchOneButton } from '@/features/library/SearchWanted'
-import { FitToggle, ReplaceAll } from '@/features/library/FitFilter'
+import { FitToggle } from '@/features/library/FitFilter'
 import { searchDetail } from '@/features/library/searchWords'
 import { useLibraryView, type LibraryView } from '@/features/library/useLibraryView'
 import { useIsPhone } from '@/features/shell/useIsPhone'
@@ -411,20 +411,6 @@ export function FilmsPage() {
                 ? 'Loading films…'
                 : `Showing ${loaded} of ${total}${filter.state ? ` · ${stateInfo[filter.state].label.toLowerCase()}` : ''} · sorted by ${sortWords(sortKey, sortDir)}`}
             </p>
-            {admin && filter.fit ? (
-              <ReplaceAll
-                count={total}
-                target={{
-                  kind: 'film',
-                  filter: {
-                    search: filter.search,
-                    profileId: filter.profileId,
-                    qualityId: filter.qualityId,
-                    genre: filter.genre,
-                  },
-                }}
-              />
-            ) : null}
             {admin && filter.state === 'wanted' ? (
               <SearchAllWanted
                 label="Search all wanted"

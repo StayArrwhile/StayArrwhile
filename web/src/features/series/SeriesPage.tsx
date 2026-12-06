@@ -15,7 +15,7 @@ import { usePageTitle } from '@/features/shell/usePageTitle'
 import { useUrlSort } from '@/features/shell/useUrlSort'
 import { BrowseProvider } from '@/features/library/Browse'
 import { BulkLayer, SelectableCard } from '@/features/library/BulkSelect'
-import { FitToggle, ReplaceAll } from '@/features/library/FitFilter'
+import { FitToggle } from '@/features/library/FitFilter'
 import { useSelection } from '@/features/library/selection'
 import { CinematicBanner, useBanner } from '@/features/library/CinematicBanner'
 import { ago } from '@/features/library/bannerWords'
@@ -322,9 +322,6 @@ export function SeriesPage() {
                 ? 'Loading series…'
                 : `Showing ${items.length} of ${all}${state ? ` · ${seriesState[state].label.toLowerCase()}` : ''}`}
             </p>
-            {admin && misfit ? (
-              <ReplaceAll count={items.length} target={{ kind: 'series', ids: items.map((s) => s.id) }} />
-            ) : null}
             {admin && state === 'wanted' ? (
               <SearchAllWanted
                 label="Search all missing episodes"

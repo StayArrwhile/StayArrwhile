@@ -1,21 +1,21 @@
 import { useQuery } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
 import { replaceSearchQuery, useReplaceGrab, type FileFit, type ReplaceTarget } from '@/api/fit'
-import { qualitiesQuery } from '@/api/films'
 import { Button } from '@/components/primitives'
 import { Pill, Sheet, Skeleton, SwitchLine } from '@/components/v2'
 import { InlineProblem } from '@/features/shell/ErrorPanel'
 import { formatBytes } from '@/lib/format'
-import { resWords, sizeChange } from './fitWords'
+import { binWords, resWords, sizeChange } from './fitWords'
 
 /**
  * "Replace with a copy that fits" (v0.4.5): searches every indexer for a
  * copy that fits the profile, over a file that doesn't, and shows the one it
- * would grab, how its size compares and where the file it replaces goes.
- * By default a copy stays at the file's own resolution; "Allow a lower
- * quality" searches again, and the copy then says it is lower, in words.
- * Replace grabs it; the file is replaced once the copy is in, as an upgrade
- * is. Cancel has the focus.
+ * would grab (its name, quality and size), how its size compares and where
+ * the file it replaces goes. By default a copy stays at the file's own
+ * resolution; "Allow one step down" searches again, and says how far first
+ * (2160p to 1080p, as far as the profile goes, never further). A file of no
+ * known resolution has no step down. Replace grabs it; the file is replaced
+ * once the copy is in, as an upgrade is. Cancel has the focus.
  */
 export function ReplaceDialog({
   target,
@@ -30,11 +30,14 @@ export function ReplaceDialog({
   onClose: () => void
 }) {
   const [lower, setLower] = useState(false)
+  // The first search (at the file's own resolution) says how far one step
+  // down goes; the lower one, when allowed, is the one shown.
+  const base = useQuery(replaceSearchQuery(target, false, true))
   const search = useQuery(replaceSearchQuery(target, lower, true))
   const grab = useReplaceGrab(target)
   const cancel = useRef<HTMLButtonElement>(null)
-  const { data: qualities } = useQuery(qualitiesQuery)
-  const fileRes = qualities?.find((q) => q.name === file.quality)?.resolution ?? 0
+  const fileRes = base.data?.replace?.resolution ?? 0
+  const lowerTo = base.data?.replace?.lowerTo ?? 0
   const pick = search.data?.decisions.find((d) => d.recommended && d.rejections.length === 0)
   const closest = search.data?.decisions[0]?.rejections[0]?.message
   const info = search.data?.replace
@@ -79,12 +82,23 @@ export function ReplaceDialog({
             </span>
           ) : null}
         </p>
-        <SwitchLine
-          checked={lower}
-          onCheckedChange={setLower}
-          title="Allow a lower quality"
-          note={`Off: only copies at your file's own resolution (${resWords(fileRes)}).`}
-        />
+        {lowerTo > 0 ? (
+          <SwitchLine
+            checked={lower}
+            onCheckedChange={setLower}
+            title={`Allow one step down, to ${resWords(lowerTo)}`}
+            note={
+              lower
+                ? `On: a copy may be ${resWords(lowerTo)} instead of ${resWords(fileRes)}, never lower.`
+                : `Off: only copies at your file's own resolution (${resWords(fileRes)}).`
+            }
+          />
+        ) : base.data && fileRes === 0 ? (
+          <p className="t-small m-0">
+            Your file's resolution isn't known, so a copy at any resolution that fits may be offered: check
+            its quality below before you replace.
+          </p>
+        ) : null}
         <div aria-live="polite" className="flex flex-col gap-3">
           {search.isPending ? (
             <>
@@ -112,12 +126,7 @@ export function ReplaceDialog({
                   </Pill>
                 </p>
               ) : null}
-              {info?.recycleBin ? (
-                <p className="t-small m-0">
-                  Once it's in, your current file goes to the recycle bin ({info.recycleBin}) for{' '}
-                  {info.recycleDays} days.
-                </p>
-              ) : null}
+              <p className="t-small m-0">{binWords(info)}</p>
             </>
           ) : (
             <p className="m-0 text-sm">
@@ -125,7 +134,12 @@ export function ReplaceDialog({
                 <span aria-hidden="true">▲ </span>Nothing that fits was found.
               </span>
               {closest ? <span className="text-text-2"> The closest: {closest}.</span> : null}
-              {!lower ? <span className="text-text-2"> Allowing a lower quality may find one.</span> : null}
+              {!lower && lowerTo > 0 ? (
+                <span className="text-text-2">
+                  {' '}
+                  Allowing one step down, to {resWords(lowerTo)}, may find one.
+                </span>
+              ) : null}
             </p>
           )}
         </div>
