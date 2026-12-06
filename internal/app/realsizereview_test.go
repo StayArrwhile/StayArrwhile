@@ -257,15 +257,17 @@ func TestACardIsClosedForASizeThatFits(t *testing.T) {
 	addSpaceSaverFilm(t, w)
 	waitSizeCard(t, w)
 	w.qbit.SetSize(sizeLiar.Title, 9_000_000_000)
-	waitFor(t, "the card closed and the download started", 15*time.Second, func() bool {
-		var cs sizeCards
-		w.c.do("GET", "/api/v1/autopilot/cards", nil, &cs)
-		return len(cs.Cards) == 0 && len(w.qbit.Paused()) == 0
-	})
+	// The log line is written last (after the card closes and the download
+	// starts): wait for it.
 	var log sizeLog
-	expect(t, w.c.do("GET", "/api/v1/autopilot/log?area=size", nil, &log), http.StatusOK)
-	if len(log.Entries) != 2 || log.Entries[0].Action != "recovered" {
-		t.Errorf("size log %+v", log.Entries)
+	waitFor(t, "the card closed, the download started and the log line", 15*time.Second, func() bool {
+		w.c.do("GET", "/api/v1/autopilot/log?area=size", nil, &log)
+		return len(log.Entries) == 2
+	})
+	var cs sizeCards
+	expect(t, w.c.do("GET", "/api/v1/autopilot/cards", nil, &cs), http.StatusOK)
+	if log.Entries[0].Action != "recovered" || len(cs.Cards) != 0 || len(w.qbit.Paused()) != 0 {
+		t.Errorf("size log %+v, cards %+v, paused %v", log.Entries, cs.Cards, w.qbit.Paused())
 	}
 }
 

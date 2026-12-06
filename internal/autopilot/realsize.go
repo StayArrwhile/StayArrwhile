@@ -2,7 +2,9 @@ package autopilot
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"slices"
 	"strconv"
@@ -94,8 +96,10 @@ func (s *Service) judgeSize(ctx context.Context, mode string, d dbgen.Download, 
 	// next: the queue and the import go by them, and this size is judged
 	// once.
 	rel := downloads.Release{Decision: rs.Release, OwnerChose: downloads.ReleaseOf(d).OwnerChose}.JSON()
+	// Written only over the release judged: one changed since the poll read
+	// it (Keep downloading, say) is judged afresh at the next poll.
 	n, err := s.DB.Q.SetDownloadRelease(ctx, dbgen.SetDownloadReleaseParams{ID: d.ID, ReleaseJson: rel,
-		CfScore: int64(rs.Release.Score), Now: s.Clock.Now().UnixMilli()})
+		CfScore: int64(rs.Release.Score), Now: s.Clock.Now().UnixMilli(), Was: d.ReleaseJson})
 	if err != nil || n == 0 {
 		return // finished or removed meanwhile: the import guard has it
 	}
@@ -128,6 +132,10 @@ func (s *Service) judgeSize(ctx context.Context, mode string, d dbgen.Download, 
 			rs.Note = "It is a private tracker's torrent, which you have the autopilot leave to you."
 		}
 	}
+	if mode == Auto && s.chosenNow(ctx, d) {
+		mode = Ask
+		rs.Note = "You chose it yourself, so it waits for you rather than being removed."
+	}
 	switch mode {
 	case Ask:
 		s.askSize(ctx, d, title, rs)
@@ -137,9 +145,18 @@ func (s *Service) judgeSize(ctx context.Context, mode string, d dbgen.Download, 
 }
 
 // asking reports whether a size card about the download is open.
+// One that can't be told is taken as open: nothing is removed then.
 func (s *Service) asking(ctx context.Context, d dbgen.Download) bool {
 	_, err := s.DB.Q.GetAutopilotCardByKey(ctx, sizeKey(d.ID))
-	return err == nil
+	return !errors.Is(err, sql.ErrNoRows)
+}
+
+// chosenNow reports whether the owner has chosen the download's release by
+// now (a Keep downloading since the poll read it), or whether that can't be
+// told: it is read again right before a removal.
+func (s *Service) chosenNow(ctx context.Context, d dbgen.Download) bool {
+	cur, err := s.DB.Q.GetDownload(ctx, d.ID)
+	return err != nil || downloads.ReleaseOf(cur).OwnerChose
 }
 
 // sizeSinceKey keeps when the size check first ran on this install.
@@ -360,21 +377,36 @@ func (s *Service) startAgain(ctx context.Context, d dbgen.Download) (waits bool,
 
 // keepSize records the owner's "Keep downloading" with the download's
 // release (acquire.Service.KeepAtRealSize).
+// The marker goes on first, whatever else follows; the refusals kept are
+// written over the release as read, and read again if a judgment wrote it
+// meanwhile.
 func (s *Service) keepSize(ctx context.Context, d dbgen.Download) error {
+	if _, err := s.DB.Q.MarkDownloadChosen(ctx, dbgen.MarkDownloadChosenParams{ID: d.ID, Now: s.Clock.Now().UnixMilli()}); err != nil {
+		return fmt.Errorf("record that you're keeping it: %w", err)
+	}
 	if s.KeepRealSize == nil {
 		return nil
 	}
-	kept, ok, err := s.KeepRealSize(ctx, d)
-	if err != nil {
-		return fmt.Errorf("record that you're keeping it: %w", err)
-	}
-	if !ok {
-		return nil
-	}
-	rel := downloads.Release{Decision: kept, OwnerChose: true}.JSON()
-	if _, err := s.DB.Q.SetDownloadRelease(ctx, dbgen.SetDownloadReleaseParams{ID: d.ID, ReleaseJson: rel,
-		CfScore: int64(kept.Score), Now: s.Clock.Now().UnixMilli()}); err != nil {
-		return fmt.Errorf("record that you're keeping it: %w", err)
+	for try := 0; try < 3; try++ {
+		cur, err := s.DB.Q.GetDownload(ctx, d.ID)
+		if err != nil {
+			return fmt.Errorf("record that you're keeping it: %w", err)
+		}
+		kept, ok, err := s.KeepRealSize(ctx, cur)
+		if err != nil {
+			return fmt.Errorf("record that you're keeping it: %w", err)
+		}
+		if !ok {
+			return nil
+		}
+		n, err := s.DB.Q.SetDownloadRelease(ctx, dbgen.SetDownloadReleaseParams{ID: d.ID, ReleaseJson: downloads.Release{Decision: kept, OwnerChose: true}.JSON(),
+			CfScore: int64(kept.Score), Now: s.Clock.Now().UnixMilli(), Was: cur.ReleaseJson})
+		if err != nil {
+			return fmt.Errorf("record that you're keeping it: %w", err)
+		}
+		if n > 0 || (cur.Status != "queued" && cur.Status != "downloading" && cur.Status != "paused") {
+			return nil
+		}
 	}
 	return nil
 }
