@@ -13,6 +13,8 @@ Then, in Settings · General:
 
 State-changing requests must come from the same origin (CSRF check on `Origin`). A proxy that rewrites the `Host` header must pass the original through (`proxy_set_header Host $host` in nginx), or send it as `X-Forwarded-Host` from a trusted proxy.
 
+The proxy must set `X-Forwarded-For` itself: add the address it got the request from (nginx's `$proxy_add_x_forwarded_for`), or replace the header with it. It must never pass a client's own `X-Forwarded-For` through unchanged, because StayArrwhile believes what a trusted proxy says. It also sets `X-Forwarded-Proto`. Caddy and Traefik do both by themselves.
+
 ## nginx
 
 ```nginx
@@ -51,10 +53,16 @@ Set `STAYARR_URL_BASE=/stayarr` and proxy that prefix unchanged (no trailing sla
 location /stayarr/ {
     proxy_pass http://127.0.0.1:6262;
     proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
     proxy_set_header X-Forwarded-Proto $scheme;
 }
 location /stayarr/api/v1/events {
     proxy_pass http://127.0.0.1:6262;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_http_version 1.1;
+    proxy_set_header Connection "";
     proxy_buffering off;
     proxy_read_timeout 1h;
 }
@@ -99,24 +107,44 @@ Traefik runs in its own container, so it needs listing in **Trusted proxies** (n
 
 ## A proxy in another container or on another machine
 
-Such a proxy reaches StayArrwhile from its own address, not from 127.0.0.1, so its forwarded headers are ignored until you list it. Until then, every visitor looks like the proxy: sign-in limits count per proxy, so a stranger guessing passwords locks everyone out, yourself included, and the session cookie isn't marked Secure (it stays HttpOnly and SameSite=Lax).
+Such a proxy reaches StayArrwhile from its own address, not from 127.0.0.1, so its forwarded headers are ignored until you list it. Until then, every visitor looks like the proxy. Sign-in limits count per proxy, so a stranger guessing passwords locks everyone out, yourself included. The session cookie also isn't marked Secure (it stays HttpOnly and SameSite=Lax).
 
-List it in Settings · General · Security · **Trusted proxies**, with **Trust reverse-proxy headers** on: its address (`192.0.2.10`), or the range of the Docker network it shares with StayArrwhile (`172.18.0.0/16`). Separate several with commas. To find the range of a Docker network (here one called `proxy`):
-
-```sh
-docker network inspect proxy --format '{{range .IPAM.Config}}{{.Subnet}}{{end}}'
-```
-
-Or set it where StayArrwhile is started; the variable then wins over the page:
+List the proxy's own address in Settings · General · Security · **Trusted proxies**, with **Trust reverse-proxy headers** on. In Docker, give the proxy a fixed address on a network it shares with StayArrwhile. Leave `ports:` off StayArrwhile, so it is reached only through the proxy:
 
 ```yaml
 services:
+  proxy:
+    image: traefik:v3          # or Caddy, Nginx Proxy Manager…
+    ports:
+      - "443:443"
+    networks:
+      edge:
+        ipv4_address: 172.30.0.2
   stayarrwhile:
+    image: stayarrwhile:latest
+    # no ports: only the proxy reaches it
     environment:
-      - STAYARR_TRUSTED_PROXIES=172.18.0.0/16
+      - STAYARR_TRUSTED_PROXIES=172.30.0.2
+    networks:
+      - edge
+networks:
+  edge:
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24
 ```
 
-List only proxies. Anything listed can say who the client is, so `0.0.0.0/0` and `::/0` (every address) are refused. With a chain of proxies (a CDN in front of Traefik, say), list each one: StayArrwhile reads `X-Forwarded-For` from the right and takes the first address that isn't a trusted proxy.
+`STAYARR_TRUSTED_PROXIES` sets the list where StayArrwhile is started, and then wins over the page. Separate several addresses with commas.
+
+**Why not the whole Docker network?** A listed range must hold only proxies, because anything in it can say who the client is. A Docker network's range (172.30.0.0/24 above) also holds its gateway, 172.30.0.1, and Docker forwards some connections from the gateway itself:
+- a published port on Docker Desktop or with rootless Docker;
+- IPv6 clients reaching an IPv4 container through docker-proxy.
+
+With the range listed, those clients count as a trusted proxy. They can then name any address they like in `X-Forwarded-For` and slip past the sign-in limits. List a range only when nothing but proxies can reach StayArrwhile from it.
+
+For the same reason, a range can be at most a /8 for IPv4 or a /16 for IPv6 (fc00::/7 too), and every address (`0.0.0.0/0`, `::/0`) is refused.
+
+With a chain of proxies (a CDN in front of Traefik, say), list each one. StayArrwhile reads `X-Forwarded-For` from the right and takes the first address that isn't a trusted proxy, reading at most 33 entries. Loopback always counts as a trusted proxy: with the switch on, an entry of `127.0.0.1` or `::1` is passed over like a listed proxy's, even when nothing is listed.
 
 ## Checking it
 
