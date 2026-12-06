@@ -64,6 +64,40 @@ func TestParseSizeGroupsThousandsOnlyWhereTheyAre(t *testing.T) {
 	}
 }
 
+// A thousands group can't end inside a longer number: "3 1536 MB" was read
+// as 3 153 and a lone 6 (6 MB), a big release read small. A line break
+// groups nothing: "12\n700 MB" is a count and a size on two lines.
+func TestParseSizeNoGroupEndsInsideANumber(t *testing.T) {
+	const mb = 1 << 20
+	for in, want := range map[string]int64{
+		"3 1536 MB": 1536 * mb, "2 1024 MB": 1024 * mb, "29 1465 MB": 1465 * mb, "5 12345 MB": 12345 * mb,
+		"3 1536.5 MB": 1536*mb + mb/2, "12 1400 MB": 1400 * mb, "12 1401MB": 1401 * mb, "3'2024 MB": 2024 * mb,
+		"12\n1401 MB": 1401 * mb, "12\n700 MB": 700 * mb, "3\n\n700 MB": 700 * mb, "1 234 567 KB": 1234567 << 10,
+	} {
+		if got := ParseSize(in); got != want {
+			t.Errorf("ParseSize(%q) = %d bytes, want %d", in, got, want)
+		}
+	}
+}
+
+// Only a number glued to a letter (x265, E03, H.264) or inside a date or a
+// version (2024-11-20, DDP5.1) is kept from starting a thousands group:
+// after "/", "(", ":", "~" or a "-" that starts the cell, "21 400 MB" is
+// 20.9 GB.
+func TestParseSizeGroupsAfterPunctuation(t *testing.T) {
+	const mb = 1 << 20
+	for in, want := range map[string]int64{
+		"/21 400 MB": 21400 * mb, "3 files/21 400 MB": 21400 * mb, "-21 400 MB": 21400 * mb, "Size:21 400 MB": 21400 * mb,
+		"(21 400 MB)": 21400 * mb, "~21 400 MB": 21400 * mb, "≈21 400 MB": 21400 * mb, "Размер:21 400 МБ": 21400 * mb,
+		"H.264 700 MB": 700 * mb, "DDP5.1 700 MB": 700 * mb, "AAC2.0 350 MB": 350 * mb,
+		"x265 21 400 MB": 21400 * mb, "E03 1 400 MB": 1400 * mb, "2024-11-20 1 400 MB": 1400 * mb,
+	} {
+		if got := ParseSize(in); got != want {
+			t.Errorf("ParseSize(%q) = %d MB, want %d MB", in, got/mb, want/mb)
+		}
+	}
+}
+
 // Bytes as sites write them, and numbers that are no size.
 func TestParseSizeBytes(t *testing.T) {
 	for in, want := range map[string]int64{
@@ -88,6 +122,10 @@ func TestParseIntReadsCounts(t *testing.T) {
 		"1,234": 1234, " 12 ": 12, "1.234": 1234, "1 234": 1234, "": 0, "9120010": 9120010, "0042": 42,
 		"45seeders": 45, "12x": 12, "3x": 3, "120S": 120, "1337x": 1337, "15↑": 15, "15 x": 15,
 		"1,2k": 1200, "2M": 2000000, "1'234": 1234, "99999999999999999999": 0,
+		// A group never ends inside a longer number, nor spans a line break;
+		// k, K and M count only straight after the digits.
+		"12 3456": 12, "5 1234": 5, "12\n345": 12, "12\t345": 12,
+		"5 m": 5, "5 M": 5, "5m": 5, "5 min": 5, "12 k": 12, "2 MB": 2,
 	} {
 		if got := ParseInt(in); got != want {
 			t.Errorf("ParseInt(%q) = %d, want %d", in, got, want)

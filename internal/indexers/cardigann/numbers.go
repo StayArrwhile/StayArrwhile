@@ -17,9 +17,10 @@ import (
 // every size rule.
 
 // groupSep is what a site groups thousands with: a space of any kind (a
-// no-break, thin or figure space, a tab, two spaces) or an apostrophe, as
-// in Swiss "21'400".
-const groupSep = `(?:[\s\p{Zs}]+|['’])`
+// no-break, thin or figure space, a tab, or two of them) or an apostrophe,
+// as in Swiss "21'400". Not a line break: "12\n700 MB" is two values, a
+// count and a size, on two lines of one cell.
+const groupSep = `(?:[\t\p{Zs}]{1,2}|['’])`
 
 // grouped is a number with its thousands grouped so ("21 400,5"); plain is
 // digits with dots and commas as the site writes them ("1.234,56",
@@ -82,10 +83,11 @@ func ParseSize(s string) int64 {
 		if loc == nil {
 			break
 		}
-		start := pos + loc[2]
-		if glued(s, start) && strings.ContainsFunc(s[start:pos+loc[3]], isGroupSep) {
-			// "x265 700 MB", "S01E03 700 MB", "2024-11-20 700 MB": the number
-			// belongs to what it is glued to, and groups no thousands.
+		start, end := pos+loc[2], pos+loc[3]
+		if strings.ContainsFunc(s[start:end], isGroupSep) && (glued(s, start) || (end < len(s) && isDigit(s[end]))) {
+			// No thousands group: "x265 700 MB", "S01E03 700 MB" and
+			// "2024-11-20 700 MB" belong to what they are glued to, and in
+			// "3 1536 MB" the group would end inside a longer number (3 153).
 			loc = plainRe.FindStringSubmatchIndex(s[start:])
 			pos = start
 		}
@@ -105,19 +107,30 @@ func ParseSize(s string) int64 {
 	return single
 }
 
-// glued reports whether the number at s[i:] runs on from a word, a number or
-// a date before it rather than starting one.
+// glued reports whether the number at s[i:] runs on from a word (x265,
+// E03, H.264) or from a date or a version before it (2024-11-20, DDP5.1)
+// rather than starting one. After anything else (a space, "/", "(", ":", a
+// "-" that starts the cell) it starts a number of its own.
 func glued(s string, i int) bool {
-	if i == 0 {
+	r := []rune(s[:i])
+	if len(r) == 0 {
 		return false
 	}
-	r := []rune(s[:i])
 	p := r[len(r)-1]
-	return unicode.IsLetter(p) || unicode.IsDigit(p) || strings.ContainsRune("-/.,", p)
+	if unicode.IsLetter(p) {
+		return true
+	}
+	if len(r) < 2 {
+		return false
+	}
+	pp := r[len(r)-2]
+	return strings.ContainsRune("-./", p) && unicode.IsDigit(pp) || p == '.' && unicode.IsLetter(pp)
 }
 
+func isDigit(b byte) bool { return b >= '0' && b <= '9' }
+
 func isGroupSep(r rune) bool {
-	return unicode.IsSpace(r) || unicode.Is(unicode.Zs, r) || r == '\'' || r == '’'
+	return r == '\t' || unicode.Is(unicode.Zs, r) || r == '\'' || r == '’'
 }
 
 func sizeOf(num, u string) int64 {
@@ -182,18 +195,37 @@ func digitsOnly(s string) string {
 }
 
 // intRe is the first count in a cell: "1,234", "1 234", "1.234" (dots
-// grouping thousands), "3.0", "1.2k" or "2M". The letter after the number
-// counts only as k or M standing alone: in "45seeders" or "1337x" every
-// digit is the count's.
-var intRe = regexp.MustCompile(`(?i)(\d{1,3}(?:(?:[\s\p{Zs}]|['’,.])\d{3})+|\d+)(?:[.,](\d+))?(?:[\s\p{Zs}]*([km])(?:\PL|$))?`)
+// grouping thousands, one space at most between groups), "3.0", "1.2k" or
+// "2M". The letter counts only as k, K or M straight after the digits and
+// standing alone: in "45seeders" or "1337x" every digit is the count's, and
+// "5 m" is five.
+const intSuffix = `(?:[.,](\d+))?(?:([kKM])(?:\PL|$))?`
+
+var (
+	intRe = regexp.MustCompile(`(\d{1,3}(?:(?:\p{Zs}|['’,.])\d{3})+|\d+)` + intSuffix)
+	// intPlainRe is the count at the start of what it is given, no groups:
+	// for "12 3456", where a group would end inside a longer number.
+	intPlainRe = regexp.MustCompile(`^(\d+)` + intSuffix)
+)
 
 // ParseInt reads a count as sites write it: "1,234", " 12 ", "1 234",
 // "1.2k", "3.0", "12 / 3" (the first), "↑ 45", "45seeders". 0 if there is
 // none.
 func ParseInt(s string) int {
-	m := intRe.FindStringSubmatch(strings.TrimSpace(s))
-	if m == nil {
+	s = strings.TrimSpace(s)
+	loc := intRe.FindStringSubmatchIndex(s)
+	if loc == nil {
 		return 0
+	}
+	if loc[3] < len(s) && isDigit(s[loc[3]]) {
+		s = s[loc[2]:]
+		loc = intPlainRe.FindStringSubmatchIndex(s)
+	}
+	m := make([]string, 4)
+	for i := range m {
+		if loc[2*i] >= 0 {
+			m[i] = s[loc[2*i]:loc[2*i+1]]
+		}
 	}
 	whole := strings.Map(func(r rune) rune {
 		if r >= '0' && r <= '9' {

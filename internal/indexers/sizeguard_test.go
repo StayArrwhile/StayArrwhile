@@ -187,4 +187,10 @@ func TestDedupeKeepsAKnownSize(t *testing.T) {
 			t.Errorf("the copy kept has %d bytes from %q (stand-in %v), want EZTV's 1471026299", r.Size, r.SizeText, r.SizeStandIn)
 		}
 	}
+	// A size misread as a few bytes isn't a size known: it isn't carried.
+	misread := sized
+	misread.Release.Size, misread.Release.SizeText = 41, "21.4 GB41"
+	if out, _ := dedupe([]Found{noSize, misread}); out[0].Release.Size != 0 {
+		t.Errorf("a misread %d bytes was carried onto the copy kept", out[0].Release.Size)
+	}
 }

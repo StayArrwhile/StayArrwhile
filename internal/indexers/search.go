@@ -338,7 +338,7 @@ func dedupe(in []Found) ([]Found, map[int64]int) {
 			keep, drop = f, out[i]
 		}
 		dups[drop.Indexer.ID]++
-		if keep.Release.Size < MinVideoSize && drop.Release.Size > keep.Release.Size {
+		if keep.Release.Size < MinVideoSize && drop.Release.Size >= MinVideoSize {
 			keep.Release.Size, keep.Release.SizeText, keep.Release.SizeStandIn = drop.Release.Size, drop.Release.SizeText, drop.Release.SizeStandIn
 		}
 		out[i] = keep
