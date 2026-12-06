@@ -681,6 +681,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/library/found/add-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add all sure matches of one section, as one background job, one title at a time
+         * @description Takes the section's rows whose addAll is true: a sure TMDB match, or an artist folder, added when MusicBrainz has exactly one artist by its name (looked up one a second). Each add is the same as the row's Add. The rest stay listed with why. One job per section: while one is queued or running, it is returned. Stop it with /system/jobs/{id}/cancel; the title in hand is finished first.
+         */
+        post: operations["addAllFoundOnDisk"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/library/found/title": {
         parameters: {
             query?: never;
@@ -5452,12 +5472,21 @@ export interface components {
             confidence: number;
             /** @description Can be added from here: every kind since v0.4.3 (music was listed only before, item 105) */
             canAdd: boolean;
+            /** @description Its section's Add all sure matches takes it: a sure TMDB match, or an artist folder (not an album folder, not Various Artists) that MusicBrainz hasn't been found unsure about */
+            addAll: boolean;
         };
         FoundList: {
             /** @enum {string} */
             mode: "off" | "ask" | "automatic";
             newCount: number;
             items: components["schemas"]["FoundItem"][];
+            /** @description The sections' Add all jobs queued or running */
+            adding: components["schemas"]["FoundAddAll"][];
+        };
+        FoundAddAll: {
+            /** @enum {string} */
+            kind: "film" | "tv" | "music";
+            job: components["schemas"]["Job"];
         };
         FoundAdded: {
             /** @enum {string} */
@@ -9469,6 +9498,39 @@ export interface operations {
                     "application/json": components["schemas"]["Job"];
                 };
             };
+        };
+    };
+    addAllFoundOnDisk: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    kind: "film" | "tv" | "music";
+                    /**
+                     * @description Music only, which albums each artist follows (default existing, the albums on disk)
+                     * @enum {string}
+                     */
+                    monitor?: "existing" | "all" | "none";
+                };
+            };
+        };
+        responses: {
+            /** @description Queued, or the section's Add all already under way */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FoundAddAll"];
+                };
+            };
+            422: components["responses"]["Problem"];
         };
     };
     getFoundForTitle: {
