@@ -44,6 +44,10 @@ type corpusCase struct {
 		SpokenLanguages  []string `json:"spokenLanguages"`
 	} `json:"item"`
 	Existing string `json:"existing"` // the title's file, a quality name
+	// ExistingRelease is the title's file by its release name: its quality
+	// (unless Existing names one) and its score with the profile's formats,
+	// as the library scores a file.
+	ExistingRelease string `json:"existingRelease"`
 	// OtherFilms are the years of other films TMDB knows by the title
 	// (item 149); OtherFilmsError makes that lookup fail. SameTitleYears are
 	// the library's other films of the title (audit R1-10).
@@ -182,6 +186,18 @@ func corpusContext(t *testing.T, c corpusCase) (*Context, Item) {
 	}
 	if c.Existing != "" {
 		it.Existing = &ExistingFile{QualityID: qualityID(t, c.Existing), Revision: quality.Revision{Version: 1}, Languages: []string{"english"}}
+	}
+	if c.ExistingRelease != "" {
+		p := ParseFor(it, c.ExistingRelease)
+		q := p.Quality.Quality
+		if c.Existing != "" {
+			q, _ = quality.ByID(it.Existing.QualityID)
+		}
+		langs := ResolveLanguages(p.Languages, it.OriginalLanguage)
+		_, score := ScoreFormats(ctx.Formats, ctx.Profile, FormatInput{Title: c.ExistingRelease, Parsed: p, Quality: q,
+			Languages: langs, OriginalLanguage: it.OriginalLanguage})
+		it.Existing = &ExistingFile{QualityID: q.ID, Revision: p.Quality.Revision, CFScore: score, Languages: langs,
+			SourceGuessed: !p.Quality.Named()}
 	}
 	return ctx, it
 }

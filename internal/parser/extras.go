@@ -30,6 +30,13 @@ type Flags struct {
 	HardSubs   bool `json:"hardSubs,omitempty"`
 	ThreeD     bool `json:"threeD,omitempty"`
 	TenBit     bool `json:"tenBit,omitempty"`
+	// Upscaled: the name says the picture was blown up from a lower
+	// resolution ("AI Upscaled", "Upscale", "AI-Enhanced"), so it isn't a
+	// true copy of the resolution it is labelled with (Altered).
+	Upscaled bool `json:"upscaled,omitempty"`
+	// Interpolated: frames were made up to raise the frame rate (a film at
+	// "60FPS", "Interpolated"), which changes how the film moves (Altered).
+	Interpolated bool `json:"interpolated,omitempty"`
 }
 
 func parseVideoCodec(t string) string {
@@ -104,6 +111,7 @@ func parseFlags(t string) Flags {
 		HardSubs:   hardSubsRe.is(t),
 		ThreeD:     threeDRe.is(t),
 		TenBit:     tenBitRe.is(t),
+		// Upscaled and Interpolated are set in parse, once the kind is known.
 	}
 }
 

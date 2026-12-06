@@ -5533,7 +5533,7 @@ components:
       properties:
         id: { type: integer, format: int64 }
         key: { type: string }
-        area: { type: string, enum: [stalled, imports, subtitles, vpn, leftovers, fallback, disk] }
+        area: { type: string, enum: [stalled, imports, subtitles, vpn, leftovers, fallback, disk, notice], description: "notice (v0.4.5): a one-time notice an upgrade left; any choice closes it" }
         itemKind: { type: string }
         itemId: { type: integer, format: int64 }
         downloadId: { type: integer, format: int64 }
@@ -8079,6 +8079,8 @@ components:
         factsFrom: { type: string, enum: [file, import, name] }
         probedAt: { type: integer, format: int64, description: "When the file itself was last read (0 = not yet)" }
         probeError: { type: string, description: "Why the file couldn't be read, in plain words (empty when it could, or hasn't been tried)" }
+        upscaled: { type: boolean, description: "v0.4.5: its release name says it was upscaled from a lower resolution (an AI upscale), so it isn't a true copy of its resolution" }
+        interpolated: { type: boolean, description: "v0.4.5: its release name says frames were made up to raise the frame rate (a film at 60 fps)" }
 
     TitlePerson:
       type: object

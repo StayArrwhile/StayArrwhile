@@ -29,6 +29,10 @@ Input is a release title, plus optional indexer metadata (category, size, publis
   - `revision` (version, proper, repack, real)
 - **Format details:** `codec` (x264/x265/AV1), `audio` (AAC, DD, DD+, TrueHD, DTS-HD MA, Atmos, FLAC/MP3 + bitrate for music), `hdr` (HDR10, HDR10+, DV, HLG)
 - **Release info:** `languages[]` (from tokens such as MULTi, GERMAN, ITA, NORDiC, plus indexer flags), `releaseGroup`, `hash/flags` (internal, scene, sample, subbed/hardsub)
+- **Altered pictures (v0.4.5, `parser.Altered`):** `flags.upscaled` and `flags.interpolated`, read from the name alone, by the engine and the title page alike.
+  - Upscaled: words that only ever mean an upscale count anywhere, even before the year ("AI Upscaled", "AI-Enhanced", "AI 4K", "AI Remastered", "Topaz AI", "ESRGAN", "4KUpscale"); a word a title can hold too ("Upscale", "Up-scaled", "Upscaler", "Topaz", "Upconvert", "Reescalado") counts only after a resolution or source token, where tags go, so a film called "Upscale Living" or an episode called "The Upscale Hotel" isn't one. Neither counts after a denial ("Not an", "No AI", "Never", "Without") nor as the release group.
+  - Interpolated: "Interpolated" and the like anywhere; RIFE or SVP (the tools), or a frame rate only interpolation gives a film (50, 59.94, 60, 90, 120, 144 fps, "1080p60", "60p"), after the year or a tag. A frame rate counts for a film only (live TV is broadcast at 50 or 60 fps) and not when the name says HFR or "High Frame Rate"; HFR clears a bare frame rate only, never a name that also says Interpolated, RIFE or SVP. A film shot at 60 fps whose name doesn't say HFR reads as interpolated; its refusal says how to take it.
+  - An upscale keeps the quality its name gives (an upscaled WEB-DL 2160p is WEBDL-2160p); the Upscaled and Interpolated custom formats (§4) are what keep them out. "WBDL", a misspelt WEB-DL, reads as WEB-DL, and "1080p60" as 1080p.
 
 Implementation:
 - Normalise, then an ordered list of regex families (port the structure of Sonarr's `Parser.cs`, `QualityParser.cs`, `LanguageParser.cs` and Radarr's movie parsers). First match wins per family. Each family is unit-tested.
@@ -49,6 +53,14 @@ Implementation:
   - its quality is equal and its CF score is at least `existing + minUpgradeFormatScore`, while the existing score is below `cutoffFormatScore`.
   
   Propers and repacks of the same quality are upgrades unless disabled. Once cutoff (quality + score) is met, stop searching.
+
+  A 2160p release that names no source ("Film.2024.2160p.x265") has a quality guessed from its resolution alone (HDTV-2160p, which ranks above Remux-1080p), and a fake 4K hides behind such names (v0.4.5):
+  - It is **not an upgrade** over a file whose release name or file name says its source. It may fill a title with no file, or replace a file whose quality is a guess too.
+  - When releases are ranked against each other, and when an upgrade or the cutoff is judged, it counts **just below a named Bluray-1080p** (`Profile.rankAt`): with no file, a true Remux-1080p or Bluray-1080p wins over it (it still wins over a WEB-DL 1080p, and takes a title when nothing named is offered); once it is the file, it is below a Bluray-1080p cutoff, and a named Bluray-1080p, Remux-1080p or 2160p replaces it. Its stored quality doesn't change, and a 2160p that names its source ranks where the ladder puts it.
+  - A library file counts as a guess (`ExistingFile.SourceGuessed`, `library.FileSourceGuessed`) when neither its release name nor its file name says its source and its quality is the one a name would guess; a file whose quality came from the grab, Radarr or its folder is known. Every cutoff check (the upgrade search, the title page, the forecast, bulk edits) passes it.
+  - At 1080p and below a guess ranks and upgrades as before, so a fansub 1080p (which names no source) still replaces a WEB-DL 720p.
+
+  Corpus: `testdata/decision/guessed.jsonl`.
 
 ### Quality fallback over time (F16, v0.4.3)
 A profile has a **fallback**: what it settles for once a title has had no file for a while.
@@ -72,10 +84,12 @@ At the floor itself the existing free-space spec stops every grab for that folde
   - `Source`, `Resolution`, `QualityModifier`
   - `Language`, `Edition` (regex)
   - `IndexerFlag`, `Size` (min/max GB)
+  - `ReleaseFlag` (StayArrwhile's own, v0.4.5): what the parser reads from the name, `upscaled` or `interpolated`
   
   Each spec has `negate` and `required` flags.
 - **Match rule:** every required spec must match, and at least one non-required spec in each spec *type* group must match. This mirrors Sonarr/Radarr.
 - **Score** is the sum of the profile's scores for every matched format.
+- **Default formats** (`decision.DefaultVideoFormats`, TRaSH's names): x265 (HD), HDR, DV, Size: over 10 GB and, from v0.4.5, **Upscaled** and **Interpolated**. Those two hold one condition each of StayArrwhile's own kind, `ReleaseFlagSpecification` (value `upscaled` or `interpolated`): the parser's flag for the release, read for the item's kind, rather than a copy of its patterns, so a better reading reaches every install with the code, and the title page and the score agree. A format imported from Radarr or the TRaSH guides keeps its own conditions. Every default profile scores Upscaled −10000, and every default film profile Interpolated (the series ones don't), below their minimum of 0, so such a release is never grabbed, nor taken as an upgrade over a true copy; a file already in the library scores −10000 too and shows under Doesn't fit. The refusal names the format and, for these two, how to take such a release ("set Interpolated to 0 in Profiles"). Migration 00041 gave installs from before v0.4.5 the same: the formats (or their own of those names), −10000 for Upscaled in every film and series profile, and for Interpolated in every film profile (kind film, and used by a film, or used by no series and neither the series default nor a default series profile by name), keeping any score a profile already had for the format; a one-time Needs you notice that names the profiles; and their files scored again. Conditions read at most the first 1,024 characters of a name. Corpus: `testdata/parser/upscaled.jsonl`, `testdata/decision/upscaled.jsonl`, `testdata/decision/interpolated.jsonl`.
 - **Import/export** uses the TRaSH-compatible JSON shape, so Recyclarr can sync through the compat API (`/api/v3/customformat`, `/api/v3/qualityprofile`).
 - The Profiles screen's **score preview** calls `POST /api/v1/profiles/{id}/preview {title}`. It returns the tokens, each matched format with its score, the total, and the verdict.
 

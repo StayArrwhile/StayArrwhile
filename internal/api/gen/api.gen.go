@@ -414,6 +414,7 @@ const (
 	AutopilotCardAreaFallback  AutopilotCardArea = "fallback"
 	AutopilotCardAreaImports   AutopilotCardArea = "imports"
 	AutopilotCardAreaLeftovers AutopilotCardArea = "leftovers"
+	AutopilotCardAreaNotice    AutopilotCardArea = "notice"
 	AutopilotCardAreaStalled   AutopilotCardArea = "stalled"
 	AutopilotCardAreaSubtitles AutopilotCardArea = "subtitles"
 	AutopilotCardAreaVpn       AutopilotCardArea = "vpn"
@@ -429,6 +430,8 @@ func (e AutopilotCardArea) Valid() bool {
 	case AutopilotCardAreaImports:
 		return true
 	case AutopilotCardAreaLeftovers:
+		return true
+	case AutopilotCardAreaNotice:
 		return true
 	case AutopilotCardAreaStalled:
 		return true
@@ -5497,6 +5500,7 @@ type AskResultState string
 
 // AutopilotCard defines model for AutopilotCard.
 type AutopilotCard struct {
+	// Area notice (v0.4.5): a one-time notice an upgrade left; any choice closes it
 	Area    AutopilotCardArea `json:"area"`
 	Choices []struct {
 		Action  string `json:"action"`
@@ -5520,7 +5524,7 @@ type AutopilotCard struct {
 	UpdatedAt  int64    `json:"updatedAt"`
 }
 
-// AutopilotCardArea defines model for AutopilotCard.Area.
+// AutopilotCardArea notice (v0.4.5): a one-time notice an upgrade left; any choice closes it
 type AutopilotCardArea string
 
 // AutopilotEntry defines model for AutopilotEntry.
@@ -6431,6 +6435,9 @@ type FileCopy struct {
 	// ImportedFrom The indexer the release came from, or Radarr / Sonarr for a file brought over from one (empty when unknown)
 	ImportedFrom string `json:"importedFrom"`
 
+	// Interpolated v0.4.5: its release name says frames were made up to raise the frame rate (a film at 60 fps)
+	Interpolated *bool `json:"interpolated,omitempty"`
+
 	// Languages The audio languages, in words
 	Languages []string `json:"languages"`
 
@@ -6457,6 +6464,9 @@ type FileCopy struct {
 	// Source Where the release came from, in words: Blu-ray remux, Blu-ray, WEB-DL, WEBRip, HDTV, DVD (empty when unknown)
 	Source    string         `json:"source"`
 	Subtitles []CopySubtitle `json:"subtitles"`
+
+	// Upscaled v0.4.5: its release name says it was upscaled from a lower resolution (an AI upscale), so it isn't a true copy of its resolution
+	Upscaled *bool `json:"upscaled,omitempty"`
 
 	// VideoCodec HEVC, H.264, AV1, MPEG-2… (empty when unknown)
 	VideoCodec string `json:"videoCodec"`
