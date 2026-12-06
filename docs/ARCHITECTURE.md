@@ -100,6 +100,7 @@ IDs are integer PKs. Timestamps are UTC unix ms. Flexible provider data goes in 
 - `quality_definitions(id, name, source, resolution, modifier, min_mb_per_min, preferred_mb_per_min, max_mb_per_min, rank)`
 - `quality_profiles(id, name, kind, upgrade_allowed, cutoff_quality_id, min_format_score, cutoff_format_score, min_upgrade_format_score, language, fallback_json)`; `fallback_json` is the profile's own fallback (F16, v0.4.3: `{allow, afterDays, minSeeders}`), '' for the suggestion worked out from the ladder
 - `quality_fallbacks(item_kind[film|series|album], item_id, state[on|off], decided_by[autopilot|owner|card], since)`: the titles that take their profile's fallback now (on), or that the owner kept to the profile's own (off); a row ends once the title has its file (DECISION-ENGINE.md §3)
+- `misfit_files(file_id → media_files, reasons_json, checked_at, asked_at, kept, searched_at, search_note)`: film and episode files that don't fit their title's profile as it stands today, with why in words; a file that fits has no row, and the row goes with its file. "Score and check files" (`rescore_files`) and the import write it; `kept` is a file a person chose to keep as it is (DECISION-ENGINE.md §3)
 - `quality_profile_items(profile_id, quality_id|group_name, allowed, position)`
 - `custom_formats(id, name, include_when_renaming, specs_json)`, `profile_format_scores(profile_id, custom_format_id, score)`
 - `delay_profiles(id, order, preferred_protocol, usenet_delay_min, torrent_delay_min, bypass_if_highest_quality, bypass_if_cf_score_above, tags)`

@@ -244,7 +244,7 @@ func (s *Service) Grab(ctx context.Context, g GrabRequest) (dbgen.Download, erro
 		s.publishClientStatus(cfg, err)
 		return dbgen.Download{}, fmt.Errorf("%s didn't accept the release: %w", cfg.Name, err)
 	}
-	rel, _ := json.Marshal(g.Decision)
+	rel := Release{Decision: g.Decision, OwnerChose: g.Manual}.JSON()
 	itemIDs := g.ItemIDs
 	if len(itemIDs) == 0 {
 		itemIDs = []int64{g.ItemID}
@@ -261,11 +261,20 @@ func (s *Service) Grab(ctx context.Context, g GrabRequest) (dbgen.Download, erro
 	}
 	params := dbgen.CreateDownloadParams{
 		ClientID: cfg.ID, DownloadID: id, Protocol: string(c.Protocol), ItemKind: g.ItemKind, ItemID: g.ItemID,
-		ItemIdsJson: string(ids), Title: c.Title, Indexer: c.Indexer, IndexerID: int64(c.IndexerID), ReleaseJson: string(rel),
+		ItemIdsJson: string(ids), Title: c.Title, Indexer: c.Indexer, IndexerID: int64(c.IndexerID), ReleaseJson: rel,
 		QualityID: int64(g.Decision.Quality.ID), CfScore: int64(g.Decision.Score), Size: c.Size, Now: s.Clock.Now().UnixMilli(),
 		Private: private,
 	}
 	dl, again, err := s.record(ctx, params)
+	if errors.Is(err, ErrAlreadyQueued) && g.Manual {
+		// Chosen by hand all the same: the download already queued is marked
+		// as the owner's choice, so the size check asks rather than removes.
+		if ex, gerr := s.DB.Q.GetDownloadByClientID(ctx, dbgen.GetDownloadByClientIDParams{ClientID: cfg.ID, DownloadID: id}); gerr != nil {
+			s.Log.Warn("find the queued download a grab by hand chose; it isn't marked as chosen", "client", cfg.Name, "title", c.Title, "err", gerr)
+		} else if _, merr := s.DB.Q.MarkDownloadChosen(ctx, dbgen.MarkDownloadChosenParams{ID: ex.ID, Now: s.Clock.Now().UnixMilli()}); merr != nil {
+			s.Log.Warn("mark a download chosen by hand", "download_id", ex.ID, "err", merr)
+		}
+	}
 	if err != nil {
 		return dbgen.Download{}, err
 	}

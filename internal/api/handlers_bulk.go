@@ -66,6 +66,9 @@ func (s *Server) bulk(w http.ResponseWriter, r *http.Request, kind string) {
 		if f.QualityId != nil {
 			q.QualityID = *f.QualityId
 		}
+		if f.Fit != nil {
+			q.Fit = string(*f.Fit)
+		}
 		req.Filter = &q
 	}
 	res, err := s.Bulk.Run(r.Context(), req)

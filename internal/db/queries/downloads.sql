@@ -130,6 +130,27 @@ WHERE id = @id AND status = @from_status;
 UPDATE downloads SET output_path = @output_path, client_state = @client_state, updated_at = @now
 WHERE id = @id;
 
+-- name: MaxDownloadID :one
+-- The newest download's id (0 with none): what the size check marks as
+-- grabbed before it first ran.
+SELECT CAST(COALESCE(MAX(id), 0) AS INTEGER) FROM downloads;
+
+-- name: SetDownloadRelease :execrows
+-- The grab judged again at the size its client reports: the release with
+-- that size, its formats and score. Only a download still in the client's
+-- queue (an import may be reading it), and only if its release is still
+-- the one judged (was): a stale judgment writes nothing, and the next poll
+-- judges afresh, so it can't undo what the owner chose meanwhile.
+UPDATE downloads SET release_json = @release_json, cf_score = @cf_score, updated_at = @now
+WHERE id = @id AND status IN ('queued', 'downloading', 'paused') AND release_json = @was;
+
+-- name: MarkDownloadChosen :execrows
+-- The owner chose this download's release (a grab by hand, Keep
+-- downloading): marked on the stored release, whatever else writes it.
+UPDATE downloads SET release_json = json_set(CASE WHEN json_valid(release_json) AND json_type(release_json) = 'object' THEN release_json ELSE '{}' END, '$.ownerChose', json('true')),
+    updated_at = @now
+WHERE id = @id;
+
 -- name: SetDownloadStatusFrom :execrows
 -- Compare-and-set: the status changes only if it is still from_status
 -- (field notes item 28).
