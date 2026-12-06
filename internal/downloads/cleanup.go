@@ -286,17 +286,19 @@ func (s *Service) sharedWith(ctx context.Context, d dbgen.Download, local string
 // namedAfter reports whether a folder name is a release's (the client may
 // have changed its punctuation or added ".1" for a second copy).
 func namedAfter(folder, title string) bool {
-	norm := func(x string) string {
-		var b strings.Builder
-		for _, r := range strings.ToLower(x) {
-			if unicode.IsLetter(r) || unicode.IsDigit(r) {
-				b.WriteRune(r)
-			}
-		}
-		return b.String()
-	}
-	f, t := norm(folder), norm(title)
+	f, t := normName(folder), normName(title)
 	return t != "" && strings.HasPrefix(f, t)
+}
+
+// normName is a name's letters and digits, in lower case.
+func normName(x string) string {
+	var b strings.Builder
+	for _, r := range strings.ToLower(x) {
+		if unicode.IsLetter(r) || unicode.IsDigit(r) {
+			b.WriteRune(r)
+		}
+	}
+	return b.String()
 }
 
 // insideLibrary returns the root folder p is in (or is), or "".
@@ -305,6 +307,11 @@ func (s *Service) insideLibrary(ctx context.Context, p string) string {
 	if err != nil {
 		return "unknown (the root folders couldn't be read)"
 	}
+	return rootAround(roots, p)
+}
+
+// rootAround returns the root folder p is in, is or holds, or "".
+func rootAround(roots []dbgen.RootFolder, p string) string {
 	for _, r := range roots {
 		root := filepath.Clean(filepath.FromSlash(r.Path))
 		if rel, err := filepath.Rel(root, p); err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator)) {

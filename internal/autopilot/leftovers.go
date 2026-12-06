@@ -41,11 +41,20 @@ func (s *Service) leftoversTick(ctx context.Context) {
 // TidyLeftovers deletes every imported leftover now, and writes each to the
 // log. A deletion that fails becomes a card.
 func (s *Service) TidyLeftovers(ctx context.Context) []downloads.Leftover {
-	removed, _, err := s.Downloads.RemoveImportedLeftovers(ctx, "the autopilot") // what waits goes at a later tick
+	removed, kept, err := s.Downloads.RemoveImportedLeftovers(ctx, "the autopilot") // what waits goes at a later tick
 	for _, l := range removed {
 		s.note(ctx, Entry{Area: AreaLeftovers, Title: l.Name, DownloadID: nonZero(l.DownloadID), Action: ActCleaned,
 			Reason: "Imported, and the library has its own copy: " + sizeWords(l.Size) + " freed",
 			Detail: "Deleted " + l.Path + ", which " + l.Client + " left in its download folder."})
+	}
+	for _, l := range kept {
+		if l.KeptWhy == "" {
+			continue // waiting to be quiet: said in Activity, gone at a later tick
+		}
+		// Changed since the look: kept on purpose, not a failure.
+		s.note(ctx, Entry{Area: AreaLeftovers, Title: l.Name, DownloadID: nonZero(l.DownloadID), Action: ActWarned,
+			Reason: "Kept, because " + l.KeptWhy,
+			Detail: l.Path + " changed since the look, so it wasn't deleted; the next look decides."})
 	}
 	if err != nil {
 		s.raise(ctx, Card{Key: "leftovers", Area: AreaLeftovers, Title: "Files left in the download folder couldn't be deleted",
