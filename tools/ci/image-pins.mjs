@@ -99,44 +99,81 @@ export function trackedFiles(root = ROOT) {
   }
 }
 
+/** A tag's variant, what follows its version: 26-alpine → -alpine, 1.26-bookworm → -bookworm, 3.22 → ''. */
+export function variantOf(tag) {
+  return tag.replace(/^v?\d+(\.\d+)*/, '')
+}
+
 /**
- * The verdict for the files' texts: { problems: [sentence], want: Map(name → ref) }.
- * dockerfiles and scripts are { path: text }.
+ * Which of an image's Dockerfile pins (all: [{ ref, tag, path }]) a
+ * script's pin follows: the one with its tag (a new digest), else the only
+ * one, else the only one of its variant (node:22-alpine follows
+ * node:26-alpine, not node:26-bookworm); undefined when that is ambiguous.
+ */
+export function followPin(pin, all) {
+  const sameTag = all.find((w) => w.tag === pin.tag)
+  if (sameTag) return sameTag
+  if (all.length === 1) return all[0]
+  const sameVariant = all.filter((w) => variantOf(w.tag) === variantOf(pin.tag))
+  return sameVariant.length === 1 ? sameVariant[0] : undefined
+}
+
+const short = (ref) => ref.replace(/@sha256:(.{12}).*/, '@sha256:$1…')
+
+/**
+ * The verdict for the files' texts: { problems: [sentence], want: Map(name →
+ * [{ ref, tag, path }]) }. dockerfiles and scripts are { path: text }.
+ * An image may be pinned under several tags, one per use (golang:1.26-alpine
+ * builds the app, golang:1.26-bookworm the CI image; node:26-alpine the web
+ * app, node:22-alpine the egress test's driver), each tag once and with one
+ * digest; a script's pin must be one of them, and --fix brings it along to
+ * the one it follows (followPin).
  */
 export function verdict(dockerfiles, scripts) {
   const problems = []
   const want = new Map()
   for (const [path, text] of Object.entries(dockerfiles)) {
     for (const p of dockerfilePins(text)) {
-      const had = want.get(p.name)
-      if (had && had.ref !== p.ref) problems.push(`${p.name} is pinned twice in the Dockerfiles: ${had.ref} (${had.path}) and ${p.ref} (${path})`)
-      else want.set(p.name, { ref: p.ref, path })
+      const all = want.get(p.name) ?? []
+      const had = all.find((w) => w.tag === p.tag)
+      if (had && had.ref !== p.ref) problems.push(`${p.name}:${p.tag} is pinned twice in the Dockerfiles: ${had.ref} (${had.path}) and ${p.ref} (${path})`)
+      else if (!had) all.push({ ref: p.ref, tag: p.tag, path })
+      want.set(p.name, all)
     }
   }
   for (const [path, text] of Object.entries(scripts)) {
     for (const p of pinsIn(text)) {
-      const w = want.get(p.name)
-      if (!w) {
+      const all = want.get(p.name)
+      if (!all) {
         problems.push(`${path} pins ${p.name}, which no deploy/*Dockerfile names, so Dependabot never updates it: add it to deploy/tool-images.Dockerfile`)
-      } else if (w.ref !== p.ref) {
-        problems.push(`${path} pins ${p.ref.replace(/@sha256:(.{12}).*/, '@sha256:$1…')}, but ${w.path} has ${w.ref.replace(/@sha256:(.{12}).*/, '@sha256:$1…')}: run node tools/ci/image-pins.mjs --fix`)
+        continue
       }
+      if (all.some((w) => w.ref === p.ref)) continue
+      const to = followPin(p, all)
+      problems.push(
+        to
+          ? `${path} pins ${short(p.ref)}, but ${to.path} has ${short(to.ref)}: run node tools/ci/image-pins.mjs --fix`
+          : `${path} pins ${short(p.ref)}, which no Dockerfile pins, and which of theirs it follows isn't clear (${all.map((w) => short(w.ref)).join(', ')}): pin one of them`,
+      )
     }
     // An image by its tag alone: whatever the tag points to that day, and no Dependabot.
     for (const u of unpinnedIn(text, want)) {
-      const w = want.get(u.name)
-      const how = w
-        ? `pin it as ${w.path} does (${w.ref.replace(/@sha256:(.{12}).*/, '@sha256:$1…')})`
-        : `pin it by digest (${u.ref}@sha256:…) and add it to deploy/tool-images.Dockerfile`
+      const all = want.get(u.name)
+      const w = all && (followPin(u, all) ?? all[0])
+      const how = w ? `pin it as ${w.path} does (${short(w.ref)})` : `pin it by digest (${u.ref}@sha256:…) and add it to deploy/tool-images.Dockerfile`
       problems.push(`${path} runs ${u.ref} with no digest, so it runs whatever that tag points to that day and Dependabot never updates it: ${how}`)
     }
   }
   return { problems, want }
 }
 
-/** A script's text with every pin of a known image set to the Dockerfiles' one. */
+/** A script's text with every pin of a known image set to the Dockerfiles' one it follows (followPin). */
 export function fixed(text, want) {
-  return text.replace(PIN, (ref, name) => want.get(name)?.ref ?? ref)
+  return text.replace(PIN, (ref, name, tag) => {
+    const all = want.get(name)
+    if (!all || all.some((w) => w.ref === ref)) return ref
+    return followPin({ tag: tag ?? '' }, all)?.ref ?? ref
+  })
 }
 
 function read(root, paths) {
@@ -164,7 +201,8 @@ export function main(argv = process.argv.slice(2), { root = ROOT, log = console.
     return after.length ? 1 : 0
   }
   for (const p of problems) log(`✕ ${p}`)
-  if (!problems.length) log(`● ${want.size} images pinned in deploy/*Dockerfile; every script pins them the same.`)
+  const pins = [...want.values()].reduce((n, all) => n + all.length, 0)
+  if (!problems.length) log(`● ${pins} pins of ${want.size} images in deploy/*Dockerfile; every script pins them the same.`)
   return problems.length ? 1 : 0
 }
 
