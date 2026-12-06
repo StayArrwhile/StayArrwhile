@@ -10,7 +10,7 @@ It needs a TMDB key in `.dev\tmdb.key` (git-ignored; in a worktree it is read fr
 
 ## What it shows, and what it never shows
 
-- **Titles:** the well-known films and series in [`titles.json`](titles.json), by TMDB id, with their real posters and backdrops. None of them comes from the owner's library.
+- **Titles:** the well-known films and series in [`titles.json`](titles.json), by TMDB id, with their real posters and backdrops. None of them comes from the owner's library. The files are stand-ins whose audio the fake ffprobe reads as English, so a title whose languages (TMDB's original and spoken) don't include English names a profile that takes any language (`"profile": "Any"` in `titles.json`); otherwise its import would be held for its audio. The seed checks every title for this before it adds any.
 - **People and places:** an invented household (Rosa, Felix, Juno), one indexer called "Example indexer", and paths under `/media/...` (a drive letter is mapped to `C:\stayarr-demo`, and everything runs from its root). No LAN address, hostname, user name or owner data is on any screen.
 - **Nothing real is touched:** qBittorrent, Plex, OpenSubtitles, ffprobe and alass are the fakes from `stayarrwhile fakes`. The owner's *arr apps, Plex and NAS are never contacted.
 - **Only shipped features:** a picture or clip shows what a released version does. Anything still on the roadmap stays on the roadmap.

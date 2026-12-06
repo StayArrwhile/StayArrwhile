@@ -5,7 +5,7 @@ import { randomBytes } from 'node:crypto'
 import { mkdirSync, mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { login } from './helpers'
+import { login, openPalette } from './helpers'
 
 // Phase 9: System (backups, restore, logs, dials), storm snooze, axe-core
 // clean on every route, and a keyboard-only run of setup → add → approve →
@@ -281,10 +281,9 @@ test('keyboard only: setup → add → approve → settings', async ({ browser }
   await page.keyboard.press('Enter')
   await expect(page.getByText('TMDB connected')).toBeVisible()
 
-  // 2. Add a film from ⌘K.
-  await page.keyboard.press('Control+k')
-  const palette = page.getByRole('dialog', { name: 'Search, add or run a command' })
-  await expect(palette).toBeVisible()
+  // 2. Add a film from ⌘K. Right after a navigation the shell may not be
+  // listening for the shortcut yet, so openPalette presses until it opens.
+  const palette = await openPalette(page)
   await page.keyboard.type('Halcyon Road')
   const option = palette.getByRole('option', { name: /Halcyon Road.*Not in library/ })
   await expect(option).toBeVisible()
@@ -386,7 +385,7 @@ test('design review screenshots', async ({ page }) => {
     await page.screenshot({ path: join(out!, `${name}.png`) })
   }
   await page.goto('/')
-  await page.keyboard.press('Control+k')
+  await openPalette(page)
   await page.keyboard.type('Halcyon')
   await page.waitForTimeout(800)
   await page.screenshot({ path: join(out!, 'D2Search.png') })

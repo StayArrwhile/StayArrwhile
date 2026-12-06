@@ -29,13 +29,33 @@ ran() { # tool, file: the tool must have written JSON
   fi
 }
 
+# The two scanners that ask an online database are asked again when they
+# can't reach it (deploy/ci-tries.sh), and a run that still fails fails
+# here: its JSON may stop part way and read as clean.
+. deploy/ci-tries.sh
+
 echo "--> govulncheck"
-govulncheck -format json ./... > "$out/govulncheck.json" || true
+# In JSON it exits 0 whatever it finds (tools/secreport decides); anything
+# else is an error, such as vuln.go.dev not answering.
+govuln() { govulncheck -format json ./... > "$out/govulncheck.json"; }
+if ! tries 0 govuln; then
+  echo "✕ govulncheck couldn't finish (the Go vulnerability database, vuln.go.dev, may not be answering)"
+  fail=1
+fi
 ran govulncheck "$out/govulncheck.json"
 
 echo "--> OSV-Scanner"
-# Exit 1 means it found something: tools/secreport decides.
-osv-scanner scan source --format json -L go.mod -L web/package-lock.json > "$out/osv.json" || true
+# Exit 1 means it found something: tools/secreport decides. Any other code is
+# an error. Its other source, as Trivy has one: the offline databases it
+# downloads from osv-vulnerabilities.storage.googleapis.com, not api.osv.dev.
+osv() { osv-scanner scan source --format json "$@" -L go.mod -L web/package-lock.json > "$out/osv.json"; }
+if ! tries "0 1" osv; then
+  echo "    OSV-Scanner couldn't ask api.osv.dev; trying its offline databases"
+  if ! tries "0 1" osv --offline-vulnerabilities --download-offline-databases; then
+    echo "✕ OSV-Scanner couldn't finish from either source"
+    fail=1
+  fi
+fi
 ran osv-scanner "$out/osv.json"
 
 echo "--> npm audit"
