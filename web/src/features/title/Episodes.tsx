@@ -26,6 +26,7 @@ import { useClock } from '@/features/library/LibraryRows'
 import { ErrorPanel, InlineProblem } from '@/features/shell/ErrorPanel'
 import { useShell } from '@/features/shell/ShellContext'
 import { formatBytes } from '@/lib/format'
+import { EpisodeFit } from './FitSection'
 import { qualityWords } from '@/lib/qualityWords'
 import { seasonFacts, subtitleLanguages } from './seasonFacts'
 import {
@@ -228,6 +229,7 @@ export function LibraryEpisodes({
                 backdrop={imageUrl(base, 'w780', t.backdropPath || undefined)}
                 differs={shared.differs.get(e.id)}
                 anime={series.seriesType === 'anime'}
+                series={series.title}
                 open={open === e.id}
                 onToggle={() => setOpen(open === e.id ? null : e.id)}
                 onManual={
@@ -262,6 +264,7 @@ function EpisodeItem({
   backdrop,
   differs,
   anime,
+  series,
   open,
   onToggle,
   onManual,
@@ -274,6 +277,8 @@ function EpisodeItem({
   differs?: string
   /** Anime: the absolute number rides with the date (#19), as releases name it. */
   anime?: boolean
+  /** The series' title, for the Replace dialog. */
+  series?: string
   open: boolean
   onToggle: () => void
   onManual?: () => void
@@ -305,7 +310,11 @@ function EpisodeItem({
       title={e.title || 'To be announced'}
       still={still}
       backdrop={backdrop}
-      line={[anime && e.absoluteNumber > 0 ? `#${e.absoluteNumber}` : '', episodeLine(e, clock)]
+      line={[
+        anime && e.absoluteNumber > 0 ? `#${e.absoluteNumber}` : '',
+        episodeLine(e, clock),
+        e.file?.fit ? "▲ Doesn't fit" : '',
+      ]
         .filter(Boolean)
         .join(' · ')}
       status={episodeStanding(e, clock)}
@@ -369,6 +378,7 @@ function EpisodeItem({
                 : 'It hasn’t aired yet.'}
         </p>
       ) : null}
+      <EpisodeFit e={e} series={series ?? ''} />
       {source ? (
         <p className="t-small m-0">
           <Pill tone={source.tone} className="mr-2 align-middle">

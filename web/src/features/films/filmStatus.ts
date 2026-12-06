@@ -29,7 +29,7 @@ const dayFmt = new Intl.DateTimeFormat('en-GB', {
 export function statusLine(f: FilmRow, quality: string, profile: string, search?: string): string {
   switch (f.state) {
     case 'ondisk':
-      return `${quality || 'on disk'} · ${formatBytes(f.fileSize)}`
+      return `${quality || 'on disk'} · ${formatBytes(f.fileSize)}${f.misfit ? " · ▲ doesn't fit" : ''}`
     case 'downloading':
       return f.downloadStatus === 'blocked'
         ? 'import needs you'

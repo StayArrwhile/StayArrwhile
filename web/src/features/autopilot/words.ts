@@ -64,6 +64,7 @@ export const areaWords: Record<string, string> = {
   fallback: 'Lower the bar',
   disk: 'Save disk space',
   size: 'Sizes the indexer got wrong',
+  fit: "Files that don't fit",
   // v0.4.5: a one-time notice an upgrade left (the Upscaled and Interpolated formats).
   notice: 'What changed',
 }
@@ -73,6 +74,12 @@ export const modeItems = [
   { value: 'off', label: 'Off' },
   { value: 'ask', label: 'Ask me' },
   { value: 'auto', label: 'Automatic' },
+] as const
+
+/** Files that don't fit (v0.4.5): Off or Ask me; replacing them by itself comes later. */
+export const fitModeItems = [
+  { value: 'off', label: 'Off' },
+  { value: 'ask', label: 'Ask me' },
 ] as const
 
 /** The VPN guard's choice. */
