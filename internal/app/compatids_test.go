@@ -50,6 +50,7 @@ func TestCompatIDsInRange(t *testing.T) {
 		{"definition with the largest id", "GET", "/api/v3/qualitydefinition/" + strconv.Itoa(math.MaxInt), nil, http.StatusNotFound},
 		{"definition that exists", "GET", "/api/v3/qualitydefinition/" + known, nil, http.StatusOK},
 		{"Sonarr definition one past the largest id", "GET", "/sonarr/api/v3/qualitydefinition/" + tooBig, nil, http.StatusNotFound},
+		{"Sonarr definition update one past the largest id", "PUT", "/sonarr/api/v3/qualitydefinition/" + tooBig, definition, http.StatusBadRequest},
 		{"Sonarr profile one past the largest id", "PUT", "/sonarr/api/v3/qualityprofile/" + tooBig, profile, http.StatusBadRequest},
 	} {
 		var out any

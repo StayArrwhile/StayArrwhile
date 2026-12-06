@@ -710,6 +710,10 @@ func (h *Handler) saveDef(ctx context.Context, in defIn) error {
 }
 
 func (h *Handler) updateDefinition(w http.ResponseWriter, r *http.Request) {
+	if _, ok := pathInt(r); !ok {
+		writeErr(w, http.StatusBadRequest, badPathID)
+		return
+	}
 	var in defIn
 	if !decode(w, r, &in) {
 		return
