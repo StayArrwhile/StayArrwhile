@@ -76,7 +76,7 @@ test('write permissions and secrets only on trusted jobs', () => {
   const perms = '    permissions:\n      contents: read\n      packages: write'
   has(workflow(job({ extra: perms })), /grants write permissions/)
   assert.deepEqual(problems(workflow(job({ extra: perms, cond: `${GUARD} && ${FROM_MAIN}` }))), [])
-  const secret = '      - run: echo hi\n        env:\n          TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}'
+  const secret = '      - run: echo hi\n        env:\n          TOKEN: ${{ secrets.SOME_TOKEN }}'
   has(workflow(job({ steps: secret })), /uses a secret/)
   assert.deepEqual(problems(workflow(job({ steps: secret, cond: `${GUARD} && ${FROM_MAIN}` }))), [])
   has(workflow(job({ cond: GUARD, steps: '      - uses: ./.github/workflows/x.yml\n        secrets: inherit' })), /secrets: inherit/)
@@ -84,7 +84,7 @@ test('write permissions and secrets only on trusted jobs', () => {
 
 test('a manual run writes or reads a secret from main only', () => {
   const perms = '    permissions:\n      contents: read\n      id-token: write'
-  const secret = '      - run: echo hi\n        env:\n          TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}'
+  const secret = '      - run: echo hi\n        env:\n          TOKEN: ${{ secrets.SOME_TOKEN }}'
   // A manual run from any branch, with that branch's copy of the workflow: refused.
   has(workflow(job({ extra: perms, cond: GUARD })), /grants write permissions on a manual run from any branch/)
   has(workflow(job({ steps: secret, cond: GUARD })), /uses a secret on a manual run from any branch/)
@@ -98,7 +98,37 @@ test('a manual run writes or reads a secret from main only', () => {
   assert.deepEqual(problems(workflow(job({ cond: GUARD }))), [])
   // The images workflow's publish job carries it (the repo test above checks it is honoured).
   const images = readFileSync(new URL('../../.github/workflows/images.yml', import.meta.url), 'utf8')
-  assert.match(images, /&& \(github\.event_name != 'workflow_dispatch' \|\| github\.ref == 'refs\/heads\/main'\) \}\}/)
+  assert.match(images, /&& \(github\.event_name != 'workflow_dispatch' \|\| github\.ref == 'refs\/heads\/main'( && !?inputs\.latest)?( && !inputs\.dry_run)?\) \}\}/)
+})
+
+test("a job that reads the registries' secrets runs in the Environment that holds them", () => {
+  const hub = '      - run: echo hi\n        env:\n          HUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}'
+  const trusted = `${GUARD} && ${FROM_MAIN}`
+  // Trusted and from main only, but outside the Environment: refused, whatever else holds.
+  has(workflow(job({ steps: hub, cond: trusted })), /reads a registry's secret \(secrets\.DOCKERHUB_TOKEN\) outside the "registries" Environment: add environment: registries/)
+  has(workflow(job({ steps: hub, cond: trusted, extra: '    environment: staging' })), /outside the "registries" Environment/)
+  // Inside it, either way of writing it.
+  assert.deepEqual(problems(workflow(job({ steps: hub, cond: trusted, extra: '    environment: registries' }))), [])
+  assert.deepEqual(problems(workflow(job({ steps: hub, cond: trusted, extra: '    environment:\n      name: registries' }))), [])
+  // Another secret isn't the Environment's business.
+  assert.deepEqual(problems(workflow(job({ steps: '      - run: echo hi\n        env:\n          T: ${{ secrets.SOME_TOKEN }}', cond: trusted }))), [])
+  // A job that only passes them on to one of this repo's workflows: that workflow's jobs are checked.
+  const caller = [
+    '  images:',
+    `    if: >-\n      \${{ ${GUARD.replace('"push", "workflow_dispatch"', '"schedule"')} }}`,
+    '    uses: ./.github/workflows/images.yml',
+    '    secrets:',
+    '      DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}',
+  ].join('\n')
+  assert.deepEqual(problems(workflow(`${caller}\n`)), [])
+  // images.yml's publish and follow jobs carry it; its dry run reads nothing and doesn't.
+  const images = readFileSync(new URL('../../.github/workflows/images.yml', import.meta.url), 'utf8').replaceAll('\r\n', '\n')
+  for (const id of ['publish', 'follow']) {
+    const body = images.slice(images.indexOf(`\n  ${id}:\n`), images.indexOf('steps:', images.indexOf(`\n  ${id}:\n`)))
+    assert.match(body, /^ {4}environment: registries$/m, id)
+  }
+  const dry = images.slice(images.indexOf('\n  dry-run:\n'), images.indexOf('\n  publish:\n'))
+  assert.doesNotMatch(dry, /environment:/)
 })
 
 test('actions are pinned to full SHAs, images to digests', () => {
@@ -116,7 +146,7 @@ test('a dry run can publish nothing: no secret, no sign-in, no write or identity
   // Each way it could publish, even on a trusted job.
   const login = '      - run: printf "%s" "$T" | docker login ghcr.io -u x --password-stdin'
   has(workflow(job({ cond: GUARD, steps: `${login}\n${dry}` })), /runs a dry run but signs in to a registry/)
-  const secret = `${dry}\n        env:\n          T: \${{ secrets.DOCKERHUB_TOKEN }}`
+  const secret = `${dry}\n        env:\n          T: \${{ secrets.SOME_TOKEN }}`
   has(workflow(job({ cond: GUARD, steps: secret })), /runs a dry run but reads a secret/)
   for (const grant of ['packages: write', 'id-token: write']) {
     has(workflow(job({ cond: GUARD, steps: dry, extra: `    permissions:\n      contents: read\n      ${grant}` })), /runs a dry run but is granted write/)

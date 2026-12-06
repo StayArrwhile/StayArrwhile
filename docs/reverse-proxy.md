@@ -131,7 +131,7 @@ networks:
   edge:
     ipam:
       config:
-        - subnet: 172.30.0.0/24
+        - subnet: 172.30.0.0/24  # any free private range
 ```
 
 `STAYARR_TRUSTED_PROXIES` sets the list where StayArrwhile is started, and then wins over the page. Separate several addresses with commas.
