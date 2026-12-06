@@ -107,6 +107,8 @@ type Item struct {
 	Confidence  int64  `json:"confidence"`
 	// CanAdd: every kind can be added from here (music since item 105).
 	CanAdd bool `json:"canAdd"`
+	// AddAll: its section's "Add all sure matches" takes it (addall.go).
+	AddAll bool `json:"addAll"`
 }
 
 // Summary is what a scan found.
@@ -130,7 +132,7 @@ func itemOf(r dbgen.FoundOnDisk) Item {
 	}
 	return Item{ID: r.ID, Kind: r.Kind, Path: r.Path, Loose: r.Loose != 0, Name: r.Name, Title: r.Title, Year: r.Year, Quality: q,
 		Size: r.Size, Files: r.Files, Status: r.Status, Note: r.Note, FoundAt: r.FoundAt, MatchTMDB: r.MatchTmdbID, MatchTitle: r.MatchTitle,
-		MatchYear: r.MatchYear, MatchPoster: r.MatchPoster, Confidence: r.Confidence, CanAdd: true}
+		MatchYear: r.MatchYear, MatchPoster: r.MatchPoster, Confidence: r.Confidence, CanAdd: true, AddAll: addAllTakes(r)}
 }
 
 // List is everything found, new first.
@@ -321,6 +323,7 @@ func (s *Service) Scan(ctx context.Context) (Summary, error) {
 	}
 	if mode == Automatic {
 		sum.Added = s.addSure(ctx)
+		s.queueMusic(ctx)
 	}
 	if s.Bus != nil && (sum.New > 0 || sum.Gone > 0 || sum.Added > 0) {
 		s.Bus.Publish(EventChanged, events.Admins, map[string]any{"new": sum.New, "gone": sum.Gone, "added": sum.Added})
@@ -423,7 +426,8 @@ func (s *Service) suggest(ctx context.Context, r dbgen.FoundOnDisk) {
 		Poster: best.post, Confidence: bestConf})
 }
 
-// addSure adds the films and series whose match is sure (Automatic).
+// addSure adds the films and series whose match is sure (Automatic); the
+// artist folders go to Add all's job (queueMusic).
 func (s *Service) addSure(ctx context.Context) int {
 	rows, err := s.DB.Q.ListFound(ctx)
 	if err != nil {
@@ -765,10 +769,14 @@ func beingMoved(ctx context.Context, what string) error {
 		Fix: "Add it again once that has finished."}
 }
 
-// Register adds the found_scan job, and found_compilations (item 161).
+// Register adds the found_scan job, found_compilations (item 161) and
+// found_add_all. Add all runs with the metadata work it waits on (TMDB,
+// MusicBrainz), not in the import pool: a long one would hold back
+// downloads' imports.
 func (s *Service) Register(q *jobs.Queue) {
 	s.jobs = q
 	q.Register(jobs.Kind{Name: CompilationsJob, Label: "Add compilations from disk", Pool: "import", Handler: s.runCompilations})
+	q.Register(jobs.Kind{Name: AddAllJob, Label: "Add all sure matches from disk", Pool: "metadata", Handler: s.runAddAll})
 	q.Register(jobs.Kind{Name: JobKind, Label: "Look for files on disk", Pool: "import", Handler: func(ctx context.Context, r *jobs.Run) error {
 		if s.Mode(ctx) == Off {
 			r.Progress(ctx, 1, "Found on disk is off (Files and naming)")
