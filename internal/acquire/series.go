@@ -149,7 +149,7 @@ func (s *Service) seriesContext(ctx context.Context, sr dbgen.Series, search str
 				if slices.Contains(it.EpisodeIDs, id) {
 					var dec decision.Decision
 					_ = json.Unmarshal([]byte(d.ReleaseJson), &dec)
-					return &decision.Queued{Title: d.Title, QualityID: int(d.QualityID), Score: int(d.CfScore), Revision: dec.Revision, Progress: d.Progress}
+					return &decision.Queued{Title: d.Title, QualityID: int(d.QualityID), Score: int(d.CfScore), Revision: dec.Revision, Group: dec.Parsed.ReleaseGroup, Progress: d.Progress}
 				}
 			}
 		}

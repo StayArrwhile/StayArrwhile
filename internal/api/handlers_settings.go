@@ -20,6 +20,8 @@ func toAPIGeneral(g settings.General) apigen.GeneralSettings {
 	out.Security.SignInMethods = apigen.GeneralSettingsSecuritySignInMethods(g.Security.SignInMethods)
 	out.Security.RequireSignInOnLan = g.Security.RequireSignInOnLAN
 	out.Security.TrustProxyHeaders = g.Security.TrustProxyHeaders
+	proxies := append([]string{}, g.Security.TrustedProxies...)
+	out.Security.TrustedProxies = &proxies
 	out.Metadata.Language = g.Metadata.Language
 	out.Metadata.CertificationCountry = g.Metadata.CertificationCountry
 	out.Metadata.MusicBrainzUrl = g.Metadata.MusicBrainzURL
@@ -38,7 +40,7 @@ func fromAPIGeneral(in apigen.GeneralSettings) settings.General {
 		Server: settings.Server{InstanceName: in.Server.InstanceName, Bind: in.Server.Bind, Port: in.Server.Port, PublicURL: in.Server.PublicUrl},
 		Security: settings.Security{
 			SignInMethods: string(in.Security.SignInMethods), RequireSignInOnLAN: in.Security.RequireSignInOnLan,
-			TrustProxyHeaders: in.Security.TrustProxyHeaders,
+			TrustProxyHeaders: in.Security.TrustProxyHeaders, TrustedProxies: strsOr(in.Security.TrustedProxies),
 		},
 		Metadata: settings.Metadata{
 			Language: in.Metadata.Language, CertificationCountry: in.Metadata.CertificationCountry,
@@ -51,6 +53,13 @@ func fromAPIGeneral(in apigen.GeneralSettings) settings.General {
 			PosterTint: in.Interface.PosterTint,
 		},
 	}
+}
+
+func strsOr(p *[]string) []string {
+	if p == nil {
+		return nil
+	}
+	return *p
 }
 
 func options(m map[string]string) []apigen.Option {
@@ -75,6 +84,10 @@ func (s *Server) generalResponse(r *http.Request) (apigen.GeneralSettingsRespons
 	if env, ok := s.cfg.FromEnv["bind"]; ok {
 		overrides["server.bind"] = env
 		g.Server.Bind = s.cfg.Bind
+	}
+	if env, ok := s.cfg.FromEnv["trusted_proxies"]; ok {
+		overrides["security.trustedProxies"] = env
+		g.Security.TrustedProxies = s.cfg.TrustedProxies
 	}
 	savedAt, err := s.DB.Q.GetSettingUpdatedAt(r.Context(), settings.KeyGeneral)
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
@@ -126,6 +139,10 @@ func (s *Server) PutGeneralSettings(w http.ResponseWriter, r *http.Request) {
 		}
 		if _, ok := s.cfg.FromEnv["bind"]; ok {
 			g.Server.Bind = cur.Server.Bind
+		}
+		// Left out (an older page or a script), the saved list stays.
+		if _, ok := s.cfg.FromEnv["trusted_proxies"]; ok || in.Security.TrustedProxies == nil {
+			g.Security.TrustedProxies = cur.Security.TrustedProxies
 		}
 	}
 	if err := s.Settings.SaveGeneral(r.Context(), g); err != nil {

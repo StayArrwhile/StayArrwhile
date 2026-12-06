@@ -40,5 +40,14 @@ export default defineConfig({
     setupFiles: ['./src/test/setup.ts'],
     include: ['src/**/*.test.{ts,tsx}'],
     css: false,
+    // stillRunning names the tests still running when CI's time limit
+    // stops a run that hangs (src/test/stillRunning.ts). Naming reporters
+    // replaces vitest's defaults, so the GitHub Actions one (a failing
+    // test as an annotation) is named again on GitHub's runners.
+    reporters: [
+      'default',
+      './src/test/stillRunning.ts',
+      ...(process.env.GITHUB_ACTIONS === 'true' ? ['github-actions'] : []),
+    ],
   },
 })
