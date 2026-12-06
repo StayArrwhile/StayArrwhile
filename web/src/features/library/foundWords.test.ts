@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { artistFacts, foundFacts, foundLede, foundMonitorChoices, matchName, matchTone } from './foundWords'
+import {
+  addAllWords,
+  artistFacts,
+  foundFacts,
+  foundLede,
+  foundMonitorChoices,
+  matchName,
+  matchTone,
+} from './foundWords'
 
 describe('Found on disk words (item 97)', () => {
   it('says how sure a match is with a symbol word, never colour alone', () => {
@@ -49,5 +57,33 @@ describe('Found on disk words for music (item 105)', () => {
       artistFacts({ type: 'Group', country: 'GB', begin: '1998-04', disambiguation: 'Bristol band' }),
     ).toBe('Group · GB · since 1998 · Bristol band')
     expect(artistFacts({ type: '', country: '', begin: '', disambiguation: '' })).toBe('')
+  })
+})
+
+describe('Found on disk words for Add all', () => {
+  it('says how many it adds and how many it leaves, for films and series', () => {
+    expect(addAllWords('film', 12, 3)).toEqual({
+      button: 'Add all sure matches (12)',
+      title: 'Add 12 sure films?',
+      body: "Each is added as its own Add would, and the files stay where they are. 3 others stay listed: their match isn't sure, so they wait for you.",
+      go: 'Add 12 films',
+    })
+    expect(addAllWords('film', 1, 0).body).toBe(
+      'It is added as its own Add would, and the files stay where they are.',
+    )
+    expect(addAllWords('tv', 2, 1)).toMatchObject({ title: 'Add 2 sure series?', go: 'Add 2 series' })
+    expect(addAllWords('tv', 2, 1).body).toContain(
+      "1 other stays listed: its match isn't sure, so it waits for you.",
+    )
+  })
+  it('says music is looked up first, at MusicBrainz’s pace, and what it leaves', () => {
+    const w = addAllWords('music', 98, 23)
+    expect(w.button).toBe('Add all sure matches (98)')
+    expect(w.go).toBe('Look up and add 98')
+    expect(w.body).toContain(
+      'looks these 98 artist folders up on MusicBrainz, one a second (about 5 minutes)',
+    )
+    expect(w.body).toContain("Any MusicBrainz can't settle stay listed with why.")
+    expect(w.body).toContain('23 others stay listed as they are: album folders, Various Artists')
   })
 })
