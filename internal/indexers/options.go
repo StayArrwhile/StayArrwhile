@@ -184,6 +184,13 @@ type pingCache struct {
 	wait time.Duration // PingTimeout unless a test shortens it
 }
 
+// engineEntry is the Service's Cardigann engine for an indexer, kept while
+// its settings (stamp) are the same.
+type engineEntry struct {
+	stamp string
+	eng   *cardigann.Engine
+}
+
 // PingFlareSolverr says whether FlareSolverr answers at its address, from
 // a cheap request with a short timeout, kept for PingKeep.
 func (s *Service) PingFlareSolverr(ctx context.Context) FlarePing {

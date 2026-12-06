@@ -14,11 +14,18 @@
 //     repository does not exist or may require authorization"), and ghcr.io
 //     with 403 denied. A private repository, or a sign-in that was refused,
 //     can answer the same, so it counts only when the registry's own API
-//     confirms there is no such repository (repositoryState): Docker Hub's
-//     https://hub.docker.com/v2/repositories/<namespace>/<name>/ answers
-//     404, or GitHub's /orgs/<owner>/packages/container/<name> answers 404
-//     for an organisation that exists, asked with the job's token;
-//   - nothing else. Anything the API can't confirm stops the run.
+//     says so too (repositoryState): GitHub's
+//     /orgs/<owner>/packages/container/<name> answers 404 for an
+//     organisation that exists, asked with the job's token, which sees the
+//     organisation's private packages: that is "no such package". Docker
+//     Hub's https://hub.docker.com/v2/repositories/<namespace>/<name>/,
+//     asked as anyone, answers 404 for a private repository as well, so its
+//     404 means "not there, or private". That is enough here: the job is
+//     signed in to Docker Hub, so a repository of its own that is there
+//     would have answered the read, not refused it; and nothing is built
+//     unless ghcr.io has no such package either (a release published
+//     anywhere is copied, never built again: publish-images.mjs);
+//   - nothing else. Anything the API can't say stops the run.
 import { spawnSync } from 'node:child_process'
 
 /**
@@ -75,7 +82,9 @@ export function httpStatus(url, token = '') {
 /**
  * Whether a reference's repository exists, as its registry's own API says:
  * 'absent', 'present', or 'unknown' (no answer, a registry with no such
- * API, no token for GitHub's). status(url, token) gives an HTTP status.
+ * API, no token for GitHub's). Docker Hub's 'absent' is "not there, or
+ * private" (its API answers anyone 404 for both; see the top of this
+ * file). status(url, token) gives an HTTP status.
  */
 export function repositoryState(ref, { status = httpStatus, env = process.env } = {}) {
   const { registry, owner, name } = partsOf(ref)

@@ -53,6 +53,33 @@ function Git-Out {
   $out = Quiet { git -C $repo @a }
   return ((@($out) | ForEach-Object { "$_" }) -join "`n").Trim()
 }
+# A file as a commit holds it, byte for byte ($null when there is none).
+# Not through PowerShell's pipeline: Windows PowerShell decodes a program's
+# output with the console's code page (850 on a European PC), so a UTF-8
+# "e acute" in the release notes came out as two other letters.
+function Read-GitBlob([string]$commit, [string]$path) {
+  $psi = New-Object Diagnostics.ProcessStartInfo 'git'
+  $psi.WorkingDirectory = $repo
+  $psi.Arguments = "cat-file blob ${commit}:$path"
+  $psi.UseShellExecute = $false
+  $psi.RedirectStandardOutput = $true
+  $psi.RedirectStandardError = $true
+  $p = [Diagnostics.Process]::Start($psi)
+  $bytes = New-Object IO.MemoryStream
+  $errors = $p.StandardError.ReadToEndAsync()
+  $p.StandardOutput.BaseStream.CopyTo($bytes)
+  $p.WaitForExit()
+  $null = $errors.Result
+  if ($p.ExitCode -ne 0) { return $null }
+  return , $bytes.ToArray()
+}
+# The same file as text, read as the UTF-8 it is ('' when there is none).
+function Read-GitText([string]$commit, [string]$path) {
+  $b = Read-GitBlob $commit $path
+  if ($null -eq $b) { return '' }
+  return (New-Object Text.UTF8Encoding $false).GetString($b)
+}
+
 # The release before $tag: the newest v* tag HEAD contains, other than $tag
 # itself (a run picking up after the tag was pushed has $tag on HEAD).
 function Get-PreviousTag([string]$tag) { return (Git-Out describe --tags --abbrev=0 --match 'v[0-9]*' --exclude $tag HEAD) }

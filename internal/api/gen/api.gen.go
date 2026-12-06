@@ -801,6 +801,21 @@ func (e BulkChangeSubtitleMode) Valid() bool {
 	}
 }
 
+// Defines values for BulkInputFilterFit.
+const (
+	BulkInputFilterFitMisfit BulkInputFilterFit = "misfit"
+)
+
+// Valid indicates whether the value is a known member of the BulkInputFilterFit enum.
+func (e BulkInputFilterFit) Valid() bool {
+	switch e {
+	case BulkInputFilterFitMisfit:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for BulkResultKind.
 const (
 	BulkResultKindArtist BulkResultKind = "artist"
@@ -2802,6 +2817,27 @@ func (e MigrateTone) Valid() bool {
 	}
 }
 
+// Defines values for MisfitCode.
+const (
+	CfScoreBelowMin   MisfitCode = "cf_score_below_min"
+	QualityNotAllowed MisfitCode = "quality_not_allowed"
+	SizeTooLarge      MisfitCode = "size_too_large"
+)
+
+// Valid indicates whether the value is a known member of the MisfitCode enum.
+func (e MisfitCode) Valid() bool {
+	switch e {
+	case CfScoreBelowMin:
+		return true
+	case QualityNotAllowed:
+		return true
+	case SizeTooLarge:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for MonitorOption.
 const (
 	MonitorOptionAll          MonitorOption = "all"
@@ -4638,6 +4674,21 @@ func (e SetTitleFallbackParamsKind) Valid() bool {
 	}
 }
 
+// Defines values for ListFilmsParamsFit.
+const (
+	ListFilmsParamsFitMisfit ListFilmsParamsFit = "misfit"
+)
+
+// Valid indicates whether the value is a known member of the ListFilmsParamsFit enum.
+func (e ListFilmsParamsFit) Valid() bool {
+	switch e {
+	case ListFilmsParamsFitMisfit:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ListFilmsParamsSort.
 const (
 	ListFilmsParamsSortAdded   ListFilmsParamsSort = "added"
@@ -5723,8 +5774,10 @@ type BannerSlideReason string
 
 // BlockedImport defines model for BlockedImport.
 type BlockedImport struct {
-	At      int64 `json:"at"`
-	Choices []struct {
+	// Answered The cards a person answered on the way to this one, by code (v0.4.5): Import anyway on a doesnt_fit card lets in a file that doesn't fit, and the checks the other cards answered stay settled
+	Answered *[]string `json:"answered,omitempty"`
+	At       int64     `json:"at"`
+	Choices  []struct {
 		// Action A resolve action, or settings: a link to href
 		Action string `json:"action"`
 
@@ -5789,14 +5842,19 @@ type BulkInput struct {
 
 	// Filter Instead of ids. Films take the grid's filters (Select all N takes every film they match); series and artists only profileId (Move titles…), and an empty filter takes every one
 	Filter *struct {
-		Genre     *string    `json:"genre,omitempty"`
-		ProfileId *int64     `json:"profileId,omitempty"`
-		QualityId *int64     `json:"qualityId,omitempty"`
-		Search    *string    `json:"search,omitempty"`
-		State     *FilmState `json:"state,omitempty"`
+		// Fit misfit: only films whose file doesn't fit its profile
+		Fit       *BulkInputFilterFit `json:"fit,omitempty"`
+		Genre     *string             `json:"genre,omitempty"`
+		ProfileId *int64              `json:"profileId,omitempty"`
+		QualityId *int64              `json:"qualityId,omitempty"`
+		Search    *string             `json:"search,omitempty"`
+		State     *FilmState          `json:"state,omitempty"`
 	} `json:"filter,omitempty"`
 	Ids *[]int64 `json:"ids,omitempty"`
 }
+
+// BulkInputFilterFit misfit: only films whose file doesn't fit its profile
+type BulkInputFilterFit string
 
 // BulkResult defines model for BulkResult.
 type BulkResult struct {
@@ -6415,12 +6473,15 @@ type EpisodeState string
 
 // EpisodeFile defines model for EpisodeFile.
 type EpisodeFile struct {
-	CutoffMet bool   `json:"cutoffMet"`
-	Id        int64  `json:"id"`
-	Path      string `json:"path"`
-	Quality   string `json:"quality"`
-	Score     int64  `json:"score"`
-	Size      int64  `json:"size"`
+	CutoffMet bool `json:"cutoffMet"`
+
+	// Fit Why the file doesn't fit the series' profile; null when it fits
+	Fit     *FileFit `json:"fit,omitempty"`
+	Id      int64    `json:"id"`
+	Path    string   `json:"path"`
+	Quality string   `json:"quality"`
+	Score   int64    `json:"score"`
+	Size    int64    `json:"size"`
 }
 
 // Event defines model for Event.
@@ -6553,6 +6614,22 @@ type FileFactsStatusPace string
 // FileFactsStatusState reading: working through the library; waiting: for an import to finish; paused: by the owner; idle: between runs; unavailable: ffprobe is missing
 type FileFactsStatusState string
 
+// FileFit A file that doesn't fit its title's profile as the profile stands today, and what has been done about it
+type FileFit struct {
+	// CheckedAt When the check last found it so
+	CheckedAt int64 `json:"checkedAt"`
+
+	// Kept The owner keeps this file as it is (it is never offered for a replace)
+	Kept    bool     `json:"kept"`
+	Reasons []Misfit `json:"reasons"`
+
+	// SearchNote Why that search took nothing (empty when none ran or it took one)
+	SearchNote string `json:"searchNote"`
+
+	// SearchedAt When a search for a copy that fits last ran (0 = never)
+	SearchedAt int64 `json:"searchedAt"`
+}
+
 // FilmDetail defines model for FilmDetail.
 type FilmDetail struct {
 	AddedAt       int64    `json:"addedAt"`
@@ -6607,6 +6684,9 @@ type FilmPage struct {
 	Counts map[string]int `json:"counts"`
 	Items  []FilmRow      `json:"items"`
 
+	// Misfits How many films' files don't fit their profile (the Doesn't fit filter's count)
+	Misfits int `json:"misfits"`
+
 	// NextSearchAt When the scheduled missing search runs next (0 = it is off; v0.1.4)
 	NextSearchAt int64 `json:"nextSearchAt"`
 	Total        int   `json:"total"`
@@ -6626,17 +6706,20 @@ type FilmRow struct {
 	Id             int64  `json:"id"`
 
 	// LastSearchAt When StayArrwhile last searched for it (0 = never; v0.1.4)
-	LastSearchAt int64     `json:"lastSearchAt"`
-	Monitored    bool      `json:"monitored"`
-	PosterPath   string    `json:"posterPath"`
-	ProfileId    int64     `json:"profileId"`
-	Progress     float32   `json:"progress"`
-	Rating       float32   `json:"rating"`
-	Runtime      int64     `json:"runtime"`
-	State        FilmState `json:"state"`
-	Title        string    `json:"title"`
-	TmdbId       int64     `json:"tmdbId"`
-	Year         int64     `json:"year"`
+	LastSearchAt int64 `json:"lastSearchAt"`
+
+	// Misfit Its file doesn't fit its profile as the profile stands today (FileFit says why)
+	Misfit     bool      `json:"misfit"`
+	Monitored  bool      `json:"monitored"`
+	PosterPath string    `json:"posterPath"`
+	ProfileId  int64     `json:"profileId"`
+	Progress   float32   `json:"progress"`
+	Rating     float32   `json:"rating"`
+	Runtime    int64     `json:"runtime"`
+	State      FilmState `json:"state"`
+	Title      string    `json:"title"`
+	TmdbId     int64     `json:"tmdbId"`
+	Year       int64     `json:"year"`
 }
 
 // FilmState defines model for FilmState.
@@ -7739,9 +7822,12 @@ type MeVia string
 
 // MediaFile defines model for MediaFile.
 type MediaFile struct {
-	CfScore      int      `json:"cfScore"`
-	DateAdded    int64    `json:"dateAdded"`
-	Edition      string   `json:"edition"`
+	CfScore   int    `json:"cfScore"`
+	DateAdded int64  `json:"dateAdded"`
+	Edition   string `json:"edition"`
+
+	// Fit Why the file doesn't fit its title's profile; null when it fits
+	Fit          *FileFit `json:"fit,omitempty"`
 	Id           int64    `json:"id"`
 	Languages    []string `json:"languages"`
 	Path         string   `json:"path"`
@@ -8261,6 +8347,17 @@ type MigrateSummaryRow struct {
 
 // MigrateTone defines model for MigrateTone.
 type MigrateTone string
+
+// Misfit defines model for Misfit.
+type Misfit struct {
+	Code MisfitCode `json:"code"`
+
+	// Text The reason in plain words: 42.4 GB, which your “Size: over 10 GB” format scores -10000
+	Text string `json:"text"`
+}
+
+// MisfitCode defines model for Misfit.Code.
+type MisfitCode string
 
 // MonitorOption defines model for MonitorOption.
 type MonitorOption string
@@ -9331,16 +9428,19 @@ type SeriesDetail struct {
 	EpisodesThenPack int64 `json:"episodesThenPack"`
 
 	// Fallback Lower the bar (v0.4.3, F16): a title's use of its profile's fallback.
-	Fallback        *TitleFallback         `json:"fallback,omitempty"`
-	Files           int                    `json:"files"`
-	Genres          []string               `json:"genres"`
-	Id              int64                  `json:"id"`
-	ImdbId          string                 `json:"imdbId"`
-	IncludeSpecials bool                   `json:"includeSpecials"`
-	LastSearchAt    int64                  `json:"lastSearchAt"`
-	Missing         int                    `json:"missing"`
-	MonitorNew      SeriesDetailMonitorNew `json:"monitorNew"`
-	Monitored       bool                   `json:"monitored"`
+	Fallback        *TitleFallback `json:"fallback,omitempty"`
+	Files           int            `json:"files"`
+	Genres          []string       `json:"genres"`
+	Id              int64          `json:"id"`
+	ImdbId          string         `json:"imdbId"`
+	IncludeSpecials bool           `json:"includeSpecials"`
+	LastSearchAt    int64          `json:"lastSearchAt"`
+
+	// MisfitEpisodes Episodes whose file doesn't fit the profile as it stands today
+	MisfitEpisodes int                    `json:"misfitEpisodes"`
+	Missing        int                    `json:"missing"`
+	MonitorNew     SeriesDetailMonitorNew `json:"monitorNew"`
+	Monitored      bool                   `json:"monitored"`
 
 	// MovingTo The root folder the files are moving to (item 104), while the move job is queued or running; absent otherwise
 	MovingTo         *string  `json:"movingTo,omitempty"`
@@ -9389,6 +9489,9 @@ type SeriesList struct {
 	Counts map[string]int `json:"counts"`
 	Items  []SeriesRow    `json:"items"`
 
+	// Misfits How many series have an episode whose file doesn't fit their profile (the Doesn't fit filter's count)
+	Misfits int `json:"misfits"`
+
 	// NextSearchAt When the scheduled missing search runs next (0 = it is off; v0.1.4)
 	NextSearchAt int64 `json:"nextSearchAt"`
 }
@@ -9429,10 +9532,13 @@ type SeriesRow struct {
 	Id          int64 `json:"id"`
 
 	// LastSearchAt When a missing episode was last searched for (0 = never; v0.1.4)
-	LastSearchAt int64  `json:"lastSearchAt"`
-	Missing      int    `json:"missing"`
-	Monitored    bool   `json:"monitored"`
-	Network      string `json:"network"`
+	LastSearchAt int64 `json:"lastSearchAt"`
+
+	// MisfitEpisodes Episodes whose file doesn't fit the profile as it stands today
+	MisfitEpisodes int    `json:"misfitEpisodes"`
+	Missing        int    `json:"missing"`
+	Monitored      bool   `json:"monitored"`
+	Network        string `json:"network"`
 
 	// NextAir Next episode's air moment (0 = none announced)
 	NextAir    int64           `json:"nextAir"`
@@ -10486,14 +10592,20 @@ type ListFilmsParams struct {
 	QualityId *int64 `form:"qualityId,omitempty" json:"qualityId,omitempty"`
 
 	// Genre A TMDB genre (phase 9)
-	Genre *string              `form:"genre,omitempty" json:"genre,omitempty"`
-	Sort  *ListFilmsParamsSort `form:"sort,omitempty" json:"sort,omitempty"`
+	Genre *string `form:"genre,omitempty" json:"genre,omitempty"`
+
+	// Fit misfit: only films whose file doesn't fit its profile
+	Fit  *ListFilmsParamsFit  `form:"fit,omitempty" json:"fit,omitempty"`
+	Sort *ListFilmsParamsSort `form:"sort,omitempty" json:"sort,omitempty"`
 
 	// Dir Sort direction; left out, each column starts in its own (v0.1.4)
 	Dir    *ListFilmsParamsDir `form:"dir,omitempty" json:"dir,omitempty"`
 	Offset *int                `form:"offset,omitempty" json:"offset,omitempty"`
 	Limit  *int                `form:"limit,omitempty" json:"limit,omitempty"`
 }
+
+// ListFilmsParamsFit defines parameters for ListFilms.
+type ListFilmsParamsFit string
 
 // ListFilmsParamsSort defines parameters for ListFilms.
 type ListFilmsParamsSort string
@@ -13466,6 +13578,19 @@ func (siw *ServerInterfaceWrapper) ListFilms(w http.ResponseWriter, r *http.Requ
 			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "genre"})
 		} else {
 			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "genre", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "fit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "fit", r.URL.Query(), &params.Fit, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "fit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "fit", Err: err})
 		}
 		return
 	}

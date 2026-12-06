@@ -35,7 +35,7 @@ func closest(ds []Decision) []Decision {
 var turnedDownFor = map[string]string{
 	CodeQualityNotAllowed: "quality", CodeNotUpgrade: "quality", CodeCutoffMet: "quality",
 	CodeMinSeeders:   "seeders",
-	CodeSizeTooSmall: "size", CodeSizeTooLarge: "size",
+	CodeSizeTooSmall: "size", CodeSizeTooLarge: "size", CodeSizeUnknown: "size",
 	CodeScoreBelowMin: "the profile", CodeRequiredFormat: "the profile", CodeWrongLanguage: "the profile",
 	CodeWrongEdition: "the profile", CodeHardcodedSubs: "the profile", CodeSeasonPack: "the profile",
 }

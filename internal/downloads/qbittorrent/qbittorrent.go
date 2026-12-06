@@ -14,7 +14,6 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
-	"sort"
 	"strconv"
 	"strings"
 	"sync"
@@ -259,6 +258,17 @@ func (c *Client) ensureCategory(ctx context.Context, cat string) error {
 	_, err = c.do(ctx, http.MethodPost, "/api/v2/torrents/createCategory", func() (io.Reader, string) {
 		return strings.NewReader(form.Encode()), "application/x-www-form-urlencoded"
 	})
+	// 409 Conflict: there already (another grab created it since the list
+	// was read, the first two grabs on a new install), or a name it refuses.
+	// A second look tells which.
+	var se *httpx.StatusError
+	if errors.As(err, &se) && se.Code == http.StatusConflict {
+		if b, lerr := c.do(ctx, http.MethodGet, "/api/v2/torrents/categories", nil); lerr == nil && json.Unmarshal(b, &cats) == nil {
+			if _, ok := cats[cat]; ok {
+				return nil
+			}
+		}
+	}
 	return err
 }
 
@@ -606,22 +616,11 @@ func (c *Client) SetPaused(ctx context.Context, id string, paused bool) error {
 
 // SaveFolders reads qBittorrent's default save path, its incomplete folder
 // when "Keep incomplete torrents in" is on, and any category with a folder
-// of its own. The preferences are save_path, temp_path_enabled and
-// temp_path (src/webui/api/appcontroller.cpp, preferencesAction); the
-// categories are {"name": {"name", "savePath"}} (torrentscontroller.cpp,
-// categoriesAction).
+// of its own, for Settings · Connections (folders.go reads them).
 func (c *Client) SaveFolders(ctx context.Context) ([]client.Folder, error) {
-	b, err := c.do(ctx, http.MethodGet, "/api/v2/app/preferences", nil)
+	prefs, err := c.prefs(ctx)
 	if err != nil {
 		return nil, err
-	}
-	var prefs struct {
-		SavePath        string `json:"save_path"`
-		TempPathEnabled bool   `json:"temp_path_enabled"`
-		TempPath        string `json:"temp_path"`
-	}
-	if err := json.Unmarshal(b, &prefs); err != nil {
-		return nil, fmt.Errorf("qBittorrent sent unexpected preferences: %w", err)
 	}
 	var out []client.Folder
 	if prefs.SavePath != "" {
@@ -630,27 +629,15 @@ func (c *Client) SaveFolders(ctx context.Context) ([]client.Folder, error) {
 	if prefs.TempPathEnabled && prefs.TempPath != "" {
 		out = append(out, client.Folder{Path: prefs.TempPath, Role: "incomplete"})
 	}
-	b, err = c.do(ctx, http.MethodGet, "/api/v2/torrents/categories", nil)
+	cats, err := c.categories(ctx)
 	if err != nil {
 		return out, nil //nolint:nilerr // the preferences are enough
 	}
-	var cats map[string]struct {
-		Name     string `json:"name"`
-		SavePath string `json:"savePath"`
-	}
-	if json.Unmarshal(b, &cats) != nil {
-		return out, nil
-	}
-	names := make([]string, 0, len(cats))
-	for n := range cats {
-		names = append(names, n)
-	}
-	sort.Strings(names)
-	for _, n := range names {
-		p := strings.TrimSpace(cats[n].SavePath)
+	for _, n := range sortedNames(cats) {
+		p := strings.TrimSpace(cats[n])
 		// An empty or relative category folder sits under the save path,
 		// which is listed already.
-		if p == "" || (!strings.HasPrefix(p, "/") && !pathmatch.IsWindows(pathmatch.Norm(p))) {
+		if p == "" || !absolute(p) {
 			continue
 		}
 		if _, under := pathmatch.Within(p, prefs.SavePath); under && prefs.SavePath != "" {
