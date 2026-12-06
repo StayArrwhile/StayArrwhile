@@ -111,11 +111,22 @@ func (s *Service) findLeftovers(ctx context.Context) (Leftovers, error) {
 		rowsOf[cfg.ID] = rows
 		for _, d := range rows {
 			if d.OutputPath != "" {
-				all = append(all, entryAt{d.ID, pathKey(s.LocalPath(ctx, cfg.ID, d.OutputPath))})
+				all = append(all, entryAt{d.ID, pathKey(s.LocalPath(ctx, cfg.ID, d.OutputPath)), isActive(d.Status)})
 			}
 		}
 	}
 	held := holders(all)
+	// Every folder each client saves into: never a leftover, and never one
+	// download's own (ownEntry).
+	guards := map[int64]ownGuard{}
+	var saves ownGuard
+	for _, cfg := range clients {
+		if len(rowsOf[cfg.ID]) == 0 || cfg.Enabled == 0 {
+			continue
+		}
+		guards[cfg.ID] = s.guardFor(ctx, cfg, held)
+		saves.folders = append(saves.folders, guards[cfg.ID].folders...)
+	}
 	seen := map[string]bool{}
 	for _, cfg := range clients {
 		rows := rowsOf[cfg.ID]
@@ -139,7 +150,7 @@ func (s *Service) findLeftovers(ctx context.Context) (Leftovers, error) {
 		}
 		var at []rowAt // newest first
 		folders := []string{}
-		guard := s.guardFor(ctx, cfg, held)
+		guard := guards[cfg.ID]
 		for _, d := range rows {
 			local := filepath.Clean(filepath.FromSlash(s.LocalPath(ctx, cfg.ID, d.OutputPath)))
 			at = append(at, rowAt{pathKey(local), d})
@@ -168,6 +179,9 @@ func (s *Service) findLeftovers(ctx context.Context) (Leftovers, error) {
 					continue // SABnzbd is unpacking into it
 				}
 				p := filepath.Join(folder, name)
+				if saves.clientFolder(p) {
+					continue // a folder a client saves into (a category's), or one holding one
+				}
 				// The client's own when an item's files are at it, inside it
 				// (a one-file torrent in a folder: qBittorrent's content_path
 				// is the file) or around it (item 157 D-4): it was listed as

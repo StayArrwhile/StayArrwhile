@@ -111,6 +111,13 @@ type Folders interface {
 	SaveFolders(ctx context.Context) ([]Folder, error)
 }
 
+// EveryFolder is implemented by clients that can list every folder they
+// save into, each category's included, so Left in the download folder
+// never takes one of them for a download's own folder and deletes it.
+type EveryFolder interface {
+	DownloadFolders(ctx context.Context) ([]Folder, error)
+}
+
 // InClient means the client already has this download, in another
 // category, so StayArrwhile (which follows only its own category) can't
 // take it on. Adding it again can never work (field notes item 59).
