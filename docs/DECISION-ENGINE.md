@@ -65,6 +65,14 @@ As a root folder fills up, the autopilot's **Save disk space** area (Off / Ask m
 
 At the floor itself the existing free-space spec stops every grab for that folder, whatever the stage. With room again (above the first threshold, and no forecast) the folder goes back to normal and the log says so. Ask me raises one card per folder (*Save space* / *Not now*); nothing applies until the answer, and the answer is forgotten once the folder has room again. The manual path is **Pause upgrades now** in Settings · Autopilot: it pauses upgrades everywhere whatever the mode, until it's turned off. The engine sees the stage as `Context.Disk` (`PreferSmaller`, `PauseUpgrades`, `Why`), filled in by the search for the title's root folder (the longest matching path). `GET /api/v1/autopilot/disk` shows each folder's stage. Corpus: `testdata/decision/disk.jsonl`.
 
+### Files that don't fit their profile (v0.4.5)
+The upgrade search only ever looks for something better, so a file that breaks its profile as the profile stands today stays for good: one grabbed while its size was misread (#184), before a format was added, or under a profile it has since moved to. `decision.CheckFit` reads a library file the way a grab reads a release (the same formats, size limits and ladder; its release name, else its file name; its quality, languages and real size), so a file that doesn't fit is one the engine would turn down as a release today. A file doesn't fit when:
+- its **quality** is one the profile doesn't take and no upgrade will replace: above anything the profile takes, at or past its cutoff, or under a profile with upgrades off. A quality below what the profile takes isn't flagged: the upgrade search replaces it.
+- it is more than **5% over its quality's size limit** for the runtime it is held to: a film's, or an episode file's episodes' together (each its own, else the series'), or the length read from the file when that is longer (an extended cut, a double-length finale). With no runtime known it isn't judged by size.
+- **formats scored below zero** pull its score under the profile's minimum. A size condition counts only when it holds whichever way the size is rounded by 5% (indexers round: a "9.9 GB" release is often a 10.05 GiB file), and a score that is under the minimum without the negative formats (a renamed file whose name lost the group a format rewards) isn't held against it.
+
+Each reason is a sentence ("42.4 GB, which your “Size: over 10 GB” format scores -10000"; "Remux-2160p, above anything HD-1080p takes"), with sizes in the decimal units the pages show (`decision.ShownBytes`). The check applies the title's time-boxed override. The verdicts are kept in `misfit_files` (one row per file that doesn't fit; it goes with the file) by the job that scores the files again ("Score and check files", `rescore_files`): after a format, a profile, a quality size or a title's profile changes, after a metadata refresh, and once after the upgrade. Films and Series filter on it (`GET /films?fit=misfit`, `misfits` counts; `misfitEpisodes` on series), and a file's `fit` says why. Corpus: `testdata/decision/fit.jsonl`.
+
 ## 4. Custom formats
 - Each format has `specifications[]`:
   - `ReleaseTitle` (regex)
@@ -146,7 +154,7 @@ The top one is grabbed. Ties are broken by publish date.
 1. A client reports completion → match `downloads.download_id` → resolve the path through remote path mappings.
 2. Find candidate files. Skip samples (size threshold plus a name token) and extras unless enabled.
 3. Re-parse each file name and confirm it matches the expected item. A mismatch means **import blocked**, shown on the "Needs you" card with choices.
-4. Check the upgrade still applies against the current file.
+4. Check the upgrade still applies against the current file, and that the file fits its profile (`decision.CheckFit` on its real size, §3), first imports too. A file that doesn't fit is held (`doesnt_fit`): **Block and search again** keeps the release from coming back, **Import anyway** takes it and keeps it as it is. A release a person grabbed despite the same reasons goes in, kept. In a season pack, the episodes that fit go in and one that doesn't is left out, with why, in the history.
 5. Hardlink, copy or move it; rename from the template; set permissions.
 6. Write `media_files` + `history`; move the old file to the recycle bin.
 7. Publish events → subtitle search, media-server refresh (Jellyfin + Plex), request → available, notifications.

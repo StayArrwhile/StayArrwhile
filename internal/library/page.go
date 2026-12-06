@@ -32,6 +32,8 @@ type FilmRow struct {
 	DownloadStatus string  `json:"downloadStatus"`
 	// State is downloading | ondisk | unmonitored | wanted | upcoming.
 	State string `json:"state"`
+	// Misfit: its file doesn't fit its profile (misfit_files).
+	Misfit bool `json:"misfit"`
 	// LastSearchAt is when it was last searched for (0 = never; v0.1.4).
 	LastSearchAt int64 `json:"lastSearchAt"`
 }
@@ -44,11 +46,13 @@ type PageQuery struct {
 	// Phase 9: the file's quality and a TMDB genre.
 	QualityID int64
 	Genre     string
-	Sort      string // title | added | year | rating | size | status | quality | profile
-	Dir       string // asc | desc | "" (the column's own default; v0.1.4)
-	Offset    int
-	Limit     int
-	Now       int64
+	// Fit "misfit": only films whose file doesn't fit its profile.
+	Fit    string
+	Sort   string // title | added | year | rating | size | status | quality | profile
+	Dir    string // asc | desc | "" (the column's own default; v0.1.4)
+	Offset int
+	Limit  int
+	Now    int64
 	// CertFilter limits the page to films certified one of Certs (the
 	// kids filter; an empty list shows nothing).
 	CertFilter bool
@@ -123,6 +127,24 @@ const stateExpr = `CASE
   WHEN f.available_at <= ? THEN 'wanted'
   ELSE 'upcoming' END`
 
+// misfitExpr is whether a film's file doesn't fit its profile.
+const misfitExpr = `EXISTS (SELECT 1 FROM misfit_files mi WHERE mi.file_id = f.file_id)`
+
+// MisfitCount counts the films whose file doesn't fit its profile, that a
+// certification filter lets through (certFilter false: every film).
+func (f *Films) MisfitCount(ctx context.Context, certFilter bool, certs []string) (int, error) {
+	where, args := "1=1", []any{}
+	if certFilter {
+		where, args = certClause("f.certification", certs)
+	}
+	var n int
+	//nolint:gosec // fixed fragments; values are bound
+	if err := f.DB.SQL.QueryRowContext(ctx, "SELECT count(*) FROM films f WHERE "+misfitExpr+" AND "+where, args...).Scan(&n); err != nil {
+		return 0, fmt.Errorf("count films that don't fit: %w", err)
+	}
+	return n, nil
+}
+
 // filmFrom is the FROM … WHERE of the Films grid for a query's filters,
 // with its arguments.
 func filmFrom(q PageQuery) (string, []any) {
@@ -143,6 +165,9 @@ func filmFrom(q PageQuery) (string, []any) {
 	if q.QualityID != 0 {
 		where = append(where, "mf.quality_id = ?")
 		wargs = append(wargs, q.QualityID)
+	}
+	if q.Fit == "misfit" {
+		where = append(where, misfitExpr)
 	}
 	if g := strings.TrimSpace(q.Genre); g != "" {
 		where = append(where, "EXISTS (SELECT 1 FROM json_each(f.genres_json) WHERE json_each.value = ?)")
@@ -197,7 +222,7 @@ func (f *Films) Page(ctx context.Context, q PageQuery) ([]FilmRow, int, error) {
 	query := `SELECT f.id, f.tmdb_id, f.title, f.year, f.poster_path, f.monitored, f.profile_id, f.file_id IS NOT NULL,
   f.added_at, f.runtime, f.rating, f.available_at, f.digital_release, f.certification,
   coalesce(mf.quality_id, 0), coalesce(mf.size, 0), coalesce(mf.cf_score, 0),
-  coalesce(d.progress, 0), coalesce(d.status, ''), ` + stateExpr + `, f.last_search_at
+  coalesce(d.progress, 0), coalesce(d.status, ''), ` + stateExpr + `, f.last_search_at, ` + misfitExpr + `
 ` + from + `
 ORDER BY ` + order + ` LIMIT ? OFFSET ?`
 	all := append(append(append([]any{q.Now}, wargs...), oargs...), q.Limit, q.Offset)
@@ -212,7 +237,7 @@ ORDER BY ` + order + ` LIMIT ? OFFSET ?`
 		var mon int64
 		if err := rows.Scan(&r.ID, &r.TMDbID, &r.Title, &r.Year, &r.PosterPath, &mon, &r.ProfileID, &r.HasFile,
 			&r.AddedAt, &r.Runtime, &r.Rating, &r.AvailableAt, &r.DigitalRelease, &r.Certification,
-			&r.FileQualityID, &r.FileSize, &r.FileScore, &r.Progress, &r.DownloadStatus, &r.State, &r.LastSearchAt); err != nil {
+			&r.FileQualityID, &r.FileSize, &r.FileScore, &r.Progress, &r.DownloadStatus, &r.State, &r.LastSearchAt, &r.Misfit); err != nil {
 			return nil, 0, fmt.Errorf("read film row: %w", err)
 		}
 		r.Monitored = mon != 0

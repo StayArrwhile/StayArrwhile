@@ -34,7 +34,6 @@ import (
 	"github.com/stayarrwhile/stayarrwhile/internal/mediainfo"
 	"github.com/stayarrwhile/stayarrwhile/internal/naming"
 	"github.com/stayarrwhile/stayarrwhile/internal/parser"
-	"github.com/stayarrwhile/stayarrwhile/internal/quality"
 	"github.com/stayarrwhile/stayarrwhile/internal/settings"
 	"github.com/stayarrwhile/stayarrwhile/internal/subtitles"
 )
@@ -479,15 +478,12 @@ func (im *Importer) importFilm(ctx context.Context, d dbgen.Download, o Options)
 		_, score = decision.ScoreFormats(dctx.Formats, dctx.Profile, decision.FormatInput{Title: d.Title, Parsed: parsed, Quality: q.Quality,
 			Languages: decision.ResolveLanguages(parsed.Languages, film.OriginalLanguage), OriginalLanguage: film.OriginalLanguage, Size: video.Size})
 	}
-	if item.Existing != nil && !o.Force {
-		rank, _ := dctx.Profile.Rank(q.Quality.ID)
-		if !decision.IsUpgrade(dctx.Profile, item.Existing, rank, score, q.Revision, dctx.Settings.PropersAndRepacks) {
-			have, _ := quality.ByID(item.Existing.QualityID)
-			return &Blocked{Code: "not_upgrade", Title: "Import blocked: not an upgrade any more",
-				Detail:  fmt.Sprintf("You now have %s (score %d); this is %s (score %d).", have.Name, item.Existing.CFScore, q.Quality.Name, score),
-				Files:   files,
-				Choices: []Choice{{Action: "remove", Label: "Remove download", Primary: true}, {Action: "import_anyway", Label: "Replace anyway"}}}
-		}
+	if held := notUpgrade(dctx, item.Existing, q, score, files, o); held != nil {
+		return held
+	}
+	keep, held := filmFit(dctx, item, d, q, parsed.Languages, video.Size, grabbed, files, o)
+	if held != nil {
+		return held
 	}
 	read, held := im.audioCheck(ctx, dctx.Profile, item, video.Name, d.Title, o.Force)
 	if held != nil {
@@ -623,6 +619,9 @@ func (im *Importer) importFilm(ctx context.Context, d dbgen.Download, o Options)
 	}
 	if err := qtx.SetFilmFile(ctx, dbgen.SetFilmFileParams{ID: film.ID, FileID: &mf.ID}); err != nil {
 		return fmt.Errorf("link file to film: %w", err)
+	}
+	if err := keepMisfit(ctx, qtx, mf.ID, keep, im.Clock.Now().UnixMilli()); err != nil {
+		return err
 	}
 	event := "imported"
 	if oldFile != nil {
