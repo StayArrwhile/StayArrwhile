@@ -292,3 +292,33 @@ test('the weekly digest routed nowhere says so, and Send it to… routes it', as
   await expect(digest.getByRole('status').filter({ hasText: 'Goes to Discord' })).toBeVisible()
   expect(routes).toContainEqual({ event: 'digest', channelId: 9001 })
 })
+
+// The music inbox (#93): off says so; in Ask me a look reads the empty
+// inbox and says what it found; the page passes axe and fits a phone.
+test('the music inbox: off, then a look in Ask me', async ({ page }) => {
+  test.setTimeout(90_000)
+  await login(page)
+  const mm = await call<{ settings: Record<string, unknown> }>(page, 'GET', '/settings/media-management')
+  try {
+    await page.goto('/music/inbox')
+    await expect(page.getByRole('heading', { name: 'Music inbox', level: 1 })).toBeVisible()
+    await expect(page.getByText(/The music inbox is off/)).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Look now' })).toBeDisabled()
+    await axe(page, '/music/inbox, off')
+
+    await call(page, 'PUT', '/settings/media-management', { ...mm.settings, musicInbox: 'ask' })
+    await page.reload()
+    await page.getByRole('button', { name: 'Look now' }).click()
+    await expect(page.getByRole('status').filter({ hasText: /in the inbox|No music inbox/ })).toBeVisible({
+      timeout: 30_000,
+    })
+    await axe(page, '/music/inbox, Ask me')
+
+    await page.setViewportSize({ width: 390, height: 844 })
+    const scroll = await page.evaluate(() => document.documentElement.scrollWidth)
+    expect(scroll, '/music/inbox fits 390 px').toBeLessThanOrEqual(390)
+    await page.setViewportSize({ width: 1440, height: 1000 })
+  } finally {
+    await call(page, 'PUT', '/settings/media-management', { ...mm.settings, musicInbox: 'off' })
+  }
+})

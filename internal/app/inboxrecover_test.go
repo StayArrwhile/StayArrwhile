@@ -94,13 +94,14 @@ func trackRecords(t *testing.T, w *inboxWorld) []string {
 }
 
 // The put-right runs when the server starts, before any job, and also with
-// the inbox switched off; never in a command that only opens the database
+// the inbox turned off; never in a command that only opens the database
 // (it may be beside a running server).
 func TestAStopPartWayIsPutRightAtTheServersStartEvenWhenSwitchedOff(t *testing.T) {
 	w := newInboxWorld(t)
 	w.drop(t, "Glass Weather", glassWeather())
 	it := w.look(t, "Glass Weather")
 	before := stopFilingPartWay(t, w, it)
+	setInboxMode(t, w.c, "off")
 	dir := w.h.dir
 	w.h.shutdown()
 
@@ -119,9 +120,9 @@ func TestAStopPartWayIsPutRightAtTheServersStartEvenWhenSwitchedOff(t *testing.T
 		t.Errorf("opening the database alone put it right: %s", state)
 	}
 
-	h := boot(t, dir) // the inbox switched off
-	if h.app.Inbox != nil {
-		t.Fatal("the inbox is on")
+	h := boot(t, dir)
+	if mode := h.app.Inbox.Mode(context.Background()); mode != "off" {
+		t.Fatalf("the inbox is %s", mode)
 	}
 	now := contents(t, w.inbox)
 	for p, b := range before {

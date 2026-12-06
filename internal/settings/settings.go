@@ -120,9 +120,10 @@ type MediaManagement struct {
 	FoundOnDisk string `json:"foundOnDisk"`
 
 	// The music inbox (#93): unsorted music dropped into a music root's
-	// _inbox, sorted into Artist/Album folders. off ("", the default): not
-	// read; ask: identified and planned, filed when the owner says;
-	// automatic: sure albums filed by themselves, the rest in Needs you.
+	// _inbox, sorted into Artist/Album folders. off (the default; "" reads
+	// as off): not read; ask: identified and planned, filed when the owner
+	// says; automatic: sure albums filed by themselves, the rest in Needs
+	// you.
 	MusicInbox string `json:"musicInbox"`
 }
 
@@ -193,6 +194,7 @@ func DefaultMediaManagement() MediaManagement {
 		SampleSizeMB:      300,
 		PropersAndRepacks: "preferAndUpgrade",
 		FoundOnDisk:       "ask",
+		MusicInbox:        "off",
 		MinSeeders:        1,
 		BlockHardSubs:     true,
 		RenameEpisodes:    true,
@@ -480,6 +482,9 @@ func (s *Store) MediaManagement(ctx context.Context) (MediaManagement, error) {
 		m.FoundOnDisk = s.FoundDefault
 	}
 	err := s.load(ctx, KeyMediaManagement, &m)
+	if m.MusicInbox == "" {
+		m.MusicInbox = "off" // saved empty before it had a default: the API's choices have no ""
+	}
 	return m, err
 }
 

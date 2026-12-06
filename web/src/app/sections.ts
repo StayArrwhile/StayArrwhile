@@ -121,6 +121,14 @@ export const extraPages: Record<string, Section> = {
     admin: true,
     blurb: 'Folders and files in your root folders that no title owns, each with a suggested match.',
   },
+  '/music/inbox': {
+    path: '/music/inbox',
+    label: 'Music inbox',
+    group: 'Library',
+    admin: true,
+    blurb:
+      'Unsorted music dropped into the _inbox folder, identified on MusicBrainz and filed into Artist/Album folders.',
+  },
   '/import': {
     path: '/import',
     label: 'Import from *arr',
