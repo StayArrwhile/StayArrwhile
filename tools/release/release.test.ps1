@@ -102,6 +102,8 @@ try {
       # One release per tag when $script:ghReleases names it, else the one release.
       $r = if ($script:ghReleases -and $script:ghReleases.ContainsKey("$($a[2])")) { $script:ghReleases["$($a[2])"] } else { $script:ghRelease }
       if ($null -eq $r) { $global:LASTEXITCODE = 1; return 'release not found' }
+      # A string: gh failing with that message (not "not found": a hiccup).
+      if ($r -is [string]) { $global:LASTEXITCODE = 1; return $r }
       return ($r | ConvertTo-Json -Depth 5 -Compress)
     }
     if ($a[0] -eq 'variable' -and $a[1] -eq 'get') {
@@ -113,6 +115,11 @@ try {
       if ($null -eq $r) { $global:LASTEXITCODE = 1; return 'gh: Not Found (HTTP 404)' }
       $global:LASTEXITCODE = $r.Code
       return $r.Text
+    }
+    if ($a[0] -eq 'secret' -and $a[1] -eq 'list') {
+      $names = if ($a -contains '--env') { $script:ghEnvSecrets } else { $script:ghSecrets }
+      if ($null -eq $names) { $global:LASTEXITCODE = 1; return 'HTTP 404' }
+      return ('[' + ((@($names) | ForEach-Object { '{"name":"' + $_ + '"}' }) -join ',') + ']')
     }
     if ($a[0] -eq 'release' -and $a[1] -in @('create', 'edit', 'upload')) {
       $names = @($a | Where-Object { "$_" -like '*.zip' -or "$_" -like '*.txt' } | ForEach-Object { Split-Path $_ -Leaf })
@@ -305,6 +312,23 @@ try {
     Expect ((Get-PreviousRelease 'v1.0.4') -eq 'v1.0.2') 'published after all: it counts'
     $script:ghReleases = @{ 'v1.0.0' = $null; 'v1.0.1' = $null; 'v1.0.2' = $null; 'v1.0.3' = $null }
     Expect ((Get-PreviousRelease 'v1.0.4') -eq '') 'none published: none (the release says to pass -Previous)'
+    # gh couldn't say: never taken for "no release" (which would pass over a real one).
+    $script:ghReleases = @{ 'v1.0.3' = 'HTTP 502: Bad Gateway (https://api.github.com/graphql)'; 'v1.0.2' = $published }
+    Expect-Throw { Get-PreviousRelease 'v1.0.4' } "Couldn't ask GitHub whether v1\.0\.3 has a published release" 'a gh hiccup on one stops it, rather than passing over that release'
+
+    Write-Host 'Files read from a commit as it holds them, byte for byte (the notes have letters outside ASCII)'
+    $notesText = "## Fixed`n`n- Pok$([char]0x00E9)mon the Movie 2000 keeps its year $([char]0x2014) and an arrow $([char]0x2192) too.`n"
+    $notesBytes = (New-Object Text.UTF8Encoding $false).GetBytes($notesText)
+    New-Item -ItemType Directory -Force -Path (Join-Path $git2 'release/v1.0.4') | Out-Null
+    [IO.File]::WriteAllBytes((Join-Path $git2 'release/v1.0.4/notes.md'), $notesBytes)
+    $null = Quiet { git -C $git2 -c core.autocrlf=false add release }
+    $null = Quiet { git -C $git2 -c user.name=t -c user.email=t@test.invalid commit -q -m notes }
+    $at = Git-Out rev-parse HEAD
+    $read = Read-GitBlob $at 'release/v1.0.4/notes.md'
+    Expect ($null -ne $read -and $read.Length -eq $notesBytes.Length -and [Convert]::ToBase64String($read) -eq [Convert]::ToBase64String($notesBytes)) "the notes' $($notesBytes.Length) bytes come back as they are (got $(if ($read) { $read.Length } else { 'none' }))"
+    Expect ((Read-GitText $at 'release/v1.0.4/notes.md') -eq $notesText) 'and as text, read as UTF-8: e acute, the dash and the arrow intact'
+    Expect ($null -eq (Read-GitBlob $at 'release/v1.0.4/no-such.md')) 'a file the commit lacks: none'
+    Expect ((Read-GitText $at 'no/such/file') -eq '') 'as text: empty'
   } finally { $repo = $savedRepo; $script:ghReleases = $null }
 
   Write-Host 'Did the tag land? The remote says, not git push'
@@ -361,6 +385,18 @@ try {
   Expect ((Get-PublishImagesWhy) -match "is 'false', not true") 'false: it says so'
   $script:ghVariable = $null
   Expect ((Get-PublishImagesWhy) -match "couldn't read the repo variable") 'unreadable: it says so'
+  # Docker Hub's sign-in: its two secrets' names, the repo's or the registries Environment's.
+  $script:ghSecrets = @('DOCKERHUB_USERNAME', 'DOCKERHUB_TOKEN', 'OTHER')
+  $script:ghEnvSecrets = $null
+  Expect ((Get-HubSecretsWhy) -eq '') 'both among the repo''s secrets: nothing to say'
+  $script:ghSecrets = @('DOCKERHUB_USERNAME')
+  Expect ((Get-HubSecretsWhy) -match 'DOCKERHUB_TOKEN missing') 'one missing: it names it'
+  $script:ghEnvSecrets = @('DOCKERHUB_TOKEN')
+  Expect ((Get-HubSecretsWhy) -eq '') 'the other in the registries Environment: both there'
+  $script:ghSecrets = $null
+  $script:ghEnvSecrets = $null
+  Expect ((Get-HubSecretsWhy) -match "couldn't list the repo's secrets") 'none can be listed: it says so (never "there")'
+  $script:ghSecrets = @('DOCKERHUB_USERNAME', 'DOCKERHUB_TOKEN')
   # The registries, from stand-ins: the token, the tag's manifest, Docker Hub's API (an error's message is its status here).
   $script:http = @{}
   function Get-HttpStatus($err) { return [int]"$($err.Exception.Message)" }
@@ -403,9 +439,12 @@ try {
     $script:http = @{ head = 500 }
     Expect-Throw { Test-PublishReady 'v9.9.9' } "can't be read as anyone would read it" 'a registry that can''t be read: it stops'
     $script:http = @{ head = 404 }
+    $script:ghSecrets = @('DOCKERHUB_USERNAME')
+    Expect-Throw { Test-PublishReady 'v9.9.9' } 'DOCKERHUB_TOKEN missing[\s\S]*Nothing was tagged' 'a Docker Hub secret missing: it stops before the tag'
+    $script:ghSecrets = @('DOCKERHUB_USERNAME', 'DOCKERHUB_TOKEN')
     $script:passed.Clear()
     Test-PublishReady 'v9.9.9'
-    Expect ($script:passed.Count -eq 3) 'PUBLISH_IMAGES true and both registries readable: three checks pass'
+    Expect ($script:passed.Count -eq 4) 'PUBLISH_IMAGES true, Docker Hub''s secrets there and both registries readable: four checks pass'
     $script:ghVariable = 'false'
     Test-PublishReady 'v9.9.9' -Report
     Expect $true 'a rehearsal reports, and goes on'
