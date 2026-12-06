@@ -134,11 +134,22 @@ func (g ownGuard) clientFolder(p string) bool {
 	return false
 }
 
-// systemEntry is a name the system keeps in folders (.DS_Store, @eaDir,
-// #recycle): the look passes over it, and it says nothing about whose a
-// folder is.
+// systemEntry is a name the look passes over: hidden, or a NAS's own
+// (.DS_Store, @eaDir, #recycle). It is never listed by itself.
 func systemEntry(name string) bool {
 	return strings.HasPrefix(name, ".") || strings.HasPrefix(name, "@") || strings.HasPrefix(name, "#")
+}
+
+// cruft is what a system puts beside a file on its own, and nothing anyone
+// keeps: a folder holding it besides the download's file is still only the
+// download's (and goes with it). Narrower than systemEntry: a "#notes"
+// file or a .hidden folder may be someone's.
+func cruft(name string) bool {
+	switch strings.ToLower(name) {
+	case ".ds_store", "@eadir", ".appledouble", "thumbs.db", "desktop.ini":
+		return true
+	}
+	return strings.HasPrefix(name, "._") // a Mac's resource fork beside a file
 }
 
 // releaseFolder reports whether a folder's name is the release's own, as a
@@ -202,14 +213,14 @@ func ownRefused(g ownGuard, d dbgen.Download, local, dir string) string {
 }
 
 // onlyItsOwn says what in dir isn't named after the download ("" when
-// everything is, but for the system's own entries).
+// everything is, but for a system's cruft).
 func onlyItsOwn(dir, title string) string {
 	entries, err := os.ReadDir(dir)
 	if err != nil {
 		return "it couldn't be looked in"
 	}
 	for _, e := range entries {
-		if !systemEntry(e.Name()) && !namedAfter(e.Name(), title) {
+		if !cruft(e.Name()) && !namedAfter(e.Name(), title) {
 			return "it holds " + e.Name() + ", which isn't named after the download"
 		}
 	}
