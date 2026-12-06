@@ -6700,6 +6700,8 @@ export interface components {
                 signInMethods: "local+media" | "local" | "jellyfin" | "plex";
                 requireSignInOnLan: boolean;
                 trustProxyHeaders: boolean;
+                /** @description Proxies beyond 127.0.0.1 whose X-Forwarded-For, X-Forwarded-Proto and X-Forwarded-Host are believed when trustProxyHeaders is on: addresses (192.0.2.10) or ranges (172.18.0.0/16), at most 32, never every address (0.0.0.0/0, ::/0). Empty: loopback only. Left out of a PUT, the saved list stays. */
+                trustedProxies?: string[];
             };
             metadata: {
                 language: string;

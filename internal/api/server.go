@@ -11,7 +11,6 @@ import (
 	"errors"
 	"io/fs"
 	"log/slog"
-	"net"
 	"net/http"
 	"net/url"
 	"runtime/debug"
@@ -339,41 +338,6 @@ func securityHeaders(next http.Handler) http.Handler {
 	})
 }
 
-// clientIP returns the caller's address. X-Forwarded-For is only trusted
-// when the owner enabled it and the request comes from loopback.
-func (s *Server) clientIP(r *http.Request) string {
-	host, _, err := net.SplitHostPort(r.RemoteAddr)
-	if err != nil {
-		host = r.RemoteAddr
-	}
-	if fwd := r.Header.Get("X-Forwarded-For"); fwd != "" && s.trustProxy(r.Context()) {
-		if ip := net.ParseIP(host); ip != nil && ip.IsLoopback() {
-			parts := strings.Split(fwd, ",")
-			if cand := strings.TrimSpace(parts[len(parts)-1]); net.ParseIP(cand) != nil {
-				return cand
-			}
-		}
-	}
-	return host
-}
-
-func (s *Server) trustProxy(ctx context.Context) bool {
-	g, err := s.Settings.General(ctx)
-	return err == nil && g.Security.TrustProxyHeaders
-}
-
-func (s *Server) isHTTPS(r *http.Request) bool {
-	if r.TLS != nil {
-		return true
-	}
-	if !s.trustProxy(r.Context()) {
-		return false
-	}
-	host, _, _ := net.SplitHostPort(r.RemoteAddr)
-	ip := net.ParseIP(host)
-	return ip != nil && ip.IsLoopback() && strings.EqualFold(r.Header.Get("X-Forwarded-Proto"), "https")
-}
-
 func (s *Server) setSessionCookie(w http.ResponseWriter, r *http.Request, token string) {
 	// Secure is set whenever the request arrived over HTTPS (directly or via a
 	// trusted proxy); plain HTTP on the LAN must keep working.
@@ -474,7 +438,7 @@ func (s *Server) sameOrigin(r *http.Request, origin string) bool {
 	if strings.EqualFold(u.Host, r.Host) {
 		return true
 	}
-	if s.trustProxy(r.Context()) {
+	if _, ok := s.fromTrustedProxy(r); ok {
 		if fh := r.Header.Get("X-Forwarded-Host"); fh != "" && strings.EqualFold(u.Host, fh) {
 			return true
 		}
