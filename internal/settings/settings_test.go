@@ -107,7 +107,7 @@ func TestTrustedProxiesRefusal(t *testing.T) {
 	if err := g.Validate(); !errors.As(err, &ve) {
 		t.Fatalf("err = %v", err)
 	}
-	want := "0.0.0.0/0 trusts every address, so anyone could claim to be anyone; list your proxy's address or its Docker network, such as 172.18.0.0/16."
+	want := "0.0.0.0/0 trusts every address, so anyone could claim to be anyone; list your proxy's own address, such as 172.30.0.2."
 	if ve.Fields[0].Message != want {
 		t.Fatalf("message = %q, want %q", ve.Fields[0].Message, want)
 	}

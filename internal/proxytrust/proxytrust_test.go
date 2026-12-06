@@ -26,6 +26,14 @@ func TestParse(t *testing.T) {
 		{"every IPv6 address", []string{"::/0"}, "", "trusts every address"},
 		{"every IPv4 address written as IPv6", []string{"::ffff:0.0.0.0/96"}, "", "trusts every address"},
 		{"wider than all of IPv4, written as IPv6", []string{"::ffff:0.0.0.0/80"}, "", "trusts every address"},
+		{"the widest IPv4 range", []string{"10.0.0.0/8"}, "10.0.0.0/8", ""},
+		{"wider than a /8", []string{"10.0.0.0/7"}, "", "is too wide to hold only proxies"},
+		{"half of IPv4", []string{"0.0.0.0/1"}, "", "is too wide"},
+		{"the widest IPv6 range", []string{"2001:db8::/16"}, "2001::/16", ""},
+		{"wider than a /16", []string{"2000::/3"}, "", "is too wide"},
+		{"the private IPv6 addresses", []string{"fc00::/7"}, "fc00::/7", ""},
+		{"wider than the private IPv6 addresses", []string{"fc00::/6"}, "", "is too wide"},
+		{"IPv4 as IPv6, wider than a /8", []string{"::ffff:10.0.0.0/103"}, "", "is too wide"},
 		{"a name", []string{"traefik"}, "", `"traefik" isn't an address or a range`},
 		{"a range too wide to be one", []string{"192.0.2.0/33"}, "", "isn't an address or a range"},
 		{"an address with a zone", []string{"fe80::1%eth0"}, "", "isn't an address or a range"},
@@ -123,6 +131,10 @@ func TestClientIP(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	pinned, err := Parse([]string{"172.18.0.2"})
+	if err != nil {
+		t.Fatal(err)
+	}
 	for _, tc := range []struct {
 		name string
 		list List
@@ -145,10 +157,66 @@ func TestClientIP(t *testing.T) {
 		{"IPv4 written as IPv6", docker, "::ffff:172.18.0.5", []string{"::ffff:203.0.113.9"}, "203.0.113.9"},
 		{"garbage stops at the last address read", docker, "172.18.0.5", []string{"203.0.113.9, unknown"}, "172.18.0.5"},
 		{"an empty header", docker, "172.18.0.5", []string{""}, "172.18.0.5"},
+		// Why the docs say to list the proxy's own address: a Docker network's
+		// range holds its gateway, and Docker forwards some clients from it (a
+		// published port on Docker Desktop or rootless Docker, IPv6 through
+		// docker-proxy). The proxy adds the gateway after what the client sent.
+		{"a listed network trusts its gateway, so a client Docker forwards picks its own address", docker, "172.18.0.2",
+			[]string{"192.0.2.10, 172.18.0.1"}, "192.0.2.10"},
+		{"the proxy's own address listed: that client is the gateway, whatever it sent", pinned, "172.18.0.2",
+			[]string{"192.0.2.10, 172.18.0.1"}, "172.18.0.1"},
 	} {
 		got := tc.list.ClientIP(netip.MustParseAddr(tc.peer), tc.xff)
 		if got.String() != tc.want {
 			t.Errorf("%s: ClientIP(%s, %q) = %s, want %s", tc.name, tc.peer, tc.xff, got, tc.want)
+		}
+	}
+}
+
+// TestClientIPReadsFewHops: the walk stops after maxHops entries, at the
+// last one it read, however long the chain of trusted addresses.
+func TestClientIPReadsFewHops(t *testing.T) {
+	t.Parallel()
+	l, err := Parse([]string{"10.0.0.0/8"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var hops []string
+	for i := 100; i >= 1; i-- { // 10.0.0.100, …, 10.0.0.1: the nth from the right is 10.0.0.n
+		hops = append(hops, "10.0.0."+strconv.Itoa(i))
+	}
+	hdr := []string{strings.Join(hops[:50], ", "), strings.Join(hops[50:], ",")}
+	want := "10.0.0." + strconv.Itoa(maxHops)
+	if got := l.ClientIP(netip.MustParseAddr("10.0.0.200"), hdr); got.String() != want {
+		t.Fatalf("ClientIP = %s, want %s: the walk didn't stop after %d entries", got, want, maxHops)
+	}
+}
+
+// TestClientIPOnAHugeHeader: a client may send an X-Forwarded-For of up to
+// the server's 1 MB. Reading it costs no more than reading a short one:
+// nothing is split or copied, and at most maxHops entries are read.
+func TestClientIPOnAHugeHeader(t *testing.T) { // not parallel: AllocsPerRun
+	l, err := Parse([]string{"10.0.0.0/8"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	peer := netip.MustParseAddr("10.0.0.200")
+	var b strings.Builder
+	for b.Len() < 1<<20 {
+		b.WriteString("10.1.2.3, ")
+	}
+	b.WriteString("10.0.0.9")
+	trusted := []string{b.String()}
+	noCommas := []string{strings.Repeat("9", 1<<20)}
+	if got := l.ClientIP(peer, trusted); got.String() != "10.1.2.3" {
+		t.Fatalf("ClientIP = %s", got)
+	}
+	if got := l.ClientIP(peer, noCommas); got != peer {
+		t.Fatalf("ClientIP of one huge entry = %s, want the peer", got)
+	}
+	for name, hdr := range map[string][]string{"trusted hops": trusted, "one entry": noCommas} {
+		if n := testing.AllocsPerRun(20, func() { l.ClientIP(peer, hdr) }); n != 0 {
+			t.Errorf("%s: %v allocations reading a 1 MB header, want none", name, n)
 		}
 	}
 }

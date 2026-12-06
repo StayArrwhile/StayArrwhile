@@ -14,8 +14,24 @@ import (
 	"unicode"
 )
 
-// MaxEntries caps the list: a few proxies or networks, not a firewall.
+// MaxEntries caps the list: a few proxies, not a firewall.
 const MaxEntries = 32
+
+// A range trusts every address in it, so it must hold only proxies. The
+// widest allowed are a /8 for IPv4 and a /16 for IPv6, and fc00::/7 (the
+// private IPv6 addresses). With at most MaxEntries of them, no list can
+// cover every address either.
+const (
+	widestIPv4 = 8
+	widestIPv6 = 16
+)
+
+var uniqueLocal = netip.MustParsePrefix("fc00::/7")
+
+// maxHops caps how many X-Forwarded-For entries are read: a chain of
+// proxies is a few long, and a client can send a header of up to the
+// server's 1 MB.
+const maxHops = MaxEntries + 1
 
 // List is the trusted proxies beyond loopback, as ranges (an address is
 // a range of one).
@@ -27,10 +43,10 @@ func Split(s string) []string {
 	return strings.FieldsFunc(s, func(r rune) bool { return r == ',' || unicode.IsSpace(r) })
 }
 
-// Parse reads the entries: each an address (192.0.2.10, fd00::5) or a
-// range (172.18.0.0/16). Empty entries are skipped. It refuses, in plain
-// words, anything else, a range that holds every address, and a list
-// longer than MaxEntries.
+// Parse reads the entries: each an address (172.30.0.2, fd00::5) or a
+// range of proxies (172.30.0.0/28). Empty entries are skipped. It refuses,
+// in plain words, anything else, a range wider than a /8 (IPv4) or a /16
+// (IPv6, fc00::/7 allowed), and a list longer than MaxEntries.
 func Parse(entries []string) (List, error) {
 	var out List
 	for _, e := range entries {
@@ -45,7 +61,7 @@ func Parse(entries []string) (List, error) {
 		out = append(out, p)
 	}
 	if len(out) > MaxEntries {
-		return nil, fmt.Errorf("list at most %d proxies or ranges; a Docker network's range covers every container in it", MaxEntries)
+		return nil, fmt.Errorf("list at most %d proxies or ranges", MaxEntries)
 	}
 	return out, nil
 }
@@ -66,20 +82,28 @@ func parseEntry(e string) (netip.Prefix, error) {
 		p = netip.PrefixFrom(a, a.BitLen())
 	}
 	// ::ffff:192.0.2.0/120 is 192.0.2.0/24 written as IPv6.
-	if p.Addr().Is4In6() && p.Bits() >= 96 {
+	if p.Addr().Is4In6() {
+		if p.Bits() < 96 {
+			return p, everyAddress(e) // wider than all of IPv4
+		}
 		p = netip.PrefixFrom(p.Addr().Unmap(), p.Bits()-96)
-	} else if p.Addr().Is4In6() {
-		p = netip.PrefixFrom(netip.IPv6Unspecified(), 0) // wider than all of IPv4: refused below
 	}
 	p = p.Masked()
-	if p.Bits() == 0 {
-		return p, fmt.Errorf("%s trusts every address, so anyone could claim to be anyone; list your proxy's address or its Docker network, such as 172.18.0.0/16", e)
+	switch {
+	case p.Bits() == 0:
+		return p, everyAddress(e)
+	case p.Addr().Is4() && p.Bits() < widestIPv4, p.Addr().Is6() && p.Bits() < widestIPv6 && p != uniqueLocal:
+		return p, fmt.Errorf("%s is too wide to hold only proxies: a range can be at most a /8 for IPv4, or a /16 for IPv6; list your proxy's own address, such as 172.30.0.2", e)
 	}
 	return p, nil
 }
 
+func everyAddress(e string) error {
+	return fmt.Errorf("%s trusts every address, so anyone could claim to be anyone; list your proxy's own address, such as 172.30.0.2", e)
+}
+
 func notAnAddress(e string) error {
-	return fmt.Errorf("%q isn't an address or a range; write an address, such as 192.0.2.10, or a range, such as 172.18.0.0/16", e)
+	return fmt.Errorf("%q isn't an address or a range; write your proxy's address, such as 172.30.0.2, or a range that holds only proxies, such as 172.30.0.0/28", e)
 }
 
 // Tidy trims the entries, drops empty ones and repeats, and writes those
@@ -130,32 +154,46 @@ func (l List) Trusts(addr netip.Addr) bool {
 // each trusted proxy added the address it got the request from, so the
 // first address that isn't a trusted proxy is the client. Anything to
 // its left came from the client and could say anything. An entry that
-// isn't an address stops the walk at the last one that was.
+// isn't an address stops the walk at the last one that was, and so does
+// the maxHops-th: the header is read from its end, never split whole.
 func (l List) ClientIP(peer netip.Addr, forwardedFor []string) netip.Addr {
 	client := peer.Unmap().WithZone("")
 	if !l.Trusts(client) {
 		return client
 	}
-	var hops []string
-	for _, h := range forwardedFor {
-		hops = append(hops, strings.Split(h, ",")...)
-	}
-	for i := len(hops) - 1; i >= 0; i-- {
-		a, ok := hopAddr(hops[i])
-		if !ok {
-			break
-		}
-		client = a
-		if !l.Trusts(a) {
-			break
+	hops := 0
+	for i := len(forwardedFor) - 1; i >= 0; i-- {
+		h := forwardedFor[i]
+		for {
+			if hops == maxHops {
+				return client
+			}
+			hops++
+			cut := strings.LastIndexByte(h, ',')
+			a, ok := hopAddr(h[cut+1:])
+			if !ok {
+				return client
+			}
+			client = a
+			if !l.Trusts(a) {
+				return client
+			}
+			if cut < 0 {
+				break
+			}
+			h = h[:cut]
 		}
 	}
 	return client
 }
 
 // hopAddr reads one X-Forwarded-For entry: an address, or one with a port
-// (192.0.2.7:51000, [2001:db8::7]:51000), as some proxies write.
+// (192.0.2.7:51000, [2001:db8::7]:51000), as some proxies write. Nothing
+// longer than that is read.
 func hopAddr(s string) (netip.Addr, bool) {
+	if len(s) > 256 {
+		return netip.Addr{}, false
+	}
 	s = strings.TrimSpace(s)
 	if a, err := netip.ParseAddr(s); err == nil {
 		return a.Unmap().WithZone(""), true
