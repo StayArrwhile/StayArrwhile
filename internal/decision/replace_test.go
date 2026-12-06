@@ -41,3 +41,34 @@ func TestReplacingAnEpisodeFileTakesTheWholeFile(t *testing.T) {
 		t.Error("a film with no file is replaced")
 	}
 }
+
+// A lower quality goes one step down the profile only: over a 2160p file
+// in a profile that takes 1080p and 720p, 1080p, never a DVD. A file of no
+// known resolution (Unknown, a CAM) has no step down.
+func TestALowerQualityGoesOneStepDown(t *testing.T) {
+	p := Profile{Items: Allow(DefaultLadder(), quality.Bluray720p.ID, GroupWEB1080p, quality.Bluray1080p.ID, quality.Bluray2160p.ID, quality.DVD.ID)}
+	for _, c := range []struct{ res, want int }{{2160, 1080}, {1080, 720}, {720, 480}, {480, 0}, {0, 0}} {
+		if got := LowerFloor(p, c.res); got != c.want {
+			t.Errorf("LowerFloor(%dp) = %d, want %d", c.res, got, c.want)
+		}
+	}
+	if got := LowerFloor(Profile{Items: Allow(DefaultLadder(), quality.Bluray2160p.ID)}, 2160); got != 0 {
+		t.Errorf("a profile that takes nothing lower: %d", got)
+	}
+}
+
+// A copy whose size isn't known can't be shown to fit: refused in a
+// replace, as a copy that fits only just is.
+func TestAReplaceRefusesACopyOfUnknownSize(t *testing.T) {
+	ctx := probeCtx(probeHD(), nil)
+	ctx.Replace = &Replace{MinResolution: 1080}
+	item := northlight
+	item.Existing = &ExistingFile{QualityID: quality.Bluray1080p.ID, Size: 42 << 30}
+	d := Score(ctx, item, cand("Northlight.2024.1080p.BluRay.x264-SPARKS", size2(0)))
+	if !d.Has(CodeNoSpare) {
+		t.Fatalf("a copy of unknown size is taken over a file that doesn't fit: %+v", d.Rejections)
+	}
+	if d := Score(ctx, item, cand("Northlight.2024.1080p.BluRay.x264-SPARKS", size2(8<<30))); d.Has(CodeNoSpare) {
+		t.Fatalf("an 8 GiB copy is refused: %+v", d.Rejections)
+	}
+}
