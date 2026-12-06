@@ -210,7 +210,7 @@ func DefaultProfiles() (profiles []Profile, scores map[string]map[string]int) {
 		ProfileTVUHD2160p:   {FormatHDR: 100},
 	}
 	// Every profile refuses upscales, and every film profile frame
-	// interpolation (v0.4.5; migration 00040 gives an existing install's
+	// interpolation (v0.4.5; migration 00041 gives an existing install's
 	// profiles the same).
 	for _, p := range profiles {
 		if scores[p.Name] == nil {

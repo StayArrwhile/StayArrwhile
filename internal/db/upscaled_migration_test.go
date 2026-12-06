@@ -14,7 +14,7 @@ import (
 	"github.com/stayarrwhile/stayarrwhile/internal/decision"
 )
 
-// TestUpscaledFormatMigration is migration 00040: an upgraded install's
+// TestUpscaledFormatMigration is migration 00041: an upgraded install's
 // film and series profiles score the Upscaled format -10000, and its film
 // profiles the Interpolated one, as a new install's do, except a profile
 // that already scores a format about either; a one-time notice says so,
@@ -37,7 +37,7 @@ func TestUpscaledFormatMigration(t *testing.T) {
 	}
 	before := func(t *testing.T, d *db.DB, setup ...string) {
 		t.Helper()
-		for v, _ := d.SchemaVersion(ctx); v >= 40; v, _ = d.SchemaVersion(ctx) {
+		for v, _ := d.SchemaVersion(ctx); v >= 41; v, _ = d.SchemaVersion(ctx) {
 			if err := d.RollbackLast(ctx); err != nil {
 				t.Fatal(err)
 			}

@@ -6,7 +6,7 @@ import (
 )
 
 // TestNoticeCard: a one-time notice an upgrade left (v0.4.5, migration
-// 00040) is listed with the cards, survives the autopilot's rounds, and
+// 00041) is listed with the cards, survives the autopilot's rounds, and
 // any of its choices closes it.
 func TestNoticeCard(t *testing.T) {
 	ctx := context.Background()

@@ -16,7 +16,7 @@ const JobRescoreFiles = "rescore_files"
 
 // rescoredKey records that the one-off re-score after the upgrade ran. A
 // migration that changes scores clears it to have the files scored again
-// at the next start (00040, v0.4.5: the Upscaled and Interpolated formats).
+// at the next start (00041, v0.4.5: the Upscaled and Interpolated formats).
 const rescoredKey = "files.rescored_v043"
 
 func (a *App) registerRescore() {

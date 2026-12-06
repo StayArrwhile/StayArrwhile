@@ -48,7 +48,7 @@ const (
 	AreaFallback  = "fallback" // Lower the bar (F16)
 	AreaDisk      = "disk"     // Save disk space (F18)
 	// AreaNotice is a one-time notice a migration leaves for the owner
-	// (v0.4.5: the Upscaled and Interpolated formats, migration 00040): any
+	// (v0.4.5: the Upscaled and Interpolated formats, migration 00041): any
 	// choice closes it.
 	AreaNotice = "notice"
 )
