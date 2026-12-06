@@ -59,7 +59,10 @@ func classify(err error, failures int64) (reason string, rest time.Duration) {
 	var te *flaresolverr.TimeoutError
 	var ce *flaresolverr.ChallengeError
 	var ue *flaresolverr.UnreachableError
+	var sie *cardigann.SiteError
 	switch {
+	case errors.As(err, &sie) && sie.RateLimited():
+		return ReasonRateLimited, rest // a page saying "too many requests" is a 429
 	case errors.As(err, &le) && le.Reason == "captcha":
 		return ReasonCaptcha, max(rest, 6*time.Hour)
 	case errors.As(err, &le):

@@ -11,6 +11,8 @@ import (
 	"path/filepath"
 	"regexp"
 	"sort"
+
+	"github.com/stayarrwhile/stayarrwhile/internal/fsx"
 )
 
 // Off-site copies (field notes F21, v0.2.2): after each scheduled or
@@ -112,7 +114,7 @@ func (s *Service) copyOffsite(c OffsiteConfig, name string) error {
 		}
 	}
 	if err == nil {
-		err = os.Rename(tmp, filepath.Join(c.Dir, name))
+		err = fsx.RenameNoReplace(tmp, filepath.Join(c.Dir, name)) // never over a copy already there
 	}
 	if err != nil {
 		_ = os.Remove(tmp)

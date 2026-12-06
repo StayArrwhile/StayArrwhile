@@ -26,6 +26,9 @@ type seriesRequest struct {
 	// season is true for a whole-season search (packs considered).
 	season bool
 	search string // manual | auto | rss
+	// pass: one of many in a pass (the held releases coming due), which
+	// doesn't wait for the series' turn (passWait).
+	pass bool
 }
 
 // seriesState is what the strategy needs to know about a series' episodes.
@@ -610,7 +613,11 @@ func ids(eps []dbgen.Episode) []int64 {
 // profile holds back is saved as pending.
 func (s *Service) decideSeries(ctx context.Context, sr dbgen.Series, cands []decision.Candidate, req seriesRequest) (SeriesAutoResult, error) {
 	res := SeriesAutoResult{Found: len(cands), covered: map[int64]bool{}}
-	unlock, err := s.turn(ctx, "series", sr.ID)
+	wait := s.turnWait()
+	if req.pass {
+		wait = passWait
+	}
+	unlock, err := s.turnWithin(ctx, "series", sr.ID, wait)
 	if errors.Is(err, ErrBusy) {
 		res.Reason, res.Note, res.busy = busyReason, busyReason, true
 		return res, nil
@@ -718,25 +725,26 @@ func (s *Service) rssSeries(ctx context.Context, cands []decision.Candidate, out
 	}
 }
 
-// processPendingEpisode re-evaluates a delayed series release.
-func (s *Service) processPendingEpisode(ctx context.Context, p dbgen.ListPendingDueRow) (bool, error) {
+// processPendingEpisode re-evaluates a delayed series release. busy: the
+// series' turn was taken, so its held releases wait for the next pass.
+func (s *Service) processPendingEpisode(ctx context.Context, p dbgen.ListPendingDueRow) (busy, grabbed bool, err error) {
 	ep, err := s.DB.Q.GetEpisode(ctx, p.ItemID)
 	if err != nil {
 		_ = s.DB.Q.ClearPendingForItem(ctx, dbgen.ClearPendingForItemParams(p))
-		return false, nil
+		return false, false, nil
 	}
 	sr, err := s.Series.Get(ctx, ep.SeriesID)
 	if err != nil {
-		return false, err
+		return false, false, err
 	}
 	if s.dropUnmonitored(ctx, p, sr.Monitored != 0 && ep.Monitored != 0, sr.Title) {
-		return false, nil
+		return false, false, nil
 	}
-	r, err := s.decideSeries(ctx, sr, nil, seriesRequest{search: "auto", requested: map[int64]bool{ep.ID: true}})
+	r, err := s.decideSeries(ctx, sr, nil, seriesRequest{search: "auto", requested: map[int64]bool{ep.ID: true}, pass: true})
 	if err != nil {
-		return false, err
+		return false, false, err
 	}
-	return len(r.Grabbed) > 0, nil
+	return r.busy, len(r.Grabbed) > 0, nil
 }
 
 // seriesNote keeps why the last automatic search for a series grabbed

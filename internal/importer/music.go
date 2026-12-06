@@ -110,6 +110,12 @@ func (im *Importer) audioFiles(ctx context.Context, root string) ([]audioFile, [
 		}
 	}
 	sort.Strings(paths)
+	return im.readAudio(ctx, paths), all, nil
+}
+
+// readAudio reads each file's tags and length, and its disc and track
+// numbers from the tags, else its name or a "CD2" folder.
+func (im *Importer) readAudio(ctx context.Context, paths []string) []audioFile {
 	reader := im.Audio
 	if reader == nil {
 		reader = audio.Native{}
@@ -140,7 +146,7 @@ func (im *Importer) audioFiles(ctx context.Context, root string) ([]audioFile, [
 		}
 		out = append(out, f)
 	}
-	return out, all, nil
+	return out
 }
 
 func (f audioFile) title() string {

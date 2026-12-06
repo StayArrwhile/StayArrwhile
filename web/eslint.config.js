@@ -34,4 +34,26 @@ export default tseslint.config(
     files: ['**/*.stories.tsx', '**/*.test.tsx', 'e2e/**'],
     rules: { 'react-refresh/only-export-components': 'off' },
   },
+  {
+    // The browser specs open ⌘K with openPalette (e2e/helpers.ts): right
+    // after a navigation the shell may not be listening for the shortcut
+    // yet, and a single press is then lost (phase9 raced on it).
+    files: ['e2e/**'],
+    ignores: ['e2e/helpers.ts'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'Literal[value=/#[0-9a-fA-F]{3,8}\b/]',
+          message: 'Use design tokens (Tailwind theme or var(--token)), not raw hex colours.',
+        },
+        {
+          selector:
+            "CallExpression[callee.property.name='press'] > Literal[value=/^(Control|Meta|ControlOrMeta)\\+k$/i]",
+          message:
+            'Open the palette with openPalette (e2e/helpers.ts): a single press right after a navigation can be lost.',
+        },
+      ],
+    },
+  },
 )
