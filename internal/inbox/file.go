@@ -233,28 +233,10 @@ func (s *Service) fileClaimed(ctx context.Context, row dbgen.MusicInbox, pick Pi
 		s.unclaim(ctx, row, StateNew, v.Note)
 		return Filed{}, &Problem{409, "In the library already", v.Note, "Ignore it."}
 	}
-	pin, ok := pinned(row, pick)
-	if !ok {
-		return s.needsYou(ctx, row, &Problem{422, "No match to file it as", "It has no match to file it as.", "Pick a match, or look again."})
+	g, p := picked(row, pick, v)
+	if p != nil {
+		return s.needsYou(ctx, row, p)
 	}
-	at := -1
-	for i, g := range v.Guesses {
-		if strings.EqualFold(g.GroupMBID, pin.GroupMBID) && strings.EqualFold(g.ArtistMBID, pin.ArtistMBID) {
-			at = i
-			break
-		}
-	}
-	if at < 0 {
-		what := "That match"
-		if pin.Album != "" {
-			what = pin.Album + " by " + pin.Artist
-		}
-		return s.needsYou(ctx, row, &Problem{409, "Not a match now", what + " isn't a match for it now, as MusicBrainz answers.", "Look again, then pick a match."})
-	}
-	if pick.Sure && (v.State != StateSure || at != 0) {
-		return s.needsYou(ctx, row, &Problem{409, "Not sure now", "It isn't sure now: " + strings.TrimSpace(v.Note), "Pick a match, or file it as it is."})
-	}
-	g := v.Guesses[at]
 	lib := Library{Root: filepath.FromSlash(root.Path), Inbox: s.InboxOf(root.Path), MM: mm, ArtistPath: s.artistPath(ctx)}
 	if plan := PlanFor(lib, g, af); len(plan.Problems) > 0 {
 		return s.needsYou(ctx, row, &Problem{409, "Can't be filed as planned", strings.Join(plan.Problems, " "), "Move what's in the way, then try again."})

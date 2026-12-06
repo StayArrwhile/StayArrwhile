@@ -67,6 +67,35 @@ func pinned(row dbgen.MusicInbox, pick Pick) (Guess, bool) {
 	return Guess{GroupMBID: pick.GroupMBID, ArtistMBID: pick.ArtistMBID}, true
 }
 
+// picked finds the guess to file in a fresh look-up: the one pinned (the
+// pick, or the look's best), wherever MusicBrainz puts it now; with
+// pick.Sure, only while the look-up is still sure with it as its best.
+// Otherwise it says why, for the owner to settle.
+func picked(row dbgen.MusicInbox, pick Pick, v Verdict) (Guess, *Problem) {
+	pin, ok := pinned(row, pick)
+	if !ok {
+		return Guess{}, &Problem{422, "No match to file it as", "It has no match to file it as.", "Pick a match, or look again."}
+	}
+	at := -1
+	for i, g := range v.Guesses {
+		if strings.EqualFold(g.GroupMBID, pin.GroupMBID) && strings.EqualFold(g.ArtistMBID, pin.ArtistMBID) {
+			at = i
+			break
+		}
+	}
+	if at < 0 {
+		what := "That match"
+		if pin.Album != "" {
+			what = pin.Album + " by " + pin.Artist
+		}
+		return Guess{}, &Problem{409, "Not a match now", what + " isn't a match for it now, as MusicBrainz answers.", "Look again, then pick a match."}
+	}
+	if pick.Sure && (v.State != StateSure || at != 0) {
+		return Guess{}, &Problem{409, "Not sure now", "It isn't sure now: " + strings.TrimSpace(v.Note), "Pick a match, or file it as it is."}
+	}
+	return v.Guesses[at], nil
+}
+
 // needsYou lets a claimed unit go after a refusal only the owner can
 // settle: a sure one becomes unsure, saying why, so Automatic doesn't try
 // it again at every look, and it waits in Needs you.
