@@ -24,6 +24,9 @@ func TestImportAnywayOnAnotherCardStillShowsThatTheFileDoesntFit(t *testing.T) {
 	title := "Northlight.1080p.WEB-DL.DDP5.1.H.264-GRP" // no year in the name
 	w := newFilmWorld(t, []testfakes.Release{{Title: title, Size: 8 << 30, Age: 48 * time.Hour, Seeders: 40,
 		Files: []testfakes.TorrentFile{{Path: title + ".mkv", Size: 12 << 30}}}}, nil)
+	// The size check would stop it while it downloads (realsize_test.go);
+	// here the import guard is what is tested.
+	setSizeMode(t, w, "off")
 	var film map[string]any
 	expect(t, w.c.do("POST", "/api/v1/films", map[string]any{"tmdbId": 812001, "profileId": w.profiles["HD Space Saver"], "monitored": true, "search": false}, &film), http.StatusCreated)
 	id := int64(film["id"].(float64))
@@ -140,6 +143,9 @@ func TestImportAnywayOnTheDoesntFitCardStillChecksTheAudio(t *testing.T) {
 	}}
 	w := newFilmWorld(t, []testfakes.Release{{Title: title, Size: 9 << 30, Age: 200 * time.Hour, Seeders: 40, TMDbID: testfakes.TidehouseID,
 		Files: []testfakes.TorrentFile{{Path: title + ".mkv", Size: 12 << 30}}}}, func(o *app.Options) { o.SubtitleProber = prober })
+	// The size check would stop it while it downloads (realsize_test.go);
+	// here the import guard is what is tested.
+	setSizeMode(t, w, "off")
 	var prof map[string]any
 	pid := jsonNum(float64(w.profiles["HD-1080p"]))
 	expect(t, w.c.do("GET", "/api/v1/profiles/"+pid, nil, &prof), http.StatusOK)
@@ -196,6 +202,9 @@ func TestImportAnywayInAutomaticLeavesTheAudioCardForAPerson(t *testing.T) {
 	}}
 	w := newFilmWorld(t, []testfakes.Release{{Title: title, Size: 9 << 30, Age: 200 * time.Hour, Seeders: 40, TMDbID: testfakes.TidehouseID,
 		Files: []testfakes.TorrentFile{{Path: title + ".mkv", Size: 12 << 30}}}}, func(o *app.Options) { o.SubtitleProber = prober })
+	// The size check would stop it while it downloads (realsize_test.go);
+	// here the import guard is what is tested.
+	setSizeMode(t, w, "off")
 	var prof map[string]any
 	pid := jsonNum(float64(w.profiles["HD-1080p"]))
 	expect(t, w.c.do("GET", "/api/v1/profiles/"+pid, nil, &prof), http.StatusOK)
