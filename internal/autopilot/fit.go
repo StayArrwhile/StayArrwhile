@@ -12,7 +12,7 @@ import (
 
 // Files that don't fit their profile: Ask me raises one Needs you card
 // naming them, and its Replace asks the replace job for a copy that fits
-// each, at the file's own resolution, a few downloading at a time. Off
+// each, at the file's own resolution, a few at sea at a time. Off
 // raises nothing. The Films and Series filters, the title page's Replace
 // and Select mode work whatever the mode. Automatic replacing is planned
 // for a later release, once the check has run on real libraries; the
@@ -129,7 +129,7 @@ func (s *Service) fitCard(ctx context.Context, ms []library.Misfit, above int) C
 	}
 	return Card{
 		Key: fitCardKey, Area: AreaFit, ItemKind: "library", Title: title, Detail: detail,
-		NextStep: fmt.Sprintf("Replace %s with the best copy that fits, at the file's own resolution, %d downloading at a time. "+
+		NextStep: fmt.Sprintf("Replace %s with the best copy that fits, at the file's own resolution, %d at sea at a time. "+
 			"What each copy weighs is known once it's found. The files they replace go to %s.",
 			map[bool]string{true: "it", false: "them"}[n == 1], maxReplacing, bin),
 		Href: "/films?fit=misfit",
@@ -170,7 +170,7 @@ func (s *Service) resolveFit(ctx context.Context, c Card, action string) error {
 			return err
 		}
 		s.note(ctx, Entry{Area: AreaFit, ItemKind: "library", Title: fmt.Sprintf("%d files", n), Action: ActReplacing, Reason: "You chose Replace",
-			Detail: fmt.Sprintf("Looking for a copy that fits for %d files, %d downloading at a time.", n, maxReplacing)})
+			Detail: fmt.Sprintf("Looking for a copy that fits for %d files, %d at sea at a time.", n, maxReplacing)})
 		if s.ReplaceFits != nil {
 			s.ReplaceFits(ctx)
 		}

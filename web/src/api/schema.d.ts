@@ -4951,7 +4951,7 @@ export interface components {
                 upgradesBelowGb: number;
                 pauseUpgrades: boolean;
             };
-            /** @description Files that don't fit their profile (v0.4.5): Ask me raises one Needs you card naming them, whose Replace looks for a copy that fits each, at the file's own resolution, five downloading at a time; Off raises nothing. Replacing them by itself is planned for a later release. Left out of a save, it stays as it was. */
+            /** @description Files that don't fit their profile (v0.4.5): Ask me raises one Needs you card naming them, whose Replace looks for a copy that fits each, at the file's own resolution, five at sea at a time; Off raises nothing. Replacing them by itself is planned for a later release. Left out of a save, it stays as it was. */
             fit: {
                 /** @enum {string} */
                 mode: "off" | "ask";

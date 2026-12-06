@@ -5679,7 +5679,7 @@ type AutopilotSettings struct {
 		Mode AutopilotSettingsFallbackMode `json:"mode"`
 	} `json:"fallback"`
 
-	// Fit Files that don't fit their profile (v0.4.5): Ask me raises one Needs you card naming them, whose Replace looks for a copy that fits each, at the file's own resolution, five downloading at a time; Off raises nothing. Replacing them by itself is planned for a later release. Left out of a save, it stays as it was.
+	// Fit Files that don't fit their profile (v0.4.5): Ask me raises one Needs you card naming them, whose Replace looks for a copy that fits each, at the file's own resolution, five at sea at a time; Off raises nothing. Replacing them by itself is planned for a later release. Left out of a save, it stays as it was.
 	Fit struct {
 		Mode AutopilotSettingsFitMode `json:"mode"`
 	} `json:"fit"`
