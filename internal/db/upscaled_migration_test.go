@@ -98,7 +98,8 @@ func TestUpscaledFormatMigration(t *testing.T) {
 			profile(4, "Shows", "film"), profile(5, "HD-1080p", "film"), profile(6, "Films 4K", "film"),
 			profile(7, "Ultra-HD", "tv"), profile(8, "Lossless", "music"), profile(9, "TV HD-1080p", "film"),
 			profile(10, "Series 4K", "film"), profile(11, "Kids", "film"), profile(12, "Picky", "film"),
-			film(1, 1), film(2, 2), film(5, 5), film(6, 6), film(12, 12), series(5, 5), series(7, 7), series(10, 10),
+			profile(13, "Sonarr HD", "tv"),
+			film(1, 1), film(2, 2), film(5, 5), film(6, 6), film(12, 12), film(13, 13), series(5, 5), series(7, 7), series(10, 10),
 			`INSERT INTO settings (key, value_json, updated_at) VALUES ('profiles.defaults', '{"version":1,"filmProfileId":5,"seriesProfileId":11}', 1)`,
 			`INSERT INTO custom_formats (id, name, specs_json, created_at, updated_at) VALUES (1, 'HDR', '[]', 1, 1)`,
 			`INSERT INTO custom_formats (id, name, specs_json, created_at, updated_at) VALUES (2, 'Bad groups', '[{"name":"groups","implementation":"ReleaseGroupSpecification","value":"^(EVO|FPS|YIFY)$"}]', 1, 1)`,
@@ -143,6 +144,7 @@ func TestUpscaledFormatMigration(t *testing.T) {
 			10: {u, 0}, // only a series uses it
 			11: {u, 0}, // the series default, used by nothing yet
 			12: {u, i}, // scores its own upscale format (by a pattern of its own)
+			13: {u, i}, // kind tv from the *arr import, but a film uses it
 		} {
 			if gu, gi := score(t, d, p, decision.FormatUpscaled), score(t, d, p, decision.FormatInterpolated); gu != w[0] || gi != w[1] {
 				t.Errorf("profile %d scores Upscaled %d and Interpolated %d, want %d and %d", p, gu, gi, w[0], w[1])
@@ -160,9 +162,10 @@ func TestUpscaledFormatMigration(t *testing.T) {
 		}
 		for _, want := range []string{
 			"StayArrwhile now recognises AI-upscaled and frame-interpolated releases and scores them -10000, so they're never grabbed.",
-			"Upscaled went into Anime Films, Films 4K, HD-1080p, HD-1080p (Series), Kids, Picky, Series 4K, Shows, TV HD-1080p, TV Movies, Ultra-HD.",
-			"Interpolated went into your film profiles, Anime Films, Films 4K, HD-1080p, Picky, Shows, TV Movies, not your series ones",
+			"Upscaled went into Anime Films, Films 4K, HD-1080p, HD-1080p (Series), Kids, Picky, Series 4K, Shows, Sonarr HD, TV HD-1080p, TV Movies, Ultra-HD.",
+			"Interpolated went into your film profiles, Anime Films, Films 4K, HD-1080p, Picky, Shows, Sonarr HD, TV Movies, not your series ones",
 			"Change it in Profiles if you want them.",
+			"And a 2160p file whose name gives no source now counts below a named Blu-ray 1080p, so the upgrade search may replace it.",
 		} {
 			if !strings.Contains(detail, want) {
 				t.Errorf("notice %q doesn't say %q", detail, want)

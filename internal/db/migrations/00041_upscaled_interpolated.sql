@@ -11,12 +11,12 @@
 --     of its patterns, so a better reading reaches every install with the
 --     code rather than another migration;
 --   * a score of -10000 for Upscaled in every film and series profile
---     (kind film or tv), and for Interpolated in every film profile: kind
---     film, and used by a film, or used by no series and neither the series
---     default nor one of the default series profiles by name ("TV HD-1080p",
---     "TV Space Saver", "TV UHD-2160p", "Anime 1080p"). Live TV is broadcast
---     at 50 or 60 fps. A profile that already scores the format keeps its
---     own score;
+--     (kind film or tv), and for Interpolated in every film profile: one a
+--     film uses, whatever its kind, or one of kind film that no series uses
+--     and that is neither the series default nor one of the default series
+--     profiles by name ("TV HD-1080p", "TV Space Saver", "TV UHD-2160p",
+--     "Anime 1080p"). Live TV is broadcast at 50 or 60 fps. A profile that
+--     already scores the format keeps its own score;
 --   * a one-time Needs you notice naming the profiles each went into, and
 --     those whose own score was kept (an autopilot card, area notice);
 --   * the library's files scored again at the next start
@@ -57,10 +57,11 @@ SELECT p.id, 'Interpolated',
        NOT EXISTS (SELECT 1 FROM profile_format_scores s WHERE s.profile_id = p.id
                    AND s.custom_format_id = (SELECT id FROM custom_formats WHERE name = 'Interpolated'))
 FROM quality_profiles p
-WHERE p.kind = 'film'
+WHERE p.kind IN ('film', 'tv')
   AND EXISTS (SELECT 1 FROM custom_formats WHERE name = 'Interpolated')
   AND (EXISTS (SELECT 1 FROM films WHERE profile_id = p.id)
-       OR (NOT EXISTS (SELECT 1 FROM series WHERE profile_id = p.id)
+       OR (p.kind = 'film'
+           AND NOT EXISTS (SELECT 1 FROM series WHERE profile_id = p.id)
            AND p.id IS NOT (SELECT json_extract(value_json, '$.seriesProfileId') FROM settings WHERE key = 'profiles.defaults')
            AND p.name NOT IN ('TV HD-1080p', 'TV Space Saver', 'TV UHD-2160p', 'Anime 1080p')));
 
@@ -76,7 +77,8 @@ SELECT 'notice:upscaled', 'notice', 'Upscaled and interpolated releases aren''t 
               WHERE a.format = 'Interpolated' AND a.got = 1 ORDER BY p.name)), 'none') || ', not your series ones: live TV is 50 or 60 fps. '
          || COALESCE('Your own score was kept in ' || (SELECT group_concat(name, ', ') FROM (SELECT DISTINCT p.name FROM altered_scored a JOIN quality_profiles p ON p.id = a.profile_id
               WHERE a.got = 0 ORDER BY p.name)) || '. ', '')
-         || 'Change it in Profiles if you want them.',
+         || 'Change it in Profiles if you want them. '
+         || 'And a 2160p file whose name gives no source now counts below a named Blu-ray 1080p, so the upgrade search may replace it.',
        'Files already in your library are scored again: an upscaled or interpolated one shows under Doesn''t fit, where Replace with a copy that fits swaps it, for a lower quality if that is what fits.',
        '/profiles',
        '[{"action":"open","label":"Open Profiles"},{"action":"dismiss","label":"Got it","primary":true}]',
