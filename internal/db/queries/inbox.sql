@@ -3,21 +3,24 @@
 -- name: UpsertInboxUnit :one
 -- A look found it: new, or seen again. A unit whose files changed since
 -- (its stamp) is looked at again, unless it is being filed, was filed, is
--- being undone or is ignored.
+-- being undone, failed (its journal says where files it couldn't put back
+-- are) or is ignored.
 INSERT INTO music_inbox (root_folder_id, unit_key, path, name, loose, files, size, stamp, found_at, seen_at)
 VALUES (@root_folder_id, @unit_key, @path, @name, @loose, @files, @size, @stamp, @now, @now)
 ON CONFLICT (unit_key) DO UPDATE SET
     seen_at = excluded.seen_at, path = excluded.path, name = excluded.name, loose = excluded.loose,
     files = excluded.files, size = excluded.size,
-    state = CASE WHEN music_inbox.stamp <> excluded.stamp AND music_inbox.state NOT IN ('filing', 'filed', 'undoing', 'ignored')
+    state = CASE WHEN music_inbox.stamp <> excluded.stamp AND music_inbox.state NOT IN ('filing', 'filed', 'undoing', 'failed', 'ignored')
                  THEN 'new' ELSE music_inbox.state END,
-    stamp = CASE WHEN music_inbox.state IN ('filing', 'filed', 'undoing') THEN music_inbox.stamp ELSE excluded.stamp END
+    stamp = CASE WHEN music_inbox.state IN ('filing', 'filed', 'undoing', 'failed') THEN music_inbox.stamp ELSE excluded.stamp END
 RETURNING *;
 
--- name: SetInboxVerdict :exec
+-- name: SetInboxVerdict :execrows
+-- What a look found, only while the unit is still new or waiting: one the
+-- owner ignored (or changed) meanwhile keeps the owner's word.
 UPDATE music_inbox SET state = @state, note = @note, artist = @artist, album = @album, year = @year, found_from = @found_from,
     guesses_json = @guesses_json, plan_json = @plan_json, looked_at = @now
-WHERE id = @id;
+WHERE id = @id AND state IN ('new', 'waiting');
 
 -- name: SetInboxState :exec
 UPDATE music_inbox SET state = @state, note = @note WHERE id = @id;
@@ -30,9 +33,10 @@ SELECT * FROM music_inbox ORDER BY root_folder_id, name COLLATE NOCASE, id;
 
 -- name: DeleteInboxNotSeen :execrows
 -- Gone from an inbox that was read this look. A unit being filed, filed
--- (kept for its Undo) or being undone stays.
+-- (kept for its Undo), being undone or failed (its journal names files of
+-- it elsewhere) stays.
 DELETE FROM music_inbox
-WHERE root_folder_id = @root_folder_id AND seen_at < @before AND state NOT IN ('filing', 'filed', 'undoing');
+WHERE root_folder_id = @root_folder_id AND seen_at < @before AND state NOT IN ('filing', 'filed', 'undoing', 'failed');
 
 -- name: SetInboxJournal :exec
 -- A filing's state with its journal: every old and new path, saved before
@@ -54,8 +58,13 @@ UPDATE music_inbox SET state = 'filing', note = @note
 WHERE id = @id AND state IN ('sure', 'unsure') AND stamp = @stamp;
 
 -- name: ClaimInboxUndo :execrows
--- One Undo at a time, and only of a filed unit.
-UPDATE music_inbox SET state = 'undoing', note = @note WHERE id = @id AND state = 'filed';
+-- One Undo at a time, and only of a filed unit. It takes its key back
+-- while no unit dropped since has it, so a look while its files come back
+-- sees them as this unit, being undone, never as an album of their own.
+UPDATE music_inbox SET state = 'undoing', note = @note,
+    unit_key = CASE WHEN EXISTS (SELECT 1 FROM music_inbox AS o WHERE o.unit_key = @unit_key AND o.id <> @id)
+                    THEN music_inbox.unit_key ELSE @unit_key END
+WHERE id = @id AND state = 'filed';
 
 -- name: SetInboxUnitKey :execrows
 -- A filed unit gives its key up, so an album dropped again under the same

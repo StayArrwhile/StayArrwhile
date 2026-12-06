@@ -66,7 +66,9 @@ func TestMusicInboxModes(t *testing.T) {
 		t.Fatalf("filing through the API: %v", j)
 	}
 	// The owner picks a match for the unsure one.
-	expect(t, w.c.do("POST", fmt.Sprintf("/api/v1/music/inbox/%d/file", items["Saltmarsh - Salt Songs"].ID), map[string]any{"pick": 1}, &job2), http.StatusAccepted)
+	picked := storedGuesses(t, w, items["Saltmarsh - Salt Songs"].ID)[1]
+	expect(t, w.c.do("POST", fmt.Sprintf("/api/v1/music/inbox/%d/file", items["Saltmarsh - Salt Songs"].ID),
+		map[string]any{"groupMbid": picked.GroupMBID, "artistMbid": picked.ArtistMBID}, &job2), http.StatusAccepted)
 	if j := waitInboxJob(t, w.c, job2); j["status"] != "done" {
 		t.Fatalf("filing a picked match: %v", j)
 	}

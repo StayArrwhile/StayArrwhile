@@ -2,8 +2,10 @@ package inbox
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"strings"
 
 	dbgen "github.com/stayarrwhile/stayarrwhile/internal/db/gen"
 	"github.com/stayarrwhile/stayarrwhile/internal/jobs"
@@ -35,15 +37,66 @@ func (s *Service) Mode(ctx context.Context) string {
 	return mm.MusicInbox
 }
 
-// FileArgs are FileJob's: the unit and the guess picked (0, the best).
+// Pick is the match to file a unit as: a guess's release group and artist
+// (its groupMbid and artistMbid), as the owner saw it, found again in a
+// fresh look-up wherever MusicBrainz puts it now. Empty: the look's best
+// guess. Sure (automatic filing, and "File all sure"): only while the
+// fresh look-up is still sure, with that guess still its best.
+type Pick struct {
+	GroupMBID  string `json:"groupMbid,omitempty"`
+	ArtistMBID string `json:"artistMbid,omitempty"`
+	Sure       bool   `json:"sure,omitempty"`
+}
+
+// pinned is the guess a filing is to file, as the owner saw it: the one
+// picked, by its release group and artist, or the look's best.
+func pinned(row dbgen.MusicInbox, pick Pick) (Guess, bool) {
+	var shown []Guess
+	_ = json.Unmarshal([]byte(row.GuessesJson), &shown)
+	if pick.GroupMBID == "" {
+		if len(shown) == 0 {
+			return Guess{}, false
+		}
+		return shown[0], true
+	}
+	for _, g := range shown {
+		if strings.EqualFold(g.GroupMBID, pick.GroupMBID) && strings.EqualFold(g.ArtistMBID, pick.ArtistMBID) {
+			return g, true
+		}
+	}
+	return Guess{GroupMBID: pick.GroupMBID, ArtistMBID: pick.ArtistMBID}, true
+}
+
+// needsYou lets a claimed unit go after a refusal only the owner can
+// settle: a sure one becomes unsure, saying why, so Automatic doesn't try
+// it again at every look, and it waits in Needs you.
+func (s *Service) needsYou(ctx context.Context, row dbgen.MusicInbox, p *Problem) (Filed, error) {
+	state, note := row.State, row.Note
+	if state == StateSure {
+		state, note = StateUnsure, "Not filed: "+p.Detail
+	}
+	s.unclaim(ctx, row, state, note)
+	return Filed{}, p
+}
+
+// FileArgs are FileJob's: the unit and the match picked.
 type FileArgs struct {
-	ID   int64 `json:"id"`
-	Pick int   `json:"pick"`
+	ID int64 `json:"id"`
+	Pick
+}
+
+// OffProblem is a filing asked for while the inbox is off: Undo and
+// Ignore still work.
+func OffProblem() *Problem {
+	return &Problem{409, "The music inbox is off", "Filing from the music inbox is switched off.",
+		"Switch it to Ask me or Automatic in Settings › Files and naming, then file it."}
 }
 
 // FileSure files every sure album in the inbox, one at a time, each looked
-// up again first. One that can't be filed now stays, saying why.
-func (s *Service) FileSure(ctx context.Context, progress func(done, total int, name string)) (filed, left int, err error) {
+// up again first and filed only while it is still sure of the same match.
+// One that can't be filed now stays, saying why. auto: Automatic's, after
+// a look, which stops once the mode isn't Automatic any more.
+func (s *Service) FileSure(ctx context.Context, auto bool, progress func(done, total int, name string)) (filed, left int, err error) {
 	rows, err := s.DB.Q.ListInboxInState(ctx, StateSure)
 	if err != nil {
 		return 0, 0, fmt.Errorf("list the sure albums: %w", err)
@@ -52,10 +105,17 @@ func (s *Service) FileSure(ctx context.Context, progress func(done, total int, n
 		if ctx.Err() != nil {
 			return filed, left, ctx.Err()
 		}
+		// The owner may switch it while this runs: read before each album.
+		switch mode := s.Mode(ctx); {
+		case auto && mode != Automatic:
+			return filed, left, nil
+		case mode == Off:
+			return filed, left, OffProblem()
+		}
 		if progress != nil {
 			progress(i, len(rows), r.Name)
 		}
-		if _, err := s.File(ctx, r.ID, 0); err != nil {
+		if _, err := s.File(ctx, r.ID, Pick{Sure: true}); err != nil {
 			var p *Problem
 			if !errors.As(err, &p) {
 				return filed, left, err
@@ -79,6 +139,12 @@ func (s *Service) Ignore(ctx context.Context, id int64, ignore bool) (Item, erro
 	filedOrBusy := &Problem{409, "Filed", "It is filed, being filed or being undone.", "Undo it first, or wait a moment."}
 	if row.State == StateFiling || row.State == StateFiled || row.State == StateUndoing {
 		return Item{}, filedOrBusy
+	}
+	if row.State == StateFailed {
+		// Its journal is how the next start finds the files that aren't
+		// where they should be: it isn't let go of.
+		return Item{}, &Problem{409, "Files aren't back yet", "Some of its files couldn't be put back, and its note says where they are; they are put back at the next start.",
+			"Move them back yourself, or restart StayArrwhile; then ignore it if you want."}
 	}
 	state, note := StateIgnored, "Ignored: it stays in the inbox, and isn't filed or looked up."
 	if !ignore {
@@ -150,9 +216,13 @@ func (s *Service) registerFiling(q *jobs.Queue) {
 		return nil
 	}})
 	q.Register(jobs.Kind{Name: FileSureJob, Label: "File the sure albums from the music inbox", Pool: "metadata", Handler: func(ctx context.Context, r *jobs.Run) error {
-		filed, left, err := s.FileSure(ctx, func(done, total int, name string) {
+		filed, left, err := s.FileSure(ctx, false, func(done, total int, name string) {
 			r.Progress(ctx, float64(done)/float64(max(total, 1)), fmt.Sprintf("Filing %d of %d · %s", done+1, total, name))
 		})
+		var p *Problem
+		if errors.As(err, &p) {
+			return jobs.Permanent(err) // switched off: it needs the owner, not time
+		}
 		if err != nil {
 			return err
 		}

@@ -30,7 +30,8 @@ import (
 //     it is still a match to file and its files are as the look read them.
 //   - Nothing is ever overwritten. Each file goes to its new name with a
 //     hard link, which refuses a name that is taken; where links aren't
-//     allowed, with fsx.RenameNoReplace, which refuses too. Across disks
+//     allowed, or a link can't be told from a copy (it is taken back
+//     first), with fsx.RenameNoReplace, which refuses too. Across disks
 //     nothing moves: the unit waits, saying so. Only ordinary files are
 //     filed, never a link to a file elsewhere.
 //   - The original stays until the filing is verified and recorded: a
@@ -38,7 +39,10 @@ import (
 //     same bytes under its new name. A file is told from any other by its
 //     size and modification time as it left, never by "same file" alone.
 //   - A whole unit goes, or none of it: a failure puts back every file
-//     placed so far and records nothing.
+//     placed so far and records nothing. A file that can't be put back
+//     stays in the unit's journal, the unit "failed", its note saying
+//     where each such file is, and the next start tries again; "nothing
+//     was filed" is said only when it is so.
 //   - Each file is in the unit's journal before it is touched, so a stop
 //     part-way is put right at the next start (Recover).
 //   - It works in the album's turn, as an import or a move does, with the
@@ -60,6 +64,7 @@ type Disk struct {
 	Link   func(from, to string) error // a hard link, refusing a taken name
 	Move   func(from, to string) error // a move refusing a taken name (fsx.RenameNoReplace)
 	Remove func(path string) error
+	Lstat  func(path string) (fs.FileInfo, error) // a name's details, not what a link points to
 }
 
 func (d Disk) orDefaults() Disk {
@@ -71,6 +76,9 @@ func (d Disk) orDefaults() Disk {
 	}
 	if d.Remove == nil {
 		d.Remove = os.Remove
+	}
+	if d.Lstat == nil {
+		d.Lstat = os.Lstat
 	}
 	return d
 }
@@ -119,6 +127,11 @@ type Journal struct {
 	PreviousState    string   `json:"previousState"`
 	PreviousNote     string   `json:"previousNote"`
 	OriginalsRemoved bool     `json:"originalsRemoved"`
+	// UndoFailed: an Undo failed part-way and couldn't file again every
+	// file it had moved back; the unit is "failed", its records kept, and
+	// the next start files them again. Otherwise a "failed" unit's Placed
+	// are the files a filing couldn't put back.
+	UndoFailed bool `json:"undoFailed,omitempty"`
 }
 
 // Filed is what a filing did, in a line.
@@ -142,14 +155,18 @@ func (p *Problem) Error() string { return p.Title + ": " + p.Detail }
 
 var errStopping = &Problem{503, "Stopping", "StayArrwhile is stopping, so nothing new is filed or undone.", "Try again once it has started."}
 
-// File files a unit as its guess number pick (0, the best). It claims the
-// unit first, then looks it up again, so it files what is there now, as
-// MusicBrainz says now.
-func (s *Service) File(ctx context.Context, id int64, pick int) (Filed, error) {
+// File files a unit as the match picked (Pick), refusing while the inbox
+// is off. It claims the unit first, then looks it up again, so it files
+// what is there now, as MusicBrainz says now, and only as the match the
+// owner saw.
+func (s *Service) File(ctx context.Context, id int64, pick Pick) (Filed, error) {
 	if !s.begin() {
 		return Filed{}, errStopping
 	}
 	defer s.inflight.Done()
+	if s.Mode(ctx) == Off {
+		return Filed{}, OffProblem()
+	}
 	row, err := s.DB.Q.GetInboxUnit(ctx, id)
 	if err != nil {
 		return Filed{}, &Problem{404, "Not in the inbox", "That album isn't in the music inbox (any more).", "Look again."}
@@ -181,7 +198,7 @@ func (s *Service) unclaim(ctx context.Context, row dbgen.MusicInbox, state, note
 }
 
 // fileClaimed checks the claimed unit again, then files it.
-func (s *Service) fileClaimed(ctx context.Context, row dbgen.MusicInbox, pick int) (Filed, error) {
+func (s *Service) fileClaimed(ctx context.Context, row dbgen.MusicInbox, pick Pick) (Filed, error) {
 	asWas := func() { s.unclaim(ctx, row, row.State, row.Note) }
 	root, err := s.DB.Q.GetRootFolder(ctx, row.RootFolderID)
 	if err != nil {
@@ -208,19 +225,35 @@ func (s *Service) fileClaimed(ctx context.Context, row dbgen.MusicInbox, pick in
 		asWas()
 		return Filed{}, &Problem{502, "MusicBrainz didn't answer", err.Error(), "Try again in a minute."}
 	}
-	if pick < 0 || pick >= len(v.Guesses) {
-		asWas()
-		return Filed{}, &Problem{422, "No such match", fmt.Sprintf("It has %d %s now.", len(v.Guesses), plural(len(v.Guesses), "match", "matches")), "Look again."}
-	}
 	if v.State == StateHad {
 		s.unclaim(ctx, row, StateNew, v.Note)
 		return Filed{}, &Problem{409, "In the library already", v.Note, "Ignore it."}
 	}
-	g := v.Guesses[pick]
+	pin, ok := pinned(row, pick)
+	if !ok {
+		return s.needsYou(ctx, row, &Problem{422, "No match to file it as", "It has no match to file it as.", "Pick a match, or look again."})
+	}
+	at := -1
+	for i, g := range v.Guesses {
+		if strings.EqualFold(g.GroupMBID, pin.GroupMBID) && strings.EqualFold(g.ArtistMBID, pin.ArtistMBID) {
+			at = i
+			break
+		}
+	}
+	if at < 0 {
+		what := "That match"
+		if pin.Album != "" {
+			what = pin.Album + " by " + pin.Artist
+		}
+		return s.needsYou(ctx, row, &Problem{409, "Not a match now", what + " isn't a match for it now, as MusicBrainz answers.", "Look again, then pick a match."})
+	}
+	if pick.Sure && (v.State != StateSure || at != 0) {
+		return s.needsYou(ctx, row, &Problem{409, "Not sure now", "It isn't sure now: " + strings.TrimSpace(v.Note), "Pick a match, or file it as it is."})
+	}
+	g := v.Guesses[at]
 	lib := Library{Root: filepath.FromSlash(root.Path), Inbox: s.InboxOf(root.Path), MM: mm, ArtistPath: s.artistPath(ctx)}
 	if plan := PlanFor(lib, g, af); len(plan.Problems) > 0 {
-		asWas()
-		return Filed{}, &Problem{409, "Can't be filed as planned", strings.Join(plan.Problems, " "), "Move what's in the way, then try again."}
+		return s.needsYou(ctx, row, &Problem{409, "Can't be filed as planned", strings.Join(plan.Problems, " "), "Move what's in the way, then try again."})
 	}
 	return s.file(ctx, root, row, g, lib, af)
 }
@@ -244,21 +277,39 @@ func (s *Service) unitNow(ctx context.Context, root dbgen.RootFolder, row dbgen.
 // turn, the plan again, the journal, the files, the check, the records,
 // then the originals.
 func (s *Service) file(ctx context.Context, root dbgen.RootFolder, row dbgen.MusicInbox, g Guess, lib Library, af *importer.AlbumFolder) (Filed, error) {
-	asWas := func() { s.unclaim(ctx, row, row.State, row.Note) }
 	ar, added, err := s.ensureArtist(ctx, root, g)
 	if err != nil {
-		asWas()
+		s.unclaim(ctx, row, row.State, row.Note)
 		return Filed{}, err
+	}
+	// An artist added for the filing stays when it fails (as after an
+	// Undo), following nothing: it is said.
+	stays := ""
+	if added {
+		stays = fmt.Sprintf(" The artist it added, %s, stays in the library, following nothing.", ar.Name)
+	}
+	// refuse: only the owner can settle it; later: it can be tried again.
+	refuse := func(p *Problem) (Filed, error) {
+		p.Detail += stays
+		return s.needsYou(ctx, row, p)
+	}
+	later := func(p *Problem) (Filed, error) {
+		p.Detail += stays
+		s.unclaim(ctx, row, row.State, strings.TrimSpace(row.Note+stays))
+		return Filed{}, p
 	}
 	al, err := s.ensureAlbum(ctx, ar, g)
 	if err != nil {
-		asWas()
+		var p *Problem
+		if errors.As(err, &p) {
+			return refuse(p)
+		}
+		s.unclaim(ctx, row, row.State, strings.TrimSpace(row.Note+stays))
 		return Filed{}, err
 	}
 	unlock, ok := s.turn(ctx, al.ID)
 	if !ok {
-		asWas()
-		return Filed{}, &Problem{409, "Busy right now", al.Title + "'s files are being imported or moved right now.", "File it again once that has finished."}
+		return later(&Problem{409, "Busy right now", al.Title + "'s files are being imported or moved right now.", "File it again once that has finished."})
 	}
 	defer unlock()
 	// The plan again, now the artist is in the library (its own folder,
@@ -266,30 +317,34 @@ func (s *Service) file(ctx context.Context, root dbgen.RootFolder, row dbgen.Mus
 	lib.ArtistPath = func(string) (string, bool) { return ar.Path, ar.Path != "" }
 	plan := PlanFor(lib, g, af)
 	if len(plan.Problems) > 0 {
-		asWas()
-		return Filed{}, &Problem{409, "Can't be filed as planned", strings.Join(plan.Problems, " "), "Move what's in the way, then try again."}
+		return refuse(&Problem{409, "Can't be filed as planned", strings.Join(plan.Problems, " "), "Move what's in the way, then try again."})
 	}
 	j := Journal{Plan: plan, UnitKey: row.UnitKey, ArtistID: ar.ID, ArtistAdded: added, AlbumID: al.ID, MonitoredBefore: al.Monitored != 0,
 		Placing: true, PreviousState: row.State, PreviousNote: row.Note}
 	// From here a cancel waits for the end: files can't stop half-way.
 	ctx = context.WithoutCancel(ctx)
 	if err := s.journal(ctx, row.ID, StateFiling, "Being filed", j); err != nil {
-		asWas()
+		s.unclaim(ctx, row, row.State, strings.TrimSpace(row.Note+stays))
 		return Filed{}, err
 	}
 	d := s.Disk.orDefaults()
 	if err := s.place(ctx, d, row.ID, &j, af); err != nil {
-		s.putBack(d, &j)
-		s.restore(ctx, row, j, "It couldn't be filed, and nothing was: "+err.Error())
-		return Filed{}, &Problem{409, "Not filed", err.Error(), "Nothing was moved. Fix what's named, then file it again."}
+		if j.PreviousState == StateSure {
+			j.PreviousState = StateUnsure // it needs the owner: Automatic doesn't try it again at every look
+		}
+		if left := s.putBackOrKeep(ctx, d, row, &j, "It couldn't be filed ("+err.Error()+")", "It couldn't be filed, and nothing was: "+err.Error()+".", stays); len(left) > 0 {
+			return Filed{}, notAllBack(err.Error()+".", left, stays)
+		}
+		return Filed{}, &Problem{409, "Not filed", err.Error() + "." + stays, "Nothing was moved. Fix what's named, then file it again."}
 	}
 	j.Placing = false
 	j.Monitored = j.Complete || j.MonitoredBefore
 	j.FiledAt = s.Clock.Now().UnixMilli()
 	summary := s.summary(j, g)
 	if err := s.record(ctx, row, &j, summary); err != nil {
-		s.putBack(d, &j)
-		s.restore(ctx, row, j, "It couldn't be recorded, so its files were put back: "+err.Error())
+		if left := s.putBackOrKeep(ctx, d, row, &j, "It couldn't be recorded ("+err.Error()+")", "It couldn't be recorded, so its files were put back: "+err.Error()+".", stays); len(left) > 0 {
+			return Filed{}, notAllBack("It couldn't be recorded: "+err.Error()+".", left, stays)
+		}
 		return Filed{}, fmt.Errorf("record the filing: %w", err)
 	}
 	s.removeOriginals(ctx, d, row, &j, summary)
@@ -360,8 +415,9 @@ func (s *Service) journal(ctx context.Context, id int64, state, note string, j J
 // original until the filing is recorded, and checks each one. Each file is
 // in the journal before it is touched.
 func (s *Service) place(ctx context.Context, d Disk, id int64, j *Journal, af infos) error {
+	linkless := false // a link here couldn't be told from a copy: the rest are moved
 	for _, m := range j.Moves {
-		src, err := os.Lstat(m.From)
+		src, err := d.Lstat(m.From)
 		if err != nil {
 			return fmt.Errorf("%s isn't in the inbox any more", filepath.Base(m.From))
 		}
@@ -376,27 +432,65 @@ func (s *Service) place(ctx context.Context, d Disk, id int64, j *Journal, af in
 			j.Placed = j.Placed[:len(j.Placed)-1] // not touched
 			return fmt.Errorf("couldn't note the filing: %w", err)
 		}
-		how, err := placeOne(d, m)
-		var arrived *arrivedError
-		if errors.As(err, &arrived) {
-			// What is at the new name came from elsewhere, nothing of this
-			// filing's (the link or the move refused before placing anything):
-			// its entry goes, so putting back never takes that file, even an
-			// exact copy of this one.
-			j.Placed = j.Placed[:len(j.Placed)-1]
-			if jerr := s.journal(ctx, id, StateFiling, "Being filed", *j); jerr != nil {
-				s.Log.Warn("music inbox: note a file that arrived", "to", m.To, "err", jerr)
-			}
-		}
-		if err != nil {
-			return err // otherwise its entry stays: putting back tells what, if anything, is ours
-		}
-		j.Placed[len(j.Placed)-1].How = how
-		if err := s.verify(m, how, src, af); err != nil {
+		if err := s.placeChecked(ctx, d, id, j, af, &linkless); err != nil {
 			return err
 		}
 	}
 	return nil
+}
+
+// placeChecked places the journal's last file and checks it. A link that
+// can't be told to be the file (a share that can't say two names are one
+// file, and doesn't count links either) is taken back and the file moved
+// instead, and so are the rest of the unit's (linkless).
+func (s *Service) placeChecked(ctx context.Context, d Disk, id int64, j *Journal, af infos, linkless *bool) error {
+	last := len(j.Placed) - 1
+	p := j.Placed[last]
+	m := Move{From: p.From, To: p.To}
+	how, err := placeOne(d, m, *linkless)
+	if err == nil && how == "link" {
+		j.Placed[last].How = how
+		if err = s.verify(d, j.Placed[last], af); !errors.Is(err, errCantTell) {
+			return err
+		}
+		if where := s.takeBack(d, j.Placed[last]); where != "" {
+			return fmt.Errorf("%s can't be told to be the file that left the inbox, and couldn't be taken back", filepath.Base(p.To))
+		}
+		s.Log.Info("music inbox: a link here can't be told from a copy; the album's files are moved instead", "to", p.To)
+		*linkless = true
+		j.Placed[last].How = ""
+		how, err = placeOne(d, m, true)
+	}
+	var arrived *arrivedError
+	if errors.As(err, &arrived) {
+		if s.secondName(d, p) {
+			// The file itself is at the new name: a link whose answer was
+			// lost and asked again ("already exists"). It is this filing's.
+			how, err = "link", nil
+		} else {
+			// What is at the new name came from elsewhere, nothing of this
+			// filing's (the link or the move refused before placing
+			// anything): its entry goes, so putting back never takes that
+			// file, even an exact copy of this one.
+			j.Placed = j.Placed[:last]
+			if jerr := s.journal(ctx, id, StateFiling, "Being filed", *j); jerr != nil {
+				s.Log.Warn("music inbox: note a file that arrived", "to", m.To, "err", jerr)
+			}
+		}
+	}
+	if err != nil {
+		return err // otherwise its entry stays: putting back tells what, if anything, is ours
+	}
+	j.Placed[last].How = how
+	return s.verify(d, j.Placed[last], af)
+}
+
+// secondName says whether a new name is the inbox file itself, under a
+// second name, as it left: a link.
+func (s *Service) secondName(d Disk, p Placed) bool {
+	a, errA := d.Lstat(p.From)
+	b, errB := d.Lstat(p.To)
+	return errA == nil && errB == nil && p.is(a) && p.is(b) && fsx.Same(a, b)
 }
 
 // arrivedError: a file came to a new name before this filing could put
@@ -408,17 +502,20 @@ func (e *arrivedError) Error() string {
 }
 
 // placeOne links a file to its new name, or moves it there where links
-// aren't allowed; neither replaces anything.
-func placeOne(d Disk, m Move) (string, error) {
+// aren't allowed (or can't be told from copies: linkless); neither
+// replaces anything.
+func placeOne(d Disk, m Move, linkless bool) (string, error) {
 	inTheWay := &arrivedError{to: m.To}
 	acrossDisks := fmt.Errorf("the inbox and %s are on different disks, and filing only moves within one", filepath.Dir(m.To))
-	switch err := d.Link(m.From, m.To); {
-	case err == nil:
-		return "link", nil
-	case errors.Is(err, fs.ErrExist):
-		return "", inTheWay
-	case crossDevice(err):
-		return "", acrossDisks
+	if !linkless {
+		switch err := d.Link(m.From, m.To); {
+		case err == nil:
+			return "link", nil
+		case errors.Is(err, fs.ErrExist):
+			return "", inTheWay
+		case crossDevice(err):
+			return "", acrossDisks
+		}
 	}
 	switch err := d.Move(m.From, m.To); {
 	case err == nil:
@@ -432,20 +529,27 @@ func placeOne(d Disk, m Move) (string, error) {
 	}
 }
 
-// verify checks a placed file is the one that left: for a link, the same
-// file as far as can be told (fsx.Same: never "same file" alone); for a
-// move, the same size and time; and it still reads as the same length.
-func (s *Service) verify(m Move, how string, src os.FileInfo, af infos) error {
-	dst, err := os.Lstat(m.To)
+// errCantTell: a link's two names can't be told to be one file.
+var errCantTell = errors.New("can't be told to be the file that left the inbox")
+
+// verify checks a placed file is the one that left: the same size and
+// time; for a link, also the same file as far as can be told (fsx.Same:
+// never "same file" alone), with the inbox name's details read again after
+// the link, so a share that can't say two names are one file can show
+// both have two links; and it still reads as the same length.
+func (s *Service) verify(d Disk, p Placed, af infos) error {
+	m := Move{From: p.From, To: p.To}
+	dst, err := d.Lstat(m.To)
 	if err != nil {
 		return fmt.Errorf("%s isn't where it was put: %w", filepath.Base(m.To), err)
 	}
-	same := dst.Mode().IsRegular() && dst.Size() == src.Size() && dst.ModTime().Equal(src.ModTime())
-	if how == "link" {
-		same = same && fsx.Same(src, dst)
-	}
-	if !same {
+	if !p.is(dst) {
 		return fmt.Errorf("%s can't be told to be the file that left the inbox", filepath.Base(m.To))
+	}
+	if p.How == "link" {
+		if src, err := d.Lstat(m.From); err != nil || !p.is(src) || !fsx.Same(src, dst) {
+			return fmt.Errorf("%s %w", filepath.Base(m.To), errCantTell)
+		}
 	}
 	want, ok := af.Info(m.From)
 	if !ok {
@@ -489,24 +593,31 @@ func (s *Service) makeFolders(dir string, j *Journal) error {
 
 // record writes the filing in one transaction: the files against the album,
 // the album monitored only when complete, the History line, the unit filed
-// (its key given up, so an album dropped again under its name is new).
+// (its key given up, so an album dropped again under its name is new). The
+// files are read first: nothing on disk is read while the write is held.
 func (s *Service) record(ctx context.Context, row dbgen.MusicInbox, j *Journal, summary string) error {
 	moves := make([]map[string]string, len(j.Placed))
+	type facts struct {
+		size, quality int64
+		info          string
+	}
+	read := make([]facts, len(j.Placed))
 	for i, p := range j.Placed {
 		moves[i] = map[string]string{"from": filepath.ToSlash(p.From), "to": filepath.ToSlash(p.To)}
+		st, err := os.Lstat(p.To)
+		if err != nil {
+			return err
+		}
+		qid, info := s.trackFacts(p.To)
+		read[i] = facts{size: st.Size(), quality: qid, info: info}
 	}
 	data, _ := json.Marshal(map[string]any{"what": "inbox", "unit": row.ID, "moves": moves, "complete": j.Complete, "monitored": j.Monitored,
 		"artistAdded": j.ArtistAdded, "release": j.Release, "label": summary})
 	now := j.FiledAt
 	return s.DB.Tx(ctx, func(q *dbgen.Queries) error {
 		for i, p := range j.Placed {
-			st, err := os.Lstat(p.To)
-			if err != nil {
-				return err
-			}
-			qid, info := s.trackFacts(p.To)
-			mf, err := q.CreateMediaFile(ctx, dbgen.CreateMediaFileParams{Kind: "track", ItemID: j.AlbumID, Path: filepath.ToSlash(p.To), Size: st.Size(),
-				QualityID: qid, RevisionVersion: 1, SceneName: row.Name, LanguagesJson: "[]", MediainfoJson: info, DateAdded: now})
+			mf, err := q.CreateMediaFile(ctx, dbgen.CreateMediaFileParams{Kind: "track", ItemID: j.AlbumID, Path: filepath.ToSlash(p.To), Size: read[i].size,
+				QualityID: read[i].quality, RevisionVersion: 1, SceneName: row.Name, LanguagesJson: "[]", MediainfoJson: read[i].info, DateAdded: now})
 			if err != nil {
 				return fmt.Errorf("record %s: %w", filepath.Base(p.To), err)
 			}
@@ -606,12 +717,12 @@ func (s *Service) removeOriginal(d Disk, p *Placed) bool {
 		p.Removed = true // a move left no inbox name
 		return true
 	}
-	a, errA := os.Lstat(p.From)
+	a, errA := d.Lstat(p.From)
 	if errors.Is(errA, fs.ErrNotExist) {
 		p.Removed = true
 		return true
 	}
-	b, errB := os.Lstat(p.To)
+	b, errB := d.Lstat(p.To)
 	switch {
 	case errA != nil:
 		return false // the share didn't answer: next time

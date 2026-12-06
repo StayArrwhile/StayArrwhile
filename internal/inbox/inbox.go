@@ -15,6 +15,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"log/slog"
+	"os"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -173,6 +174,12 @@ func (s *Service) Look(ctx context.Context, progress func(done, total int, name 
 				return sum, err
 			}
 		}
+		// What's gone is forgotten only when the inbox itself is there: a
+		// missing one is a share not mounted yet as often as an empty inbox,
+		// and forgetting would lose what the owner ignored.
+		if st, err := os.Stat(inbox); err != nil || !st.IsDir() {
+			continue
+		}
 		if _, err := s.DB.Q.DeleteInboxNotSeen(ctx, dbgen.DeleteInboxNotSeenParams{RootFolderID: root.ID, Before: start}); err != nil {
 			s.Log.Warn("music inbox: forget what's gone", "inbox", inbox, "err", err)
 		}
@@ -190,7 +197,8 @@ func (s *Service) changed() {
 }
 
 // lookAt records one unit and, when it's new or its files changed,
-// identifies and plans it.
+// identifies and plans it. What it finds is written only while the unit
+// is still new or waiting: one the owner ignored meanwhile stays ignored.
 func (s *Service) lookAt(ctx context.Context, root dbgen.RootFolder, u Unit, id *Identifier, lib Library, sum *Summary) error {
 	now := s.Clock.Now()
 	row, err := s.DB.Q.UpsertInboxUnit(ctx, dbgen.UpsertInboxUnitParams{RootFolderID: root.ID, UnitKey: u.Key, Path: filepath.ToSlash(u.Path),
@@ -203,7 +211,8 @@ func (s *Service) lookAt(ctx context.Context, root dbgen.RootFolder, u Unit, id 
 	}
 	if why := s.stillBusy(ctx, u, now); why != "" {
 		sum.Waiting++
-		return s.DB.Q.SetInboxState(ctx, dbgen.SetInboxStateParams{ID: row.ID, State: StateWaiting, Note: why})
+		_, err := s.DB.Q.SetInboxStateIf(ctx, dbgen.SetInboxStateIfParams{ID: row.ID, State: StateWaiting, Note: why, Was: row.State})
+		return err
 	}
 	v, af, err := id.Identify(ctx, u)
 	if err != nil {
@@ -212,8 +221,9 @@ func (s *Service) lookAt(ctx context.Context, root dbgen.RootFolder, u Unit, id 
 		}
 		// MusicBrainz didn't answer: the unit is looked at next time.
 		s.Log.Warn("music inbox: identify", "name", u.Name, "err", err)
-		return s.DB.Q.SetInboxState(ctx, dbgen.SetInboxStateParams{ID: row.ID, State: StateNew,
-			Note: "MusicBrainz didn't answer; it's looked up again at the next look."})
+		_, err := s.DB.Q.SetInboxStateIf(ctx, dbgen.SetInboxStateIfParams{ID: row.ID, State: StateNew,
+			Note: "MusicBrainz didn't answer; it's looked up again at the next look.", Was: row.State})
+		return err
 	}
 	sum.Looked++
 	plan := []byte("{}")
@@ -224,6 +234,16 @@ func (s *Service) lookAt(ctx context.Context, root dbgen.RootFolder, u Unit, id 
 		}
 		plan, _ = json.Marshal(p)
 	}
+	if len(af.Problems) > 0 {
+		v.Note += fmt.Sprintf(" %d %s couldn't be read and stay in the inbox: %s.", len(af.Problems), plural(len(af.Problems), "file", "files"),
+			strings.Join(af.Problems, "; "))
+	}
+	guesses, _ := json.Marshal(v.Guesses)
+	n, err := s.DB.Q.SetInboxVerdict(ctx, dbgen.SetInboxVerdictParams{ID: row.ID, State: v.State, Note: strings.TrimSpace(v.Note), Artist: v.Artist,
+		Album: v.Album, Year: int64(v.Year), FoundFrom: v.From, GuessesJson: string(guesses), PlanJson: string(plan), Now: now.UnixMilli()})
+	if err != nil || n == 0 {
+		return err // n == 0: the owner changed it meanwhile (ignored it), and their word holds
+	}
 	switch v.State {
 	case StateSure:
 		sum.Sure++
@@ -232,13 +252,7 @@ func (s *Service) lookAt(ctx context.Context, root dbgen.RootFolder, u Unit, id 
 	case StateUnknown:
 		sum.Unknown++
 	}
-	if len(af.Problems) > 0 {
-		v.Note += fmt.Sprintf(" %d %s couldn't be read and stay in the inbox: %s.", len(af.Problems), plural(len(af.Problems), "file", "files"),
-			strings.Join(af.Problems, "; "))
-	}
-	guesses, _ := json.Marshal(v.Guesses)
-	return s.DB.Q.SetInboxVerdict(ctx, dbgen.SetInboxVerdictParams{ID: row.ID, State: v.State, Note: strings.TrimSpace(v.Note), Artist: v.Artist,
-		Album: v.Album, Year: int64(v.Year), FoundFrom: v.From, GuessesJson: string(guesses), PlanJson: string(plan), Now: now.UnixMilli()})
+	return nil
 }
 
 // stillBusy says why a unit isn't looked at yet: changed lately, or a
@@ -311,8 +325,10 @@ func (s *Service) Register(q *jobs.Queue) {
 			return err
 		}
 		line := sum.line()
-		if mode == Automatic {
-			filed, left, err := s.FileSure(ctx, func(done, total int, name string) {
+		// The mode again: the owner may have switched it during the look
+		// (FileSure reads it again before each album too).
+		if s.Mode(ctx) == Automatic {
+			filed, left, err := s.FileSure(ctx, true, func(done, total int, name string) {
 				r.Progress(ctx, 0.99, fmt.Sprintf("Filing %d of %d · %s", done+1, total, name))
 			})
 			if err != nil {
