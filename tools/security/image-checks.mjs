@@ -28,7 +28,8 @@
 // the fakes (it may reach only them). A name looked up or an address tried
 // that the test didn't give it is a finding.
 //
-// Every tool is an official image, pinned by digest below. Trivy and Syft
+// Every tool is an official image, pinned by digest below (kept current from
+// deploy/tool-images.Dockerfile and ci.Dockerfile: tools/ci/image-pins.mjs). Trivy and Syft
 // read the image through the Docker socket. Nothing here contacts the
 // owner's real services; Trivy fetches its vulnerability database.
 import { spawn, spawnSync } from 'node:child_process'
@@ -37,7 +38,7 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 export const PINS = {
-  trivy: 'aquasec/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb',
+  trivy: 'aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36',
   syft: 'anchore/syft:v1.57.2@sha256:e97e20b6e6d1699c60296b66ab337941724f9bd06ac279d893eda89601fc4b2a',
   zap: 'ghcr.io/zaproxy/zaproxy:2.17.0@sha256:9624669db72f54d86c4b46a7064518bd9bf79d8c61a4c31befa9923489f328af',
   coredns: 'coredns/coredns:1.15.0@sha256:0a9d8c8ddf34347eb59aad9a8784f0710de88d6d112726d11d271f9bc6daca26',
