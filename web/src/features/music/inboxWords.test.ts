@@ -10,7 +10,8 @@ describe('Music inbox words', () => {
     expect(inboxTone('waiting').words).toBe('Waiting')
     expect(inboxTone('filed').words).toBe('Filed')
     expect(inboxTone('undoing')).toEqual({ tone: 'progress', words: 'Being undone' })
-    expect(inboxTone('failed')).toEqual({ tone: 'error', words: 'Not filed' })
+    // Failed: files a filing (or an Undo) couldn't put back; the note says where.
+    expect(inboxTone('failed')).toEqual({ tone: 'error', words: 'Files out of place' })
   })
   it('puts a sure album under Needs you in Ask me, and waiting in Automatic', () => {
     expect(inboxGroup({ state: 'sure' }, 'ask')).toBe('needs')

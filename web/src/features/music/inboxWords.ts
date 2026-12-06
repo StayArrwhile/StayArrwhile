@@ -22,7 +22,8 @@ export function inboxTone(state: InboxItem['state']): { tone: Tone; words: strin
     case 'undoing':
       return { tone: 'progress', words: 'Being undone' }
     case 'failed':
-      return { tone: 'error', words: 'Not filed' }
+      // Files a filing or an Undo couldn't put back: the note says where.
+      return { tone: 'error', words: 'Files out of place' }
     case 'ignored':
       return { tone: 'idle', words: 'Ignored' }
   }

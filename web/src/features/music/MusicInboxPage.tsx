@@ -12,7 +12,7 @@ import {
 } from '@/api/inbox'
 import { jobQuery } from '@/api/queries'
 import { Button, InboxIcon } from '@/components/primitives'
-import { Page, PageHead, Pill, Section } from '@/components/v2'
+import { Page, PageHead, Pill, Section, Skeleton } from '@/components/v2'
 import { ErrorPanel, InlineProblem } from '@/features/shell/ErrorPanel'
 import { usePageTitle } from '@/features/shell/usePageTitle'
 import { formatBytes } from '@/lib/format'
@@ -36,6 +36,16 @@ export function MusicInboxPage() {
   const look = useInboxLook()
   const fileSure = useFileSureFromInbox()
   const [jobId, setJobId] = useState(0)
+  // What the last Undo said: kept here, as the album moves between sections.
+  const [said, setSaid] = useState('')
+  const onJob = (id: number) => {
+    setSaid('')
+    setJobId(id)
+  }
+  const onSaid = (text: string) => {
+    setJobId(0)
+    setSaid(text)
+  }
   const job = useQuery(jobQuery(jobId)).data
   if (data.error)
     return (
@@ -63,7 +73,7 @@ export function MusicInboxPage() {
                 variant="primary"
                 busy={fileSure.isPending}
                 disabled={busy}
-                onClick={() => fileSure.mutate(undefined, { onSuccess: (j) => setJobId(j.id) })}
+                onClick={() => fileSure.mutate(undefined, { onSuccess: (j) => onJob(j.id) })}
               >
                 File all sure ({sure})
               </Button>
@@ -72,7 +82,7 @@ export function MusicInboxPage() {
               variant="secondary"
               busy={look.isPending}
               disabled={mode === 'off' || busy}
-              onClick={() => look.mutate(undefined, { onSuccess: (j) => setJobId(j.id) })}
+              onClick={() => look.mutate(undefined, { onSuccess: (j) => onJob(j.id) })}
             >
               Look now
             </Button>
@@ -91,7 +101,20 @@ export function MusicInboxPage() {
         {busy ? <span className="text-teal">◐ {job?.message || 'Waiting to start…'}</span> : null}
         {job?.status === 'done' ? <span className="text-ok">● {job.message}</span> : null}
         {job?.status === 'failed' ? <span className="text-error-text">✕ {job.message}</span> : null}
+        {said ? <span className="text-ok">● {said}</span> : null}
       </p>
+      {data.isPending ? (
+        <div className="flex flex-col gap-3" aria-busy="true">
+          <span className="sr-only" role="status">
+            Reading the music inbox…
+          </span>
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="rounded-card border border-line p-4">
+              <Skeleton shape="text" lines={3} />
+            </div>
+          ))}
+        </div>
+      ) : null}
       {GROUPS.map(({ group, title }) => {
         const rows = items.filter((i) => inboxGroup(i, mode) === group)
         if (rows.length === 0) return null
@@ -100,7 +123,7 @@ export function MusicInboxPage() {
             <ul className="m-0 flex list-none flex-col gap-3 p-0">
               {rows.map((it) => (
                 <li key={it.id}>
-                  <InboxRow item={it} onJob={setJobId} />
+                  <InboxRow item={it} filing={mode !== 'off'} onJob={onJob} onSaid={onSaid} />
                 </li>
               ))}
             </ul>
@@ -112,13 +135,32 @@ export function MusicInboxPage() {
   )
 }
 
-function InboxRow({ item, onJob }: { item: InboxItem; onJob: (id: number) => void }) {
+/**
+ * One album. filing: the inbox isn't Off, so it can be filed (Off keeps
+ * Undo and Ignore). A guess is filed by its release group and artist,
+ * never by its place in the list.
+ */
+function InboxRow({
+  item,
+  filing,
+  onJob,
+  onSaid,
+}: {
+  item: InboxItem
+  filing: boolean
+  onJob: (id: number) => void
+  onSaid: (text: string) => void
+}) {
   const file = useFileFromInbox()
   const ignore = useIgnoreInInbox()
   const undo = useUndoInboxFiling()
   const t = inboxTone(item.state)
   const plan = item.plan
   const canFile = item.state === 'sure' || item.state === 'unsure'
+  const filingThis = (g?: { groupMbid: string; artistMbid: string }) =>
+    file.isPending &&
+    (file.variables?.groupMbid ?? '') === (g?.groupMbid ?? '') &&
+    (file.variables?.artistMbid ?? '') === (g?.artistMbid ?? '')
   return (
     <article
       aria-labelledby={`inbox-${item.id}`}
@@ -135,25 +177,32 @@ function InboxRow({ item, onJob }: { item: InboxItem; onJob: (id: number) => voi
       </div>
       {item.state === 'unsure' && item.guesses.length > 0 ? (
         <ul className="m-0 flex list-none flex-col gap-2 p-0" aria-label={`What ${item.name} may be`}>
-          {item.guesses.map((g, i) => (
+          {item.guesses.map((g) => (
             <li key={`${g.groupMbid}-${g.artistMbid}`} className="flex flex-wrap items-center gap-2.5">
               <span className="min-w-0 flex-1 text-sm">{g.why}</span>
-              <Button
-                variant="secondary"
-                size="sm"
-                busy={file.isPending}
-                onClick={() => file.mutate({ id: item.id, pick: i }, { onSuccess: (j) => onJob(j.id) })}
-              >
-                File as this
-                <span className="sr-only">
-                  : {g.album}, {g.artist}
-                </span>
-              </Button>
+              {filing ? (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  busy={filingThis(g)}
+                  onClick={() =>
+                    file.mutate(
+                      { id: item.id, groupMbid: g.groupMbid, artistMbid: g.artistMbid },
+                      { onSuccess: (j) => onJob(j.id) },
+                    )
+                  }
+                >
+                  File as this
+                  <span className="sr-only">
+                    : {g.album}, {g.artist}
+                  </span>
+                </Button>
+              ) : null}
             </li>
           ))}
         </ul>
       ) : null}
-      {plan && plan.moves.length > 0 && item.state !== 'filed' ? (
+      {plan && plan.moves.length > 0 && canFile ? (
         <details className="text-sm">
           <summary className="cursor-pointer font-semibold">
             Where the files go ({plan.moves.length}
@@ -169,10 +218,10 @@ function InboxRow({ item, onJob }: { item: InboxItem; onJob: (id: number) => voi
         </details>
       ) : null}
       <div className="flex flex-wrap items-center gap-2.5">
-        {item.state === 'sure' ? (
+        {filing && item.state === 'sure' ? (
           <Button
             variant="primary"
-            busy={file.isPending}
+            busy={filingThis()}
             aria-label={`File it (${item.name})`}
             onClick={() => file.mutate({ id: item.id }, { onSuccess: (j) => onJob(j.id) })}
           >
@@ -184,12 +233,13 @@ function InboxRow({ item, onJob }: { item: InboxItem; onJob: (id: number) => voi
             variant="secondary"
             busy={undo.isPending}
             aria-label={`Undo (${item.name})`}
-            onClick={() => undo.mutate(item.id)}
+            onClick={() => undo.mutate(item.id, { onSuccess: (d) => onSaid(d.summary) })}
           >
             Undo
           </Button>
         ) : null}
-        {canFile || item.state === 'unknown' || item.state === 'had' || item.state === 'failed' ? (
+        {/* A failed one isn't ignored: its note says where its files are, and the next start puts them back. */}
+        {canFile || item.state === 'unknown' || item.state === 'had' ? (
           <Button
             variant="quiet"
             busy={ignore.isPending}
@@ -200,11 +250,6 @@ function InboxRow({ item, onJob }: { item: InboxItem; onJob: (id: number) => voi
           </Button>
         ) : null}
       </div>
-      {undo.data ? (
-        <p role="status" className="t-small m-0">
-          ● {undo.data.summary}
-        </p>
-      ) : null}
       <InlineProblem error={file.error ?? ignore.error ?? undo.error} />
     </article>
   )

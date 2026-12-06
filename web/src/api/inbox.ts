@@ -31,12 +31,21 @@ export function useInboxLook() {
   return useMutation({ mutationFn: () => unwrap(api.POST('/music/inbox/look')), onSuccess: done })
 }
 
-/** Files one album as its best guess, or the guess picked. Answers with the job. */
+/**
+ * Files one album as the look's best guess, or the guess picked, named by
+ * its release group and artist (never its place in the list, which a fresh
+ * look-up may order differently). Answers with the job.
+ */
 export function useFileFromInbox() {
   const done = useDone()
   return useMutation({
-    mutationFn: (v: { id: number; pick?: number }) =>
-      unwrap(api.POST('/music/inbox/{id}/file', { params: { path: { id: v.id } }, body: { pick: v.pick } })),
+    mutationFn: (v: { id: number; groupMbid?: string; artistMbid?: string }) =>
+      unwrap(
+        api.POST('/music/inbox/{id}/file', {
+          params: { path: { id: v.id } },
+          body: { groupMbid: v.groupMbid, artistMbid: v.artistMbid },
+        }),
+      ),
     onSuccess: done,
   })
 }

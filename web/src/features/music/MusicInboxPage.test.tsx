@@ -13,6 +13,9 @@ const server = vi.hoisted(() => ({
   ignores: [] as unknown[],
   undos: [] as number[],
   sure: 0,
+  hold: false, // filing never answers
+  never: false, // the list never answers
+  afterUndo: undefined as unknown, // the list once an Undo is done
 }))
 
 const base: InboxItem = {
@@ -124,7 +127,8 @@ vi.mock('@/api/inbox', async () => {
   return {
     inboxQuery: rq.queryOptions({
       queryKey: ['inbox', 'list'],
-      queryFn: () => Promise.resolve(server.list as InboxList),
+      queryFn: () =>
+        server.never ? new Promise<InboxList>(() => {}) : Promise.resolve(server.list as InboxList),
     }),
     useInboxLook: () => rq.useMutation({ mutationFn: () => Promise.resolve(job) }),
     useFileSureFromInbox: () =>
@@ -138,7 +142,7 @@ vi.mock('@/api/inbox', async () => {
       rq.useMutation({
         mutationFn: (v: unknown) => {
           server.files.push(v)
-          return Promise.resolve(job)
+          return server.hold ? new Promise<typeof job>(() => {}) : Promise.resolve(job)
         },
       }),
     useIgnoreInInbox: () =>
@@ -148,13 +152,20 @@ vi.mock('@/api/inbox', async () => {
           return Promise.resolve(base)
         },
       }),
-    useUndoInboxFiling: () =>
-      rq.useMutation({
+    useUndoInboxFiling: () => {
+      const qc = rq.useQueryClient()
+      return rq.useMutation({
         mutationFn: (id: number) => {
           server.undos.push(id)
           return Promise.resolve({ summary: 'Undone: its 8 files are back in the inbox.' })
         },
-      }),
+        onSuccess: () => {
+          // As the server: the album is back in the inbox, and the list says so.
+          if (server.afterUndo) server.list = server.afterUndo
+          void qc.invalidateQueries({ queryKey: ['inbox'] })
+        },
+      })
+    },
   }
 })
 
@@ -164,6 +175,7 @@ async function show(list: unknown) {
   server.ignores = []
   server.undos = []
   server.sure = 0
+  server.afterUndo = undefined
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   const router = createRouter({
     routeTree: createRootRoute({ component: MusicInboxPage }),
@@ -204,17 +216,69 @@ describe('Music inbox', () => {
     expect(row).toHaveTextContent('Not sure')
     const guesses = within(row).getByRole('list', { name: 'What Saltmarsh - Salt Songs may be' })
     expect(within(guesses).getAllByRole('listitem')).toHaveLength(2)
-    await userEvent.click(within(row).getAllByRole('button', { name: /^File as this/ })[1]!)
-    await waitFor(() => expect(server.files).toEqual([{ id: 2, pick: 1 }]))
+    const buttons = within(row).getAllByRole('button', { name: /^File as this/ })
+    await userEvent.click(buttons[1]!)
+    // The guess is named by its release group and artist, never its place in the list.
+    await waitFor(() => expect(server.files).toEqual([{ id: 2, groupMbid: 'g302', artistMbid: 'a302' }]))
     await userEvent.click(within(row).getByRole('button', { name: 'Ignore Saltmarsh - Salt Songs' }))
     await waitFor(() => expect(server.ignores).toEqual([{ id: 2, ignore: true }]))
   })
 
-  it('undoes a filed album, and says so', async () => {
+  it('shows only the guess being filed as busy', async () => {
+    server.hold = true
+    await show({ mode: 'ask', items: [unsure] })
+    const row = await screen.findByRole('article', { name: 'Saltmarsh - Salt Songs' })
+    const buttons = within(row).getAllByRole('button', { name: /^File as this/ })
+    await userEvent.click(buttons[1]!)
+    await waitFor(() => expect(buttons[1]).toHaveAttribute('aria-busy', 'true'))
+    expect(buttons[0]).not.toHaveAttribute('aria-busy')
+    server.hold = false
+  })
+
+  it('undoes a filed album, and says so, also once it has moved to Needs you', async () => {
     await show({ mode: 'automatic', items: [filed] })
     const section = await screen.findByRole('region', { name: 'Filed' })
+    server.afterUndo = {
+      mode: 'automatic',
+      items: [{ ...filed, state: 'unsure', note: 'Undone.', guesses: unsure.guesses }],
+    }
     await userEvent.click(within(section).getByRole('button', { name: 'Undo (Tidewater)' }))
     await waitFor(() => expect(server.undos).toEqual([3]))
-    expect(await within(section).findByText(/back in the inbox/)).toBeInTheDocument()
+    const needs = await screen.findByRole('region', { name: 'Needs you' })
+    expect(within(needs).getByRole('article', { name: 'Tidewater' })).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Filed' })).not.toBeInTheDocument()
+    expect(screen.getByText(/back in the inbox/)).toBeInTheDocument()
+  })
+
+  it('while off, offers no filing, but keeps Undo and Ignore', async () => {
+    await show({ mode: 'off', items: [base, unsure, filed] })
+    await screen.findByRole('article', { name: 'Glass Weather' })
+    expect(screen.queryByRole('button', { name: /^File it/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^File as this/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^File all sure/ })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Undo (Tidewater)' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Ignore Glass Weather' })).toBeInTheDocument()
+  })
+
+  it('offers no Ignore for an album whose files are out of place, and says where they are', async () => {
+    const failed: InboxItem = {
+      ...base,
+      id: 4,
+      name: 'Brightwater',
+      state: 'failed',
+      note: "It couldn't be filed, and 1 file couldn't be put back in the inbox: 01.flac is at /media/music/Brightwater/01.flac.",
+    }
+    await show({ mode: 'ask', items: [failed] })
+    const row = await screen.findByRole('article', { name: 'Brightwater' })
+    expect(row).toHaveTextContent('/media/music/Brightwater/01.flac')
+    expect(within(row).queryByRole('button')).not.toBeInTheDocument()
+  })
+
+  it('shows the shape of the inbox while it is read', async () => {
+    server.never = true
+    await show({ mode: 'ask', items: [] })
+    expect(await screen.findByText('Reading the music inbox…')).toBeInTheDocument()
+    expect(document.querySelector('[data-skeleton]')).not.toBeNull()
+    server.never = false
   })
 })

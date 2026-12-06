@@ -91,3 +91,24 @@ func TestSetupSteps(t *testing.T) {
 		t.Fatalf("%+v", st)
 	}
 }
+
+// The music inbox is Off on a fresh install, said as "off" (the API's
+// choices have no empty one), and so is an empty value saved before.
+func TestTheMusicInboxIsOffOnAFreshInstall(t *testing.T) {
+	ctx := context.Background()
+	s := New(dbtest.Open(t), clock.Real{})
+	mm, err := s.MediaManagement(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if mm.MusicInbox != "off" {
+		t.Errorf("a fresh install's music inbox: %q", mm.MusicInbox)
+	}
+	mm.MusicInbox = ""
+	if err := s.SaveMediaManagement(ctx, nil, mm); err != nil {
+		t.Fatal(err)
+	}
+	if mm, err = s.MediaManagement(ctx); err != nil || mm.MusicInbox != "off" {
+		t.Errorf("an empty value saved before reads %q (%v)", mm.MusicInbox, err)
+	}
+}

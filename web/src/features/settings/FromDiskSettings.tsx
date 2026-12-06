@@ -38,7 +38,7 @@ export function FromDiskSettings({ s, edit }: { s: MM; edit: (p: Partial<MM>) =>
         <SegmentedControl
           label="Music inbox"
           items={modes}
-          value={s.musicInbox ?? 'off'}
+          value={s.musicInbox || 'off'}
           onChange={(v) => edit({ musicInbox: v as MM['musicInbox'] })}
         />
         <p className="t-small m-0 max-w-[72ch]">
