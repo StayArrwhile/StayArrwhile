@@ -76,7 +76,7 @@ func (j *Jobs) searchOneWanted(ctx context.Context, kind string, id int64) (titl
 		if err != nil {
 			return fmt.Sprintf("album %d", id), false, err
 		}
-		res, err := j.S.AutoAlbum(ctx, id)
+		res, err := j.S.autoAlbum(ctx, id, passWait) // a list of albums is a pass
 		return al.Title, err == nil && res.Grabbed != "", err
 	}
 }

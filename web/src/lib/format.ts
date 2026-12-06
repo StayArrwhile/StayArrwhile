@@ -7,7 +7,7 @@ export function safeZone(tz: string | undefined): string {
   const z = tz || 'UTC'
   const hit = zoneCache.get(z)
   if (hit) return hit
-  let ok = 'UTC'
+  let ok: string
   try {
     new Intl.DateTimeFormat('en-GB', { timeZone: z })
     ok = z

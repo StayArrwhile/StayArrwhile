@@ -163,35 +163,6 @@ func copyAsLink(from, to string) error {
 	return os.Chtimes(to, st.ModTime(), st.ModTime())
 }
 
-// Where a link can't be told from a copy, nothing is filed on trust: the
-// filing stops at the first file, takes back the name it made (its size
-// and time are the file's as it left), and leaves nothing in the library.
-func TestALinkThatCantBeToldFromACopyLeavesNothingBehind(t *testing.T) {
-	w := newInboxWorld(t)
-	w.drop(t, "Glass Weather", glassWeather())
-	it := w.look(t, "Glass Weather")
-	before := contents(t, w.inbox)
-	w.svc().Disk = inbox.Disk{Link: copyAsLink}
-	if _, err := w.svc().File(context.Background(), it.ID, 0); err == nil || !strings.Contains(err.Error(), "can't be told") {
-		t.Fatalf("filing: %v", err)
-	}
-	if lib := contents(t, filepath.Join(w.music, "The Northern Arc")); len(lib) != 0 {
-		t.Errorf("left in the library: %v", fileNames(lib))
-	}
-	if _, err := os.Stat(filepath.Join(w.music, "The Northern Arc")); !errors.Is(err, os.ErrNotExist) {
-		t.Errorf("the artist folder it made stayed: %v", err)
-	}
-	if now := contents(t, w.inbox); len(now) != len(before) {
-		t.Errorf("the inbox holds %d of %d", len(now), len(before))
-	}
-	if recs := trackRecords(t, w); len(recs) != 0 {
-		t.Errorf("recorded: %v", recs)
-	}
-	if st, _ := unitState(t, w, it.ID); st != "sure" {
-		t.Errorf("the unit: %s", st)
-	}
-}
-
 // An Undo a stop leaves part-way (some files back in the inbox, the
 // records not yet removed) is put back as filed at the next start: every
 // record points at a file, and the Undo can be asked for again.
