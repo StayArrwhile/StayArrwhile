@@ -135,6 +135,9 @@ func (s *Service) Speed() int64 {
 
 // Poll checks every client once and returns how many downloads are active.
 func (s *Service) Poll(ctx context.Context) (int, error) {
+	// Before any client is asked: a VPN guard resume numbered above this
+	// may have come after a client's answer (pausedByGuard).
+	asOf := s.resumeCount()
 	rows, err := s.DB.Q.ListActiveDownloads(ctx)
 	if err != nil {
 		return 0, fmt.Errorf("list queue: %w", err)
@@ -228,7 +231,7 @@ func (s *Service) Poll(ctx context.Context) (int, error) {
 			if !ok && lookup != nil {
 				continue
 			}
-			s.cleanUp(ctx, cfg, d, it, ok)
+			s.cleanUp(ctx, cfg, d, it, ok, asOf)
 		}
 	}
 	s.mu.Lock()

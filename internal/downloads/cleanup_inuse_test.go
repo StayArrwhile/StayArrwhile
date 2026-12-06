@@ -51,7 +51,7 @@ func TestACrossSeedKeepsTheFolderAClientDroppedTorrentLeft(t *testing.T) {
 			w.fc.items = []client.Item{{ID: "crossseedhashb", Title: "Northlight 2024 (cross-seed)",
 				OutputPath: filepath.ToSlash(filepath.Join(nl, tc.path)), Category: "stayarr-films.cross-seed"}}
 			d, _ := w.s.DB.Q.GetDownload(ctx, 1)
-			w.s.cleanUp(ctx, cfg, d, client.Item{}, false)
+			w.s.cleanUp(ctx, cfg, d, client.Item{}, false, 0)
 			d, _ = w.s.DB.Q.GetDownload(ctx, 1)
 			if _, err := os.Stat(nl); err != nil {
 				t.Fatalf("the folder a cross-seed still seeds from was deleted: %v; note %q", err, d.CleanupNote)
@@ -73,7 +73,7 @@ func TestACrossSeedKeepsTheFilesWhenSeedingEnds(t *testing.T) {
 	d, _ := w.s.DB.Q.GetDownload(ctx, 1)
 	own := client.Item{ID: d.DownloadID, OutputPath: filepath.ToSlash(nl), State: client.Completed, SeedingDone: true, Category: "stayarr-films"}
 	w.fc.items = []client.Item{own, {ID: "crossseedhashb", Title: "Northlight 2024 (cross-seed)", OutputPath: filepath.ToSlash(nl), Category: "cross-seed"}}
-	w.s.cleanUp(ctx, cfg, d, own, true)
+	w.s.cleanUp(ctx, cfg, d, own, true, 0)
 	if len(w.fc.removed) != 1 || w.fc.removed[0] != d.DownloadID {
 		t.Fatalf("asked the client to remove %v, want the torrent only", w.fc.removed)
 	}
@@ -96,14 +96,14 @@ func TestACleanUpWaitsWhenTheClientCantSayWhatItHas(t *testing.T) {
 	w.s.clients[w.cfg.ID] = fc
 	cfg, _ := w.s.DB.Q.GetDownloadClient(ctx, 1)
 	d, _ := w.s.DB.Q.GetDownload(ctx, 1)
-	w.s.cleanUp(ctx, cfg, d, client.Item{}, false)
+	w.s.cleanUp(ctx, cfg, d, client.Item{}, false, 0)
 	d, _ = w.s.DB.Q.GetDownload(ctx, 1)
 	if _, err := os.Stat(nl); err != nil || d.Cleanup != "waiting" {
 		t.Fatalf("folder %v, cleanup %q note %q", err, d.Cleanup, d.CleanupNote)
 	}
 	// Once it answers, and nothing uses the folder, it goes.
 	fc.failAll = false
-	w.s.cleanUp(ctx, cfg, d, client.Item{}, false)
+	w.s.cleanUp(ctx, cfg, d, client.Item{}, false, 0)
 	d, _ = w.s.DB.Q.GetDownload(ctx, 1)
 	if _, err := os.Stat(nl); !errors.Is(err, os.ErrNotExist) || d.Cleanup != "removed" {
 		t.Fatalf("folder %v, cleanup %q note %q", err, d.Cleanup, d.CleanupNote)
