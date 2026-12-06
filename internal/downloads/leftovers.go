@@ -127,7 +127,7 @@ func (s *Service) findLeftovers(ctx context.Context) (Leftovers, error) {
 		guards[cfg.ID] = s.guardFor(ctx, cfg, held)
 		saves.folders = append(saves.folders, guards[cfg.ID].folders...)
 	}
-	seen := map[string]bool{}
+	listed := map[string]bool{} // a folder two clients share is listed once
 	for _, cfg := range clients {
 		rows := rowsOf[cfg.ID]
 		if len(rows) == 0 {
@@ -135,6 +135,12 @@ func (s *Service) findLeftovers(ctx context.Context) (Leftovers, error) {
 		}
 		if cfg.Enabled == 0 {
 			out.Skipped = append(out.Skipped, cfg.Name+" is turned off, so its folders weren't looked at.")
+			continue
+		}
+		if guards[cfg.ID].failed {
+			// Without every folder it saves into, a category's folder could
+			// be taken for a leftover and deleted whole.
+			out.Skipped = append(out.Skipped, cfg.Name+" couldn't say which folders it saves into, so its folders weren't looked at.")
 			continue
 		}
 		// Every download the client has, in any category: their files are
@@ -148,13 +154,14 @@ func (s *Service) findLeftovers(ctx context.Context) (Leftovers, error) {
 			key string
 			d   dbgen.Download
 		}
-		var at []rowAt // newest first
+		var at []rowAt // each download's own entry, newest first
 		folders := []string{}
+		seen := map[string]bool{}
 		guard := guards[cfg.ID]
 		for _, d := range rows {
 			local := filepath.Clean(filepath.FromSlash(s.LocalPath(ctx, cfg.ID, d.OutputPath)))
-			at = append(at, rowAt{pathKey(local), d})
 			own := ownEntry(guard, d, local)
+			at = append(at, rowAt{pathKey(own), d})
 			parent := filepath.Dir(own)
 			if !namedAfter(filepath.Base(own), d.Title) || filepath.Dir(parent) == parent || seen[pathKey(parent)] {
 				continue
@@ -172,15 +179,15 @@ func (s *Service) findLeftovers(ctx context.Context) (Leftovers, error) {
 			}
 			for _, e := range entries {
 				name := e.Name()
-				if strings.HasPrefix(name, ".") || strings.HasPrefix(name, "@") || strings.HasPrefix(name, "#") {
+				if systemEntry(name) {
 					continue // the system's own (.DS_Store, @eaDir, #recycle)
 				}
 				if strings.HasPrefix(name, "_UNPACK_") {
 					continue // SABnzbd is unpacking into it
 				}
 				p := filepath.Join(folder, name)
-				if saves.clientFolder(p) {
-					continue // a folder a client saves into (a category's), or one holding one
+				if listed[pathKey(p)] || saves.clientFolder(p) {
+					continue // listed already, or a folder a client saves into (a category's) or one holding one
 				}
 				// The client's own when an item's files are at it, inside it
 				// (a one-file torrent in a folder: qBittorrent's content_path
@@ -189,14 +196,19 @@ func (s *Service) findLeftovers(ctx context.Context) (Leftovers, error) {
 				if _, used := s.itemAt(ctx, cfg, items, p, ""); used || s.insideLibrary(ctx, p) != "" {
 					continue
 				}
-				// The download whose files were at it or inside it.
+				// The download whose own entry it is: that entry, and nothing
+				// around it. A folder that merely holds a download's files was
+				// handed whole to that download, with whatever else was in it.
 				var d dbgen.Download
 				known := false
 				for _, r := range at {
-					if k := pathKey(p); r.key == k || strings.HasPrefix(r.key, k+string(filepath.Separator)) {
+					if r.key == pathKey(p) {
 						d, known = r.d, true
 						break
 					}
+				}
+				if _, holds := held[pathKey(p)]; !known && holds {
+					continue // a folder holding downloads' files, not one download's own
 				}
 				if known && isActive(d.Status) {
 					continue // the queue still has it
@@ -214,6 +226,7 @@ func (s *Service) findLeftovers(ctx context.Context) (Leftovers, error) {
 					l.Wait, l.WaitUntil = s.waitFor(changed)
 				}
 				out.Items = append(out.Items, l)
+				listed[pathKey(p)] = true
 				out.Total += l.Size
 				if l.Kind == LeftImported {
 					out.Imported += l.Size
@@ -380,6 +393,9 @@ func (s *Service) removeLeftover(ctx context.Context, l Leftover, by string) err
 	if root := s.insideLibrary(ctx, p); root != "" {
 		return fmt.Errorf("%s is inside the library folder %s, so it was kept", l.Name, root)
 	}
+	if why := s.stillOwn(ctx, l, p); why != "" {
+		return fmt.Errorf("%s was kept: %s; look again", l.Name, why)
+	}
 	if err := os.RemoveAll(p); err != nil {
 		return fmt.Errorf("delete %s: %w", l.Name, err)
 	}
@@ -397,6 +413,28 @@ func (s *Service) removeLeftover(ctx context.Context, l Leftover, by string) err
 		}
 	}
 	return nil
+}
+
+// stillOwn checks a download's leftover again just before it is deleted
+// ("" when it may go): no download on its way uses it now, and when it is
+// the folder around the download's files (ownEntry), everything in it is
+// still named after the download. The look may be minutes old.
+func (s *Service) stillOwn(ctx context.Context, l Leftover, p string) string {
+	if l.DownloadID == 0 {
+		return "" // no one's: a person chose it, one at a time
+	}
+	d, err := s.DB.Q.GetDownload(ctx, l.DownloadID)
+	if err != nil {
+		return "its download couldn't be read"
+	}
+	if other := s.sharedWith(ctx, d, p); other != "" {
+		return "the download " + other + " uses it now"
+	}
+	local := filepath.Clean(filepath.FromSlash(s.LocalPath(ctx, d.ClientID, d.OutputPath)))
+	if d.OutputPath != "" && pathKey(p) == pathKey(filepath.Dir(local)) {
+		return onlyItsOwn(p, d.Title)
+	}
+	return ""
 }
 
 func isActive(status string) bool {

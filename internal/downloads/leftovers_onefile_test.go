@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	dbgen "github.com/stayarrwhile/stayarrwhile/internal/db/gen"
 	"github.com/stayarrwhile/stayarrwhile/internal/downloads/client"
@@ -121,12 +122,21 @@ func TestARegrabOfTheSameReleaseIsOneLeftover(t *testing.T) {
 // Remove all imported never takes a folder holding a file that was never a
 // download's: a category's folder under the save folder that the client
 // didn't name, with a short title the folder's name starts with ("movies"
-// for "Movie"), and someone's own file in it.
+// for "Movie"), and someone's own file in it. The save folder is looked
+// at too (another download, let go of, sat straight in it), so the folder
+// is among what the look sees, and only the download's own file goes.
 func TestRemoveAllImportedNeverTakesAFolderWithSomeoneElsesFiles(t *testing.T) {
 	ctx := context.Background()
 	w := newLeftWorld(t)
 	w.saves() // the save folder and StayArrwhile's categories only
-	catDir := filepath.Join(filepath.Dir(w.cat), "movies")
+	save := filepath.Dir(w.cat)
+	top := "Northlight.2024.1080p.BluRay.x264-SPARKS"
+	topDir := filepath.Join(save, top)
+	file(t, filepath.Join(topDir, top+".mkv"), 1000)
+	libN := filepath.Join(w.lib, "Northlight (2024)", "Northlight (2024).mkv")
+	file(t, libN, 1000)
+	w.download(t, 2, top, "imported", 1, topDir, libN)
+	catDir := filepath.Join(save, "movies")
 	one := filepath.Join(catDir, "Movie.mkv")
 	file(t, one, 1000)
 	stranger := filepath.Join(catDir, "holiday-2019.mp4")
@@ -134,20 +144,33 @@ func TestRemoveAllImportedNeverTakesAFolderWithSomeoneElsesFiles(t *testing.T) {
 	lib := filepath.Join(w.lib, "Movie (2024)", "Movie (2024).mkv")
 	file(t, lib, 1000)
 	w.download(t, 1, "Movie", "imported", 1, one, lib)
+	touch(t, save, statusNow.Add(-2*time.Hour))
 	found, err := w.s.FindLeftovers(ctx, true)
 	if err != nil {
 		t.Fatal(err)
 	}
+	got := map[string]string{}
 	for _, l := range found.Items {
-		if pathKey(filepath.FromSlash(l.Path)) == pathKey(catDir) {
-			t.Fatalf("the category folder is listed: %+v", l)
+		got[pathKey(filepath.FromSlash(l.Path))] = l.Kind
+	}
+	want := map[string]string{pathKey(topDir): LeftImported, pathKey(one): LeftImported, pathKey(stranger): LeftUnknown}
+	if len(got) != len(want) {
+		t.Fatalf("leftovers %+v, want the two downloads' own entries and the stranger's file", found.Items)
+	}
+	for k, kind := range want {
+		if got[k] != kind {
+			t.Fatalf("leftovers %+v: %s should be %s", found.Items, k, kind)
 		}
 	}
-	if _, _, err := w.s.RemoveImportedLeftovers(ctx, "a person"); err != nil {
-		t.Fatal(err)
+	removed, _, err := w.s.RemoveImportedLeftovers(ctx, "a person")
+	if err != nil || len(removed) != 2 {
+		t.Fatalf("removed %+v, %v; want the two downloads' own entries", removed, err)
 	}
 	if _, err := os.Stat(stranger); err != nil {
 		t.Fatalf("Remove all imported took a file that was never a download's: %v", err)
+	}
+	if _, err := os.Stat(one); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("the download's own file is still there: %v", err)
 	}
 }
 
@@ -319,12 +342,23 @@ func TestOwnEntryTakesOnlyItsOwnFolder(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// One level at most: a folder named after the release, in another.
+	// Nested deeper than one folder (a folder named after the release, in
+	// another): no folder is taken; the file is the entry, the safe choice.
 	deep := in(w, title, title, title+".mkv")
 	file(t, deep, 10)
 	g := w.s.guardFor(ctx, cfg, holders([]entryAt{{1, pathKey(deep), false}}))
-	if got := ownEntry(g, dbgen.Download{ID: 1, Title: title}, deep); got != filepath.Dir(deep) {
-		t.Fatalf("own entry %s, want one level up only: %s", got, filepath.Dir(deep))
+	if got := ownEntry(g, dbgen.Download{ID: 1, Title: title}, deep); got != deep {
+		t.Fatalf("own entry %s, want the file itself: %s", got, deep)
+	}
+	// A folder only a second copy's number longer is still the release's;
+	// one whose name only starts with the title isn't.
+	for name, want := range map[string]bool{title + ".1": true, title + ".12": true, title + ".PROPER": false, title + "-x": false} {
+		local := in(w, name, title+".mkv")
+		file(t, local, 10)
+		g := w.s.guardFor(ctx, cfg, holders([]entryAt{{1, pathKey(local), false}}))
+		if got := ownEntry(g, dbgen.Download{ID: 1, Title: title}, local) == filepath.Dir(local); got != want {
+			t.Errorf("the folder %s taken: %v, want %v", name, got, want)
+		}
 	}
 	// A file not named after the release stays itself.
 	other := in(w, title, "movie.mkv")

@@ -79,6 +79,9 @@ type ownGuard struct {
 	// folders are every folder the client saves into, as path keys; nil
 	// when the client can't list them all, and then no folder is taken.
 	folders []string
+	// failed is set when the client lists its folders but its answer
+	// failed: its folders aren't looked at at all (findLeftovers).
+	failed bool
 	// roots are the library's root folders (unknown: no folder is taken).
 	roots      []dbgen.RootFolder
 	rootsKnown bool
@@ -100,6 +103,7 @@ func (s *Service) guardFor(ctx context.Context, cfg dbgen.DownloadClient, held m
 	}
 	folders, err := fc.DownloadFolders(ctx)
 	if err != nil || len(folders) == 0 {
+		g.failed = true
 		return g
 	}
 	g.folders = []string{}
@@ -130,13 +134,40 @@ func (g ownGuard) clientFolder(p string) bool {
 	return false
 }
 
+// systemEntry is a name the system keeps in folders (.DS_Store, @eaDir,
+// #recycle): the look passes over it, and it says nothing about whose a
+// folder is.
+func systemEntry(name string) bool {
+	return strings.HasPrefix(name, ".") || strings.HasPrefix(name, "@") || strings.HasPrefix(name, "#")
+}
+
+// releaseFolder reports whether a folder's name is the release's own, as a
+// client names a torrent's folder: the whole name, letters and digits
+// alike, or with a number the client added for a second copy (".1").
+// namedAfter's prefix test is too loose for a folder that may be deleted
+// whole: "uploads" starts with "Up".
+func releaseFolder(folder, title string) bool {
+	f, t := normName(folder), normName(title)
+	if t == "" || !strings.HasPrefix(f, t) {
+		return false
+	}
+	for _, r := range f[len(t):] {
+		if r < '0' || r > '9' {
+			return false
+		}
+	}
+	return true
+}
+
 // ownEntry is download d's own entry, from local, where the client says its
-// files are: local itself, or the folder it is in when local is a file or
-// folder named after d in a folder named after d that ownRefused allows.
-// Never more than one level up.
+// files are: local itself, or the folder it is in when local is named after
+// d and the folder is d's own by name (releaseFolder), isn't itself in a
+// folder named after d (a one-file torrent nested deeper keeps its file:
+// the safe choice), and ownRefused allows it. Never more than one level up.
 func ownEntry(g ownGuard, d dbgen.Download, local string) string {
 	parent := filepath.Dir(local)
-	if filepath.Dir(parent) == parent || !namedAfter(filepath.Base(local), d.Title) || !namedAfter(filepath.Base(parent), d.Title) {
+	if filepath.Dir(parent) == parent || !namedAfter(filepath.Base(local), d.Title) || !releaseFolder(filepath.Base(parent), d.Title) ||
+		namedAfter(filepath.Base(filepath.Dir(parent)), d.Title) {
 		return local
 	}
 	if ownRefused(g, d, local, parent) != "" {
@@ -167,12 +198,18 @@ func ownRefused(g ownGuard, d dbgen.Download, local, dir string) string {
 	if h.active != 0 && h.active != d.ID {
 		return "a download still on its way uses it"
 	}
+	return onlyItsOwn(dir, d.Title)
+}
+
+// onlyItsOwn says what in dir isn't named after the download ("" when
+// everything is, but for the system's own entries).
+func onlyItsOwn(dir, title string) string {
 	entries, err := os.ReadDir(dir)
 	if err != nil {
 		return "it couldn't be looked in"
 	}
 	for _, e := range entries {
-		if !namedAfter(e.Name(), d.Title) {
+		if !systemEntry(e.Name()) && !namedAfter(e.Name(), title) {
 			return "it holds " + e.Name() + ", which isn't named after the download"
 		}
 	}

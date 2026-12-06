@@ -272,17 +272,19 @@ func (s *Service) sharedWith(ctx context.Context, d dbgen.Download, local string
 // namedAfter reports whether a folder name is a release's (the client may
 // have changed its punctuation or added ".1" for a second copy).
 func namedAfter(folder, title string) bool {
-	norm := func(x string) string {
-		var b strings.Builder
-		for _, r := range strings.ToLower(x) {
-			if unicode.IsLetter(r) || unicode.IsDigit(r) {
-				b.WriteRune(r)
-			}
-		}
-		return b.String()
-	}
-	f, t := norm(folder), norm(title)
+	f, t := normName(folder), normName(title)
 	return t != "" && strings.HasPrefix(f, t)
+}
+
+// normName is a name's letters and digits, in lower case.
+func normName(x string) string {
+	var b strings.Builder
+	for _, r := range strings.ToLower(x) {
+		if unicode.IsLetter(r) || unicode.IsDigit(r) {
+			b.WriteRune(r)
+		}
+	}
+	return b.String()
 }
 
 // insideLibrary returns the root folder p is in (or is), or "".

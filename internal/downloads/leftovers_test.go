@@ -466,10 +466,16 @@ func TestALeftoverIsNeverAFolderTheClientUses(t *testing.T) {
 	if _, err := os.Stat(yFile); err != nil {
 		t.Fatalf("the seeding torrent's file went: %v", err)
 	}
-	// The folder no client item uses is listed, as the download it held.
-	u, ok := listed[pathKey(uDir)]
-	if !ok || u.Kind != LeftImported || u.DownloadID != 3 {
+	// What no client item uses is listed as the download it was: this
+	// client can't list the folders it saves into, so the download's own
+	// entry is its file, listed once, and the folder holding it is never
+	// handed whole to it (with whatever else may be in it).
+	u, ok := listed[pathKey(uFile)]
+	if !ok || u.Kind != LeftImported || u.DownloadID != 3 || len(found.Items) != 1 {
 		t.Fatalf("the real leftover: %+v (listed: %v)", u, found.Items)
+	}
+	if _, ok := listed[pathKey(uDir)]; ok {
+		t.Fatalf("the folder holding the download's file is listed: %v", found.Items)
 	}
 }
 
