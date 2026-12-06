@@ -16,6 +16,7 @@ import (
 	"github.com/stayarrwhile/stayarrwhile/internal/clock"
 	"github.com/stayarrwhile/stayarrwhile/internal/db"
 	dbgen "github.com/stayarrwhile/stayarrwhile/internal/db/gen"
+	"github.com/stayarrwhile/stayarrwhile/internal/proxytrust"
 )
 
 // Keys of the settings documents.
@@ -46,6 +47,10 @@ type Security struct {
 	SignInMethods      string `json:"signInMethods"` // local | local+media | jellyfin | plex
 	RequireSignInOnLAN bool   `json:"requireSignInOnLan"`
 	TrustProxyHeaders  bool   `json:"trustProxyHeaders"`
+	// TrustedProxies are the proxies beyond loopback (addresses or ranges)
+	// whose forwarded headers are believed when TrustProxyHeaders is on.
+	// Empty: loopback only.
+	TrustedProxies []string `json:"trustedProxies,omitempty"`
 }
 
 // Metadata settings.
@@ -253,6 +258,10 @@ func (g General) Validate() error {
 	if !contains(SignInMethods, g.Security.SignInMethods) {
 		c.add("security.signInMethods", "Pick one of the listed sign-in methods.")
 	}
+	if _, err := proxytrust.Parse(g.Security.TrustedProxies); err != nil {
+		msg := err.Error()
+		c.add("security.trustedProxies", strings.ToUpper(msg[:1])+msg[1:]+".")
+	}
 	if _, ok := Languages[g.Metadata.Language]; !ok {
 		c.add("metadata.language", "Pick one of the listed languages.")
 	}
@@ -445,6 +454,7 @@ func (s *Store) General(ctx context.Context) (General, error) {
 func (s *Store) SaveGeneral(ctx context.Context, g General) error {
 	g.Server.InstanceName = strings.TrimSpace(g.Server.InstanceName)
 	g.Server.PublicURL = strings.TrimRight(strings.TrimSpace(g.Server.PublicURL), "/")
+	g.Security.TrustedProxies = proxytrust.Tidy(g.Security.TrustedProxies)
 	if err := g.Validate(); err != nil {
 		return err
 	}

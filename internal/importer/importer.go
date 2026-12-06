@@ -471,7 +471,7 @@ func (im *Importer) importFilm(ctx context.Context, d dbgen.Download, o Options)
 	if fromFile := parser.ParseQuality(filepath.Base(video.Name)); fromFile.Named() {
 		q = fromFile
 	}
-	q = parser.FileQuality(q, grabbedQuality(grabbed))
+	q = fileQuality(q, grabbed)
 	dctx, err := im.Profiles.ItemContext(ctx, film.ProfileID, "film", film.ID, "auto")
 	if err != nil {
 		return err
@@ -481,7 +481,7 @@ func (im *Importer) importFilm(ctx context.Context, d dbgen.Download, o Options)
 		_, score = decision.ScoreFormats(dctx.Formats, dctx.Profile, decision.FormatInput{Title: d.Title, Parsed: parsed, Quality: q.Quality,
 			Languages: decision.ResolveLanguages(parsed.Languages, film.OriginalLanguage), OriginalLanguage: film.OriginalLanguage, Size: video.Size})
 	}
-	if held := notUpgrade(dctx, item.Existing, q, score, files, o); held != nil {
+	if held := notUpgrade(dctx, item.Existing, q, score, releaseGroup(grabbed, parsed), files, o); held != nil {
 		return held
 	}
 	keep, held := im.filmFit(ctx, dctx, item, d, q, parsed.Languages, video, grabbed, files, o)
@@ -614,7 +614,7 @@ func (im *Importer) importFilm(ctx context.Context, d dbgen.Download, o Options)
 	mf, err := qtx.CreateMediaFile(ctx, dbgen.CreateMediaFileParams{
 		Kind: "film", ItemID: film.ID, Path: filepath.ToSlash(dest), Size: fi.Size(), QualityID: int64(q.Quality.ID),
 		RevisionVersion: int64(q.Revision.Version), RevisionReal: int64(q.Revision.Real), IsRepack: b2i(q.Revision.IsRepack),
-		CfScore: int64(score), ReleaseGroup: parsed.ReleaseGroup, SceneName: d.Title, Edition: parsed.Edition,
+		CfScore: int64(score), ReleaseGroup: releaseGroup(grabbed, parsed), SceneName: d.Title, Edition: parsed.Edition,
 		LanguagesJson: string(langs), MediainfoJson: "{}", DateAdded: im.Clock.Now().UnixMilli(),
 	})
 	if err != nil {
