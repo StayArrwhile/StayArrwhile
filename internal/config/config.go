@@ -19,6 +19,7 @@ import (
 	"gopkg.in/yaml.v3"
 
 	"github.com/stayarrwhile/stayarrwhile/internal/pathmatch"
+	"github.com/stayarrwhile/stayarrwhile/internal/proxytrust"
 )
 
 // Config is the resolved process configuration.
@@ -81,6 +82,11 @@ type Config struct {
 	// MusicInbox (STAYARR_MUSIC_INBOX=1) switches the music inbox on while
 	// it is being built.
 	MusicInbox bool `yaml:"-"`
+	// TrustedProxies (STAYARR_TRUSTED_PROXIES, commas or spaces between
+	// entries) are the proxies beyond loopback whose forwarded headers are
+	// believed when "Trust reverse-proxy headers" is on. Set, it replaces
+	// the list in Settings · General.
+	TrustedProxies []string `yaml:"-"`
 	// FakeNow, when set (dev only), starts the clock at this instant.
 	FakeNow time.Time `yaml:"-"`
 	// TimeZone is the IANA name used for schedules and shown in the UI
@@ -163,6 +169,14 @@ func Load(getenv func(string) string) (Config, error) {
 		}
 		c.Port = p
 		c.FromEnv["port"] = "STAYARR_PORT"
+	}
+	if v := getenv("STAYARR_TRUSTED_PROXIES"); strings.TrimSpace(v) != "" {
+		list := proxytrust.Split(v)
+		if _, err := proxytrust.Parse(list); err != nil {
+			return c, fmt.Errorf("STAYARR_TRUSTED_PROXIES: %w", err)
+		}
+		c.TrustedProxies = proxytrust.Tidy(list)
+		c.FromEnv["trusted_proxies"] = "STAYARR_TRUSTED_PROXIES"
 	}
 	if v := getenv("STAYARR_DEV"); v == "1" || strings.EqualFold(v, "true") {
 		c.Dev = true
