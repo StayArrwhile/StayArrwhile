@@ -91,7 +91,7 @@ func (s *Server) filmDetail(ctx context.Context, f dbgen.Film) (apigen.FilmDetai
 	if f.FileID != nil {
 		if mf, err := s.DB.Q.GetMediaFile(ctx, *f.FileID); err == nil {
 			file := mediaFile(mf)
-			file.Fit = s.fileFit(ctx, mf.ID)
+			file.Fit, file.Replaced = s.fileFit(ctx, mf.ID), s.fileReplaced(ctx, "film", f.ID, mf.ID)
 			d.File = &file
 			ef := library.ExistingFromRow(mf)
 			d.CutoffMet = decision.CutoffMet(prof, &ef)
@@ -494,8 +494,12 @@ func (s *Server) RefreshFilm(w http.ResponseWriter, r *http.Request, id int64) {
 }
 
 // SearchFilmReleases implements GET /films/{id}/releases (manual search).
-func (s *Server) SearchFilmReleases(w http.ResponseWriter, r *http.Request, id int64) {
+func (s *Server) SearchFilmReleases(w http.ResponseWriter, r *http.Request, id int64, params apigen.SearchFilmReleasesParams) {
 	if _, ok := requireAdmin(w, r); !ok {
+		return
+	}
+	if params.Replace != nil && *params.Replace {
+		s.replaceFilmReleases(w, r, id, params.Lower != nil && *params.Lower) // handlers_fitreplace.go
 		return
 	}
 	res, err := s.Acquire.Manual(r.Context(), id)
@@ -526,9 +530,13 @@ func (s *Server) GrabFilmRelease(w http.ResponseWriter, r *http.Request, id int6
 	if in.IndexerId != nil {
 		idx = *in.IndexerId
 	}
-	dl, err := s.Acquire.GrabManual(r.Context(), id, in.Guid, idx)
+	grab := s.Acquire.GrabManual
+	if in.Replace != nil && *in.Replace {
+		grab = s.Acquire.GrabReplace // a copy from the replace search, over a file that doesn't fit
+	}
+	dl, err := grab(r.Context(), id, in.Guid, idx)
 	if err != nil {
-		s.grabFailed(w, r, err)
+		s.replaceFailed(w, r, err)
 		return
 	}
 	writeJSON(w, http.StatusCreated, s.queueItem(r.Context(), dl))

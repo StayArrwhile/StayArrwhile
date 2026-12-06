@@ -94,6 +94,8 @@ type Settings struct {
 	Fallback Fallback `json:"fallback"`
 	// Disk is "Save disk space" (F18).
 	Disk Disk `json:"disk"`
+	// Fit is "Files that don't fit" their profile (fit.go).
+	Fit FitSettings `json:"fit"`
 }
 
 // Fallback lowers the bar for a title that has waited its profile's
@@ -190,6 +192,7 @@ func Defaults() Settings {
 		Leftovers: Leftovers{Mode: Auto},
 		Fallback:  Fallback{Mode: Auto},
 		Disk:      Disk{Mode: Auto},
+		Fit:       FitSettings{Mode: Ask},
 	}
 }
 
@@ -231,6 +234,9 @@ func (st Settings) Validate() error {
 	}
 	if !in(st.Leftovers.Mode, Off, Ask, Auto) {
 		return &ValidationError{"leftovers.mode", "Pick Off, Ask me or Automatic."}
+	}
+	if !in(st.Fit.Mode, Off, Ask) {
+		return &ValidationError{"fit.mode", "Pick Off or Ask me: replacing files by itself comes in a later release."}
 	}
 	if !in(st.Fallback.Mode, Off, Ask, Auto) {
 		return &ValidationError{"fallback.mode", "Pick Off, Ask me or Automatic."}
@@ -298,6 +304,8 @@ type Service struct {
 	Search   func(ctx context.Context, kind string, id int64) error
 	// FreeSpace serves Save disk space (F18): free bytes at a path.
 	FreeSpace func(path string) (int64, error)
+	// ReplaceFits has the replace job look for copies that fit (fit.go).
+	ReplaceFits func(ctx context.Context)
 
 	// Tick is how often Run looks (15 s; tests shorten it).
 	Tick time.Duration
@@ -309,7 +317,7 @@ type Service struct {
 	leftNext time.Time
 	// fallbackNext and diskNext: when Lower the bar and Save disk space look
 	// next.
-	fallbackNext, diskNext time.Time
+	fallbackNext, diskNext, fitNext time.Time
 }
 
 // Load returns the settings, defaults filled in.
@@ -334,6 +342,9 @@ func (s *Service) Save(ctx context.Context, st Settings) (Settings, error) {
 	}
 	if st.Fallback.Mode == "" {
 		st.Fallback = s.Load(ctx).Fallback
+	}
+	if st.Fit.Mode == "" {
+		st.Fit = s.Load(ctx).Fit
 	}
 	if st.Disk.Mode == "" {
 		st.Disk = s.Load(ctx).Disk
@@ -530,6 +541,8 @@ func (s *Service) Resolve(ctx context.Context, id int64, action string) error {
 		s.drop(ctx, c.Key)
 	case AreaFallback:
 		err = s.resolveFallback(ctx, c, action)
+	case AreaFit:
+		err = s.resolveFit(ctx, c, action)
 	case AreaDisk:
 		err = s.resolveDisk(ctx, c, action)
 	default:
@@ -592,6 +605,7 @@ func (s *Service) Run(ctx context.Context) {
 		s.leftoversTick(ctx)
 		s.fallbackTick(ctx)
 		s.diskTick(ctx)
+		s.fitTick(ctx)
 		select {
 		case <-ctx.Done():
 			return

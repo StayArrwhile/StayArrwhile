@@ -28,6 +28,7 @@ func (a *App) buildAutopilot() {
 	a.Autopilot.Profiles = a.Profiles
 	a.Autopilot.Search = a.searchTitle
 	a.Autopilot.FreeSpace = a.Acquire.FreeSpace
+	a.Autopilot.ReplaceFits = a.replaceFits
 	a.Acquire.Disk = a.Autopilot.DiskStage
 	if a.opts.PollActive > 0 {
 		a.Autopilot.Tick = a.opts.PollActive

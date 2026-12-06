@@ -3,7 +3,9 @@ package app
 import (
 	"context"
 
+	"github.com/stayarrwhile/stayarrwhile/internal/acquire"
 	"github.com/stayarrwhile/stayarrwhile/internal/events"
+	"github.com/stayarrwhile/stayarrwhile/internal/jobs"
 	"github.com/stayarrwhile/stayarrwhile/internal/library"
 )
 
@@ -78,4 +80,20 @@ func (a *App) fitOnChange(ctx context.Context) {
 func (a *App) afterRefresh(ctx context.Context) {
 	a.evaluateStorms(ctx)
 	a.queueRescore(ctx)
+}
+
+// replaceFits has the replace job look for copies that fit over the files
+// a person asked to be replaced (the queue joins a request to one queued).
+func (a *App) replaceFits(ctx context.Context) {
+	if _, _, err := a.Jobs.Enqueue(ctx, acquire.JobFitReplace, nil, jobs.EnqueueOptions{Trigger: jobs.TriggerSystem}); err != nil && ctx.Err() == nil {
+		a.Log.Warn("queue the search for copies that fit", "err", err)
+	}
+}
+
+// keepTitle keeps the files a person added from Found on disk as they are,
+// should they not fit their profile.
+func (a *App) keepTitle(ctx context.Context, kind string, id int64) {
+	if err := a.Profiles.KeepTitle(ctx, kind, id); err != nil && ctx.Err() == nil {
+		a.Log.Warn("keep the files added from Found on disk as they are", "item_kind", kind, "item_id", id, "err", err)
+	}
 }
