@@ -21,7 +21,7 @@ import (
 
 func bundledDef(t *testing.T, id string) *Definition {
 	t.Helper()
-	d, ok := Load("").Get(id)
+	d, ok := Load(shipped(t), "").Get(id)
 	if !ok {
 		t.Fatalf("bundled definition %s missing", id)
 	}
