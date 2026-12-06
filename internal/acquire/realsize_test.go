@@ -43,7 +43,8 @@ func sizeCtx(t *testing.T, name string, defs []decision.QualityDefinition) *deci
 func atReal(ctx *decision.Context, item decision.Item, grabbed decision.Decision, size int64) []decision.Misfit {
 	c := grabbed.Candidate
 	c.Size = size
-	return newMisfits(ctx, item, grabbed, size, decision.Score(ctx, item, c).Score)
+	now := decision.Score(ctx, item, c)
+	return newMisfits(ctx, item, grabbed, size, now.Score, now.Formats)
 }
 
 func codesOf(ms []decision.Misfit) map[string]bool {
@@ -65,7 +66,8 @@ func TestNewMisfitsAreWhatTheRealSizeBrings(t *testing.T) {
 	// refusals the owner went over.
 	grab := func(size int64, refused ...string) decision.Decision {
 		c := decision.Candidate{Title: "Northlight.2024.1080p.BluRay.x264-GRP", Size: size}
-		d := decision.Decision{Candidate: c, Quality: quality.Bluray1080p, Languages: []string{"english"}, Score: decision.Score(ctx, film, c).Score}
+		at := decision.Score(ctx, film, c)
+		d := decision.Decision{Candidate: c, Quality: quality.Bluray1080p, Languages: []string{"english"}, Score: at.Score, Formats: at.Formats}
 		for _, code := range refused {
 			d.Rejections = append(d.Rejections, decision.Rejection{Code: code, Permanent: true})
 		}
@@ -162,7 +164,7 @@ func TestARefusalTakenAtTheGrabIsKeptOnlyWhileItHolds(t *testing.T) {
 		{"scoring lower", 50_000_000_000, -10100, []string{decision.CodeSizeTooLarge, decision.CodeQualityNotAllowed}},
 	} {
 		var got []string
-		for _, r := range stillTaken(grabbed, c.size, c.score) {
+		for _, r := range stillTaken(grabbed, c.size, c.score, nil) {
 			got = append(got, r.Code)
 		}
 		if strings.Join(got, ",") != strings.Join(c.want, ",") {

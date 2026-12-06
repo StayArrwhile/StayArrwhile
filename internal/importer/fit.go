@@ -45,12 +45,14 @@ func fitVerdict(dctx *decision.Context, item decision.Item, f decision.FileFacts
 // the file doesn't fit, and saw it at this size and score: a grab by hand
 // over the engine's own objection, or "Keep downloading" on the size
 // check's card at the real size (decision.OwnerAccepted). A file bigger
-// than they saw (past FitMargin), or scoring lower, is held all the same: a
-// grab by hand over a 50 GB size refusal that turns out 60 GB.
+// than they saw (past FitMargin), scoring lower, or matching a format scored
+// down that they didn't take, is held all the same: a grab by hand over a
+// 50 GB size refusal that turns out 60 GB, or over an x265 format that turns
+// out an upscale too.
 func chosenDespite(dctx *decision.Context, item decision.Item, f decision.FileFacts, grabbed decision.Decision, ms []decision.Misfit) bool {
-	_, score, _ := decision.FileScore(dctx, item, f)
+	formats, score, _ := decision.FileScore(dctx, item, f)
 	for _, m := range ms {
-		if !decision.OwnerAccepted(grabbed, m, f.Size, score) {
+		if !decision.OwnerAccepted(grabbed, m, f.Size, score, formats) {
 			return false
 		}
 	}

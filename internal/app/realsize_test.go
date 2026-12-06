@@ -197,7 +197,7 @@ func TestKeepDownloadingResumesIt(t *testing.T) {
 		accepted = accepted || (r.Code == decision.CodeScoreBelowMin && strings.HasPrefix(r.Message, "Kept by you at its real size: "))
 	}
 	if !accepted || kept.Candidate.Size != 44_400_000_000 || kept.Score != -10000 ||
-		!decision.OwnerAccepted(kept, decision.Misfit{Code: decision.CodeScoreBelowMin}, 44_400_000_000, -10000) {
+		!decision.OwnerAccepted(kept, decision.Misfit{Code: decision.CodeScoreBelowMin}, 44_400_000_000, -10000, kept.Formats) {
 		t.Fatalf("kept release: size %d, score %d, rejections %+v", kept.Candidate.Size, kept.Score, kept.Rejections)
 	}
 	// Its import goes by the choice: in, not held as a copy that doesn't fit.

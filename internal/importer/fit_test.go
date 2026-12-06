@@ -43,8 +43,11 @@ func TestTheGuardTakesWhatTheOwnerTookAtThatSizeAndScore(t *testing.T) {
 	ctx := spaceSaver(t)
 	film := decision.Item{Kind: "film", Title: "Northlight", Year: 2024, RuntimeMin: 112, OriginalLanguage: "english"}
 	const title = "Northlight.2024.1080p.BluRay.x264-GRP"
+	// took is the release as the owner took it at size: its formats at that
+	// size, the score given, the refusals they went over.
 	took := func(size int64, score int, codes ...string) decision.Decision {
-		d := decision.Decision{Candidate: decision.Candidate{Title: title, Size: size}, Quality: quality.Bluray1080p, Score: score}
+		c := decision.Candidate{Title: title, Size: size}
+		d := decision.Decision{Candidate: c, Quality: quality.Bluray1080p, Score: score, Formats: decision.Score(ctx, film, c).Formats}
 		for _, c := range codes {
 			d.Rejections = append(d.Rejections, decision.Rejection{Code: c, Message: "Kept by you at its real size: …", Permanent: true})
 		}
@@ -71,6 +74,38 @@ func TestTheGuardTakesWhatTheOwnerTookAtThatSizeAndScore(t *testing.T) {
 		{"Import anyway", took(8<<30, 0), 60_000_000_000, true, false},
 	} {
 		keep, held := fitVerdict(ctx, film, file(c.size), c.grabbed, Options{Force: c.force})
+		if held != c.held || len(keep) == 0 {
+			t.Errorf("%s: held %v (misfits %v), want held %v", c.name, held, keep, c.held)
+		}
+	}
+}
+
+// TestTakingOneFormatIsntTakingAnother: every custom format refusal has the
+// one code, so a release grabbed by hand over one format scored down ("LQ"
+// here) is taken over that format only. A copy that also turns out to match
+// "Size: over 10 GB" is held, whatever its score says next to the one taken.
+func TestTakingOneFormatIsntTakingAnother(t *testing.T) {
+	ctx := spaceSaver(t)
+	ctx.Formats = append(ctx.Formats, decision.CustomFormat{ID: 50, Name: "LQ",
+		Specs: []decision.FormatSpec{{Name: "LQ", Implementation: decision.SpecReleaseTitle, Value: `-GRP\b`}}})
+	ctx.Profile.FormatScores[50] = -100
+	film := decision.Item{Kind: "film", Title: "Northlight", Year: 2024, RuntimeMin: 112, OriginalLanguage: "english"}
+	const title = "Northlight.2024.1080p.BluRay.x264-GRP"
+	// Taken at a score far below what the copy scores, so only the formats
+	// can tell.
+	grabbed := decision.Decision{Candidate: decision.Candidate{Title: title, Size: 8 << 30}, Quality: quality.Bluray1080p, Score: -20000,
+		Formats:    []decision.FormatMatch{{ID: 50, Name: "LQ", Score: -100}},
+		Rejections: []decision.Rejection{{Code: decision.CodeScoreBelowMin, Permanent: true}}}
+	for _, c := range []struct {
+		name string
+		size int64
+		held bool
+	}{
+		{"only the format taken", 8 << 30, false},
+		{"over 10 GB as well", 44_400_000_000, true},
+	} {
+		f := decision.FileFacts{Title: title, QualityID: quality.Bluray1080p.ID, Size: c.size, Languages: []string{"english"}}
+		keep, held := fitVerdict(ctx, film, f, grabbed, Options{})
 		if held != c.held || len(keep) == 0 {
 			t.Errorf("%s: held %v (misfits %v), want held %v", c.name, held, keep, c.held)
 		}
