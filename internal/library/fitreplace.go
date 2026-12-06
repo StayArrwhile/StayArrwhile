@@ -27,12 +27,14 @@ type Misfit struct {
 	Kind   string // film | episode
 	// FilmID is the film's id; SeriesID the series' (for an episode).
 	FilmID, SeriesID int64
-	Title            string // "Northlight (2024)", "Undertow"
-	Monitored        bool
-	Size             int64
-	Release          string
-	QualityID        int
-	Fit              FileFit
+	// ProfileID is the title's profile.
+	ProfileID int64
+	Title     string // "Northlight (2024)", "Undertow"
+	Monitored bool
+	Size      int64
+	Release   string
+	QualityID int
+	Fit       FileFit
 	// ReplaceWanted: a person asked for a replace (1: at the file's own
 	// resolution; 2: a lower quality too).
 	ReplaceWanted int
@@ -89,7 +91,7 @@ func (p *Profiles) Misfits(ctx context.Context) ([]Misfit, error) {
 	out := make([]Misfit, 0, len(rows))
 	for _, r := range rows {
 		m := Misfit{FileID: r.FileID, Kind: r.Kind, Title: yearTitle(r.Title, r.Year), Monitored: r.Monitored != 0, Size: r.Size,
-			Release: r.SceneName, QualityID: int(r.QualityID), ReplaceWanted: int(r.ReplaceWanted), CameByReplace: r.CameByReplace != 0, AskedAt: r.AskedAt,
+			Release: r.SceneName, QualityID: int(r.QualityID), ReplaceWanted: int(r.ReplaceWanted), CameByReplace: r.CameByReplace != 0, AskedAt: r.AskedAt, ProfileID: r.ProfileID,
 			Fit: fileFitOf(r.ReasonsJson, r.CheckedAt, r.Kept, r.SearchedAt, r.SearchNote)}
 		if r.Kind == "episode" {
 			m.SeriesID, m.Title = r.ItemID, r.Title

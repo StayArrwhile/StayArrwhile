@@ -161,6 +161,12 @@ func TestAnAIUpscaleIsReplacedByARealBluRay(t *testing.T) {
 	p["formatScores"] = scores
 	expect(t, w.c.do("PUT", fmt.Sprintf("/api/v1/profiles/%d", w.profiles["Any"]), p, nil), http.StatusOK)
 	waitMisfits(t, w, 1)
+	// Select mode's confirm, with a lower quality ticked, says how far.
+	var plan struct{ Summary string }
+	expect(t, w.c.do("POST", "/api/v1/fit/replace", map[string]any{"kind": "film", "ids": []int64{id}, "lower": true, "dryRun": true}, &plan), http.StatusOK)
+	if !strings.Contains(plan.Summary, "up to 1 may go lower: 1 from 2160p to 1080p") {
+		t.Errorf("the confirm says %q", plan.Summary)
+	}
 
 	var rs replaceSearch
 	expect(t, w.c.do("GET", fmt.Sprintf("/api/v1/films/%d/releases?replace=true", id), nil, &rs), http.StatusOK)

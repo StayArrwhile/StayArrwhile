@@ -134,6 +134,7 @@ func (s *Server) ReplaceMisfits(w http.ResponseWriter, r *http.Request) {
 	ri := s.replaceInfo(ctx, lower)
 	plan.RecycleBin, plan.RecycleDays = ri.RecycleBin, ri.RecycleDays
 	var ids []int64
+	var taken []library.Misfit
 	titles := map[string]bool{}
 	for _, m := range ms {
 		title := fmt.Sprintf("%s:%d", m.Kind, m.FilmID+m.SeriesID)
@@ -145,11 +146,15 @@ func (s *Server) ReplaceMisfits(w http.ResponseWriter, r *http.Request) {
 			continue
 		}
 		ids = append(ids, m.FileID)
+		taken = append(taken, m)
 		plan.Size += m.Size
 		titles[title] = true
 	}
 	plan.Files, plan.Titles = len(ids), len(titles)
 	plan.Summary = replaceWords(plan, lower)
+	if lower {
+		plan.Summary += s.lowerWords(ctx, taken)
+	}
 	if in.DryRun != nil && *in.DryRun {
 		writeJSON(w, http.StatusOK, plan)
 		return

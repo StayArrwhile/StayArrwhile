@@ -193,6 +193,7 @@ SELECT mi.file_id, mi.reasons_json, mi.checked_at, mi.asked_at, mi.kept, mi.sear
        CAST(coalesce(f.title, s.title, '') AS TEXT) AS title,
        CAST(coalesce(f.year, s.year, 0) AS INTEGER) AS year,
        CAST(coalesce(f.monitored, s.monitored, 0) AS INTEGER) AS monitored,
+       CAST(coalesce(f.profile_id, s.profile_id, 0) AS INTEGER) AS profile_id,
        CAST(EXISTS (SELECT 1 FROM fit_replaced fr WHERE fr.file_id = mi.file_id) AS INTEGER) AS came_by_replace
 FROM misfit_files mi
 JOIN media_files mf ON mf.id = mi.file_id
@@ -219,6 +220,7 @@ type ListMisfitDetailsRow struct {
 	Title         string
 	Year          int64
 	Monitored     int64
+	ProfileID     int64
 	CameByReplace int64
 }
 
@@ -251,6 +253,7 @@ func (q *Queries) ListMisfitDetails(ctx context.Context) ([]ListMisfitDetailsRow
 			&i.Title,
 			&i.Year,
 			&i.Monitored,
+			&i.ProfileID,
 			&i.CameByReplace,
 		); err != nil {
 			return nil, err
