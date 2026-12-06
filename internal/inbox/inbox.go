@@ -3,7 +3,8 @@
 // out sorted into Artist/Album folders, named by the library's music
 // pattern, asking only when it isn't sure.
 //
-// This part looks and plans; it never writes to disk. A look lists the
+// This part looks and plans; it writes nothing to disk (but for putting
+// right what a failed filing or Undo left out of place). A look lists the
 // inbox's albums (units.go), identifies each by its tags and MusicBrainz
 // (identify.go) and plans where each file would go (plan.go). Filing, the
 // only step that moves files, is its own part. Until all of it is in
@@ -137,8 +138,11 @@ func (s *Service) InboxOf(rootPath string) string {
 
 // Look reads every music root's inbox, records what it holds, and
 // identifies each album it hasn't looked at since its files last changed.
-// It writes nothing on disk.
+// It writes nothing on disk but for one thing, first: it puts right what a
+// failed filing or Undo couldn't (putRightFailed), each in its album's
+// turn, so a share that came back isn't waited on until the next start.
 func (s *Service) Look(ctx context.Context, progress func(done, total int, name string)) (Summary, error) {
+	s.putRightFailed(ctx, s.Disk.orDefaults(), "at this look")
 	var sum Summary
 	roots, err := s.DB.Q.ListRootFolders(ctx)
 	if err != nil {

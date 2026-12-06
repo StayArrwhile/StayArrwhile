@@ -307,18 +307,18 @@ func soakReport(args []string) error {
 	type sample struct {
 		at                  time.Time
 		cur, anon, gosys    int64
-		goroutines, errs    int
+		goroutines, errs    int64
 		slowMs, db, uptimeS int64
 	}
 	var ss []sample
 	for _, r := range rows[1:] {
 		at, _ := time.Parse(time.RFC3339, r[0])
 		n := func(i int) int64 { v, _ := strconv.ParseInt(r[i], 10, 64); return v }
-		ss = append(ss, sample{at: at, uptimeS: n(1), cur: n(2), anon: n(3), gosys: n(4), goroutines: int(n(5)), db: n(6), slowMs: n(13), errs: int(n(15))})
+		ss = append(ss, sample{at: at, uptimeS: n(1), cur: n(2), anon: n(3), gosys: n(4), goroutines: n(5), db: n(6), slowMs: n(13), errs: n(15)})
 	}
 	first, last := ss[0], ss[len(ss)-1]
 	span := last.at.Sub(first.at)
-	day := func(from, to time.Duration) (maxG int, maxAnon, maxCur int64) {
+	day := func(from, to time.Duration) (maxG, maxAnon, maxCur int64) {
 		for _, s := range ss {
 			d := s.at.Sub(first.at)
 			if d >= from && d < to {
@@ -332,7 +332,7 @@ func soakReport(args []string) error {
 	g1, a1, c1 := day(time.Hour, 25*time.Hour)
 	gN, aN, cN := day(span-24*time.Hour, span+time.Second)
 	var peakAnon, peakCur, peakGo int64
-	var errs int
+	var errs int64
 	var restarts int
 	for i, s := range ss {
 		peakAnon, peakCur, peakGo = max(peakAnon, s.anon), max(peakCur, s.cur), max(peakGo, s.gosys)

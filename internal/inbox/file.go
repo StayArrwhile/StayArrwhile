@@ -357,30 +357,49 @@ func (s *Service) file(ctx context.Context, root dbgen.RootFolder, row dbgen.Mus
 }
 
 // ensureArtist finds the guess's artist in the library, or adds them
-// following nothing, so nothing downloads but the album filed.
+// following nothing, so nothing downloads but the album filed. What the
+// library refuses comes back as the inbox's own refusal (fromLibrary).
 func (s *Service) ensureArtist(ctx context.Context, root dbgen.RootFolder, g Guess) (dbgen.Artist, bool, error) {
 	if g.Compilation || musicbrainz.IsVariousArtists(g.ArtistMBID, "") {
 		va, err := s.Music.EnsureVariousArtists(ctx, root.ID, 0)
-		return va, false, err
+		return va, false, fromLibrary(err, g)
 	}
 	if ar, err := s.DB.Q.GetArtistByMBID(ctx, g.ArtistMBID); err == nil {
 		return ar, false, nil
 	} else if !errors.Is(err, sql.ErrNoRows) {
-		return dbgen.Artist{}, false, err
+		return dbgen.Artist{}, false, fromLibrary(err, g)
 	}
 	ar, err := s.Music.Add(ctx, library.AddArtist{MBID: g.ArtistMBID, RootFolderID: root.ID, Monitored: true, Monitor: "none", MonitorNew: "none"})
-	return ar, err == nil, err
+	return ar, err == nil, fromLibrary(err, g)
+}
+
+// fromLibrary is what the library said, as an inbox refusal in plain words
+// with its status (4xx: the owner settles it; 5xx: it can be tried again).
+func fromLibrary(err error, g Guess) error {
+	var p *Problem
+	var lp *library.Problem
+	switch {
+	case err == nil, errors.As(err, &p):
+		return err
+	case errors.As(err, &lp) && lp.Status == 404:
+		return &Problem{404, "Not on MusicBrainz any more", fmt.Sprintf("MusicBrainz no longer has the page of %s (merged into another artist, or removed), so they can't be added.", g.Artist),
+			"Pick another match, or file it by hand."}
+	case errors.As(err, &lp):
+		return &Problem{lp.Status, lp.Title, lp.Detail, lp.Fix}
+	default:
+		return &Problem{500, "Couldn't be added to the library", err.Error(), "Try again in a moment; if it keeps failing, the log says more."}
+	}
 }
 
 // ensureAlbum finds the guess's album among the artist's.
 func (s *Service) ensureAlbum(ctx context.Context, ar dbgen.Artist, g Guess) (dbgen.Album, error) {
 	if g.Compilation || musicbrainz.IsVariousArtists(g.ArtistMBID, "") {
 		al, _, err := s.Music.AddCompilation(ctx, ar.ID, musicbrainz.ReleaseGroup{ID: g.GroupMBID, Title: g.Album}, false)
-		return al, err
+		return al, fromLibrary(err, g)
 	}
 	albums, err := s.DB.Q.ListAlbumsForArtist(ctx, ar.ID)
 	if err != nil {
-		return dbgen.Album{}, err
+		return dbgen.Album{}, fromLibrary(err, g)
 	}
 	for _, al := range albums {
 		if strings.EqualFold(al.Mbid, g.GroupMBID) {
@@ -709,7 +728,13 @@ func (s *Service) removeOriginals(ctx context.Context, d Disk, row dbgen.MusicIn
 	if n := filesUnder(filepath.FromSlash(row.Path)); n > 0 && row.Loose == 0 && all {
 		summary += fmt.Sprintf("; %d other %s (covers, notes) stay in its inbox folder", n, plural(n, "file", "files"))
 	}
-	if err := s.journal(ctx, row.ID, StateFiled, summary, *j); err != nil {
+	// Only while it is still filed: an Undo that finished meanwhile is never
+	// turned back into "filed".
+	b, err := json.Marshal(j)
+	if err == nil {
+		_, err = s.DB.Q.SetInboxJournalIf(ctx, dbgen.SetInboxJournalIfParams{ID: row.ID, State: StateFiled, Note: summary, PlanJson: string(b), Was: StateFiled})
+	}
+	if err != nil {
 		s.Log.Warn("music inbox: note the originals removed", "name", row.Name, "err", err)
 	}
 }

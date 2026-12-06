@@ -43,6 +43,11 @@ WHERE root_folder_id = @root_folder_id AND seen_at < @before AND state NOT IN ('
 -- the first file moves.
 UPDATE music_inbox SET state = @state, note = @note, plan_json = @plan_json WHERE id = @id;
 
+-- name: SetInboxJournalIf :execrows
+-- The same, only while the unit is still in the state it was read in: an
+-- Undo that finished meanwhile is never turned back into "filed".
+UPDATE music_inbox SET state = @state, note = @note, plan_json = @plan_json WHERE id = @id AND state = @was;
+
 -- name: ListInboxInState :many
 SELECT * FROM music_inbox WHERE state = ? ORDER BY id;
 

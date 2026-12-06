@@ -56,12 +56,14 @@ func (s *Service) putBack(d Disk, j *Journal) []string {
 }
 
 // takeBack undoes one placement, telling the file by its size and time as
-// it left: a new name whose source is still in the inbox goes (a link, a
-// copy a share made of one, or a placeholder a stopped move claimed; one
-// known to be this filing's link goes while it is as it left, even if the
-// inbox name changed since); a file that was moved goes back. Anything
-// else at the new name isn't this filing's, and stays. It says where the
-// file is when it couldn't be put back ("" when it was, or never left).
+// it left: a new name goes only while the inbox name still holds the file
+// (the same file, or both as it left: a link, a copy a share made of one),
+// or it is a placeholder a stopped move claimed; a file that was moved
+// goes back. A new name that is the only name left of the file as it left
+// (its inbox name replaced or changed since) stays, said to be there.
+// Anything else at the new name isn't this filing's, and stays. It says
+// where the file is when it couldn't be put back ("" when it was, or
+// never left).
 func (s *Service) takeBack(d Disk, p Placed) string {
 	name := filepath.Base(p.To)
 	src, errA := d.Lstat(p.From)
@@ -71,7 +73,7 @@ func (s *Service) takeBack(d Disk, p Placed) string {
 		return "" // nothing at the new name: it never got there
 	case errB != nil:
 		return fmt.Sprintf("%s may be at %s (it couldn't be read there)", name, p.To)
-	case errA == nil && (p.is(src) && (p.is(dst) || fsx.LeftClaim(dst)) || fsx.Same(src, dst) || p.How == "link" && p.is(dst)):
+	case errA == nil && (fsx.Same(src, dst) || p.is(src) && (p.is(dst) || fsx.LeftClaim(dst))):
 		// The inbox name holds the file: the new name goes.
 		if err := d.Remove(p.To); err != nil {
 			s.Log.Error("music inbox: couldn't take a filed name back; the file is under both names", "to", p.To, "err", err)
@@ -91,8 +93,13 @@ func (s *Service) takeBack(d Disk, p Placed) string {
 			return fmt.Sprintf("%s is at %s", name, p.To)
 		}
 		return ""
+	case errA == nil:
+		// The new name is the only name of the file as it left: its inbox
+		// name holds another file now (replaced, or changed, since).
+		s.Log.Warn("music inbox: a filed name is the only copy of the file as it left; its inbox name changed since, so it stays", "file", p.To, "inbox", p.From)
+		return fmt.Sprintf("%s, as it left the inbox, is at %s; the file at its inbox name changed since, so keep the one you want", name, p.To)
 	default:
-		return fmt.Sprintf("%s is at %s (its name in the inbox is taken, or couldn't be read)", name, p.To)
+		return fmt.Sprintf("%s is at %s (its inbox name couldn't be read)", name, p.To)
 	}
 }
 
@@ -156,8 +163,8 @@ func (s *Service) restore(ctx context.Context, row dbgen.MusicInbox, j Journal, 
 // mark are one transaction) has every file it placed put back, from its
 // journal; an Undo still "undoing" has its files filed again, as they
 // were; a "failed" unit has its files put back, or filed again, as the
-// failure couldn't; a filed unit whose inbox names weren't all removed has
-// them removed.
+// failure couldn't (putRightFailed, which each look runs too); a filed
+// unit whose inbox names weren't all removed has them removed.
 func (s *Service) Recover(ctx context.Context) {
 	d := s.Disk.orDefaults()
 	s.finishFiled(ctx, d)
@@ -177,24 +184,89 @@ func (s *Service) Recover(ctx context.Context) {
 				"An Undo was stopped part-way (a restart); its files went back to the library, as filed. Undo it again if you want.")
 		}
 	}
-	for _, row := range s.inState(ctx, StateFailed) {
-		j, ok := s.journalOf(row)
-		if !ok {
+	s.putRightFailed(ctx, d, "at this start")
+}
+
+// putRightFailed tries again, at a start or a look ("when"), what failed
+// units' journals name: the files a failed filing couldn't put back go back
+// to the inbox, the files a failed Undo couldn't file again go back to the
+// library. Each in its album's turn (one that can't be had is left for the
+// next time), with the unit read again in it.
+func (s *Service) putRightFailed(ctx context.Context, d Disk, when string) {
+	for _, r := range s.inState(ctx, StateFailed) {
+		j, ok := s.journalOf(r)
+		if !ok || !s.begin() {
 			continue
 		}
-		if j.UndoFailed {
-			s.refileAll(ctx, d, row, j, "An Undo failed part-way",
-				"An Undo failed part-way; the files it couldn't file again then went back to the library at this start, as filed. Undo it again if you want.")
-			continue
-		}
-		more := ""
-		if left := s.leaveRecorded(ctx, &j); len(left) > 0 {
-			more = fmt.Sprintf(" %d %s the library has recorded since stay%s there: %s.", len(left), plural(len(left), "file", "files"),
-				plural(len(left), "s", ""), strings.Join(left, "; "))
-		}
-		s.putBackOrKeep(ctx, d, row, &j, "A filing failed",
-			"A filing failed; the files it couldn't put back then were put back in the inbox at this start, so nothing of it was filed. File it again.", more)
+		func() {
+			defer s.inflight.Done()
+			unlock, ok := s.turn(ctx, j.AlbumID)
+			if !ok {
+				s.Log.Info("music inbox: a failed unit's album is busy; it is put right next time", "name", r.Name)
+				return
+			}
+			defer unlock()
+			row, err := s.DB.Q.GetInboxUnit(ctx, r.ID)
+			if err != nil || row.State != StateFailed {
+				return
+			}
+			if j, ok = s.journalOf(row); !ok {
+				return
+			}
+			if j.UndoFailed {
+				s.refileAll(ctx, d, row, j, "An Undo failed part-way",
+					"An Undo failed part-way; the files it couldn't file again then went back to the library "+when+", as filed. Undo it again if you want.")
+				return
+			}
+			more := ""
+			if left := s.leaveRecorded(ctx, &j); len(left) > 0 {
+				more = fmt.Sprintf(" %d %s the library has recorded since stay%s there: %s.", len(left), plural(len(left), "file", "files"),
+					plural(len(left), "s", ""), strings.Join(left, "; "))
+			}
+			s.putBackOrKeep(ctx, d, row, &j, "A filing failed",
+				"A filing failed; "+when+" "+whatsFound(d, j.Placed)+". Nothing of it was filed: file it again.", more)
+		}()
 	}
+}
+
+// whatsFound says what putting back a failed filing's files finds: those
+// that go back to the inbox, those already back in it, those whose inbox
+// name holds another file now, those in neither place.
+func whatsFound(d Disk, placed []Placed) string {
+	var back int
+	var already, changed, neither []string
+	for _, p := range placed {
+		name := filepath.Base(p.From)
+		if _, err := d.Lstat(p.To); !errors.Is(err, fs.ErrNotExist) {
+			back++
+			continue
+		}
+		switch src, err := d.Lstat(p.From); {
+		case err == nil && p.is(src):
+			already = append(already, name)
+		case err == nil:
+			changed = append(changed, name)
+		default:
+			neither = append(neither, name)
+		}
+	}
+	var out []string
+	if back > 0 {
+		out = append(out, fmt.Sprintf("%d %s put back in the inbox", back, plural(back, "file was", "files were")))
+	}
+	if len(already) > 0 {
+		out = append(out, fmt.Sprintf("%s %s already back in the inbox", strings.Join(already, ", "), plural(len(already), "was", "were")))
+	}
+	if len(changed) > 0 {
+		out = append(out, fmt.Sprintf("%s %s no longer filed, and the inbox holds a changed file of that name", strings.Join(changed, ", "), plural(len(changed), "was", "were")))
+	}
+	if len(neither) > 0 {
+		out = append(out, fmt.Sprintf("%s %s in neither place (moved or deleted)", strings.Join(neither, ", "), plural(len(neither), "was", "were")))
+	}
+	if len(out) == 0 {
+		return "nothing was out of place any more"
+	}
+	return strings.Join(out, "; ")
 }
 
 func (s *Service) inState(ctx context.Context, state string) []dbgen.MusicInbox {
@@ -321,31 +393,31 @@ func (s *Service) finishFiled(ctx context.Context, d Disk) {
 // size and time, still the record the filing made, and its inbox name is
 // free (inbox names the filing couldn't remove are taken away first: they
 // are its own files). Their records go, the album is monitored again only
-// if it was before, and the folders the filing made go, while empty. An
-// artist the filing added stays (Undo never removes an artist); it follows
-// nothing, so nothing downloads. The unit stays in the inbox, unsure, until
-// the owner files it: never filed again by Automatic.
+// if it was before, and the album folders the filing made go, while empty.
+// An artist the filing added stays (Undo never removes an artist), and so
+// does their folder; they follow nothing, so nothing downloads. The unit
+// stays in the inbox, unsure: Automatic never files it again by itself
+// while its files are as they were (Ignore keeps it there for good).
 func (s *Service) Undo(ctx context.Context, id int64) (string, error) {
 	if !s.begin() {
 		return "", errStopping
 	}
 	defer s.inflight.Done()
-	row, err := s.DB.Q.GetInboxUnit(ctx, id)
-	if err != nil || row.State != StateFiled {
-		return "", &Problem{404, "Nothing to undo", "That album wasn't filed from the inbox (or was undone already).", "Look again."}
+	_, first, err := s.filedUnit(ctx, id)
+	if err != nil {
+		return "", err
 	}
-	var j Journal
-	if err := json.Unmarshal([]byte(row.PlanJson), &j); err != nil {
-		return "", fmt.Errorf("read the filing: %w", err)
-	}
-	if s.Clock.Now().Sub(msTime(j.FiledAt)) > UndoFor {
-		return "", &Problem{410, "Too late to undo", fmt.Sprintf("Undo lasts %d days after a filing.", int(UndoFor.Hours()/24)), "Move the files yourself."}
-	}
-	unlock, ok := s.turn(ctx, j.AlbumID)
+	unlock, ok := s.turn(ctx, first.AlbumID)
 	if !ok {
 		return "", &Problem{409, "Busy right now", "The album's files are being imported or moved right now.", "Undo it once that has finished."}
 	}
 	defer unlock()
+	// Read again in the album's turn: another Undo may have finished while
+	// this one waited for it.
+	row, j, err := s.filedUnit(ctx, id)
+	if err != nil {
+		return "", err
+	}
 	d := s.Disk.orDefaults()
 	if !j.OriginalsRemoved {
 		s.removeOriginals(ctx, d, row, &j, row.Note)
@@ -406,13 +478,37 @@ func (s *Service) Undo(ctx context.Context, id int64) (string, error) {
 	if err != nil {
 		return asWas(&Problem{500, "Not undone", fmt.Sprintf("It couldn't be recorded: %v.", err), "Its files went back to the library. Try again."})
 	}
-	// The folders the filing made, now empty, go: deepest first.
+	// The folders the filing made, now empty, go, deepest first; never the
+	// artist's own folder (or one holding it): the artist stays.
+	keep := ""
+	if ar, err := s.DB.Q.GetArtist(ctx, j.ArtistID); err == nil && ar.Path != "" {
+		keep = filepath.Clean(filepath.FromSlash(ar.Path))
+	}
 	for i := len(j.MadeFolders) - 1; i >= 0; i-- {
+		if keep != "" && inside(j.MadeFolders[i], keep) {
+			continue
+		}
 		_ = os.Remove(j.MadeFolders[i]) // only while empty
 	}
 	s.Log.Info("music inbox: a filing undone", "name", row.Name, "files", moved)
 	s.changed()
 	return note, nil
+}
+
+// filedUnit reads a unit that is to be undone: filed, within UndoFor.
+func (s *Service) filedUnit(ctx context.Context, id int64) (dbgen.MusicInbox, Journal, error) {
+	var j Journal
+	row, err := s.DB.Q.GetInboxUnit(ctx, id)
+	if err != nil || row.State != StateFiled {
+		return row, j, &Problem{404, "Nothing to undo", "That album wasn't filed from the inbox (or was undone already).", "Look again."}
+	}
+	if err := json.Unmarshal([]byte(row.PlanJson), &j); err != nil {
+		return row, j, fmt.Errorf("read the filing: %w", err)
+	}
+	if s.Clock.Now().Sub(msTime(j.FiledAt)) > UndoFor {
+		return row, j, &Problem{410, "Too late to undo", fmt.Sprintf("Undo lasts %d days after a filing.", int(UndoFor.Hours()/24)), "Move the files yourself."}
+	}
+	return row, j, nil
 }
 
 // undoable checks, before anything moves, that every filed file is as it
