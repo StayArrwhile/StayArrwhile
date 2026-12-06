@@ -133,3 +133,67 @@ func TestTheGuardHoldsA44GBFileOnA12GBGrabByHand(t *testing.T) {
 		t.Errorf("grabbed by hand at 12 GB over the size format, the file is 44.4 GB: not held (misfits %+v), want held", keep)
 	}
 }
+
+// TestTheGuardComparesAnEpisodeFileWithItsShareOfThePack: compared with
+// the whole pack's size, the 5% rule could never hold a pack's file. A pack
+// taken by hand at 60 GiB for six episodes (10 GiB each, over the limit)
+// whose files are 20 GiB each went in.
+func TestTheGuardComparesAnEpisodeFileWithItsShareOfThePack(t *testing.T) {
+	profiles, scores := decision.DefaultProfiles()
+	fmts := decision.DefaultVideoFormats()
+	ids := map[string]int{}
+	for i := range fmts {
+		fmts[i].ID = i + 1
+		ids[fmts[i].Name] = fmts[i].ID
+	}
+	ctx := &decision.Context{Formats: fmts, Definitions: map[int]decision.QualityDefinition{}, Settings: decision.DefaultSettings(), FreeSpace: -1}
+	for _, d := range decision.DefaultTVDefinitions() {
+		ctx.Definitions[d.QualityID] = d
+	}
+	for _, p := range profiles {
+		if p.Name == decision.ProfileAny {
+			ctx.Profile = p
+		}
+	}
+	ctx.Profile.FormatScores = map[int]int{}
+	for f, s := range scores[decision.ProfileAny] {
+		ctx.Profile.FormatScores[ids[f]] = s
+	}
+	const gib = 1 << 30
+	const title = "Undertow.S01.1080p.BluRay.x264-GRP"
+	// One episode of the pack, as the series import builds its item.
+	ep := decision.Item{Kind: "episode", RuntimeMin: 52, OriginalLanguage: "english", EpisodeIDs: []int64{701}}
+	grabbed := decision.Decision{Candidate: decision.Candidate{Title: title, Size: 60 * gib}, Quality: quality.Bluray1080p,
+		EpisodeIDs: []int64{701, 702, 703, 704, 705, 706},
+		Rejections: []decision.Rejection{{Code: decision.CodeSizeTooLarge, Message: "Too large", Permanent: true}}}
+	// As taken: 10 GiB an episode. It goes in, as chosen.
+	if _, held := fitVerdict(ctx, ep, decision.FileFacts{Title: title, QualityID: quality.Bluray1080p.ID, Size: 10 * gib, Languages: []string{"english"}}, grabbed, Options{}); held {
+		t.Fatalf("an episode file at the size taken was held")
+	}
+	// Twice what was taken: 20 GiB an episode (the pack is 120 GiB, not 60).
+	keep, held := fitVerdict(ctx, ep, decision.FileFacts{Title: title, QualityID: quality.Bluray1080p.ID, Size: 20 * gib, Languages: []string{"english"}}, grabbed, Options{})
+	if !held {
+		t.Errorf("a pack taken at 60 GiB (10 GiB an episode) whose files are 20 GiB each: not held (misfits %+v), want held", keep)
+	}
+}
+
+// TestTheGuardScoresAFileWithItsReleasesFlags: a release kept at its real
+// size with a format for an indexer flag (freeleech, +500) scores without
+// it as a bare file; scored so, the file read as lower than kept and was
+// held again at the import.
+func TestTheGuardScoresAFileWithItsReleasesFlags(t *testing.T) {
+	ctx := spaceSaver(t)
+	ctx.Formats = append(ctx.Formats, decision.CustomFormat{ID: 60, Name: "Freeleech",
+		Specs: []decision.FormatSpec{{Name: "Freeleech", Implementation: decision.SpecIndexerFlag, Value: "1"}}})
+	ctx.Profile.FormatScores[60] = 500
+	film := decision.Item{Kind: "film", Title: "Northlight", Year: 2024, RuntimeMin: 112, OriginalLanguage: "english"}
+	const title = "Northlight.2024.1080p.BluRay.x264-GRP"
+	c := decision.Candidate{Title: title, Size: 44_400_000_000, IndexerFlags: 1}
+	at := decision.Score(ctx, film, c) // as kept: -10000 + 500
+	kept := decision.Decision{Candidate: c, Quality: quality.Bluray1080p, Score: at.Score, Formats: at.Formats,
+		Rejections: []decision.Rejection{{Code: decision.CodeScoreBelowMin, Message: "Kept by you at its real size: …", Permanent: true}}}
+	f := decision.FileFacts{Title: title, QualityID: quality.Bluray1080p.ID, Size: 44_400_000_000, Languages: []string{"english"}}
+	if keep, held := fitVerdict(ctx, film, f, kept, Options{}); held {
+		t.Errorf("kept at %d with its freeleech format, the file is held: %+v", at.Score, keep)
+	}
+}

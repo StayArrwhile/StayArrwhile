@@ -48,15 +48,38 @@ func fitVerdict(dctx *decision.Context, item decision.Item, f decision.FileFacts
 // than they saw (past FitMargin), scoring lower, or matching a format scored
 // down that they didn't take, is held all the same: a grab by hand over a
 // 50 GB size refusal that turns out 60 GB, or over an x265 format that turns
-// out an upscale too.
+// out an upscale too. A file of a season pack is held to its share of the
+// size the pack was taken at, and scored with the grabbed release's
+// indexer flags, as the release was when it was taken (a format for a
+// freeleech flag counts for the file too).
 func chosenDespite(dctx *decision.Context, item decision.Item, f decision.FileFacts, grabbed decision.Decision, ms []decision.Misfit) bool {
-	formats, score, _ := decision.FileScore(dctx, item, f)
+	taken := grabbed
+	if n := len(grabbed.EpisodeIDs); item.IsEpisode() && n > 1 {
+		taken.Candidate.Size = grabbed.Candidate.Size * int64(max(len(item.EpisodeIDs), 1)) / int64(n)
+	}
+	formats, score := takenScore(dctx, item, f, grabbed.Candidate.IndexerFlags)
 	for _, m := range ms {
-		if !decision.OwnerAccepted(grabbed, m, f.Size, score, formats) {
+		if !decision.OwnerAccepted(taken, m, f.Size, score, formats) {
 			return false
 		}
 	}
 	return true
+}
+
+// takenScore scores a file as decision.FileScore does, with the indexer
+// flags of the release it came from.
+func takenScore(dctx *decision.Context, item decision.Item, f decision.FileFacts, flags int) ([]decision.FormatMatch, int) {
+	p := decision.ParseFor(item, f.Title)
+	q, ok := quality.ByID(f.QualityID)
+	if !ok {
+		q = p.Quality.Quality
+	}
+	langs := f.Languages
+	if len(langs) == 0 {
+		langs = p.Languages
+	}
+	return decision.ScoreFormats(dctx.Formats, dctx.Profile, decision.FormatInput{Title: f.Title, Parsed: p, Quality: q,
+		Languages: decision.ResolveLanguages(langs, item.OriginalLanguage), OriginalLanguage: item.OriginalLanguage, Size: f.Size, IndexerFlags: flags})
 }
 
 // doesntFit is the hold for files that don't fit, naming each and why.

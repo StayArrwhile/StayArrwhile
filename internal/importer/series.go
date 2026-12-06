@@ -146,6 +146,9 @@ func (im *Importer) importSeries(ctx context.Context, d dbgen.Download, o Option
 	expected := downloads.DownloadEpisodes(d)
 	var grabbed decision.Decision
 	_ = json.Unmarshal([]byte(d.ReleaseJson), &grabbed)
+	if len(grabbed.EpisodeIDs) == 0 {
+		grabbed.EpisodeIDs = expected // the episodes a pack taken by hand was taken for (fit.go)
+	}
 	dctx, err := im.Profiles.SeriesContext(ctx, sr.ProfileID, sr.ID, "auto")
 	if err != nil {
 		return err
