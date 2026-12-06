@@ -38,6 +38,7 @@ func fileFitOf(reasons string, checkedAt, kept, searchedAt int64, note string) F
 }
 
 // FileFit reads a file's verdict: nil when it fits (or hasn't been checked).
+// A file the owner keeps that fits has a row with no reasons: it fits.
 func (p *Profiles) FileFit(ctx context.Context, fileID int64) (*FileFit, error) {
 	r, err := p.DB.Q.GetMisfit(ctx, fileID)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -47,6 +48,9 @@ func (p *Profiles) FileFit(ctx context.Context, fileID int64) (*FileFit, error) 
 		return nil, fmt.Errorf("read whether the file fits: %w", err)
 	}
 	f := fileFitOf(r.ReasonsJson, r.CheckedAt, r.Kept, r.SearchedAt, r.SearchNote)
+	if len(f.Reasons) == 0 {
+		return nil, nil
+	}
 	return &f, nil
 }
 
@@ -76,14 +80,6 @@ func (p *Profiles) SeriesMisfitCounts(ctx context.Context) (map[int64]int, error
 	return out, nil
 }
 
-// KeepMisfit records that the owner keeps a file that doesn't fit as it
-// is (an import they forced, say), so it is never offered for a replace.
-// reasons are what the check found when they chose to.
-func (p *Profiles) KeepMisfit(ctx context.Context, fileID int64, reasons []decision.Misfit) error {
-	rj, _ := json.Marshal(reasons)
-	return p.DB.Q.UpsertMisfit(ctx, dbgen.UpsertMisfitParams{FileID: fileID, ReasonsJson: string(rj), CheckedAt: p.Clock.Now().UnixMilli(), Kept: 1})
-}
-
 // FitTitle names a title whose files' verdicts changed (kind film or
 // series).
 type FitTitle struct {
@@ -103,29 +99,74 @@ type FilesChecked struct {
 // fitBatch is how many writes go into one transaction.
 const fitBatch = 250
 
+// misfitRow is what misfit_files held for a file when a pass began.
+type misfitRow struct {
+	reasons string
+	kept    bool
+}
+
 // CheckFiles scores every film and episode file (or the one fileID names)
 // with its title's profile as it is today, and checks it still fits: a
 // changed score is kept (audit R1-8), and a file that doesn't fit gets its
-// reasons, which go once it fits again. Writes go in batches. progress
-// hears how far it is (nil: not told).
+// reasons, which go once it fits again (a file the owner keeps keeps its
+// row, with none). Writes go in batches, each only while the file is still
+// the one the pass read (an import may replace it meanwhile, under the
+// same id, or a person delete it). progress hears how far it is (nil: not
+// told).
 func (p *Profiles) CheckFiles(ctx context.Context, fileID int64, progress func(done, total int)) (FilesChecked, error) {
-	var res FilesChecked
-	rows, err := p.DB.Q.ListFilesForFit(ctx, fileID)
-	if err != nil {
-		return res, fmt.Errorf("list files to check: %w", err)
-	}
-	res.Files = len(rows)
-	had := map[int64]string{}
+	var rows []dbgen.ListFilesForFitRow
 	if fileID == 0 {
-		all, err := p.DB.Q.ListMisfits(ctx)
+		all, err := p.DB.Q.ListFilesForFit(ctx)
 		if err != nil {
-			return res, fmt.Errorf("read the files that didn't fit: %w", err)
+			return FilesChecked{}, fmt.Errorf("list files to check: %w", err)
 		}
-		for _, m := range all {
-			had[m.FileID] = m.ReasonsJson
+		rows = all
+	} else {
+		one, err := p.DB.Q.GetFileForFit(ctx, fileID)
+		if err != nil {
+			return FilesChecked{}, fmt.Errorf("read the file to check: %w", err)
 		}
-	} else if m, err := p.DB.Q.GetMisfit(ctx, fileID); err == nil {
-		had[fileID] = m.ReasonsJson
+		for _, r := range one {
+			rows = append(rows, dbgen.ListFilesForFitRow(r))
+		}
+	}
+	return p.checkRows(ctx, rows, fileID, progress)
+}
+
+// CheckTitle checks a film's file or a series' episode files again (the
+// title's profile, override or runtime changed).
+func (p *Profiles) CheckTitle(ctx context.Context, kind string, id int64) (FilesChecked, error) {
+	switch kind {
+	case "film":
+		f, err := p.DB.Q.GetFilm(ctx, id)
+		if err != nil {
+			return FilesChecked{}, notFound(err)
+		}
+		if f.FileID == nil {
+			return FilesChecked{}, nil
+		}
+		return p.CheckFiles(ctx, *f.FileID, nil)
+	case "series":
+		list, err := p.DB.Q.ListSeriesFilesForFit(ctx, id)
+		if err != nil {
+			return FilesChecked{}, fmt.Errorf("list the series' files to check: %w", err)
+		}
+		rows := make([]dbgen.ListFilesForFitRow, 0, len(list))
+		for _, r := range list {
+			rows = append(rows, dbgen.ListFilesForFitRow(r))
+		}
+		return p.checkRows(ctx, rows, 0, nil)
+	}
+	return FilesChecked{}, nil
+}
+
+// checkRows checks the files rows lists; only names the one file they are
+// (0: they may be any).
+func (p *Profiles) checkRows(ctx context.Context, rows []dbgen.ListFilesForFitRow, only int64, progress func(done, total int)) (FilesChecked, error) {
+	res := FilesChecked{Files: len(rows)}
+	had, err := p.misfitsHad(ctx, only)
+	if err != nil {
+		return res, err
 	}
 	pass, err := p.newFitPass(ctx)
 	if err != nil {
@@ -139,19 +180,19 @@ func (p *Profiles) CheckFiles(ctx context.Context, fileID int64, progress func(d
 			return res, err
 		}
 		if dctx := pass.context(ctx, r); dctx != nil {
-			item, facts := fitItem(r), fitFacts(r)
-			if _, score, _ := decision.FileScore(dctx, item, facts); int64(score) != r.CfScore {
-				id := r.ID
+			ms, score := decision.CheckFitScore(dctx, fitItem(r), fitFacts(r))
+			if int64(score) != r.CfScore {
+				id, path, size := r.ID, r.Path, r.Size
 				writes = append(writes, func(q *dbgen.Queries) error {
-					return q.UpdateMediaFileScore(ctx, dbgen.UpdateMediaFileScoreParams{ID: id, CfScore: int64(score)})
+					_, err := q.UpdateMediaFileScoreIf(ctx, dbgen.UpdateMediaFileScoreIfParams{ID: id, Path: path, Size: size, CfScore: int64(score)})
+					return err
 				})
 				res.Rescored++
 			}
-			var ms []decision.Misfit
-			if r.Kind == "film" || r.Episodes > 0 {
-				ms = decision.CheckFit(dctx, item, facts)
+			if r.Kind == "episode" && r.Episodes == 0 {
+				ms = nil // a file no episode holds any more: not judged
 			}
-			if w, changed := misfitWrite(ctx, r.ID, ms, had, now); changed {
+			if w, changed := misfitWrite(ctx, r, ms, had, now); changed {
 				writes = append(writes, w)
 				if t := fitTitleOf(r); !seen[t] {
 					seen[t] = true
@@ -161,7 +202,7 @@ func (p *Profiles) CheckFiles(ctx context.Context, fileID int64, progress func(d
 			if len(ms) > 0 {
 				res.Misfits++
 			}
-		} else if _, ok := had[r.ID]; ok {
+		} else if h, ok := had[r.ID]; ok && h.reasons != "[]" {
 			res.Misfits++ // its profile is gone: left as it was
 		}
 		if len(writes) >= fitBatch {
@@ -182,64 +223,58 @@ func (p *Profiles) CheckFiles(ctx context.Context, fileID int64, progress func(d
 	return res, nil
 }
 
-// CheckTitle checks a film's file or a series' episode files again (the
-// title's profile, override or runtime changed).
-func (p *Profiles) CheckTitle(ctx context.Context, kind string, id int64) (FilesChecked, error) {
-	var ids []int64
-	switch kind {
-	case "film":
-		f, err := p.DB.Q.GetFilm(ctx, id)
-		if err != nil {
-			return FilesChecked{}, notFound(err)
+// misfitsHad reads misfit_files as a pass begins: every row, or the one
+// file's.
+func (p *Profiles) misfitsHad(ctx context.Context, only int64) (map[int64]misfitRow, error) {
+	had := map[int64]misfitRow{}
+	if only != 0 {
+		m, err := p.DB.Q.GetMisfit(ctx, only)
+		if err == nil {
+			had[only] = misfitRow{reasons: m.ReasonsJson, kept: m.Kept != 0}
+		} else if !errors.Is(err, sql.ErrNoRows) {
+			return nil, fmt.Errorf("read whether the file fitted: %w", err)
 		}
-		if f.FileID != nil {
-			ids = append(ids, *f.FileID)
-		}
-	case "series":
-		eps, err := p.DB.Q.ListEpisodes(ctx, id)
-		if err != nil {
-			return FilesChecked{}, err
-		}
-		seen := map[int64]bool{}
-		for _, e := range eps {
-			if e.FileID != nil && !seen[*e.FileID] {
-				seen[*e.FileID] = true
-				ids = append(ids, *e.FileID)
-			}
-		}
+		return had, nil
 	}
-	var out FilesChecked
-	for _, fid := range ids {
-		r, err := p.CheckFiles(ctx, fid, nil)
-		if err != nil {
-			return out, err
-		}
-		out.Files += r.Files
-		out.Rescored += r.Rescored
-		out.Misfits += r.Misfits
-		if len(r.Titles) > 0 && len(out.Titles) == 0 {
-			out.Titles = r.Titles // one title: the same one each time
-		}
+	all, err := p.DB.Q.ListMisfits(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("read the files that didn't fit: %w", err)
 	}
-	return out, nil
+	for _, m := range all {
+		had[m.FileID] = misfitRow{reasons: m.ReasonsJson, kept: m.Kept != 0}
+	}
+	return had, nil
 }
 
 // misfitWrite is the write that brings a file's row in line with its
-// verdict, and whether one is needed.
-func misfitWrite(ctx context.Context, fileID int64, ms []decision.Misfit, had map[int64]string, now int64) (func(q *dbgen.Queries) error, bool) {
-	old, ok := had[fileID]
+// verdict, and whether one is needed. A file that fits loses its row,
+// unless the owner keeps it: then only its reasons go, so it is still kept
+// if they come back.
+func misfitWrite(ctx context.Context, r dbgen.ListFilesForFitRow, ms []decision.Misfit, had map[int64]misfitRow, now int64) (func(q *dbgen.Queries) error, bool) {
+	old, ok := had[r.ID]
+	id, path, size := r.ID, r.Path, r.Size
 	if len(ms) == 0 {
-		if !ok {
+		switch {
+		case !ok || (old.kept && old.reasons == "[]"):
 			return nil, false
+		case old.kept:
+			return func(q *dbgen.Queries) error {
+				_, err := q.ClearKeptMisfitIf(ctx, dbgen.ClearKeptMisfitIfParams{FileID: id, CheckedAt: now, Path: path, Size: size})
+				return err
+			}, true
 		}
-		return func(q *dbgen.Queries) error { _, err := q.DeleteMisfit(ctx, fileID); return err }, true
+		return func(q *dbgen.Queries) error {
+			_, err := q.DeleteMisfitIf(ctx, dbgen.DeleteMisfitIfParams{FileID: id, Path: path, Size: size})
+			return err
+		}, true
 	}
 	rj, _ := json.Marshal(ms)
-	if ok && old == string(rj) {
+	if ok && old.reasons == string(rj) {
 		return nil, false
 	}
 	return func(q *dbgen.Queries) error {
-		return q.UpsertMisfit(ctx, dbgen.UpsertMisfitParams{FileID: fileID, ReasonsJson: string(rj), CheckedAt: now})
+		_, err := q.UpsertMisfitIf(ctx, dbgen.UpsertMisfitIfParams{FileID: id, ReasonsJson: string(rj), CheckedAt: now, Path: path, Size: size})
+		return err
 	}, true
 }
 
