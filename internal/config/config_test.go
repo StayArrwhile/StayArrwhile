@@ -3,6 +3,7 @@ package config
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -55,6 +56,34 @@ func TestLoad(t *testing.T) {
 					t.Errorf("indexer definitions %q, from %v", c.IndexerDefinitions, c.FromEnv)
 				}
 			},
+		},
+		{
+			name: "trusted proxies, commas or spaces between them",
+			env:  map[string]string{"STAYARR_CONFIG": dir, "STAYARR_TRUSTED_PROXIES": " 172.18.0.5/16, 192.0.2.10  fd00::5 "},
+			check: func(t *testing.T, c Config) {
+				if got := strings.Join(c.TrustedProxies, " "); got != "172.18.0.0/16 192.0.2.10 fd00::5" || c.FromEnv["trusted_proxies"] != "STAYARR_TRUSTED_PROXIES" {
+					t.Errorf("trusted proxies %q, from %v", got, c.FromEnv)
+				}
+			},
+		},
+		{
+			name: "no trusted proxies: loopback only",
+			env:  map[string]string{"STAYARR_CONFIG": dir, "STAYARR_TRUSTED_PROXIES": "  "},
+			check: func(t *testing.T, c Config) {
+				if c.TrustedProxies != nil || c.FromEnv["trusted_proxies"] != "" {
+					t.Errorf("trusted proxies %q, from %v", c.TrustedProxies, c.FromEnv)
+				}
+			},
+		},
+		{
+			name:    "trusted proxies refuse every address",
+			env:     map[string]string{"STAYARR_CONFIG": dir, "STAYARR_TRUSTED_PROXIES": "172.18.0.0/16,0.0.0.0/0"},
+			wantErr: true,
+		},
+		{
+			name:    "trusted proxies refuse a name",
+			env:     map[string]string{"STAYARR_CONFIG": dir, "STAYARR_TRUSTED_PROXIES": "traefik"},
+			wantErr: true,
 		},
 		{
 			name:    "bad port",

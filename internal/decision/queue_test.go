@@ -70,9 +70,9 @@ func TestQueueJudgesTheQueuedReleaseAsTheFile(t *testing.T) {
 			}
 			if d.Accepted() {
 				// What the importer will ask once the queued one is the file.
-				ex := &ExistingFile{QualityID: q.QualityID, Revision: q.Revision, CFScore: q.Score}
+				ex := &ExistingFile{QualityID: q.QualityID, Revision: q.Revision, CFScore: q.Score, ReleaseGroup: q.Group}
 				rank, _ := p.Rank(d.Quality.ID)
-				if !IsUpgrade(p, ex, rank, d.Score, d.Revision, ctx.Settings.PropersAndRepacks) {
+				if !IsUpgrade(p, ex, rank, d.Score, d.Revision, d.Parsed.ReleaseGroup, false, ctx.Settings.PropersAndRepacks) {
 					t.Errorf("grabbed beside the queued release, but the importer will turn it down")
 				}
 			}
@@ -123,5 +123,30 @@ func TestYearlessFilmNames(t *testing.T) {
 	}
 	if d := one(t, ctx, remade, cand("Harbour.Light.1984.1080p.BluRay.x264-GRP", size(10))); refused(d) {
 		t.Errorf("a name with the right year was refused: %v", codes(d))
+	}
+}
+
+// TestARevisionBesideAQueuedRelease: the queue check judges a proper or
+// repack beside a queued release as the import will over that release once
+// it is the file: a repack only by the queued release's group, a proper by
+// any.
+func TestARevisionBesideAQueuedRelease(t *testing.T) {
+	for _, c := range []struct {
+		name, release string
+		want          bool
+	}{
+		{"another group's repack", "Northlight.2024.REPACK.1080p.WEB-DL.DDP5.1.H.264-OTHER", false},
+		{"the queued group's own repack", "Northlight.2024.REPACK.1080p.WEB-DL.DDP5.1.H.264-GRP", true},
+		{"another group's proper", "Northlight.2024.PROPER.1080p.WEB-DL.DDP5.1.H.264-OTHER", true},
+	} {
+		p, fs := defaultProfile(t, ProfileAny)
+		ctx := &Context{Now: now, Profile: p, Definitions: defs(), Formats: fs,
+			DelayProfiles: []DelayProfile{DefaultDelayProfile()}, Settings: DefaultSettings(), Search: "rss", FreeSpace: -1}
+		q := Queued{Title: "Northlight.2024.1080p.WEB-DL.DDP5.1.H.264-GRP", QualityID: quality.WEBDL1080p.ID, Revision: quality.Revision{Version: 1}, Group: "GRP", Progress: 0.4}
+		ctx.InQueue = func(Item) *Queued { return &q }
+		d := one(t, ctx, northlight, cand(c.release, size(6)))
+		if d.Accepted() != c.want {
+			t.Errorf("%s beside GRP's queued release: accepted %v, want %v: %v", c.name, d.Accepted(), c.want, messages(d))
+		}
 	}
 }

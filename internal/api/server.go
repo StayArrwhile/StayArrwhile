@@ -11,13 +11,13 @@ import (
 	"errors"
 	"io/fs"
 	"log/slog"
-	"net"
 	"net/http"
 	"net/url"
 	"runtime/debug"
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/stayarrwhile/stayarrwhile/internal/bulk"
@@ -157,7 +157,8 @@ type Server struct {
 
 	streamsDone chan struct{}
 	closeOnce   sync.Once
-	access      accessSignal // someone's access changed: open streams check theirs
+	access      accessSignal                  // someone's access changed: open streams check theirs
+	proxyList   atomic.Pointer[parsedProxies] // the trusted proxies as last read (proxy.go)
 }
 
 var _ apigen.ServerInterface = (*Server)(nil)
@@ -339,41 +340,6 @@ func securityHeaders(next http.Handler) http.Handler {
 	})
 }
 
-// clientIP returns the caller's address. X-Forwarded-For is only trusted
-// when the owner enabled it and the request comes from loopback.
-func (s *Server) clientIP(r *http.Request) string {
-	host, _, err := net.SplitHostPort(r.RemoteAddr)
-	if err != nil {
-		host = r.RemoteAddr
-	}
-	if fwd := r.Header.Get("X-Forwarded-For"); fwd != "" && s.trustProxy(r.Context()) {
-		if ip := net.ParseIP(host); ip != nil && ip.IsLoopback() {
-			parts := strings.Split(fwd, ",")
-			if cand := strings.TrimSpace(parts[len(parts)-1]); net.ParseIP(cand) != nil {
-				return cand
-			}
-		}
-	}
-	return host
-}
-
-func (s *Server) trustProxy(ctx context.Context) bool {
-	g, err := s.Settings.General(ctx)
-	return err == nil && g.Security.TrustProxyHeaders
-}
-
-func (s *Server) isHTTPS(r *http.Request) bool {
-	if r.TLS != nil {
-		return true
-	}
-	if !s.trustProxy(r.Context()) {
-		return false
-	}
-	host, _, _ := net.SplitHostPort(r.RemoteAddr)
-	ip := net.ParseIP(host)
-	return ip != nil && ip.IsLoopback() && strings.EqualFold(r.Header.Get("X-Forwarded-Proto"), "https")
-}
-
 func (s *Server) setSessionCookie(w http.ResponseWriter, r *http.Request, token string) {
 	// Secure is set whenever the request arrived over HTTPS (directly or via a
 	// trusted proxy); plain HTTP on the LAN must keep working.
@@ -459,7 +425,7 @@ func (s *Server) csrf(next http.Handler) http.Handler {
 		if origin == "" || !s.sameOrigin(r, origin) {
 			s.log.Warn("blocked cross-site request", "origin", origin, "path", r.URL.Path, "ip", s.clientIP(r))
 			problem(w, http.StatusForbidden, "Request blocked", "This change came from another site, so it was refused.",
-				"Make the change from StayArrwhile itself. Scripts should use an API key.")
+				"Make the change from StayArrwhile itself. Scripts should use an API key. Behind a reverse proxy? Set the Public URL, or list the proxy in Trusted proxies (Settings · General).")
 			return
 		}
 		next.ServeHTTP(w, r)
@@ -474,7 +440,7 @@ func (s *Server) sameOrigin(r *http.Request, origin string) bool {
 	if strings.EqualFold(u.Host, r.Host) {
 		return true
 	}
-	if s.trustProxy(r.Context()) {
+	if _, ok := s.fromTrustedProxy(r); ok {
 		if fh := r.Header.Get("X-Forwarded-Host"); fh != "" && strings.EqualFold(u.Host, fh) {
 			return true
 		}

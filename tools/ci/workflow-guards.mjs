@@ -13,12 +13,19 @@
 //   - a job that writes or reads a secret and can run by hand (a manual run
 //     starts from any branch, with that branch's copy of the workflow) runs
 //     so only from main (github.ref == 'refs/heads/main' in its if);
+//   - a job that reads the registries' secrets (DOCKERHUB_*) runs in the
+//     Environment "registries", which hands them only to main and v* tags;
 //   - every action from another repo pinned to a full commit SHA, and every
 //     image to a digest (Dependabot keeps the pins current);
 //   - every checkout without persisted credentials;
 //   - an upload whose path has a folder or file starting with a dot (.stress/)
 //     sets include-hidden-files: true: upload-artifact skips them by default,
 //     and the upload only warns "No files were found";
+//   - work started in the background with its output under $RUNNER_TEMP
+//     (vitest beside the Go tests) runs under timeout(1), stopped before
+//     the step that waits for it times out; a subshell that records its
+//     exit code turns errexit off first (set +e); and a later step prints
+//     the output in a trap on EXIT (tools/ci/background-steps.mjs);
 //   - a job that runs a dry run (--dry-run) reads no secret, signs in
 //     nowhere and is granted no write and no identity token, so a rehearsal
 //     can't publish even by mistake;
@@ -45,7 +52,10 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { auditBackground } from './background-steps.mjs'
 import { REQUIRED_CHECKS } from './go-public.mjs'
+
+export { auditBackground }
 
 const here = dirname(fileURLToPath(import.meta.url))
 export const ROOT = join(here, '..', '..')
@@ -53,8 +63,18 @@ export const OWN_REPOS = ['GREMLINX/StayArrwhile', 'StayArrwhile/StayArrwhile']
 // A release too: only maintainers publish one. Never merge_group: a merge
 // group runs pull requests' code, like a pull request.
 export const TRUSTED_EVENTS = ['push', 'workflow_dispatch', 'schedule', 'release']
+// The Environment that holds the registries' secrets (Docker Hub's sign-in),
+// limited to main and v* tags in the repo's settings (docs/releasing.md).
+export const REGISTRY_ENVIRONMENT = 'registries'
+const REGISTRY_SECRET = /\bsecrets\.DOCKERHUB_[A-Z_]+/
 
 const indentOf = (line) => line.length - line.trimStart().length
+
+/** Whether a job runs in the named Environment (environment: <name>, or its name: key). */
+function environmentIs(job, name) {
+  const value = valueOf(job.lines, 'environment', 4).trim()
+  return value === name || new RegExp(`^name:\\s*['"]?${name}['"]?(\\s|$)`).test(value)
+}
 
 /** A key's value at a given indent, joining a block scalar's lines (if: >-). */
 function valueOf(lines, key, indent) {
@@ -292,7 +312,7 @@ export function requiredCheckCount(workflows, required = REQUIRED_CHECKS) {
 /** The problems with one workflow file's text, as sentences. */
 export function auditWorkflow(text) {
   const lines = text.split(/\r?\n/)
-  const problems = [...auditUses(text), ...auditUploads(text), ...auditRequiredNames(text)]
+  const problems = [...auditUses(text), ...auditUploads(text), ...auditBackground(text), ...auditRequiredNames(text)]
 
   const onStart = lines.findIndex((l) => /^(on|"on"|'on'):/.test(l))
   const onBlock = []
@@ -356,6 +376,13 @@ export function auditWorkflow(text) {
         `${where} ${writes ? 'grants write permissions' : 'uses a secret'} on a manual run from any branch: add && (github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main') to its if`,
       )
     }
+    // The registries' secrets live in the Environment that hands them only to
+    // main and release tags: a job that reads them names it. A job that only
+    // passes them on to a workflow of this repo is checked in that workflow.
+    const caller = /^ {4}uses:\s*\.\/\.github\/workflows\//m.test(body)
+    if (REGISTRY_SECRET.test(body) && !caller && !environmentIs(job, REGISTRY_ENVIRONMENT)) {
+      problems.push(`${where} reads a registry's secret (${body.match(REGISTRY_SECRET)[0]}) outside the "${REGISTRY_ENVIRONMENT}" Environment: add environment: ${REGISTRY_ENVIRONMENT}`)
+    }
     // Each checkout: persist-credentials: false in its with:.
     job.lines.forEach((line, i) => {
       if (!/uses:\s*actions\/checkout@/.test(line)) return
@@ -403,7 +430,7 @@ export function auditRepo(root = ROOT) {
       } catch {
         continue
       }
-      out.push({ file: `.github/actions/${d.name}/${name}`, problems: [...auditUses(text), ...auditUploads(text)] })
+      out.push({ file: `.github/actions/${d.name}/${name}`, problems: [...auditUses(text), ...auditUploads(text), ...auditBackground(text)] })
     }
   }
   return out
