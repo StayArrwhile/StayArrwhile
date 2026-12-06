@@ -41,9 +41,6 @@ type Misfit struct {
 	// quality_not_allowed, size_too_large or cf_score_below_min.
 	Code string `json:"code"`
 	Text string `json:"text"`
-	// Above: the quality is above anything the profile takes. A copy that
-	// fits is a lower quality, so it is replaced only when a person says.
-	Above bool `json:"above,omitempty"`
 	// FormatID is the format a score reason names (0: the total, or not a
 	// format).
 	FormatID int `json:"formatId,omitempty"`
@@ -171,7 +168,7 @@ func qualityMisfit(p Profile, q quality.Quality) (Misfit, bool) {
 		return Misfit{}, false
 	}
 	if rank > p.HighestAllowedRank() {
-		return Misfit{Code: CodeQualityNotAllowed, Text: fmt.Sprintf("%s, above anything %s takes", q.Name, p.Name), Above: true}, true
+		return Misfit{Code: CodeQualityNotAllowed, Text: fmt.Sprintf("%s, above anything %s takes", q.Name, p.Name)}, true
 	}
 	// Below the best the profile takes: the upgrade search looks for a
 	// better copy, unless the profile's upgrades are off or the file is at

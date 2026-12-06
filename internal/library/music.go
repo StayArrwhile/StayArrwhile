@@ -1323,7 +1323,7 @@ func (m *Music) existingFor(ctx context.Context, fileIDs []int64) *decision.Exis
 		if err != nil {
 			continue
 		}
-		e := &decision.ExistingFile{QualityID: int(mf.QualityID), CFScore: int(mf.CfScore), Size: mf.Size,
+		e := &decision.ExistingFile{QualityID: int(mf.QualityID), CFScore: int(mf.CfScore), Size: mf.Size, ReleaseGroup: mf.ReleaseGroup,
 			Revision: quality.Revision{Version: int(mf.RevisionVersion), Real: int(mf.RevisionReal), IsRepack: mf.IsRepack != 0}}
 		if worst == nil || rankOf(e.QualityID) < rankOf(worst.QualityID) || (e.QualityID == worst.QualityID && e.CFScore < worst.CFScore) {
 			worst = e

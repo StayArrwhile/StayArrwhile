@@ -1,6 +1,10 @@
 package decision
 
-import "fmt"
+import (
+	"fmt"
+
+	"github.com/stayarrwhile/stayarrwhile/internal/quality"
+)
 
 // Replace is a search for a copy that fits its profile, over a file that
 // doesn't (CheckFit): the title page's "Replace with a copy that fits", or
@@ -13,7 +17,8 @@ import "fmt"
 // the importer checks again before a lower quality goes in.
 type Replace struct {
 	// MinResolution is the lowest resolution a copy may have: the file's
-	// own, unless the person allowed a lower quality (0: any).
+	// own, or with a lower quality allowed the next one down its profile
+	// takes (LowerFloor); 0: any (a file of no known resolution).
 	MinResolution int
 	// For a series: Episodes maps each episode whose file doesn't fit to
 	// that file, FileEpisodes each such file to every episode it holds, and
@@ -85,12 +90,37 @@ func checkLowerThanFile(s *evalState) string {
 	return fmt.Sprintf("%s is lower than your file's %dp: allow a lower quality to take it", got, s.ctx.Replace.MinResolution)
 }
 
+// LowerFloor is the resolution a copy may go down to over a file of res
+// with a lower quality allowed: the highest one under it the profile takes
+// (0: none, or the file's resolution isn't known: no lower to go to).
+func LowerFloor(p Profile, res int) int {
+	best := 0
+	if res <= 0 {
+		return 0
+	}
+	for _, it := range p.Items {
+		if !it.Allowed {
+			continue
+		}
+		for _, id := range it.Members() {
+			if q, ok := quality.ByID(id); ok && q.Resolution < res && q.Resolution > best {
+				best = q.Resolution
+			}
+		}
+	}
+	return best
+}
+
 // checkNoSpare refuses a replacement that fits only just: 5% more (what a
 // rounded size can hide) would put it over a size limit or a size format,
-// and the copy would be flagged in turn.
+// and the copy would be flagged in turn. One whose size isn't known can't
+// be shown to fit, and is refused too.
 func checkNoSpare(s *evalState) string {
-	if !s.replace || s.cand.Size <= 0 {
+	if !s.replace {
 		return ""
+	}
+	if s.cand.Size <= 0 {
+		return "its size isn't known, so it can't be shown to fit"
 	}
 	spare := int64(float64(s.cand.Size) * (1 + FitMargin))
 	if _, maxB, ok := SizeLimits(s.ctx, s.item, s.q.ID); ok && maxB > 0 && float64(s.cand.Size) <= maxB && float64(spare) > maxB {

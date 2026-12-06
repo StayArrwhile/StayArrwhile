@@ -283,7 +283,8 @@ type Film struct {
 }
 
 type FitReplaced struct {
-	FileID          int64
+	ID              int64
+	FileID          *int64
 	ItemKind        string
 	ItemID          int64
 	ReplacedAt      int64
@@ -541,14 +542,13 @@ type MigrateRun struct {
 }
 
 type MisfitFile struct {
-	FileID        int64
-	ReasonsJson   string
-	CheckedAt     int64
-	AskedAt       int64
-	Kept          int64
-	SearchedAt    int64
-	SearchNote    string
-	ReplaceWanted int64
+	FileID      int64
+	ReasonsJson string
+	CheckedAt   int64
+	AskedAt     int64
+	Kept        int64
+	SearchedAt  int64
+	SearchNote  string
 }
 
 type MusicInbox struct {

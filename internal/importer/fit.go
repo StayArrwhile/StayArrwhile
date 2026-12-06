@@ -228,18 +228,20 @@ func keepMisfit(ctx context.Context, q *dbgen.Queries, fileID int64, keep []deci
 }
 
 // notUpgrade holds a film's import that is no longer an upgrade over the
-// file it now has (another import may have come first).
-func notUpgrade(dctx *decision.Context, existing *decision.ExistingFile, q parser.QualityResult, score int, files []FileInfo, o Options) *Blocked {
+// file it now has (another import may have come first). group is the
+// release's group (releaseGroup): a repack replaces only its own group's.
+func notUpgrade(dctx *decision.Context, existing *decision.ExistingFile, q parser.QualityResult, score int, group string, files []FileInfo, o Options) *Blocked {
 	if existing == nil || o.Force {
 		return nil
 	}
 	rank, _ := dctx.Profile.Rank(q.Quality.ID)
-	if decision.IsUpgrade(dctx.Profile, existing, rank, score, q.Revision, dctx.Settings.PropersAndRepacks) {
+	propers := dctx.Settings.PropersAndRepacks
+	if decision.IsUpgrade(dctx.Profile, existing, rank, score, q.Revision, group, false, propers) {
 		return nil
 	}
 	have, _ := quality.ByID(existing.QualityID)
 	return &Blocked{Code: "not_upgrade", Title: "Import blocked: not an upgrade any more",
-		Detail:  fmt.Sprintf("You now have %s (score %d); this is %s (score %d).", have.Name, existing.CFScore, q.Quality.Name, score),
+		Detail:  notUpgradeDetail(have.Name, existing, q, score, group, propers),
 		Files:   files,
 		Choices: []Choice{{Action: "remove", Label: "Remove download", Primary: true}, {Action: "import_anyway", Label: "Replace anyway"}}}
 }
@@ -249,10 +251,13 @@ func notUpgrade(dctx *decision.Context, existing *decision.ExistingFile, q parse
 // doesn't fit (fitreplace.go); and the new file fits. It returns what a
 // replace goes over and why a file that goes in anyway is kept.
 func (im *Importer) filmChecks(ctx context.Context, dctx *decision.Context, film dbgen.Film, item decision.Item, d dbgen.Download,
-	q parser.QualityResult, score int, langs []string, video FileInfo, grabbed decision.Decision, files []FileInfo, o Options) (*replaceOver, []decision.Misfit, *Blocked) {
+	q parser.QualityResult, score int, group string, langs []string, video FileInfo, grabbed decision.Decision, files []FileInfo, o Options) (*replaceOver, []decision.Misfit, *Blocked) {
 	over := im.overMisfit(ctx, grabbed, film.FileID)
+	if over == nil && !o.Force && im.keptOver(ctx, grabbed, film.FileID) {
+		return nil, nil, keptHold(files)
+	}
 	if over == nil {
-		if held := notUpgrade(dctx, item.Existing, q, score, files, o); held != nil {
+		if held := notUpgrade(dctx, item.Existing, q, score, group, files, o); held != nil {
 			return nil, nil, held
 		}
 	}

@@ -62,8 +62,9 @@ func householdFilm(d *apigen.FilmDetail) {
 	if d.File != nil {
 		f := *d.File
 		f.Path, f.SceneName, f.ReleaseGroup, f.CfScore = "", "", "", 0
-		// Why a file doesn't fit names its score, formats and profile.
-		f.Fit = nil
+		// Why a file doesn't fit names its score, formats and profile, and so
+		// does what it replaced and why.
+		f.Fit, f.Replaced = nil, nil
 		d.File = &f
 	}
 }
@@ -77,6 +78,7 @@ func householdEpisodes(eps []apigen.Episode) {
 		if eps[i].File != nil {
 			f := *eps[i].File
 			f.Path, f.Score = "", 0
+			f.Fit, f.Replaced = nil, nil
 			eps[i].File = &f
 		}
 	}

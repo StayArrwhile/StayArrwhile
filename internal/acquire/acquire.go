@@ -76,6 +76,8 @@ func (s *Service) items() *itemlock.Locks {
 type cached struct {
 	at        time.Time
 	decisions []decision.Decision
+	// replace: a replace search's, what it judged (replace.go).
+	replace *replaceKey
 }
 
 // ManualResult is the Film page's release table.
@@ -115,7 +117,7 @@ func (s *Service) context(ctx context.Context, film dbgen.Film, search string) (
 		}
 		var dec decision.Decision
 		_ = json.Unmarshal([]byte(d.ReleaseJson), &dec)
-		return &decision.Queued{Title: d.Title, QualityID: int(d.QualityID), Score: int(d.CfScore), Revision: dec.Revision, Progress: d.Progress}
+		return &decision.Queued{Title: d.Title, QualityID: int(d.QualityID), Score: int(d.CfScore), Revision: dec.Revision, Group: dec.Parsed.ReleaseGroup, Progress: d.Progress}
 	}
 	dctx.IndexerUnavailable = func(id int) string { return s.Indexers.GrabUnavailable(ctx, int64(id)) }
 	dctx.IndexerMinSeeders = s.Indexers.MinSeedersLookup(ctx)

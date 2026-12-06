@@ -12,11 +12,13 @@ import (
 const addFitReplaced = `-- name: AddFitReplaced :exec
 INSERT INTO fit_replaced (file_id, item_kind, item_id, replaced_at, from_release, from_reasons_json)
 VALUES (?1, ?2, ?3, ?4, ?5, ?6)
-ON CONFLICT (file_id) DO NOTHING
+ON CONFLICT (file_id) DO UPDATE SET
+    item_kind = excluded.item_kind, item_id = excluded.item_id, replaced_at = excluded.replaced_at,
+    from_release = excluded.from_release, from_reasons_json = excluded.from_reasons_json
 `
 
 type AddFitReplacedParams struct {
-	FileID          int64
+	FileID          *int64
 	ItemKind        string
 	ItemID          int64
 	ReplacedAt      int64
@@ -24,6 +26,7 @@ type AddFitReplacedParams struct {
 	FromReasonsJson string
 }
 
+// A file that came in by a replace (one record per file).
 func (q *Queries) AddFitReplaced(ctx context.Context, arg AddFitReplacedParams) error {
 	_, err := q.db.ExecContext(ctx, addFitReplaced,
 		arg.FileID,
@@ -63,20 +66,6 @@ func (q *Queries) ClearKeptMisfitIf(ctx context.Context, arg ClearKeptMisfitIfPa
 		return 0, err
 	}
 	return result.RowsAffected()
-}
-
-const countReplacesInFlight = `-- name: CountReplacesInFlight :one
-SELECT count(*) FROM downloads
-WHERE status IN ('queued', 'downloading', 'paused', 'completed', 'importing')
-  AND json_valid(release_json) AND json_extract(release_json, '$.replace') = 1
-`
-
-// Downloads grabbed to replace a file that doesn't fit, still on their way.
-func (q *Queries) CountReplacesInFlight(ctx context.Context) (int64, error) {
-	row := q.db.QueryRowContext(ctx, countReplacesInFlight)
-	var count int64
-	err := row.Scan(&count)
-	return count, err
 }
 
 const deleteMisfitIf = `-- name: DeleteMisfitIf :execrows
@@ -176,7 +165,7 @@ func (q *Queries) GetFileForFit(ctx context.Context, fileID int64) ([]GetFileFor
 }
 
 const getMisfit = `-- name: GetMisfit :one
-SELECT file_id, reasons_json, checked_at, asked_at, kept, searched_at, search_note, replace_wanted FROM misfit_files WHERE file_id = ?
+SELECT file_id, reasons_json, checked_at, asked_at, kept, searched_at, search_note FROM misfit_files WHERE file_id = ?
 `
 
 func (q *Queries) GetMisfit(ctx context.Context, fileID int64) (MisfitFile, error) {
@@ -190,13 +179,35 @@ func (q *Queries) GetMisfit(ctx context.Context, fileID int64) (MisfitFile, erro
 		&i.Kept,
 		&i.SearchedAt,
 		&i.SearchNote,
-		&i.ReplaceWanted,
 	)
 	return i, err
 }
 
+const keepMisfitFile = `-- name: KeepMisfitFile :execrows
+INSERT INTO misfit_files (file_id, reasons_json, checked_at, kept)
+SELECT ?1, '[]', ?2, 1
+WHERE EXISTS (SELECT 1 FROM media_files WHERE id = ?1)
+ON CONFLICT (file_id) DO UPDATE SET kept = 1
+`
+
+type KeepMisfitFileParams struct {
+	FileID    int64
+	CheckedAt int64
+}
+
+// A file a person keeps as it is (Keep this file, an import they forced, a
+// file added from Found on disk): its row is made if it has none (it fits
+// now: no reasons), so it is still kept should it stop fitting.
+func (q *Queries) KeepMisfitFile(ctx context.Context, arg KeepMisfitFileParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, keepMisfitFile, arg.FileID, arg.CheckedAt)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
 const latestFitReplaced = `-- name: LatestFitReplaced :one
-SELECT file_id, item_kind, item_id, replaced_at, from_release, from_reasons_json FROM fit_replaced WHERE item_kind = ?1 AND item_id = ?2 ORDER BY replaced_at DESC, file_id DESC LIMIT 1
+SELECT id, file_id, item_kind, item_id, replaced_at, from_release, from_reasons_json FROM fit_replaced WHERE item_kind = ?1 AND item_id = ?2 ORDER BY replaced_at DESC, id DESC LIMIT 1
 `
 
 type LatestFitReplacedParams struct {
@@ -208,6 +219,7 @@ func (q *Queries) LatestFitReplaced(ctx context.Context, arg LatestFitReplacedPa
 	row := q.db.QueryRowContext(ctx, latestFitReplaced, arg.ItemKind, arg.ItemID)
 	var i FitReplaced
 	err := row.Scan(
+		&i.ID,
 		&i.FileID,
 		&i.ItemKind,
 		&i.ItemID,
@@ -300,14 +312,13 @@ func (q *Queries) ListFilesForFit(ctx context.Context) ([]ListFilesForFitRow, er
 }
 
 const listMisfitDetails = `-- name: ListMisfitDetails :many
-SELECT mi.file_id, mi.reasons_json, mi.checked_at, mi.asked_at, mi.kept, mi.searched_at, mi.search_note, mi.replace_wanted,
+SELECT mi.file_id, mi.reasons_json, mi.checked_at, mi.asked_at, mi.kept, mi.searched_at, mi.search_note,
        mf.kind, mf.size, mf.scene_name, mf.quality_id, mf.item_id,
        CAST(coalesce(f.id, 0) AS INTEGER) AS film_id,
        CAST(coalesce(f.title, s.title, '') AS TEXT) AS title,
        CAST(coalesce(f.year, s.year, 0) AS INTEGER) AS year,
        CAST(coalesce(f.monitored, s.monitored, 0) AS INTEGER) AS monitored,
-       CAST(coalesce(f.profile_id, s.profile_id, 0) AS INTEGER) AS profile_id,
-       CAST(EXISTS (SELECT 1 FROM fit_replaced fr WHERE fr.file_id = mi.file_id) AS INTEGER) AS came_by_replace
+       CAST(coalesce(f.profile_id, s.profile_id, 0) AS INTEGER) AS profile_id
 FROM misfit_files mi
 JOIN media_files mf ON mf.id = mi.file_id
 LEFT JOIN films f ON mf.kind = 'film' AND f.file_id = mf.id
@@ -317,29 +328,27 @@ ORDER BY mi.checked_at, mi.file_id
 `
 
 type ListMisfitDetailsRow struct {
-	FileID        int64
-	ReasonsJson   string
-	CheckedAt     int64
-	AskedAt       int64
-	Kept          int64
-	SearchedAt    int64
-	SearchNote    string
-	ReplaceWanted int64
-	Kind          string
-	Size          int64
-	SceneName     string
-	QualityID     int64
-	ItemID        int64
-	FilmID        int64
-	Title         string
-	Year          int64
-	Monitored     int64
-	ProfileID     int64
-	CameByReplace int64
+	FileID      int64
+	ReasonsJson string
+	CheckedAt   int64
+	AskedAt     int64
+	Kept        int64
+	SearchedAt  int64
+	SearchNote  string
+	Kind        string
+	Size        int64
+	SceneName   string
+	QualityID   int64
+	ItemID      int64
+	FilmID      int64
+	Title       string
+	Year        int64
+	Monitored   int64
+	ProfileID   int64
 }
 
 // Every file that doesn't fit, with its title and what has been done about
-// it: the Needs you card, Select mode and the replace job read it.
+// it: the Needs you card reads it.
 func (q *Queries) ListMisfitDetails(ctx context.Context) ([]ListMisfitDetailsRow, error) {
 	rows, err := q.db.QueryContext(ctx, listMisfitDetails)
 	if err != nil {
@@ -357,7 +366,6 @@ func (q *Queries) ListMisfitDetails(ctx context.Context) ([]ListMisfitDetailsRow
 			&i.Kept,
 			&i.SearchedAt,
 			&i.SearchNote,
-			&i.ReplaceWanted,
 			&i.Kind,
 			&i.Size,
 			&i.SceneName,
@@ -368,7 +376,6 @@ func (q *Queries) ListMisfitDetails(ctx context.Context) ([]ListMisfitDetailsRow
 			&i.Year,
 			&i.Monitored,
 			&i.ProfileID,
-			&i.CameByReplace,
 		); err != nil {
 			return nil, err
 		}
@@ -585,55 +592,12 @@ func (q *Queries) SetMisfitAsked(ctx context.Context, arg SetMisfitAskedParams) 
 	return result.RowsAffected()
 }
 
-const setMisfitKept = `-- name: SetMisfitKept :execrows
-UPDATE misfit_files SET kept = ?1, replace_wanted = 0 WHERE file_id = ?2
+const unkeepMisfitFile = `-- name: UnkeepMisfitFile :execrows
+UPDATE misfit_files SET kept = 0 WHERE file_id = ?1 AND kept = 1
 `
 
-type SetMisfitKeptParams struct {
-	Kept   int64
-	FileID int64
-}
-
-func (q *Queries) SetMisfitKept(ctx context.Context, arg SetMisfitKeptParams) (int64, error) {
-	result, err := q.db.ExecContext(ctx, setMisfitKept, arg.Kept, arg.FileID)
-	if err != nil {
-		return 0, err
-	}
-	return result.RowsAffected()
-}
-
-const setMisfitSearched = `-- name: SetMisfitSearched :execrows
-UPDATE misfit_files SET searched_at = ?1, search_note = ?2, replace_wanted = 0 WHERE file_id = ?3
-`
-
-type SetMisfitSearchedParams struct {
-	SearchedAt int64
-	SearchNote string
-	FileID     int64
-}
-
-// A search for a copy that fits ran: when, and why it took nothing (” when
-// it took one). It is no longer wanted either way.
-func (q *Queries) SetMisfitSearched(ctx context.Context, arg SetMisfitSearchedParams) (int64, error) {
-	result, err := q.db.ExecContext(ctx, setMisfitSearched, arg.SearchedAt, arg.SearchNote, arg.FileID)
-	if err != nil {
-		return 0, err
-	}
-	return result.RowsAffected()
-}
-
-const setReplaceWanted = `-- name: SetReplaceWanted :execrows
-UPDATE misfit_files SET replace_wanted = ?1 WHERE file_id = ?2 AND kept = 0
-`
-
-type SetReplaceWantedParams struct {
-	ReplaceWanted int64
-	FileID        int64
-}
-
-// A person asked for the file to be replaced (2: a lower quality too).
-func (q *Queries) SetReplaceWanted(ctx context.Context, arg SetReplaceWantedParams) (int64, error) {
-	result, err := q.db.ExecContext(ctx, setReplaceWanted, arg.ReplaceWanted, arg.FileID)
+func (q *Queries) UnkeepMisfitFile(ctx context.Context, fileID int64) (int64, error) {
+	result, err := q.db.ExecContext(ctx, unkeepMisfitFile, fileID)
 	if err != nil {
 		return 0, err
 	}

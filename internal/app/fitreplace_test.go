@@ -36,6 +36,8 @@ type replaceSearch struct {
 		Quality     string
 		Release     string
 		Lower       bool
+		Resolution  int
+		LowerTo     int
 		RecycleBin  string
 		RecycleDays int
 		Fit         struct{ Reasons []struct{ Code, Text string } }
@@ -131,21 +133,20 @@ func TestAFilmOverItsSizeFormatIsReplacedByASmallerCopy(t *testing.T) {
 	}
 	// A film that fits has nothing to replace.
 	expect(t, w.c.do("GET", fmt.Sprintf("/api/v1/films/%d/releases?replace=true", harbour), nil, nil), http.StatusConflict)
-	var plan struct{ Files, Asked int }
-	expect(t, w.c.do("POST", "/api/v1/fit/replace", map[string]any{"kind": "film", "ids": []int64{harbour, id}}, &plan), http.StatusOK)
-	if plan.Files != 0 || plan.Asked != 0 {
-		t.Errorf("Replace for films that fit asked for %+v", plan)
-	}
 }
 
 // An AI-upscaled "2160p" file, once the profile scores upscales down, is
 // replaced by a real 1080p BluRay: by default a copy stays at the file's
-// resolution, so the dialog offers it only when a lower quality is allowed.
+// resolution, so the dialog offers it only when a lower quality is allowed,
+// and then one step down only (2160p to 1080p): never a DVD rip, which the
+// confirm never named.
 func TestAnAIUpscaleIsReplacedByARealBluRay(t *testing.T) {
 	t.Parallel()
-	upscale, bluray := "Northlight.2024.Open.Matte.2160p.AI.Upscaled.WEB-DL.60FPS.AV1-GRP", "Northlight.2024.1080p.BluRay.x264-SPARKS"
-	w := newFilmWorld(t, []testfakes.Release{sized(upscale, 8<<30, 812001), sized(bluray, 7<<30, 812001)}, nil)
+	upscale, bluray, dvd := "Northlight.2024.Open.Matte.2160p.AI.Upscaled.WEB-DL.60FPS.AV1-GRP", "Northlight.2024.1080p.BluRay.x264-SPARKS", "Northlight.2024.DVDRip.x264-SPARKS"
+	w := newFilmWorld(t, []testfakes.Release{sized(upscale, 8<<30, 812001), sized(bluray, 7<<30, 812001), sized(dvd, 1500<<20, 812001)}, nil)
+	w.torznab.Hide(map[int]bool{1: true, 2: true})
 	id := addWithFile(t, w, 812001, "Any") // the "2160p" ranks first
+	w.torznab.Hide(nil)
 	var made map[string]any
 	expect(t, w.c.do("POST", "/api/v1/custom-formats", map[string]any{
 		"id": 0, "name": "Upscaled", "includeCustomFormatWhenRenaming": false,
@@ -161,13 +162,6 @@ func TestAnAIUpscaleIsReplacedByARealBluRay(t *testing.T) {
 	p["formatScores"] = scores
 	expect(t, w.c.do("PUT", fmt.Sprintf("/api/v1/profiles/%d", w.profiles["Any"]), p, nil), http.StatusOK)
 	waitMisfits(t, w, 1)
-	// Select mode's confirm, with a lower quality ticked, says how far.
-	var plan struct{ Summary string }
-	expect(t, w.c.do("POST", "/api/v1/fit/replace", map[string]any{"kind": "film", "ids": []int64{id}, "lower": true, "dryRun": true}, &plan), http.StatusOK)
-	if !strings.Contains(plan.Summary, "up to 1 may go lower: 1 from 2160p to 1080p") {
-		t.Errorf("the confirm says %q", plan.Summary)
-	}
-
 	var rs replaceSearch
 	expect(t, w.c.do("GET", fmt.Sprintf("/api/v1/films/%d/releases?replace=true", id), nil, &rs), http.StatusOK)
 	if _, _, title := rs.pick(); title != "" {
@@ -182,10 +176,18 @@ func TestAnAIUpscaleIsReplacedByARealBluRay(t *testing.T) {
 	if !said {
 		t.Fatalf("the BluRay isn't held back as a lower quality: %+v", rs.Decisions)
 	}
+	if rs.Replace.Resolution != 2160 || rs.Replace.LowerTo != 1080 {
+		t.Fatalf("the dialog can't say how far a lower quality goes: %+v", rs.Replace)
+	}
 	expect(t, w.c.do("GET", fmt.Sprintf("/api/v1/films/%d/releases?replace=true&lower=true", id), nil, &rs), http.StatusOK)
 	guid, idx, title := rs.pick()
 	if title != bluray || !rs.Replace.Lower {
 		t.Fatalf("with a lower quality allowed it picks %q (%+v)", title, rs.Replace)
+	}
+	for _, d := range rs.Decisions {
+		if d.Candidate.Title == dvd && (len(d.Rejections) == 0 || d.Rejections[0].Code != "lower_than_file") {
+			t.Fatalf("with lower allowed (to 1080p), the DVD rip is offered: %+v", d)
+		}
 	}
 	expect(t, w.c.do("POST", fmt.Sprintf("/api/v1/films/%d/releases/grab", id), map[string]any{"guid": guid, "indexerId": idx, "replace": true}, nil), http.StatusCreated)
 	var film map[string]any
@@ -200,15 +202,16 @@ func TestAnAIUpscaleIsReplacedByARealBluRay(t *testing.T) {
 	waitMisfits(t, w, 0)
 }
 
-// The Needs you card names the files that don't fit; Not now keeps them off
-// it. Select mode's Replace asks for a copy, the replace job searches, and
-// when nothing fits it says so, with when, and the file stays flagged and
-// isn't offered again for a week.
-func TestNothingThatFitsLeavesTheFileFlaggedWithWhen(t *testing.T) {
+// The Needs you card says which files don't fit, with a link to them, and
+// nothing more: no Replace, and its rounds search for nothing. Not now
+// keeps them off it.
+func TestTheFitCardOnlyTells(t *testing.T) {
 	t.Parallel()
 	big := "Northlight.2024.1080p.BluRay.DTS-HD.MA.7.1.x264-GRP"
-	w := newFilmWorld(t, []testfakes.Release{sized(big, 42_390_678_232, 812001)}, nil)
-	id := addWithFile(t, w, 812001, "HD-1080p")
+	w := newFilmWorld(t, []testfakes.Release{sized(big, 42_390_678_232, 812001), sized("Northlight.2024.1080p.BluRay.x264-SPARKS", 8<<30, 812001)}, nil)
+	w.torznab.Hide(map[int]bool{1: true})
+	addWithFile(t, w, 812001, "HD-1080p")
+	w.torznab.Hide(nil)
 	sizeFormatScore(t, w, "HD-1080p", -10000)
 	waitMisfits(t, w, 1)
 	ctx := context.Background()
@@ -218,49 +221,27 @@ func TestNothingThatFitsLeavesTheFileFlaggedWithWhen(t *testing.T) {
 			ID      int64
 			Area    string
 			Title   string
+			Href    string
 			Choices []struct{ Action string }
 		}
 	}
 	w.h.app.Autopilot.LookAtFits(ctx)
+	w.h.app.Autopilot.LookAtFits(ctx)
 	var cards cardList
 	expect(t, w.c.do("GET", "/api/v1/autopilot/cards", nil, &cards), http.StatusOK)
-	if len(cards.Cards) != 1 || cards.Cards[0].Area != "fit" || cards.Cards[0].Title != "Northlight (2024)'s file doesn't fit its profile" {
+	if len(cards.Cards) != 1 || cards.Cards[0].Area != "fit" || cards.Cards[0].Title != "Northlight (2024)'s file doesn't fit its profile" ||
+		cards.Cards[0].Href != "/films?fit=misfit" || len(cards.Cards[0].Choices) != 1 || cards.Cards[0].Choices[0].Action != "later" {
 		t.Fatalf("cards = %+v", cards.Cards)
 	}
+	if got := w.qbit.Added(); len(got) != 1 {
+		t.Fatalf("the card's rounds grabbed: %v", got)
+	}
+	expect(t, w.c.do("POST", fmt.Sprintf("/api/v1/autopilot/cards/%d/resolve", cards.Cards[0].ID), map[string]string{"action": "replace"}, nil), http.StatusUnprocessableEntity)
 	expect(t, w.c.do("POST", fmt.Sprintf("/api/v1/autopilot/cards/%d/resolve", cards.Cards[0].ID), map[string]string{"action": "later"}, nil), http.StatusAccepted)
 	w.h.app.Autopilot.LookAtFits(ctx)
 	expect(t, w.c.do("GET", "/api/v1/autopilot/cards", nil, &cards), http.StatusOK)
 	if len(cards.Cards) != 0 {
 		t.Fatalf("Not now, and the card is back: %+v", cards.Cards)
-	}
-
-	var plan struct {
-		Files, Asked int
-		Summary      string
-		Skipped      map[string]int
-	}
-	expect(t, w.c.do("POST", "/api/v1/fit/replace", map[string]any{"kind": "film", "ids": []int64{id}, "dryRun": true}, &plan), http.StatusOK)
-	if plan.Files != 1 || plan.Asked != 0 || !strings.Contains(plan.Summary, "42.4 GB now") || !strings.Contains(plan.Summary, "recycle bin") {
-		t.Fatalf("dry run = %+v", plan)
-	}
-	expect(t, w.c.do("POST", "/api/v1/fit/replace", map[string]any{"kind": "film", "ids": []int64{id}}, &plan), http.StatusOK)
-	if plan.Asked != 1 {
-		t.Fatalf("asked = %+v", plan)
-	}
-	_, fit := fileFitOf(t, w, id)
-	waitFor(t, "the replace job's verdict", 20*time.Second, func() bool {
-		_, fit = fileFitOf(t, w, id)
-		return fit != nil && fit["searchedAt"].(float64) > 0
-	})
-	if note, _ := fit["searchNote"].(string); !strings.Contains(note, "below the profile minimum") {
-		t.Errorf("searchNote = %q", note)
-	}
-	if got := w.qbit.Added(); len(got) != 1 {
-		t.Errorf("grabbed the big release again: %v", got)
-	}
-	expect(t, w.c.do("POST", "/api/v1/fit/replace", map[string]any{"kind": "film", "ids": []int64{id}, "dryRun": true}, &plan), http.StatusOK)
-	if plan.Files != 0 || plan.Skipped["recent"] != 1 {
-		t.Errorf("asked again within the week: %+v", plan)
 	}
 	waitMisfits(t, w, 1) // still flagged
 }
