@@ -84,8 +84,8 @@ func TestADownloadItsProfileRefusesAtItsRealSizeIsRemoved(t *testing.T) {
 	if added := w.qbit.Added(); !slices.Equal(added, []string{sizeLiar.Title, sizeHonest.Title}) {
 		t.Fatalf("added %v, want the liar, then the honest one", added)
 	}
-	if len(w.qbit.RemovedWithData) != 1 {
-		t.Fatalf("removed with data = %v, want the 44.4 GB download", w.qbit.RemovedWithData)
+	if len(removedWithData(w.qbit)) != 1 {
+		t.Fatalf("removed with data = %v, want the 44.4 GB download", removedWithData(w.qbit))
 	}
 	var imported string
 	_ = w.h.app.DB.SQL.QueryRow(`SELECT title FROM downloads WHERE status = 'imported'`).Scan(&imported)
@@ -144,8 +144,8 @@ func TestAskMeStopsADownloadAtItsRealSize(t *testing.T) {
 		w.c.do("GET", "/api/v1/films/"+id, nil, &film)
 		return film["state"] == "ondisk"
 	})
-	if len(w.qbit.RemovedWithData) != 1 {
-		t.Fatalf("removed with data = %v", w.qbit.RemovedWithData)
+	if len(removedWithData(w.qbit)) != 1 {
+		t.Fatalf("removed with data = %v", removedWithData(w.qbit))
 	}
 	var bl []map[string]any
 	expect(t, w.c.do("GET", "/api/v1/blocklist", nil, &bl), http.StatusOK)
@@ -175,8 +175,8 @@ func TestKeepDownloadingResumesIt(t *testing.T) {
 	waitFor(t, "three more polls", 10*time.Second, func() bool { return w.qbit.InfoCalls() >= calls+3 })
 	var cs sizeCards
 	expect(t, w.c.do("GET", "/api/v1/autopilot/cards", nil, &cs), http.StatusOK)
-	if len(cs.Cards) != 0 || len(w.qbit.Paused()) != 0 || len(w.qbit.RemovedWithData) != 0 {
-		t.Fatalf("asked again: cards %+v, paused %v, removed %v", cs.Cards, w.qbit.Paused(), w.qbit.RemovedWithData)
+	if len(cs.Cards) != 0 || len(w.qbit.Paused()) != 0 || len(removedWithData(w.qbit)) != 0 {
+		t.Fatalf("asked again: cards %+v, paused %v, removed %v", cs.Cards, w.qbit.Paused(), removedWithData(w.qbit))
 	}
 	var log sizeLog
 	expect(t, w.c.do("GET", "/api/v1/autopilot/log?area=size", nil, &log), http.StatusOK)
@@ -215,8 +215,8 @@ func TestOffLeavesItToTheImport(t *testing.T) {
 	})
 	var cs sizeCards
 	expect(t, w.c.do("GET", "/api/v1/autopilot/cards", nil, &cs), http.StatusOK)
-	if len(cs.Cards) != 0 || len(w.qbit.Paused()) != 0 || len(w.qbit.RemovedWithData) != 0 {
-		t.Fatalf("Off stopped it: cards %+v, paused %v, removed %v", cs.Cards, w.qbit.Paused(), w.qbit.RemovedWithData)
+	if len(cs.Cards) != 0 || len(w.qbit.Paused()) != 0 || len(removedWithData(w.qbit)) != 0 {
+		t.Fatalf("Off stopped it: cards %+v, paused %v, removed %v", cs.Cards, w.qbit.Paused(), removedWithData(w.qbit))
 	}
 }
 
@@ -271,7 +271,7 @@ func TestASeasonPackIsJudgedPerEpisode(t *testing.T) {
 				expect(t, w.c.do("PUT", "/api/v1/episodes/"+jsonNum(e1["id"].(float64)), map[string]any{"monitored": true}, nil), http.StatusOK)
 			}
 			w.runJob(t, "missing_search")
-			waitFor(t, "the refusal", 20*time.Second, func() bool { return len(w.qbit.RemovedWithData) == 1 })
+			waitFor(t, "the refusal", 20*time.Second, func() bool { return len(removedWithData(w.qbit)) == 1 })
 			var log sizeLog
 			expect(t, w.c.do("GET", "/api/v1/autopilot/log?area=size", nil, &log), http.StatusOK)
 			if len(log.Entries) != 1 || log.Entries[0].Action != "refused" || log.Entries[0].Title != "Undertow" ||
@@ -305,4 +305,11 @@ func TestASizeCardGoesWithItsDownload(t *testing.T) {
 		w.c.do("GET", "/api/v1/autopilot/cards", nil, &cs)
 		return len(cs.Cards) == 0
 	})
+}
+
+// removedWithData is what the fake qBittorrent removed with its data, read
+// under its lock: it writes the list while it serves the poll.
+func removedWithData(q *testfakes.QBit) (out []string) {
+	q.Configure(func(q *testfakes.QBit) { out = append(out, q.RemovedWithData...) })
+	return out
 }
