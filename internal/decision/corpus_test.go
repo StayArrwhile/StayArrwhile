@@ -45,6 +45,13 @@ type corpusCase struct {
 		SpokenLanguages  []string `json:"spokenLanguages"`
 	} `json:"item"`
 	Existing string `json:"existing"` // the title's file, a quality name
+	// ExistingGB is its size (GiB).
+	ExistingGB float64 `json:"existingGB"`
+	// Replace searches for a copy that fits over a file that doesn't: the
+	// lowest resolution it may have (0: any).
+	Replace *struct {
+		MinResolution int `json:"minResolution"`
+	} `json:"replace"`
 	// OtherFilms are the years of other films TMDB knows by the title
 	// (item 149); OtherFilmsError makes that lookup fail. SameTitleYears are
 	// the library's other films of the title (audit R1-10).
@@ -221,7 +228,11 @@ func corpusContext(t *testing.T, c corpusCase) (*Context, Item) {
 		it.OtherFilms = func(string) ([]int, error) { return years, nil }
 	}
 	if c.Existing != "" {
-		it.Existing = &ExistingFile{QualityID: qualityID(t, c.Existing), Revision: quality.Revision{Version: 1}, Languages: []string{"english"}}
+		it.Existing = &ExistingFile{QualityID: qualityID(t, c.Existing), Revision: quality.Revision{Version: 1}, Languages: []string{"english"},
+			Size: int64(c.ExistingGB * (1 << 30))}
+	}
+	if c.Replace != nil {
+		ctx.Replace = &Replace{MinResolution: c.Replace.MinResolution}
 	}
 	return ctx, it
 }

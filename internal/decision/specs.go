@@ -115,6 +115,9 @@ type Context struct {
 	FallbackEpisodes map[int64]bool
 	// Disk is the disk-aware stage at the title's root folder (F18).
 	Disk DiskStage
+	// Replace is a search for a copy that fits, over a file that doesn't
+	// (replace.go); nil for every other search.
+	Replace *Replace
 
 	preferred Protocol
 }
@@ -175,6 +178,9 @@ type evalState struct {
 	// minSeeders and seedersFrom: what a torrent needs, and who says so.
 	minSeeders  int
 	seedersFrom string
+	// replace: the release is judged as a copy to replace a file that
+	// doesn't fit (replace.go).
+	replace bool
 }
 
 type spec struct {
@@ -202,6 +208,8 @@ var specs = []spec{
 	{CodeSeasonPack, true, checkSeasonPack},
 	{CodeDiscography, true, checkDiscography},
 	{CodeWrongEdition, true, checkEdition},
+	{CodeLowerThanFile, true, checkLowerThanFile},
+	{CodeNoSpare, true, checkNoSpare},
 
 	{CodeInQueue, false, checkQueue},
 	{CodeIndexerUnavailable, false, checkIndexer},
@@ -362,7 +370,7 @@ func CutoffMet(p Profile, e *ExistingFile) bool {
 
 func checkCutoff(s *evalState) string {
 	e := s.item.Existing
-	if e == nil || !CutoffMet(s.ctx.Profile, e) {
+	if e == nil || s.replace || !CutoffMet(s.ctx.Profile, e) {
 		return ""
 	}
 	if s.ctx.Profile.CutoffFormatScore > 0 {
@@ -397,7 +405,7 @@ func IsUpgrade(p Profile, e *ExistingFile, candRank, candScore int, candRev qual
 
 func checkUpgrade(s *evalState) string {
 	e := s.item.Existing
-	if e == nil || CutoffMet(s.ctx.Profile, e) {
+	if e == nil || s.replace || CutoffMet(s.ctx.Profile, e) {
 		return "" // no file, or the cutoff rule already explained it
 	}
 	if !s.ctx.Profile.UpgradeAllowed {
@@ -679,7 +687,8 @@ func checkFreeSpace(s *evalState) string {
 // other specs refuse anyway gets no second reason.
 func checkUpgradesPaused(s *evalState) string {
 	e := s.item.Existing
-	if !s.ctx.Disk.PauseUpgrades || e == nil || !s.allowed || !s.ctx.Profile.UpgradeAllowed || CutoffMet(s.ctx.Profile, e) {
+	if !s.ctx.Disk.PauseUpgrades || e == nil || !s.allowed || !s.ctx.Profile.UpgradeAllowed || CutoffMet(s.ctx.Profile, e) ||
+		(s.replace && s.cand.Size > 0 && s.cand.Size < e.Size) { // a smaller copy over a file that doesn't fit saves space
 		return ""
 	}
 	if !IsUpgrade(s.ctx.Profile, e, s.rank, s.score, s.rev, s.ctx.Settings.PropersAndRepacks) {
