@@ -72,7 +72,7 @@ func TestQueueJudgesTheQueuedReleaseAsTheFile(t *testing.T) {
 				// What the importer will ask once the queued one is the file.
 				ex := &ExistingFile{QualityID: q.QualityID, Revision: q.Revision, CFScore: q.Score, ReleaseGroup: q.Group}
 				rank, _ := p.Rank(d.Quality.ID)
-				if !IsUpgrade(p, ex, rank, d.Score, d.Revision, d.Parsed.ReleaseGroup, ctx.Settings.PropersAndRepacks) {
+				if !IsUpgrade(p, ex, rank, d.Score, d.Revision, d.Parsed.ReleaseGroup, false, ctx.Settings.PropersAndRepacks) {
 					t.Errorf("grabbed beside the queued release, but the importer will turn it down")
 				}
 			}

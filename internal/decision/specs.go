@@ -375,8 +375,9 @@ func checkCutoff(s *evalState) string {
 }
 
 // IsUpgrade applies DECISION-ENGINE §3 to a candidate over an existing file.
-// candGroup is the candidate's release group ("" unknown).
-func IsUpgrade(p Profile, e *ExistingFile, candRank, candScore int, candRev quality.Revision, candGroup, propers string) bool {
+// candGroup is the candidate's release group ("" unknown); anime says the
+// title is an anime series, where a new version (v2) is its own group's fix.
+func IsUpgrade(p Profile, e *ExistingFile, candRank, candScore int, candRev quality.Revision, candGroup string, anime bool, propers string) bool {
 	if e == nil {
 		return true
 	}
@@ -389,7 +390,7 @@ func IsUpgrade(p Profile, e *ExistingFile, candRank, candScore int, candRev qual
 		return false
 	}
 	// Same quality: a proper or repack, or a better custom-format score.
-	if propers != PropersDoNotUpgrade && candRev.Compare(e.Revision) > 0 && revisionWhyNot(e, candRev, candScore, candGroup) == "" {
+	if propers != PropersDoNotUpgrade && candRev.Compare(e.Revision) > 0 && revisionWhyNot(e, candRev, candScore, candGroup, anime) == "" {
 		return true
 	}
 	if candRev.Compare(e.Revision) < 0 {
@@ -403,37 +404,42 @@ func IsUpgrade(p Profile, e *ExistingFile, candRank, candScore int, candRev qual
 // for the engine's and the import's "not an upgrade"; "" when it does, or
 // when the candidate isn't a newer revision or the setting leaves
 // revisions out.
-func RevisionWhyNot(e *ExistingFile, rev quality.Revision, score int, group, propers string) string {
+func RevisionWhyNot(e *ExistingFile, rev quality.Revision, score int, group string, anime bool, propers string) string {
 	if e == nil || propers == PropersDoNotUpgrade || rev.Compare(e.Revision) <= 0 {
 		return ""
 	}
-	return revisionWhyNot(e, rev, score, group)
+	return revisionWhyNot(e, rev, score, group, anime)
 }
 
 // revisionWhyNot says why a proper, repack or new version of the file's own
 // quality doesn't replace the file by being one, or "" when it does. As in
 // Radarr, a repack is a group's fix of its own release, so only one by the
 // file's own group counts; a proper fixes another group's release, so any
-// group's does. And neither counts with a lower custom-format score than
-// the file's: a proper by a group the profile scores down replaced a file
-// that scored far better. One that doesn't count may still be an
+// group's does. On an anime series a new version (v2) is a group's fix of
+// its own release too, as in Sonarr: [Erai-raws]'s 19v2 isn't a fix of
+// [SubsPlease]'s 19. And none counts with a lower custom-format score
+// than the file's: a proper by a group the profile scores down replaced a
+// file that scored far better. One that doesn't count may still be an
 // upgrade on its score, as any release of the same quality is.
-func revisionWhyNot(e *ExistingFile, rev quality.Revision, score int, group string) string {
-	what := "proper"
-	if rev.IsRepack {
+func revisionWhyNot(e *ExistingFile, rev quality.Revision, score int, group string, anime bool) string {
+	what, own := "proper", rev.IsRepack
+	switch {
+	case rev.IsRepack:
 		what = "repack"
+	case anime && rev.Version > e.Revision.Version:
+		what, own = fmt.Sprintf("v%d", rev.Version), true
 	}
 	switch {
 	case score < e.CFScore:
 		return fmt.Sprintf("a %s scoring %d, under your file's %d", what, score, e.CFScore)
-	case !rev.IsRepack:
+	case !own:
 		return ""
 	case e.ReleaseGroup == "":
-		return "a repack, and your file's release group isn't known"
+		return fmt.Sprintf("a %s, and your file's release group isn't known", what)
 	case group == "":
-		return "a repack by a group that isn't named"
+		return fmt.Sprintf("a %s by a group that isn't named", what)
 	case !strings.EqualFold(group, e.ReleaseGroup):
-		return fmt.Sprintf("a repack by %s, not by %s, whose release you have", group, e.ReleaseGroup)
+		return fmt.Sprintf("a %s by %s, not by %s, whose release you have", what, group, e.ReleaseGroup)
 	}
 	return ""
 }
@@ -446,7 +452,7 @@ func checkUpgrade(s *evalState) string {
 	if !s.ctx.Profile.UpgradeAllowed {
 		return fmt.Sprintf("You already have %s and upgrades are off in profile %s", existingName(e), s.ctx.Profile.Name)
 	}
-	if IsUpgrade(s.ctx.Profile, e, s.rank, s.score, s.rev, s.parsed.ReleaseGroup, s.ctx.Settings.PropersAndRepacks) {
+	if IsUpgrade(s.ctx.Profile, e, s.rank, s.score, s.rev, s.parsed.ReleaseGroup, s.item.IsAnime(), s.ctx.Settings.PropersAndRepacks) {
 		return ""
 	}
 	exRank := existingRank(s)
@@ -457,7 +463,7 @@ func checkUpgrade(s *evalState) string {
 		return fmt.Sprintf("Not an upgrade: your %s already meets the cutoff %s", existingName(e), s.ctx.Profile.CutoffName())
 	}
 	need := e.CFScore + max(s.ctx.Profile.MinUpgradeFormatScore, 1)
-	if why := RevisionWhyNot(e, s.rev, s.score, s.parsed.ReleaseGroup, s.ctx.Settings.PropersAndRepacks); why != "" {
+	if why := RevisionWhyNot(e, s.rev, s.score, s.parsed.ReleaseGroup, s.item.IsAnime(), s.ctx.Settings.PropersAndRepacks); why != "" {
 		return fmt.Sprintf("Not an upgrade: %s, and as %s its score %d doesn't reach %d", why, s.q.Name, s.score, need)
 	}
 	return fmt.Sprintf("Not an upgrade: same quality (%s) and score %d doesn't reach %d", s.q.Name, s.score, need)
@@ -609,7 +615,7 @@ func checkQueue(s *evalState) string {
 	// or score was let through before, and the importer then turned that
 	// download down as "not an upgrade any more" (audit R1-2).
 	queued := &ExistingFile{QualityID: q.QualityID, CFScore: q.Score, Revision: q.Revision, ReleaseGroup: q.Group}
-	if s.ctx.Profile.UpgradeAllowed && IsUpgrade(s.ctx.Profile, queued, s.rank, s.score, s.rev, s.parsed.ReleaseGroup, s.ctx.Settings.PropersAndRepacks) {
+	if s.ctx.Profile.UpgradeAllowed && IsUpgrade(s.ctx.Profile, queued, s.rank, s.score, s.rev, s.parsed.ReleaseGroup, s.item.IsAnime(), s.ctx.Settings.PropersAndRepacks) {
 		return ""
 	}
 	return fmt.Sprintf("Already downloading %s (%d%%)", q.Title, int(q.Progress*100))
@@ -721,7 +727,7 @@ func checkUpgradesPaused(s *evalState) string {
 	if !s.ctx.Disk.PauseUpgrades || e == nil || !s.allowed || !s.ctx.Profile.UpgradeAllowed || CutoffMet(s.ctx.Profile, e) {
 		return ""
 	}
-	if !IsUpgrade(s.ctx.Profile, e, s.rank, s.score, s.rev, s.parsed.ReleaseGroup, s.ctx.Settings.PropersAndRepacks) {
+	if !IsUpgrade(s.ctx.Profile, e, s.rank, s.score, s.rev, s.parsed.ReleaseGroup, s.item.IsAnime(), s.ctx.Settings.PropersAndRepacks) {
 		return ""
 	}
 	if s.ctx.Disk.Why == "" {

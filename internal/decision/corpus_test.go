@@ -45,6 +45,8 @@ type corpusCase struct {
 		// it. SpokenLanguages are TMDB's (nil = not known yet, item 174).
 		OriginalLanguage *string  `json:"originalLanguage"`
 		SpokenLanguages  []string `json:"spokenLanguages"`
+		// SeriesType is the series' type ("anime"; "" = standard).
+		SeriesType string `json:"seriesType"`
 	} `json:"item"`
 	Existing string `json:"existing"` // the title's file, a quality name
 	// ExistingFile says more of that file: its release group, custom-format
@@ -166,6 +168,7 @@ func corpusContext(t *testing.T, c corpusCase) (*Context, Item) {
 			it.EpisodeIDs = append(it.EpisodeIDs, int64(700+e))
 		}
 		it.Label = EpisodeLabel(it.Season, nil, it.Episodes, len(it.Episodes) > 1)
+		it.SeriesType = c.Item.SeriesType
 		if c.FallbackEpisodes != nil {
 			ctx.FallbackEpisodes = map[int64]bool{}
 			for _, e := range c.FallbackEpisodes {

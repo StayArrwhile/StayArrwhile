@@ -25,7 +25,7 @@ func releaseGroup(grabbed decision.Decision, p parser.Release) string {
 // ("It is a repack by OTHER, not by GRP, whose release you have.").
 func notUpgradeDetail(have string, e *decision.ExistingFile, q parser.QualityResult, score int, group, propers string) string {
 	s := fmt.Sprintf("You now have %s (score %d); this is %s (score %d).", have, e.CFScore, q.Quality.Name, score)
-	if why := decision.RevisionWhyNot(e, q.Revision, score, group, propers); why != "" {
+	if why := decision.RevisionWhyNot(e, q.Revision, score, group, false, propers); why != "" {
 		s += " It is " + why + "."
 	}
 	return s

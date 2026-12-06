@@ -313,6 +313,9 @@ type Item struct {
 // IsEpisode reports whether the item is a set of episodes.
 func (it Item) IsEpisode() bool { return it.Kind == "episode" }
 
+// IsAnime reports whether the item is episodes of an anime series.
+func (it Item) IsAnime() bool { return it.IsEpisode() && it.SeriesType == "anime" }
+
 // Rejection says why a release can't be grabbed. Permanent ones won't be
 // fixed by waiting.
 type Rejection struct {

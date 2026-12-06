@@ -481,7 +481,7 @@ func (im *Importer) importFilm(ctx context.Context, d dbgen.Download, o Options)
 	}
 	if item.Existing != nil && !o.Force {
 		rank, _ := dctx.Profile.Rank(q.Quality.ID)
-		if !decision.IsUpgrade(dctx.Profile, item.Existing, rank, score, q.Revision, releaseGroup(grabbed, parsed), dctx.Settings.PropersAndRepacks) {
+		if !decision.IsUpgrade(dctx.Profile, item.Existing, rank, score, q.Revision, releaseGroup(grabbed, parsed), false, dctx.Settings.PropersAndRepacks) {
 			have, _ := quality.ByID(item.Existing.QualityID)
 			return &Blocked{Code: "not_upgrade", Title: "Import blocked: not an upgrade any more",
 				Detail:  notUpgradeDetail(have.Name, item.Existing, q, score, releaseGroup(grabbed, parsed), dctx.Settings.PropersAndRepacks),
