@@ -194,6 +194,7 @@ var specs = []spec{
 	{CodeNotUpgrade, true, checkUpgrade},
 	{CodeSizeTooSmall, true, checkSizeMin},
 	{CodeSizeTooLarge, true, checkSizeMax},
+	{CodeSizeUnknown, true, checkSizeKnown},
 	{CodeScoreBelowMin, true, checkMinScore},
 	{CodeRequiredFormat, true, checkRequiredFormats},
 	{CodeWrongLanguage, true, checkLanguage},
@@ -475,13 +476,29 @@ func checkUpgrade(s *evalState) string {
 	return fmt.Sprintf("Not an upgrade: same quality (%s) and score %d doesn't reach %d", s.q.Name, s.score, need)
 }
 
-func sizeLimits(s *evalState) (minB, maxB float64, ok bool) {
-	return SizeLimits(s.ctx, s.item, s.q.ID)
+// sizeLimits are the quality's size limits for a release, in bytes, with
+// the playing time each was judged on ("a 112-minute film"). With the
+// runtime known they are SizeLimits'. A film or episode whose runtime
+// isn't known yet is judged over the runtimes it likely has
+// (runtimeRange): it once had no size limits at all.
+func sizeLimits(s *evalState) (minB, maxB float64, minOn, maxOn string, ok bool) {
+	if s.item.RuntimeMin > 0 {
+		minB, maxB, ok = SizeLimits(s.ctx, s.item, s.q.ID)
+		return minB, maxB, sizeSubject(s.item), sizeSubject(s.item), ok
+	}
+	def, found := s.ctx.Definitions[s.q.ID]
+	if !found || s.item.IsAlbum() {
+		return 0, 0, "", "", false
+	}
+	lo, hi, minOn, maxOn := runtimeRange(s.item)
+	return def.MinSize * lo * (1 << 20), def.MaxSize * hi * (1 << 20), minOn, maxOn, true
 }
 
 // SizeLimits are a quality's size limits in bytes for an item's runtime (a
 // limit of 0 is none); ok is false when there are none to judge by. A
-// release and a file in place (the fit check) are held to the same ones.
+// release and a file in place (the fit check) are held to the same ones
+// while the runtime is known; with none, a release is judged over the
+// runtimes it likely has (sizeLimits) and a file in place isn't judged.
 func SizeLimits(ctx *Context, item Item, qualityID int) (minB, maxB float64, ok bool) {
 	def, found := ctx.Definitions[qualityID]
 	if !found || item.RuntimeMin <= 0 {
@@ -492,21 +509,21 @@ func SizeLimits(ctx *Context, item Item, qualityID int) (minB, maxB float64, ok 
 }
 
 func checkSizeMin(s *evalState) string {
-	minB, _, ok := sizeLimits(s)
+	minB, _, on, _, ok := sizeLimits(s)
 	if !ok || s.cand.Size <= 0 || minB <= 0 || float64(s.cand.Size) >= minB {
 		return ""
 	}
 	return fmt.Sprintf("Too small: %s is under the %s minimum for %s on %s",
-		FormatBytes(s.cand.Size), FormatBytes(int64(minB)), s.q.Name, sizeSubject(s.item))
+		FormatBytes(s.cand.Size), FormatBytes(int64(minB)), s.q.Name, on)
 }
 
 func checkSizeMax(s *evalState) string {
-	_, maxB, ok := sizeLimits(s)
+	_, maxB, _, on, ok := sizeLimits(s)
 	if !ok || s.cand.Size <= 0 || maxB <= 0 || float64(s.cand.Size) <= maxB {
 		return ""
 	}
 	return fmt.Sprintf("Too large: %s is over the %s limit for %s on %s",
-		FormatBytes(s.cand.Size), FormatBytes(int64(maxB)), s.q.Name, sizeSubject(s.item))
+		FormatBytes(s.cand.Size), FormatBytes(int64(maxB)), s.q.Name, on)
 }
 
 func checkMinScore(s *evalState) string {

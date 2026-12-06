@@ -63,4 +63,30 @@ describe('the release table', () => {
     await userEvent.click(take)
     expect(onGrab).toHaveBeenCalledWith(unsure)
   })
+
+  // A size the indexer didn't give, or gave in words that couldn't be read,
+  // says so rather than "0 B", with the reason it isn't taken by itself.
+  it('says when a release size is unknown', () => {
+    const known = row('k', 'Northlight.2024.1080p.WEB-DL.DDP5.1.H.264-FLUX', 'size_unknown', '')
+    known.rejections = []
+    const unknown = row(
+      'u',
+      'Northlight.2024.1080p.BluRay.x264-SPARKS',
+      'size_unknown',
+      "Size unknown: Harbour gave no size that could be read, so it can't be checked against the size limits for Bluray-1080p",
+    )
+    unknown.candidate.size = 0
+    render(
+      <ReleaseTable
+        decisions={[known, unknown]}
+        loading={false}
+        now={Date.parse('2026-12-02T10:00:00Z')}
+        grabbedGuid={null}
+        onGrab={vi.fn()}
+      />,
+    )
+    expect(screen.getAllByText('size unknown')).toHaveLength(1)
+    expect(screen.getByText('419.4 MB')).toBeTruthy()
+    expect(screen.getByText(/can't be checked against the size limits/)).toBeTruthy()
+  })
 })

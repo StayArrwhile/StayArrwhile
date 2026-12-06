@@ -1,11 +1,18 @@
-Synthetic responses for four bundled Prowlarr/Indexers definitions (YTS,
-The Pirate Bay, LimeTorrents, 1337x), written by hand in the shape those
-sites answer. Nothing here was recorded from a real site; the tests serve
-them with httptest and never contact a tracker.
+Synthetic responses for six bundled Prowlarr/Indexers definitions (YTS,
+The Pirate Bay, LimeTorrents, 1337x, kickasstorrents.to, EZTV), written by
+hand in the shape those sites answer. Nothing here was recorded from a
+real site; the tests serve them with httptest and never contact a tracker.
 
 `1337x/` keeps the site's results-table shape, including the size cell
 that repeats the seeders in a span (`21.4 GB<span class="seeds">29</span>`),
 with the demo library's titles and made-up hashes.
+
+`kickasstorrents-to/` follows the site's results table (a front page
+archived on 22 Nov 2026 and a results page from 2019, read for their shape
+only): the size cell padded with spaces after a `data-size` attribute, one
+with a no-break space before the unit and one with the unit in a span.
+`eztv/` has one row whose size cell is missing, so the definition's
+default (`512 MB`) stands in for it.
 
 `ext-to/` holds synthetic pages for StayArrwhile's own EXT definition
 (`internal/indexers/cardigann/own/ext-to.yml`), in the structure the site
