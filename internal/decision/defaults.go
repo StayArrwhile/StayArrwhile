@@ -4,7 +4,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/stayarrwhile/stayarrwhile/internal/parser"
 	"github.com/stayarrwhile/stayarrwhile/internal/quality"
 )
 
@@ -159,14 +158,16 @@ func DefaultVideoFormats() []CustomFormat {
 		}},
 		{Name: FormatDV, Specs: []FormatSpec{title("DV", `\b(dv|dovi|dolby[ .]?v(ision)?)\b`)}},
 		{Name: FormatOver10GB, Specs: []FormatSpec{{Name: "Over 10 GB", Implementation: SpecSize, Min: 10}}},
-		{Name: FormatUpscaled, Specs: []FormatSpec{title("Upscaled", parser.UpscaledPattern)}},
-		{Name: FormatInterpolated, Specs: []FormatSpec{title("Interpolated", parser.InterpolatedPattern)}},
+		// v0.4.5: what the parser reads, by reference (SpecReleaseFlag).
+		{Name: FormatUpscaled, Specs: []FormatSpec{{Name: "Upscaled", Implementation: SpecReleaseFlag, Value: FlagUpscaled}}},
+		{Name: FormatInterpolated, Specs: []FormatSpec{{Name: "Interpolated", Implementation: SpecReleaseFlag, Value: FlagInterpolated}}},
 	}
 }
 
 // SeriesProfileName reports whether a default profile's name is a series
-// one: series profiles are ordinary profiles whose names start with "TV"
-// or "Anime" (v0.2.1).
+// one (v0.2.1): series profiles are ordinary profiles whose names start
+// with "TV" or "Anime". For the default set only: an owner's "TV Movies"
+// may well be a film profile.
 func SeriesProfileName(name string) bool {
 	return strings.HasPrefix(name, "TV ") || strings.HasPrefix(name, "Anime")
 }

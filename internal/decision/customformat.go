@@ -31,7 +31,7 @@ const (
 var SpecImplementations = []string{
 	SpecReleaseTitle, SpecReleaseGroup, SpecSource, SpecResolution, SpecQualityModifier,
 	SpecLanguage, SpecEdition, SpecIndexerFlag, SpecSize, SpecYear,
-	SpecBitDepth, SpecSampleRate, SpecAudioSource,
+	SpecBitDepth, SpecSampleRate, SpecAudioSource, SpecReleaseFlag,
 }
 
 // FormatSpec is one condition of a custom format.
@@ -114,6 +114,10 @@ func (cf *CustomFormat) Validate() error {
 			}
 			if !ok {
 				return fmt.Errorf("condition %q: the source must be one of %s", s.Name, strings.Join(AudioSources, ", "))
+			}
+		case SpecReleaseFlag:
+			if !knownReleaseFlag(s.Value) {
+				return fmt.Errorf("condition %q: the flag must be one of %s", s.Name, strings.Join(ReleaseFlags, ", "))
 			}
 		}
 	}
@@ -204,13 +208,23 @@ func (s *FormatSpec) matchesRaw(in FormatInput) bool {
 	case SpecYear:
 		y := float64(in.Parsed.Year)
 		return y >= s.Min && (s.Max == 0 || y <= s.Max)
+	case SpecReleaseFlag:
+		return releaseFlag(s.Value, in)
 	}
 	return false
 }
 
+// maxFormatText is the most of a name a condition reads, as the parser
+// reads at most 1,024 characters: a longer name can't stall a search, nor
+// time a pattern out into "no match".
+const maxFormatText = 1024
+
 func (s *FormatSpec) regexMatch(text string) bool {
 	if s.compile() != nil {
 		return false
+	}
+	if len(text) > maxFormatText {
+		text = strings.ToValidUTF8(text[:maxFormatText], "")
 	}
 	ok, err := s.re.MatchString(text)
 	return err == nil && ok

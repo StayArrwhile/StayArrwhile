@@ -459,11 +459,30 @@ func checkSizeMax(s *evalState) string {
 		FormatBytes(s.cand.Size), FormatBytes(int64(maxB)), s.q.Name, sizeSubject(s.item))
 }
 
+// checkMinScore names the formats that pulled the score down, and the next
+// step where a built-in one may have refused what the owner wants (a film
+// shot at 60 fps whose name doesn't say HFR).
 func checkMinScore(s *evalState) string {
 	if s.score >= s.ctx.Profile.MinFormatScore {
 		return ""
 	}
-	return fmt.Sprintf("Custom format score %d is below the profile minimum of %d", s.score, s.ctx.Profile.MinFormatScore)
+	msg := fmt.Sprintf("Custom format score %d is below the profile minimum of %d", s.score, s.ctx.Profile.MinFormatScore)
+	var by, hints []string
+	for _, f := range s.formats {
+		if f.Score < 0 {
+			by = append(by, fmt.Sprintf("%s %d", f.Name, f.Score))
+			if h, ok := formatHints[f.Name]; ok {
+				hints = append(hints, h)
+			}
+		}
+	}
+	if len(by) > 0 {
+		msg += " (" + strings.Join(by, ", ") + ")"
+	}
+	if len(hints) > 0 {
+		msg += ". " + strings.Join(hints, ". ")
+	}
+	return msg
 }
 
 func checkRequiredFormats(s *evalState) string {
