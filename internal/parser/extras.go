@@ -20,35 +20,7 @@ var (
 	streamingRe   = mustRe(`\b(?<service>AMZN|NF|DSNP|ATVP|HMAX|MAX|PCOK|PMTP|HULU|iT|STAN|CRAV|BCORE|CRiT|MUBI|ROKU|RED|VDL|iP|MA)\b`, true)
 	tenBitRe      = mustRe(`\b(?:10[-. ]?bit|Hi10P?)\b`)
 	requestInfoRe = mustRe(`^(?:\[.+?\])+`)
-
-	// StayArrwhile's own: upscales and frame interpolation.
-	upscaledRe     = mustRe(UpscaledPattern)
-	interpolatedRe = mustRe(`\bInterpolat(?:ed|ion)\b`)
-	highFPSRe      = mustRe(`\b(?:50|60|120)[-_. ]?FPS\b`)
-	hfrRe          = mustRe(`\bHFR\b`)
 )
-
-// UpscaledPattern is how a release name says its picture was upscaled: "AI
-// Upscaled", "Upscale", "AI-Enhanced" and the like. It counts the word only
-// after the year, the episode or the resolution, so a film called "Upscale
-// Living" isn't one, and not after "not" or "non". The default Upscaled
-// custom format uses it as its release-title condition, so the format and
-// the parser agree. It stays quick on a long or hostile name: the
-// look-behind runs only where the word starts, and looks back at most 200
-// characters for the year or resolution.
-const UpscaledPattern = `(?=\b(?:AI|Upscal))(?<=\b(?:(?:19|20)\d{2}|S\d{1,4}(?:E\d{1,4})?|\d{3,4}[pi]|4K|UHD)\b.{0,200})` +
-	`(?<!\bno[nt]?[-_. ]?(?:AI[-_. ]?)?)` +
-	`\b(?:AI[-_. ]?(?:Upscal(?:e[ds]?|ing)|Enhanced?)|Upscal(?:e[ds]?|ing))\b`
-
-// InterpolatedPattern is the default Interpolated custom format's
-// release-title condition: a name that says "Interpolated", or a frame rate
-// only interpolation gives a film (50, 60 or 120 fps) unless the film was
-// shot at a high frame rate (HFR). A format sees only the name, so an
-// episode is told by its numbering (S01E02, or a date) rather than by its
-// kind: live TV is broadcast at 50 or 60 fps. The parser's interpolated
-// flag reads the same for a film (filmInterpolated).
-const InterpolatedPattern = `\bInterpolat(?:ed|ion)\b|` +
-	`^(?!.*\bHFR\b)(?!.*(?:\bS\d{1,4}E\d{1,4}\b|\b(?:19|20)\d{2}[-_. ]\d{2}[-_. ]\d{2}\b)).*\b(?:50|60|120)[-_. ]?FPS\b`
 
 // Flags are yes/no facts about a release.
 type Flags struct {
@@ -60,10 +32,10 @@ type Flags struct {
 	TenBit     bool `json:"tenBit,omitempty"`
 	// Upscaled: the name says the picture was blown up from a lower
 	// resolution ("AI Upscaled", "Upscale", "AI-Enhanced"), so it isn't a
-	// true copy of the resolution it is labelled with.
+	// true copy of the resolution it is labelled with (Altered).
 	Upscaled bool `json:"upscaled,omitempty"`
 	// Interpolated: frames were made up to raise the frame rate (a film at
-	// "60FPS", "Interpolated"), which changes how the film moves.
+	// "60FPS", "Interpolated"), which changes how the film moves (Altered).
 	Interpolated bool `json:"interpolated,omitempty"`
 }
 
@@ -139,18 +111,8 @@ func parseFlags(t string) Flags {
 		HardSubs:   hardSubsRe.is(t),
 		ThreeD:     threeDRe.is(t),
 		TenBit:     tenBitRe.is(t),
-		Upscaled:   upscaledRe.is(t),
-		// A name that says so; a film's frame rate is read in parse.
-		Interpolated: interpolatedRe.is(t),
+		// Upscaled and Interpolated are set in parse, once the kind is known.
 	}
-}
-
-// filmInterpolated reports whether a film's name gives a frame rate only
-// interpolation makes (50 or 60 fps), unless it says the film was shot at a
-// high frame rate (HFR). Live TV is broadcast at 50 or 60, so episodes
-// don't count.
-func filmInterpolated(masked string) bool {
-	return highFPSRe.is(masked) && !hfrRe.is(masked)
 }
 
 func parseStreaming(t string) string {

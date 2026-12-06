@@ -30,3 +30,76 @@
 {"title": "Northlight.2024.2160p.120fps.WEB-DL.DDP5.1.H.265-GRP", "kind": "film", "expected": {"title": "Northlight", "year": 2024, "quality": "WEBDL-2160p", "upscaled": false, "interpolated": true}, "src": "invented: 120 fps on a film"}
 {"title": "Northlight.2024.1080p.BluRay.48fps.x264-GRP", "kind": "film", "expected": {"title": "Northlight", "year": 2024, "quality": "Bluray-1080p", "interpolated": false}, "src": "near-miss, invented: 48 fps is how HFR films are shot, not counted"}
 {"title": "Northlight.2024.1080p.BluRay.60fps.x264-GRP.mkv", "kind": "film", "expected": {"title": "Northlight", "year": 2024, "quality": "Bluray-1080p", "upscaled": false, "interpolated": true}, "src": "a file name, invented: 60 fps on a film"}
+{"title": "Northlight.2024.2160p.Native.4K.Not.An.Upscale.WEB-DL.H.265-GRP", "kind": "film", "expected": {"upscaled": false}, "src": "near-miss, review: says it is not an upscale"}
+{"title": "Northlight.2024.2160p.Not.A.Fake.Upscale.WEB-DL.H.265-GRP", "kind": "film", "expected": {"upscaled": false}, "src": "near-miss, review"}
+{"title": "Northlight.2024.2160p.No.Upscale.WEB-DL.H.265-GRP", "kind": "film", "expected": {"upscaled": false}, "src": "near-miss, review"}
+{"title": "Northlight.2024.2160p.NOT.AI.UPSCALED.WEB-DL.H.265-GRP", "kind": "film", "expected": {"upscaled": false}, "src": "near-miss, review"}
+{"title": "Northlight.2024.2160p.Never.Upscaled.WEB-DL.H.265-GRP", "kind": "film", "expected": {"upscaled": false}, "src": "near-miss, review"}
+{"title": "Northlight.2024.2160p.Without.Upscaling.WEB-DL.H.265-GRP", "kind": "film", "expected": {"upscaled": false}, "src": "near-miss, review"}
+{"title": "Northlight.2024.2160p.Real.4K.No.AI.Upscaling.WEB-DL.H.265-GRP", "kind": "film", "expected": {"upscaled": false}, "src": "near-miss, review"}
+{"title": "Northlight.2024.2160p.UnUpscaled.WEB-DL.H.265-GRP", "kind": "film", "expected": {"upscaled": false}, "src": "near-miss, review"}
+{"title": "Northlight.2024.1080p.BluRay.x264-Upscale", "kind": "film", "expected": {"upscaled": false}, "src": "near-miss, review: a release group called Upscale"}
+{"title": "Northlight.2024.1080p.BluRay.x264-UPSCALED", "kind": "film", "expected": {"upscaled": false}, "src": "near-miss, review: a release group called UPSCALED"}
+{"title": "2012.Upscale.Living.2019.1080p.BluRay.x264-GRP", "kind": "film", "expected": {"upscaled": false}, "src": "near-miss, review: a year-like number starts the title"}
+{"title": "The.Upscale.Hotel.1080p.BluRay.x264-GRP", "kind": "film", "expected": {"upscaled": false}, "src": "near-miss, review: the word in a title with no year"}
+{"title": "Blade.Runner.2049.The.Upscale.Cut.2017.1080p.BluRay.x264-GRP", "kind": "film", "expected": {"upscaled": false}, "src": "near-miss, invented: a number in the title"}
+{"title": "Topaz.1969.1080p.BluRay.x264-GRP", "kind": "film", "expected": {"title": "Topaz", "year": 1969, "upscaled": false}, "src": "near-miss: a film called Topaz"}
+{"title": "Bar.Rescue.S03E12.Upscale.Downfall.1080p.WEB-DL.AAC2.0.H.264-GRP", "kind": "tv", "expected": {"upscaled": false}, "src": "near-miss, review: the word in an episode title"}
+{"title": "Bar Rescue - S03E12 - Upscale Downfall [WEBDL-1080p].mkv", "kind": "tv", "expected": {"upscaled": false}, "src": "near-miss, review: an episode file named by its title"}
+{"title": "Northlight.S02E05.The.Upscale.Hotel.720p.HDTV.x264-GRP", "kind": "tv", "expected": {"upscaled": false}, "src": "near-miss, review"}
+{"title": "Upscale.with.Prentice.Penny.S01E01.720p.HDTV.x264-GRP", "kind": "tv", "expected": {"upscaled": false}, "src": "near-miss, review: the word in a series title"}
+{"title": "Northlight.2024.05.01.The.Upscale.Market.1080p.WEB.h264-GRP", "kind": "tv", "expected": {"upscaled": false}, "src": "near-miss, review: a daily episode's title"}
+{"title": "The.Matrix.Reloaded.AI.Upscaled.2003.2160p.WEB-DL.DTS5.1.x265-GRP", "kind": "film", "expected": {"upscaled": true}, "src": "review: the tag before the year"}
+{"title": "[AI Upscaled] Northlight (2003) 2160p WEB-DL x265-GRP", "kind": "film", "expected": {"upscaled": true}, "src": "review: the tag first"}
+{"title": "Northlight.AI.Upscaled.2160p.WEB-DL.x265-GRP", "kind": "film", "expected": {"upscaled": true}, "src": "review: no year, the tag before the resolution"}
+{"title": "Northlight AI Upscale 4K (2003)", "kind": "film", "expected": {"upscaled": true}, "src": "review"}
+{"title": "[Fansub] Northlight - 01 [AI Upscale][1080p][ABCD1234].mkv", "kind": "tv", "expected": {"upscaled": true}, "src": "review: anime, the tag before the resolution"}
+{"title": "Northlight.S01.2160p.AI.Upscaled.WEB-DL.x265-GRP", "kind": "tv", "expected": {"upscaled": true}, "src": "review: a season pack"}
+{"title": "Northlight.2003.AI.4K.2160p.WEB-DL.x265-GRP", "kind": "film", "expected": {"upscaled": true}, "src": "review: AI 4K"}
+{"title": "Northlight.2003.2160p.Topaz.AI.x265-GRP", "kind": "film", "expected": {"upscaled": true}, "src": "review: Topaz AI"}
+{"title": "Northlight.2003.2160p.TopazAI.WEB-DL.x265-GRP", "kind": "film", "expected": {"upscaled": true}, "src": "review"}
+{"title": "Northlight.2003.2160p.Topaz.x265-GRP", "kind": "film", "expected": {"upscaled": true}, "src": "review: Topaz after the resolution"}
+{"title": "Northlight.2003.2160p.Up-scaled.BluRay.x265-GRP", "kind": "film", "expected": {"upscaled": true}, "src": "review"}
+{"title": "Northlight.2003.2160p.Up.Scaled.BluRay.x265-GRP", "kind": "film", "expected": {"upscaled": true}, "src": "review"}
+{"title": "Northlight.2003.2160p.Upscaler.BluRay.x265-GRP", "kind": "film", "expected": {"upscaled": true}, "src": "review"}
+{"title": "Northlight.2003.2160p.Upscale4K.BluRay.x265-GRP", "kind": "film", "expected": {"upscaled": true}, "src": "review"}
+{"title": "Northlight.2003.4KUpscale.BluRay.x265-GRP", "kind": "film", "expected": {"upscaled": true}, "src": "review"}
+{"title": "Northlight.2003.2160p.AIUpscaled.BluRay.x265-GRP", "kind": "film", "expected": {"upscaled": true}, "src": "review"}
+{"title": "Northlight.2003.2160p.AI_Upscaled.BluRay.x265-GRP", "kind": "film", "expected": {"upscaled": true}, "src": "review"}
+{"title": "Northlight.2003.2160p.A.I.Upscaled.BluRay.x265-GRP", "kind": "film", "expected": {"upscaled": true}, "src": "review"}
+{"title": "Northlight.2003.2160p.AI.Remastered.BluRay.x265-GRP", "kind": "film", "expected": {"upscaled": true}, "src": "review: AI Remastered"}
+{"title": "Northlight.2003.2160p.AI.Enhancement.BluRay.x265-GRP", "kind": "film", "expected": {"upscaled": true}, "src": "review"}
+{"title": "Northlight.2003.2160p.Enhanced.by.AI.BluRay.x265-GRP", "kind": "film", "expected": {"upscaled": true}, "src": "review"}
+{"title": "Northlight.2003.2160p.ESRGAN.BluRay.x265-GRP", "kind": "film", "expected": {"upscaled": true}, "src": "review: ESRGAN"}
+{"title": "Northlight.2003.2160p.Upconvert.DVD.x265-GRP", "kind": "film", "expected": {"upscaled": true}, "src": "review"}
+{"title": "Northlight.2003.2160p.UpRez.x265-GRP", "kind": "film", "expected": {"upscaled": true}, "src": "review"}
+{"title": "Northlight.2003.2160p.Reescalado.x265-GRP", "kind": "film", "expected": {"upscaled": true}, "src": "review: Spanish"}
+{"title": "Northlight.2003.2160p.Hochskaliert.x265-GRP", "kind": "film", "expected": {"upscaled": true}, "src": "review: German"}
+{"title": "Northlight.2003.1080p.BluRay.60.fps.x264-GRP", "kind": "film", "expected": {"interpolated": true}, "src": "review"}
+{"title": "Northlight.2003.1080p.BluRay.60-FPS.x264-GRP", "kind": "film", "expected": {"interpolated": true}, "src": "review"}
+{"title": "Northlight.2003.1080p60.BluRay.x264-GRP", "kind": "film", "expected": {"quality": "Bluray-1080p", "interpolated": true}, "src": "review: 1080p60"}
+{"title": "Northlight.2003.1080p.BluRay.59.94fps.x264-GRP", "kind": "film", "expected": {"interpolated": true}, "src": "review: 59.94fps"}
+{"title": "Northlight.2003.1080p.BluRay.60p.x264-GRP", "kind": "film", "expected": {"interpolated": true}, "src": "review: 60p"}
+{"title": "Northlight.2003.1080p.BluRay.90fps.x264-GRP", "kind": "film", "expected": {"interpolated": true}, "src": "review"}
+{"title": "Northlight.2003.1080p.BluRay.144fps.x264-GRP", "kind": "film", "expected": {"interpolated": true}, "src": "review"}
+{"title": "Northlight.2003.1080p.BluRay.RIFE.x264-GRP", "kind": "film", "expected": {"interpolated": true}, "src": "review: RIFE"}
+{"title": "Northlight.2003.1080p.BluRay.SVP.x264-GRP", "kind": "film", "expected": {"interpolated": true}, "src": "review: SVP"}
+{"title": "Northlight.2003.1080p.BluRay.Interpolate.x264-GRP", "kind": "film", "expected": {"interpolated": true}, "src": "review"}
+{"title": "Northlight.2003.1080p.BluRay.Frame.Interpolation.x264-GRP", "kind": "film", "expected": {"interpolated": true}, "src": "review"}
+{"title": "Northlight.2003.1080p.BluRay.Not.Interpolated.x264-GRP", "kind": "film", "expected": {"interpolated": false}, "src": "near-miss, invented: says it isn't"}
+{"title": "Northlight.2019.HFR.60fps.Interpolated.2160p.WEB-DL.H.265-GRP", "kind": "film", "expected": {"interpolated": true}, "src": "invented: HFR clears a bare frame rate only, not a name that says Interpolated"}
+{"title": "Gemini.Man.2019.High.Frame.Rate.60fps.2160p.UHD.BluRay.x265-GRP", "kind": "film", "expected": {"interpolated": false}, "src": "near-miss, review: HFR spelt out"}
+{"title": "Gemini.Man.2019.HFR60.2160p.UHD.BluRay.x265-GRP", "kind": "film", "expected": {"interpolated": false}, "src": "near-miss, review: HFR60"}
+{"title": "Gemini.Man.2019.60fps.H.F.R.2160p.UHD.BluRay.x265-GRP", "kind": "film", "expected": {"interpolated": false}, "src": "near-miss, review: H.F.R"}
+{"title": "Gemini.Man.2019.2160p.UHD.BluRay.60fps.x265.10bit.HDR-GRP", "kind": "film", "expected": {"interpolated": true}, "src": "kept, review: a film shot at 60 fps whose name doesn't say HFR reads as interpolated; the refusal says how to take it"}
+{"title": "60.FPS.2019.1080p.BluRay.x264-GRP", "kind": "film", "expected": {"interpolated": false}, "src": "near-miss, review: the words are the title"}
+{"title": "Northlight.S01E01E02.1080p.50fps.WEB-DL.AAC2.0.H.264-GRP", "kind": "tv", "expected": {"interpolated": false}, "src": "near-miss, review: two episodes run together"}
+{"title": "Northlight.S01E01-E02.1080p.50fps.WEB-DL.AAC2.0.H.264-GRP", "kind": "tv", "expected": {"interpolated": false}, "src": "near-miss, review"}
+{"title": "Northlight.1x01.1080p.50fps.HDTV.x264-GRP", "kind": "tv", "expected": {"interpolated": false}, "src": "near-miss, review: 1x01"}
+{"title": "Northlight.S01.1080p.50fps.WEB-DL.AAC2.0.H.264-GRP", "kind": "tv", "expected": {"interpolated": false}, "src": "near-miss, review: a season pack"}
+{"title": "Northlight.S01E01v2.1080p.50fps.WEB-DL.H.264-GRP", "kind": "tv", "expected": {"interpolated": false}, "src": "near-miss, review: v2"}
+{"title": "[Fansub] Northlight - 01 (1080p 60fps) [ABCD1234].mkv", "kind": "tv", "expected": {"interpolated": false}, "src": "near-miss, review: anime absolute numbering"}
+{"title": "Formula.1.2024.Round.05.Miami.Grand.Prix.Race.1080p.50fps.WEB-DL.H.264-GRP", "kind": "tv", "expected": {"interpolated": false}, "src": "near-miss, review: sport by round"}
+{"title": "Northlight.2024.05.01.1080p.50fps.HDTV.x264-GRP", "kind": "tv", "expected": {"interpolated": false}, "src": "near-miss, review: daily"}
+{"title": "Northlight.20240501.1080p.50fps.HDTV.x264-GRP", "kind": "tv", "expected": {"interpolated": false}, "src": "near-miss, review: a date run together"}
+{"title": "Northlight.S01E01.1080p.RIFE.WEB-DL.H.264-GRP", "kind": "tv", "expected": {"interpolated": true}, "src": "invented: an episode that names the tool"}
