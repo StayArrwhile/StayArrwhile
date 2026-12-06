@@ -8,6 +8,8 @@ import (
 
 	apigen "github.com/stayarrwhile/stayarrwhile/internal/api/gen"
 	dbgen "github.com/stayarrwhile/stayarrwhile/internal/db/gen"
+	"github.com/stayarrwhile/stayarrwhile/internal/decision"
+	"github.com/stayarrwhile/stayarrwhile/internal/library"
 	"github.com/stayarrwhile/stayarrwhile/internal/mediainfo"
 	"github.com/stayarrwhile/stayarrwhile/internal/quality"
 )
@@ -190,5 +192,40 @@ func TestCopyAltered(t *testing.T) {
 				t.Errorf("upscaled %v, interpolated %v; want %v, %v", got.Upscaled, got.Interpolated, c.upscaled, c.interpol)
 			}
 		})
+	}
+}
+
+// TestCopyAlteredAgreesWithScore: the chips on "your copy" and the file's
+// score read a name the same way, film or episode, so a file the page calls
+// an upscale (or interpolated) is the one its profile scores down, and an
+// episode at 50 fps is neither.
+func TestCopyAlteredAgreesWithScore(t *testing.T) {
+	formats := decision.DefaultVideoFormats()
+	scores := map[int]int{}
+	for i := range formats {
+		formats[i].ID = i + 1
+		if formats[i].Name == decision.FormatUpscaled || formats[i].Name == decision.FormatInterpolated {
+			scores[formats[i].ID] = -10000
+		}
+	}
+	dctx := &decision.Context{Profile: decision.Profile{FormatScores: scores}, Formats: formats}
+	for _, mf := range []dbgen.MediaFile{
+		{Kind: "film", Path: "/media/films/Northlight (2024)/Northlight.2024.1080p.BluRay.60fps.x264-GRP.mkv"},
+		{Kind: "film", Path: "/media/films/Northlight (2024)/Northlight (2024).mkv", SceneName: "Northlight.AI.Upscaled.2024.2160p.WEB-DL.x265-GRP"},
+		{Kind: "film", Path: "/media/films/Gemini Man (2019)/Gemini.Man.2019.HFR.60fps.2160p.UHD.BluRay.x265-GRP.mkv"},
+		{Kind: "film", Path: "/media/films/Upscale Living (2019)/Upscale.Living.2019.1080p.BluRay.x264-GRP.mkv"},
+		{Kind: "episode", Path: "/media/tv/Northlight/Season 01/Northlight.S01E01E02.1080p.50fps.WEB-DL.H.264-GRP.mkv"},
+		{Kind: "episode", Path: "/media/tv/Northlight/Season 01/Northlight.1x01.1080p.50fps.HDTV.x264-GRP.mkv"},
+		{Kind: "episode", Path: "/media/tv/Northlight/Season 02/Northlight.S02E05.The.Upscale.Hotel.720p.HDTV.x264-GRP.mkv"},
+		{Kind: "episode", Path: "/media/tv/Northlight/Season 01/Northlight.S01E01.1080p.AI.Upscaled.WEB-DL.H.264-GRP.mkv"},
+		{Kind: "episode", Path: "/media/tv/Northlight/Season 01/Northlight.S01E02.1080p.RIFE.WEB-DL.H.264-GRP.mkv"},
+	} {
+		mf.MediainfoJson = "{}"
+		c := copyOf(mf, false, copyExtras{})
+		chip := (c.Upscaled != nil && *c.Upscaled) || (c.Interpolated != nil && *c.Interpolated)
+		score := library.ScoreFile(dctx, dbgen.ListFilesForScoringRow{Kind: mf.Kind, Path: mf.Path, SceneName: mf.SceneName, LanguagesJson: "[]"})
+		if chip != (score < 0) {
+			t.Errorf("%s: the page says altered %v, the score is %d", mf.Path, chip, score)
+		}
 	}
 }

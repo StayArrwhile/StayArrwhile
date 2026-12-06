@@ -228,23 +228,19 @@ func copyOf(mf dbgen.MediaFile, cutoffMet bool, x copyExtras) *apigen.FileCopy {
 
 // alteredCopy says whether the release name (the scene name, else the
 // file's name) says the picture was upscaled or its frames interpolated
-// (v0.4.5): ffprobe can't tell, the name can.
+// (v0.4.5): ffprobe can't tell, the name can. It reads the name as the
+// file's score does (library.ScoreFile), without a full parse per episode.
 func alteredCopy(c *apigen.FileCopy, mf dbgen.MediaFile) {
-	name := mf.SceneName
-	if strings.TrimSpace(name) == "" {
-		name = path.Base(mf.Path)
+	name := strings.TrimSpace(mf.SceneName)
+	if name == "" {
+		name = strings.TrimSuffix(path.Base(mf.Path), path.Ext(mf.Path))
 	}
-	var r parser.Release
-	if mf.Kind == "episode" {
-		r = parser.ParseEpisode(name)
-	} else {
-		r = parser.ParseFilm(name)
+	up, interp := parser.Altered(name, mf.Kind == "episode")
+	if up {
+		c.Upscaled = &up
 	}
-	if r.Flags.Upscaled {
-		c.Upscaled = &r.Flags.Upscaled
-	}
-	if r.Flags.Interpolated {
-		c.Interpolated = &r.Flags.Interpolated
+	if interp {
+		c.Interpolated = &interp
 	}
 }
 
