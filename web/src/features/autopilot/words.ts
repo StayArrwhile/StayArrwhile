@@ -30,6 +30,7 @@ const actionWords: Record<string, string> = {
   raised: 'Back to the profile',
   saving: 'Saving space',
   eased: 'Back to normal',
+  refused: 'Refused',
 }
 
 const actionTones: Record<string, Tone> = {
@@ -50,6 +51,7 @@ const actionTones: Record<string, Tone> = {
   raised: 'ok',
   saving: 'warn',
   eased: 'ok',
+  refused: 'ok',
 }
 
 /** What an area of the autopilot is called. */
@@ -61,6 +63,7 @@ export const areaWords: Record<string, string> = {
   leftovers: 'Left in the download folder',
   fallback: 'Lower the bar',
   disk: 'Save disk space',
+  size: 'Sizes the indexer got wrong',
   fit: "Files that don't fit",
   // v0.4.5: a one-time notice an upgrade left (the Upscaled and Interpolated formats).
   notice: 'What changed',

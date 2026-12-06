@@ -21,9 +21,11 @@ import (
 	"sync"
 	"time"
 
+	"github.com/stayarrwhile/stayarrwhile/internal/acquire"
 	"github.com/stayarrwhile/stayarrwhile/internal/clock"
 	"github.com/stayarrwhile/stayarrwhile/internal/db"
 	dbgen "github.com/stayarrwhile/stayarrwhile/internal/db/gen"
+	"github.com/stayarrwhile/stayarrwhile/internal/decision"
 	"github.com/stayarrwhile/stayarrwhile/internal/downloads"
 	"github.com/stayarrwhile/stayarrwhile/internal/events"
 	"github.com/stayarrwhile/stayarrwhile/internal/library"
@@ -47,6 +49,7 @@ const (
 	AreaLeftovers = "leftovers"
 	AreaFallback  = "fallback" // Lower the bar (F16)
 	AreaDisk      = "disk"     // Save disk space (F18)
+	AreaSize      = "size"     // Sizes the indexer got wrong (#184)
 	// AreaNotice is a one-time notice a migration leaves for the owner
 	// (v0.4.5: the Upscaled and Interpolated formats, migration 00041): any
 	// choice closes it.
@@ -98,6 +101,8 @@ type Settings struct {
 	Fallback Fallback `json:"fallback"`
 	// Disk is "Save disk space" (F18).
 	Disk Disk `json:"disk"`
+	// Size is "Sizes the indexer got wrong" (#184, realsize.go).
+	Size Size `json:"size"`
 	// Fit is "Files that don't fit" their profile (fit.go).
 	Fit FitSettings `json:"fit"`
 }
@@ -196,7 +201,9 @@ func Defaults() Settings {
 		Leftovers: Leftovers{Mode: Auto},
 		Fallback:  Fallback{Mode: Auto},
 		Disk:      Disk{Mode: Auto},
-		Fit:       FitSettings{Mode: Ask},
+		// The owner's own profile refuses what it stops.
+		Size: Size{Mode: Auto},
+		Fit:  FitSettings{Mode: Ask},
 	}
 }
 
@@ -244,6 +251,9 @@ func (st Settings) Validate() error {
 	}
 	if !in(st.Fallback.Mode, Off, Ask, Auto) {
 		return &ValidationError{"fallback.mode", "Pick Off, Ask me or Automatic."}
+	}
+	if !in(st.Size.Mode, Off, Ask, Auto) {
+		return &ValidationError{"size.mode", "Pick Off, Ask me or Automatic."}
 	}
 	dk := st.Disk
 	switch {
@@ -308,6 +318,12 @@ type Service struct {
 	Search   func(ctx context.Context, kind string, id int64) error
 	// FreeSpace serves Save disk space (F18): free bytes at a path.
 	FreeSpace func(path string) (int64, error)
+	// RealSize judges a download's release again at the size its client
+	// reports (acquire.Service.AtRealSize; nil: sizes aren't judged again).
+	RealSize func(ctx context.Context, d dbgen.Download, size int64) (acquire.RealSize, bool, error)
+	// KeepRealSize records the owner's "Keep downloading" with a download's
+	// release (acquire.Service.KeepAtRealSize; nil: not recorded).
+	KeepRealSize func(ctx context.Context, d dbgen.Download) (decision.Decision, bool, error)
 
 	// Tick is how often Run looks (15 s; tests shorten it).
 	Tick time.Duration
@@ -350,6 +366,9 @@ func (s *Service) Save(ctx context.Context, st Settings) (Settings, error) {
 	}
 	if st.Disk.Mode == "" {
 		st.Disk = s.Load(ctx).Disk
+	}
+	if st.Size.Mode == "" {
+		st.Size = s.Load(ctx).Size // a save from before v0.4.5
 	}
 	if err := st.Validate(); err != nil {
 		return st, err
@@ -547,6 +566,8 @@ func (s *Service) Resolve(ctx context.Context, id int64, action string) error {
 		err = s.resolveFit(ctx, c, action)
 	case AreaDisk:
 		err = s.resolveDisk(ctx, c, action)
+	case AreaSize:
+		err = s.resolveSize(ctx, c, action)
 	default:
 		err = ErrUnknownChoice
 	}
@@ -601,9 +622,10 @@ func (s *Service) Run(ctx context.Context) {
 	for {
 		s.HealDue(ctx)
 		s.vpnTick(ctx)
-		// A card about a download that left the queue (the poll stops when
+		// Cards about downloads that left the queue (the poll stops when
 		// nothing is in it).
 		s.tidyStalled(ctx)
+		s.tidySize(ctx)
 		s.leftoversTick(ctx)
 		s.fallbackTick(ctx)
 		s.diskTick(ctx)

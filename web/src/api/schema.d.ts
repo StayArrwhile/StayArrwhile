@@ -3770,7 +3770,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The music inbox (#93), still being built; 404 unless switched on (STAYARR_MUSIC_INBOX=1) */
+        /** Every album found in the music inboxes (#93), and the inbox mode */
         get: operations["listMusicInbox"];
         put?: never;
         post?: never;
@@ -5008,6 +5008,11 @@ export interface components {
                 upgradesBelowGb: number;
                 pauseUpgrades: boolean;
             };
+            /** @description Sizes the indexer got wrong (v0.4.5): once the download client says how big a download really is, its release is judged again at that size with the fit check. One the profile refuses at its real size is stopped before it downloads: Automatic removes it with its data, blocklists the release and searches again; Ask me pauses it and asks in Needs you; Off leaves it to the import. Left out of a save, it stays as it was. */
+            size: {
+                /** @enum {string} */
+                mode: "off" | "ask" | "auto";
+            };
             /** @description Files that don't fit their profile (v0.4.5): Ask me tells you in Needs you, with one card naming them and a link to the Films Doesn't fit filter; Off says nothing. Each title page has Replace and Keep this file; replacing many at once, or by itself, is planned for a later release. Left out of a save, it stays as it was. */
             fit: {
                 /** @enum {string} */
@@ -5126,7 +5131,7 @@ export interface components {
             /** Format: int64 */
             at: number;
             /** @enum {string} */
-            area: "stalled" | "imports" | "subtitles" | "vpn" | "leftovers" | "fallback" | "disk" | "fit";
+            area: "stalled" | "imports" | "subtitles" | "vpn" | "leftovers" | "fallback" | "disk" | "size" | "fit";
             itemKind: string;
             /** Format: int64 */
             itemId: number;
@@ -5134,7 +5139,7 @@ export interface components {
             downloadId?: number;
             title: string;
             /** @enum {string} */
-            action: "rescued" | "asked" | "kept" | "gave_up" | "recovered" | "retried" | "healed" | "paused" | "resumed" | "warned" | "stopped" | "resolved" | "cleaned" | "lowered" | "raised" | "saving" | "eased";
+            action: "rescued" | "asked" | "kept" | "gave_up" | "recovered" | "retried" | "healed" | "paused" | "resumed" | "warned" | "stopped" | "resolved" | "cleaned" | "lowered" | "raised" | "saving" | "eased" | "refused";
             /** @enum {string} */
             outcome: "done" | "failed" | "waiting";
             reason: string;
@@ -5148,7 +5153,7 @@ export interface components {
              * @description notice (v0.4.5): a one-time notice an upgrade left; any choice closes it
              * @enum {string}
              */
-            area: "stalled" | "imports" | "subtitles" | "vpn" | "leftovers" | "fallback" | "disk" | "fit" | "notice";
+            area: "stalled" | "imports" | "subtitles" | "vpn" | "leftovers" | "fallback" | "disk" | "size" | "fit" | "notice";
             itemKind: string;
             /** Format: int64 */
             itemId: number;
@@ -6328,7 +6333,7 @@ export interface components {
              */
             foundOnDisk?: "off" | "ask" | "automatic";
             /**
-             * @description The music inbox (#93), while it's built only with STAYARR_MUSIC_INBOX=1: off (the default; not read), ask (identified and planned, filed when you say) or automatic (sure albums filed by themselves, the rest in Needs you). Left out keeps it
+             * @description The music inbox (#93): off (the default; not read), ask (identified and planned, filed when you say) or automatic (sure albums filed by themselves, the rest in Needs you). Left out keeps it
              * @enum {string}
              */
             musicInbox?: "off" | "ask" | "automatic";
@@ -8305,6 +8310,11 @@ export interface components {
         InboxGuess: {
             artistMbid: string;
             artist: string;
+            /** @description As MusicBrainz says: Group, Person…; with the country and the note, what tells two artists of one name apart */
+            artistType?: string;
+            artistCountry?: string;
+            /** @description MusicBrainz's note on the artist */
+            artistDisambiguation?: string;
             groupMbid: string;
             album: string;
             year: number;
@@ -10080,7 +10090,7 @@ export interface operations {
     getAutopilotLog: {
         parameters: {
             query?: {
-                area?: "stalled" | "imports" | "subtitles" | "vpn" | "leftovers" | "fallback" | "disk" | "fit";
+                area?: "stalled" | "imports" | "subtitles" | "vpn" | "leftovers" | "fallback" | "disk" | "size" | "fit";
                 limit?: number;
             };
             header?: never;

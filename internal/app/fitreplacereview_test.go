@@ -171,6 +171,12 @@ func TestImportAnywayOnAnotherCardLeavesAKeptEpisode(t *testing.T) {
 		{Title: bigPack, Size: 120 << 30, Age: 72 * time.Hour, Seeders: 50, TVDbID: 401001, Files: files("GRP", 20<<30)},
 		{Title: liarPack, Size: 6 << 30, Age: 72 * time.Hour, Seeders: 50, TVDbID: 401001, Files: files("NTb", 21<<30)},
 	})
+	// The import's guard is what this is about: "Sizes the indexer got wrong"
+	// would stop the pack while it downloads, so it is Off here.
+	var ap map[string]any
+	expect(t, w.c.do("GET", "/api/v1/autopilot/settings", nil, &ap), http.StatusOK)
+	ap["size"].(map[string]any)["mode"] = "off"
+	expect(t, w.c.do("PUT", "/api/v1/autopilot/settings", ap, nil), http.StatusOK)
 	w.torznab.Hide(map[int]bool{1: true})
 	tvMax(t, w, "WEBDL-1080p", 0)
 	sr := w.addSeries(t, map[string]any{"tmdbId": 91001, "monitor": "firstSeason", "profileId": w.profiles["TV HD-1080p"], "search": true})
