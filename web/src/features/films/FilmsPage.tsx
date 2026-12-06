@@ -100,16 +100,15 @@ export function FilmsPage() {
     fit?: 'misfit'
     sort?: string
   }
+  const linkedFit = admin ? linked.fit : undefined // whether files fit is the owner's and admins'
   const navigate = useNavigate()
   const [filter, setFilter] = useState<FilmFilter>({
     sort: 'added',
     state: linked.state,
     genre: linked.genre,
-    fit: admin ? linked.fit : undefined, // whether files fit is the owner's and admins'
+    fit: linkedFit,
   })
-  // The address can change under the page (a row's "See all", then Back):
-  // the filter follows it.
-  const linkedFit = admin ? linked.fit : undefined
+  // The filter follows the address when it changes (a row's "See all", then Back).
   const address = `${linked.state ?? ''}|${linked.genre ?? ''}|${linkedFit ?? ''}`
   const [seen, setSeen] = useState(address)
   if (seen !== address) {
