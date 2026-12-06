@@ -202,8 +202,9 @@ try {
     $null = Quiet { git -C $repo rev-parse -q --verify "refs/tags/$tag" }
     Check ($LASTEXITCODE -ne 0) "The tag $tag is new here" "It already exists. Remove a leftover with: git tag -d $tag"
   }
-  # The release commit's own files: main may have moved on past it (picking up after the tag).
-  $at = { param($path) (@(Quiet { git -C $repo show "${head}:$path" }) -join "`n") }
+  # The release commit's own files: main may have moved on past it (picking
+  # up after the tag). Read as the UTF-8 they are, never through the console.
+  $at = { param($path) Read-GitText $head $path }
   Check ((& $at 'Makefile') -match "(?m)^RELEASE\s*:=\s*$([regex]::Escape($Version))\s*$") "Makefile says RELEASE := $Version" 'Run -Prepare: the version goes in through the release''s pull request.'
   Check ((& $at 'deploy/Dockerfile') -notmatch ('ARG VERSION=(?!' + [regex]::Escape($Version) + '\s)')) "deploy\Dockerfile's VERSION defaults say $Version"
   Check ([bool](@((& $at 'internal/api/openapi.yaml') -split "`n" | Select-Object -First 12) -match "^\s*version:\s*`"?$([regex]::Escape($plain))`"?\s*$")) "The API description says version $plain"
@@ -226,9 +227,11 @@ try {
   New-Item -ItemType Directory -Force -Path $created.Temp | Out-Null
   $outDir = if ($Rehearse) { Join-Path $created.Temp 'dist' } else { Join-Path $mainRoot 'dist' }
   New-Item -ItemType Directory -Force -Path $outDir | Out-Null
-  # The release's notes as its commit has them, for the draft.
+  # The release's notes as its commit has them, byte for byte, for the draft.
   $notes = Join-Path $created.Temp 'notes.md'
-  [IO.File]::WriteAllText($notes, (& $at "release/$Version/notes.md") + "`n", (New-Object Text.UTF8Encoding $false))
+  $notesBytes = Read-GitBlob $head "release/$Version/notes.md"
+  Check ($null -ne $notesBytes) "release/$Version/notes.md read from $short"
+  [IO.File]::WriteAllBytes($notes, $notesBytes)
 
   # 2. Secrets and the owner's details (before anything is tagged).
   Step "2. The secret scan of the commits since $Previous"
@@ -253,12 +256,18 @@ try {
   # 3. CI on GitHub, for exactly this commit.
   Step "3. CI on GitHub for ${short}: CI's own run and the Nightly"
   $ciWhy = Get-CiVerdict $head -NoWait:$Rehearse
-  $nightly = Get-NightlyVerdict $head -Dispatch:(-not $Rehearse) -NoWait:$Rehearse
+  # A Nightly can only be started on main's newest commit: picking up at an
+  # older one (main moved on after the tag), none is started for it.
+  $canStartNightly = (-not $Rehearse) -and ($head -eq (Git-Out rev-parse "$Remote/main"))
+  $nightly = Get-NightlyVerdict $head -Dispatch:$canStartNightly -NoWait:$Rehearse
   if ($Rehearse) {
     foreach ($why in @($ciWhy, $nightly.Why) | Where-Object { $_ }) { Say "A real release would stop here: $why" }
   } else {
     if ($ciWhy) { Stop-Release $ciWhy 'A release needs CI green on its exact commit. Fix the cause in a pull request; the release is the commit after it.' }
-    if (-not $nightly.RunId) { Stop-Release $nightly.Why 'A release needs the Nightly green on its exact commit.' }
+    if (-not $nightly.RunId) {
+      $fix = if ($canStartNightly) { 'A release needs the Nightly green on its exact commit.' } else { "main has moved on past $short, and a Nightly runs only on main's newest commit, so none can be started for it here: the Nightly that passed it before the tag must still be there (Actions, Nightly)." }
+      Stop-Release $nightly.Why $fix
+    }
   }
   $inputs = @{ nightly_run = $(if ($nightly.RunId) { "$($nightly.RunId)" } else { '' }); previous = $Previous }
 

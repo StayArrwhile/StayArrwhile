@@ -364,7 +364,10 @@ function Get-PreviousRelease([string]$tag, [string]$commit = 'HEAD') {
     $describe = @('describe', '--tags', '--abbrev=0', '--match', 'v[0-9]*') + @($skip | ForEach-Object { '--exclude'; $_ }) + @($commit)
     $t = Git-Out @describe
     if (-not $t) { return '' }
-    if ((Get-ReleaseState $t) -eq 'published') { return $t }
+    $state = Get-ReleaseState $t
+    if ($state -eq 'published') { return $t }
+    # gh couldn't say (a network hiccup, a sign-in): never taken for "no release", which would pass over a real one.
+    if ($state -eq 'unknown') { Stop-Release "Couldn't ask GitHub whether $t has a published release." 'Check gh auth status and the network, then run this again (or name the previous release with -Previous).' }
     $skip += $t
   }
   return ''

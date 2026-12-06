@@ -332,9 +332,16 @@ jobs:
         run: make lint
       # vitest runs beside the Go tests (which mostly wait), and its step
       # below waits for it and shows its output.
+      # - set +e: GitHub runs a step as bash -e, and the subshell inherits
+      #   it, so a failing vitest left before its exit code was written,
+      #   and the step below waited out its 10 minutes and printed nothing.
+      # - vitest is timeout(1)'s own child (not make's, whose shell dies at
+      #   once on SIGTERM): timeout stops it at 8 minutes (it takes about
+      #   one), waits for it to say what was still running (web/src/test/
+      #   stillRunning.ts) and exit, and kills it 30 s later if it can't.
       - name: Web unit tests (vitest), started
         if: ${{ !cancelled() && steps.ready.conclusion != 'skipped' && steps.ready.conclusion != 'cancelled' }}
-        run: ( make test-web > "$RUNNER_TEMP/vitest.log" 2>&1; echo $? > "$RUNNER_TEMP/vitest.code" ) &
+        run: ( set +e; cd web && timeout -k 30s 8m ./node_modules/.bin/vitest run > "$RUNNER_TEMP/vitest.log" 2>&1; echo $? > "$RUNNER_TEMP/vitest.code" ) &
       - name: Go unit tests (go test -short; deploy/ci-unit.sh)
         if: ${{ !cancelled() && steps.ready.conclusion != 'skipped' && steps.ready.conclusion != 'cancelled' }}
         run: sh deploy/ci-unit.sh
@@ -342,9 +349,14 @@ jobs:
         if: ${{ !cancelled() && steps.ready.conclusion != 'skipped' && steps.ready.conclusion != 'cancelled' }}
         timeout-minutes: 10
         run: |
+          trap 'cat "$RUNNER_TEMP/vitest.log" 2> /dev/null || echo "vitest left no output"' EXIT
           while [ ! -f "$RUNNER_TEMP/vitest.code" ]; do sleep 1; done
-          cat "$RUNNER_TEMP/vitest.log"
-          exit "$(cat "$RUNNER_TEMP/vitest.code")"
+          code=$(cat "$RUNNER_TEMP/vitest.code")
+          case "$code" in
+            124) echo "::error::vitest didn't finish within 8 minutes (it takes about one) and was stopped: what was still running is at the end of its output below" ;;
+            137) echo "::error::vitest didn't finish within 8 minutes and didn't stop when asked, so it was killed: its output below ends where it hung" ;;
+          esac
+          exit "$code"
 
       - name: Go caches, save
         if: ${{ !cancelled() && steps.gocache.conclusion == 'success' && (github.ref == 'refs/heads/main' || steps.gocache.outputs.cache-matched-key == '') }}
