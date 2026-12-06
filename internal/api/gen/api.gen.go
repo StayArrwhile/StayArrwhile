@@ -1794,6 +1794,7 @@ const (
 	InboxItemStateIgnored InboxItemState = "ignored"
 	InboxItemStateNew     InboxItemState = "new"
 	InboxItemStateSure    InboxItemState = "sure"
+	InboxItemStateUndoing InboxItemState = "undoing"
 	InboxItemStateUnknown InboxItemState = "unknown"
 	InboxItemStateUnsure  InboxItemState = "unsure"
 	InboxItemStateWaiting InboxItemState = "waiting"
@@ -1815,6 +1816,8 @@ func (e InboxItemState) Valid() bool {
 	case InboxItemStateNew:
 		return true
 	case InboxItemStateSure:
+		return true
+	case InboxItemStateUndoing:
 		return true
 	case InboxItemStateUnknown:
 		return true

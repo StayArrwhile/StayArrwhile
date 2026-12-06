@@ -238,11 +238,12 @@ func unitOf(dir, key, name string, loose bool, es []entry) Unit {
 }
 
 // Stamp reads a unit's files again and gives their stamp now ("" when one
-// has gone): filing goes ahead only when it is still the look's.
+// has gone): filing goes ahead only when it is still the look's. Like the
+// listing, it reads each name itself, not what a link points to.
 func Stamp(u Unit) string {
 	var es []entry
 	for _, p := range u.Files {
-		info, err := os.Stat(p)
+		info, err := os.Lstat(p)
 		if err != nil {
 			return ""
 		}
