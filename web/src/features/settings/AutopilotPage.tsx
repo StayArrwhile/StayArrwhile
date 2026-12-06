@@ -212,7 +212,9 @@ function Groups({ initial }: { initial: AutopilotSettings }) {
             gets grabbed. Once the download client says how big a download really is, it is checked against
             its profile again, and one the profile refuses is stopped before it downloads. Automatic removes
             it with its data, blocklists the release and searches again: it's your own profile refusing it.
-            Ask me pauses it and asks in Needs you. Off leaves it to the import, which checks every file.
+            After three of one title in 30 days, or for a private tracker's torrent when Stuck downloads
+            leaves those alone, it asks instead. Ask me pauses it and asks in Needs you. Off leaves it to the
+            import, which checks every file.
           </>
         }
         actions={actions('size')}

@@ -58,7 +58,7 @@ func (s *Service) sizeCheck(ctx context.Context, seen []downloads.Seen) {
 	if s.RealSize == nil {
 		return
 	}
-	mode := ""
+	mode, skipPrivate := "", false
 	for _, x := range seen {
 		d, it := x.Download, x.Item
 		if !x.Found || d.ItemKind == "album" || it.Metadata || it.Size <= 0 || it.Progress >= 1 || it.State == client.Completed ||
@@ -69,15 +69,19 @@ func (s *Service) sizeCheck(ctx context.Context, seen []downloads.Seen) {
 			continue
 		}
 		if mode == "" {
-			mode = s.Load(ctx).Size.Mode
+			st := s.Load(ctx)
+			mode, skipPrivate = st.Size.Mode, st.Stalled.SkipPrivate
 		}
-		s.judgeSize(ctx, mode, d, it.Size)
+		s.judgeSize(ctx, mode, d, it.Size, skipPrivate && (d.Private != 0 || it.Private))
 	}
 	s.tidySize(ctx)
 }
 
 // judgeSize judges one download at its real size and acts on the verdict.
-func (s *Service) judgeSize(ctx context.Context, mode string, d dbgen.Download, size int64) {
+// leave says it is a private tracker's torrent the owner has the autopilot
+// leave alone (Stuck downloads' "Never for private trackers"): Automatic
+// asks about it instead of removing it.
+func (s *Service) judgeSize(ctx context.Context, mode string, d dbgen.Download, size int64, leave bool) {
 	rs, ok, err := s.RealSize(ctx, d, size)
 	if err != nil {
 		s.Log.Warn("judge a download at its real size; the next poll tries again", "download_id", d.ID, "err", err)
@@ -98,17 +102,61 @@ func (s *Service) judgeSize(ctx context.Context, mode string, d dbgen.Download, 
 	if err != nil || n == 0 {
 		return // finished or removed meanwhile: the import guard has it
 	}
+	title := s.titleOf(ctx, d)
 	if len(rs.Misfits) == 0 {
+		s.fitsNow(ctx, d, title)
 		return
 	}
-	title := s.titleOf(ctx, d)
 	s.Log.Info("a download is a size its profile refuses", "download_id", d.ID, "title", d.Title, "size", size, "grabbed_on", rs.Was, "mode", mode)
+	if mode == Auto {
+		// Automatic removes, unless it has removed so many of this title's
+		// releases lately that every one seems to lie (a whole site's sizes
+		// misread), or the owner leaves private torrents alone: then it asks.
+		switch n := s.refusedLately(ctx, d); {
+		case n >= sizeMaxRefused:
+			mode = Ask
+			rs.Note = fmt.Sprintf("%d releases of it were removed for their real size in 30 days, so this one waits for you.", n)
+		case leave:
+			mode = Ask
+			rs.Note = "It is a private tracker's torrent, which you have the autopilot leave to you."
+		}
+	}
 	switch mode {
 	case Ask:
 		s.askSize(ctx, d, title, rs)
 	case Auto:
 		s.refuseSize(ctx, d, title, realSizeWords(size, rs.Was), refusedWords(rs), false)
 	}
+}
+
+// sizeMaxRefused is how many of one title's releases Automatic removes for
+// their real size in 30 days before it asks instead: when a site misreads
+// every size, each release of the title is grabbed, removed and searched
+// again in turn, with nobody asked.
+const sizeMaxRefused = 3
+
+// refusedLately counts the title's releases removed for their real size in
+// the last 30 days.
+func (s *Service) refusedLately(ctx context.Context, d dbgen.Download) int {
+	n, err := s.DB.Q.CountAutopilotActions(ctx, dbgen.CountAutopilotActionsParams{Area: AreaSize, ItemKind: d.ItemKind,
+		ItemID: d.ItemID, Action: ActRefused, Since: s.Clock.Now().Add(-triesWindow).UnixMilli()})
+	if err != nil {
+		return 0
+	}
+	return int(n)
+}
+
+// fitsNow closes a card that asked about a download its profile takes at
+// the size its client now reports, and starts it again.
+func (s *Service) fitsNow(ctx context.Context, d dbgen.Download, title string) {
+	if !s.drop(ctx, sizeKey(d.ID)) {
+		return
+	}
+	if _, err := s.startAgain(ctx, d); err != nil {
+		s.Log.Warn("resume a download that fits now", "download_id", d.ID, "err", err)
+	}
+	s.note(ctx, Entry{Area: AreaSize, ItemKind: d.ItemKind, ItemID: d.ItemID, DownloadID: idp(d.ID), Title: title,
+		Action: ActRecovered, Reason: "Its profile takes it at the size its client reports now, so the card asking about it is gone.", Detail: d.Title})
 }
 
 // realSizeWords says a real size against the one the release was grabbed on.
@@ -165,11 +213,16 @@ func (s *Service) askSize(ctx context.Context, d dbgen.Download, title string, r
 	if err := s.Downloads.SetPaused(ctx, d.ID, true); err != nil {
 		paused = "It couldn't be paused, so it is still downloading: " + err.Error() + "."
 	}
+	s.unguard(ctx, d)
 	size := realSizeWords(rs.Release.Candidate.Size, rs.Was)
 	why := refusedWords(rs)
+	detail := upper(why) + ". " + d.Title + ". "
+	if rs.Note != "" {
+		detail += rs.Note + " "
+	}
 	s.raise(ctx, Card{Key: sizeKey(d.ID), Area: AreaSize, ItemKind: d.ItemKind, ItemID: d.ItemID, DownloadID: idp(d.ID),
 		Title:  title + " is " + size,
-		Detail: upper(why) + ". " + d.Title + ". " + paused,
+		Detail: detail + paused,
 		NextStep: "Remove it: it is deleted from the download client, the release is blocklisted so it isn't grabbed again, " +
 			"and the title is searched again. Or keep downloading it: it is then taken at this size, and replaces your file only if it is an upgrade.",
 		Choices: []Choice{{Action: "remove", Label: "Remove and search again", Primary: true}, {Action: "keep", Label: "Keep downloading"}}})
@@ -200,15 +253,49 @@ func (s *Service) resolveSize(ctx context.Context, c Card, action string) error 
 		if err := s.keepSize(ctx, d); err != nil {
 			return err
 		}
-		if err := s.Downloads.SetPaused(ctx, d.ID, false); err != nil {
-			return fmt.Errorf("resume the download: %w", err)
+		reason := "You chose to keep downloading it at " + size + ". Its import takes it at that size without asking again; " +
+			"whether it replaces your file still depends on it being an upgrade."
+		waits, err := s.startAgain(ctx, d)
+		if err != nil {
+			return err
+		}
+		if waits {
+			reason += " The VPN is down, so it starts once the VPN is back."
 		}
 		s.drop(ctx, c.Key)
 		s.note(ctx, Entry{Area: AreaSize, ItemKind: d.ItemKind, ItemID: d.ItemID, DownloadID: idp(d.ID), Title: title,
-			Action: ActKept, Reason: "You chose to keep downloading it at " + size + ". Its import takes it at that size without asking again; " +
-				"whether it replaces your file still depends on it being an upgrade.", Detail: d.Title})
+			Action: ActKept, Reason: reason, Detail: d.Title})
 	}
 	return nil
+}
+
+// unguard takes a download the size check paused out of the VPN guard's
+// list of torrents it paused, so the guard doesn't start it again when the
+// VPN is back while the card waits for the owner.
+func (s *Service) unguard(ctx context.Context, d dbgen.Download) {
+	if d.Protocol != "torrent" {
+		return
+	}
+	if err := s.DB.Q.DeleteVPNPaused(ctx, dbgen.DeleteVPNPausedParams{ClientID: d.ClientID, Hash: strings.ToLower(d.DownloadID)}); err != nil {
+		s.Log.Warn("take a download the size check paused from the VPN guard's list", "download_id", d.ID, "err", err)
+	}
+}
+
+// startAgain starts a download the size check paused. While the VPN guard
+// holds torrents paused (the VPN is down), it is left to the guard instead,
+// which starts it with the rest once the VPN is back: waits says so.
+func (s *Service) startAgain(ctx context.Context, d dbgen.Download) (waits bool, err error) {
+	if d.Protocol == "torrent" && s.VPN().Down && s.Load(ctx).VPN.Mode == Auto {
+		if err := s.DB.Q.AddVPNPaused(ctx, dbgen.AddVPNPausedParams{ClientID: d.ClientID, Hash: strings.ToLower(d.DownloadID),
+			Title: d.Title, PausedAt: s.Clock.Now().UnixMilli()}); err != nil {
+			return false, fmt.Errorf("leave it to the VPN guard: %w", err)
+		}
+		return true, nil
+	}
+	if err := s.Downloads.SetPaused(ctx, d.ID, false); err != nil {
+		return false, fmt.Errorf("resume the download: %w", err)
+	}
+	return false, nil
 }
 
 // keepSize records the owner's "Keep downloading" with the download's

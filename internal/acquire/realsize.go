@@ -28,6 +28,8 @@ type RealSize struct {
 	Was int64
 	// Profile names the profile it was judged by.
 	Profile string
+	// Note, when set, says why the autopilot asks rather than acts.
+	Note string
 }
 
 // judged is what judging a download's release again needs: the release as
