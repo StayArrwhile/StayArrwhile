@@ -17,7 +17,7 @@
     "internal/migrate/service.go": 860,
     "internal/requests/requests.go": 982,
     "internal/subtitles/pipeline.go": 917,
-    "internal/testfakes/testfakes.go": 1681,
+    "internal/testfakes/testfakes.go": 1663,
     "web/src/features/films/FilmsPage.tsx": 869,
     "web/src/features/profiles/ProfilesPage.tsx": 913,
     "web/src/features/settings/MediaServers.tsx": 880,
