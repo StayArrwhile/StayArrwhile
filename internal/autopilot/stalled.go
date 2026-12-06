@@ -31,7 +31,8 @@ const (
 const triesWindow = 30 * 24 * time.Hour
 
 // AfterPoll applies the stalled-download rules to what the clients said in
-// a poll (downloads.Service.AfterPoll).
+// a poll (downloads.Service.AfterPoll), and judges again the downloads
+// whose real size the clients now report (realsize.go).
 func (s *Service) AfterPoll(ctx context.Context, seen []downloads.Seen) {
 	st := s.Load(ctx).Stalled
 	now := s.Clock.Now()
@@ -40,6 +41,7 @@ func (s *Service) AfterPoll(ctx context.Context, seen []downloads.Seen) {
 		s.judge(ctx, st, now, down, x)
 	}
 	s.tidyStalled(ctx)
+	s.sizeCheck(ctx, seen)
 }
 
 // tidyStalled closes the stalled cards whose download has left the queue

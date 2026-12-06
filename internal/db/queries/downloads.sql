@@ -130,6 +130,13 @@ WHERE id = @id AND status = @from_status;
 UPDATE downloads SET output_path = @output_path, client_state = @client_state, updated_at = @now
 WHERE id = @id;
 
+-- name: SetDownloadRelease :execrows
+-- The grab judged again at the size its client reports: the release with
+-- that size, its formats and score. Only a download still in the client's
+-- queue: an import may be reading it.
+UPDATE downloads SET release_json = @release_json, cf_score = @cf_score, updated_at = @now
+WHERE id = @id AND status IN ('queued', 'downloading', 'paused');
+
 -- name: SetDownloadStatusFrom :execrows
 -- Compare-and-set: the status changes only if it is still from_status
 -- (field notes item 28).

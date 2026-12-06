@@ -1001,7 +1001,7 @@ paths:
       x-access: admin
       summary: Every step the autopilot took or offered, newest first, with its reason (v0.4.0)
       parameters:
-        - { name: area, in: query, schema: { type: string, enum: [stalled, imports, subtitles, vpn, leftovers, fallback, disk] } }
+        - { name: area, in: query, schema: { type: string, enum: [stalled, imports, subtitles, vpn, leftovers, fallback, disk, size] } }
         - { name: limit, in: query, schema: { type: integer } }
       responses:
         "200":
@@ -5378,7 +5378,7 @@ components:
     # ---- v0.4.0: the autopilot (F8, F13, F15) ----
     AutopilotSettings:
       type: object
-      required: [stalled, imports, vpn, leftovers, fallback, disk]
+      required: [stalled, imports, vpn, leftovers, fallback, disk, size]
       properties:
         stalled:
           type: object
@@ -5432,6 +5432,12 @@ components:
             smallerBelowGb: { type: integer, minimum: 0 }
             upgradesBelowGb: { type: integer, minimum: 0 }
             pauseUpgrades: { type: boolean }
+        size:
+          type: object
+          description: "Sizes the indexer got wrong (v0.4.5): once the download client says how big a download really is, its release is judged again at that size with the fit check. One the profile refuses at its real size is stopped before it downloads: Automatic removes it with its data, blocklists the release and searches again; Ask me pauses it and asks in Needs you; Off leaves it to the import. Left out of a save, it stays as it was."
+          required: [mode]
+          properties:
+            mode: { type: string, enum: [off, ask, auto] }
 
     DiskStage:
       type: object
@@ -5517,12 +5523,12 @@ components:
       properties:
         id: { type: integer, format: int64 }
         at: { type: integer, format: int64 }
-        area: { type: string, enum: [stalled, imports, subtitles, vpn, leftovers, fallback, disk] }
+        area: { type: string, enum: [stalled, imports, subtitles, vpn, leftovers, fallback, disk, size] }
         itemKind: { type: string }
         itemId: { type: integer, format: int64 }
         downloadId: { type: integer, format: int64 }
         title: { type: string }
-        action: { type: string, enum: [rescued, asked, kept, gave_up, recovered, retried, healed, paused, resumed, warned, stopped, resolved, cleaned, lowered, raised, saving, eased] }
+        action: { type: string, enum: [rescued, asked, kept, gave_up, recovered, retried, healed, paused, resumed, warned, stopped, resolved, cleaned, lowered, raised, saving, eased, refused] }
         outcome: { type: string, enum: [done, failed, waiting] }
         reason: { type: string }
         detail: { type: string }
@@ -5533,7 +5539,7 @@ components:
       properties:
         id: { type: integer, format: int64 }
         key: { type: string }
-        area: { type: string, enum: [stalled, imports, subtitles, vpn, leftovers, fallback, disk] }
+        area: { type: string, enum: [stalled, imports, subtitles, vpn, leftovers, fallback, disk, size] }
         itemKind: { type: string }
         itemId: { type: integer, format: int64 }
         downloadId: { type: integer, format: int64 }

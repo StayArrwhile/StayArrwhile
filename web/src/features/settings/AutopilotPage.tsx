@@ -43,9 +43,15 @@ export function AutopilotPage() {
   const q = useQuery(autopilotSettingsQuery)
   const d = q.data
   const on = d
-    ? [d.stalled.mode, d.imports.mode, d.vpn.mode, d.leftovers.mode, d.fallback.mode, d.disk.mode].filter(
-        (m) => m !== 'off',
-      ).length
+    ? [
+        d.stalled.mode,
+        d.size.mode,
+        d.imports.mode,
+        d.vpn.mode,
+        d.leftovers.mode,
+        d.fallback.mode,
+        d.disk.mode,
+      ].filter((m) => m !== 'off').length
     : 0
   return (
     <Page>
@@ -59,7 +65,7 @@ export function AutopilotPage() {
               Activity
             </Link>{' '}
             with its reason, and anything it can't fix waits for you in Needs you with what it tried.{' '}
-            {d ? <StatusText tone={on ? 'ok' : 'idle'}>{on} of 6 on</StatusText> : null}
+            {d ? <StatusText tone={on ? 'ok' : 'idle'}>{on} of 7 on</StatusText> : null}
           </>
         }
         saves="Each group saves on its own."
@@ -113,6 +119,7 @@ function Groups({ initial }: { initial: AutopilotSettings }) {
     <OnThisPageLayout
       items={[
         { id: 'stalled', label: 'Stuck downloads' },
+        { id: 'size', label: 'Sizes the indexer got wrong' },
         { id: 'imports', label: 'Held-up imports' },
         { id: 'vpn', label: 'VPN guard' },
         { id: 'leftovers', label: 'Left in the download folder' },
@@ -192,6 +199,29 @@ function Groups({ initial }: { initial: AutopilotSettings }) {
           help="Their torrents count towards your ratio, and one removed there can't always be got back."
           checked={st.skipPrivate}
           onCheckedChange={(v) => set('stalled', { skipPrivate: v })}
+        />
+      </SettingsGroup>
+
+      <SettingsGroup
+        id="size"
+        title="Sizes the indexer got wrong"
+        status={<ModePill mode={initial.size.mode} />}
+        help={
+          <>
+            An indexer's page can show the wrong size, and a release your profile turns down at its real size
+            gets grabbed. Once the download client says how big a download really is, it is checked against
+            its profile again, and one the profile refuses is stopped before it downloads. Automatic removes
+            it with its data, blocklists the release and searches again: it's your own profile refusing it.
+            Ask me pauses it and asks in Needs you. Off leaves it to the import, which checks every file.
+          </>
+        }
+        actions={actions('size')}
+      >
+        <SegmentedControl
+          label="Sizes the indexer got wrong"
+          items={[...modeItems]}
+          value={f.size.mode}
+          onChange={(m) => set('size', { mode: m })}
         />
       </SettingsGroup>
 

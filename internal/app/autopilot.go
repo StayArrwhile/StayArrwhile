@@ -29,6 +29,8 @@ func (a *App) buildAutopilot() {
 	a.Autopilot.Search = a.searchTitle
 	a.Autopilot.FreeSpace = a.Acquire.FreeSpace
 	a.Acquire.Disk = a.Autopilot.DiskStage
+	// Sizes the indexer got wrong (audit F2).
+	a.Autopilot.RealSize = a.Acquire.AtRealSize
 	if a.opts.PollActive > 0 {
 		a.Autopilot.Tick = a.opts.PollActive
 	}

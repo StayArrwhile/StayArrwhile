@@ -4906,6 +4906,11 @@ export interface components {
                 upgradesBelowGb: number;
                 pauseUpgrades: boolean;
             };
+            /** @description Sizes the indexer got wrong (v0.4.5): once the download client says how big a download really is, its release is judged again at that size with the fit check. One the profile refuses at its real size is stopped before it downloads: Automatic removes it with its data, blocklists the release and searches again; Ask me pauses it and asks in Needs you; Off leaves it to the import. Left out of a save, it stays as it was. */
+            size: {
+                /** @enum {string} */
+                mode: "off" | "ask" | "auto";
+            };
         };
         /** @description Save disk space (v0.4.3, F18): one root folder now. */
         DiskStage: {
@@ -5019,7 +5024,7 @@ export interface components {
             /** Format: int64 */
             at: number;
             /** @enum {string} */
-            area: "stalled" | "imports" | "subtitles" | "vpn" | "leftovers" | "fallback" | "disk";
+            area: "stalled" | "imports" | "subtitles" | "vpn" | "leftovers" | "fallback" | "disk" | "size";
             itemKind: string;
             /** Format: int64 */
             itemId: number;
@@ -5027,7 +5032,7 @@ export interface components {
             downloadId?: number;
             title: string;
             /** @enum {string} */
-            action: "rescued" | "asked" | "kept" | "gave_up" | "recovered" | "retried" | "healed" | "paused" | "resumed" | "warned" | "stopped" | "resolved" | "cleaned" | "lowered" | "raised" | "saving" | "eased";
+            action: "rescued" | "asked" | "kept" | "gave_up" | "recovered" | "retried" | "healed" | "paused" | "resumed" | "warned" | "stopped" | "resolved" | "cleaned" | "lowered" | "raised" | "saving" | "eased" | "refused";
             /** @enum {string} */
             outcome: "done" | "failed" | "waiting";
             reason: string;
@@ -5038,7 +5043,7 @@ export interface components {
             id: number;
             key: string;
             /** @enum {string} */
-            area: "stalled" | "imports" | "subtitles" | "vpn" | "leftovers" | "fallback" | "disk";
+            area: "stalled" | "imports" | "subtitles" | "vpn" | "leftovers" | "fallback" | "disk" | "size";
             itemKind: string;
             /** Format: int64 */
             itemId: number;
@@ -9841,7 +9846,7 @@ export interface operations {
     getAutopilotLog: {
         parameters: {
             query?: {
-                area?: "stalled" | "imports" | "subtitles" | "vpn" | "leftovers" | "fallback" | "disk";
+                area?: "stalled" | "imports" | "subtitles" | "vpn" | "leftovers" | "fallback" | "disk" | "size";
                 limit?: number;
             };
             header?: never;

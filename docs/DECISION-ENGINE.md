@@ -152,6 +152,8 @@ The top one is grabbed. Ties are broken by publish date.
 7. Publish events → subtitle search, media-server refresh (Jellyfin + Plex), request → available, notifications.
 8. Failure → `history.failed` + blocklist (optional) + automatic re-search.
 
+**Before it finishes: the real size (v0.4.5).** A grab is judged on the size the indexer's page gives, and a page can give the wrong one (a "44.4 GB" cell read as 44 bytes let releases a profile turns down through). As soon as the download client reports a download's total size, and it isn't the size the release was grabbed on, the release is judged again at that size with the fit check (`decision.CheckFit`, the one imports use): a film whole, a series' release per episode (its size divided among the episodes it holds, each held to one episode's runtime). Only what the real size brings counts: a misfit the release already had at the size it was grabbed on (one grabbed by hand over a refusal, a profile edited since) is left to the import. The real size, formats and score are kept with the release, so the queue and the import go by them and each size is judged once. The autopilot's **Sizes the indexer got wrong** area (Off / Ask me / Automatic, default Automatic) then stops one the profile refuses before it downloads: Automatic removes it from the client with its data, blocklists the release on every indexer and searches again (it is the owner's own profile refusing it); Ask me pauses it and raises a card, *Remove and search again* / *Keep downloading*; Off leaves it to the import. History calls it *Refused*.
+
 ## 10. Storm warnings (forecast rules, `internal/forecast`)
 Rules run after each metadata refresh and every hour. Each produces `{severity, item, title, explanation, primaryFix, secondaryFix}`.
 

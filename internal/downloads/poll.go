@@ -431,10 +431,25 @@ func (s *Service) failFrom(ctx context.Context, d dbgen.Download, from, reason s
 // queued. History says it was rescued. false means the download had changed
 // meanwhile (finished, removed by a person) and nothing was done.
 func (s *Service) Rescue(ctx context.Context, d dbgen.Download, reason string) (bool, error) {
+	return s.removeBlocked(ctx, d, reason, map[string]any{"rescue": true})
+}
+
+// Refuse removes a download its client says is a size the profile turns
+// down (audit F2: an indexer page showed another size), as Rescue does: it
+// is marked failed with the reason, removed from its client with its data,
+// the release is blocklisted on every indexer and a new search is queued.
+// History says it was refused for its size.
+func (s *Service) Refuse(ctx context.Context, d dbgen.Download, reason string) (bool, error) {
+	return s.removeBlocked(ctx, d, reason, map[string]any{"refused": "size"})
+}
+
+// removeBlocked is Rescue and Refuse: fail, blocklist on every indexer,
+// search again, then remove from the client with the data.
+func (s *Service) removeBlocked(ctx context.Context, d dbgen.Download, reason string, extra map[string]any) (bool, error) {
 	if d.Status != "queued" && d.Status != "downloading" && d.Status != "paused" {
 		return false, nil
 	}
-	if !s.failWith(ctx, d, d.Status, reason, true, map[string]any{"rescue": true}) {
+	if !s.failWith(ctx, d, d.Status, reason, true, extra) {
 		return false, nil
 	}
 	cfg, err := s.DB.Q.GetDownloadClient(ctx, d.ClientID)
@@ -471,8 +486,9 @@ func (s *Service) failWith(ctx context.Context, d dbgen.Download, from, reason s
 	if blocklist {
 		// A rescued (stalled) torrent is the same swarm on every indexer
 		// that lists it, so its release is blocked on all of them (audit
-		// R2-3).
-		s.blocklist(ctx, d, reason, extra["rescue"] == true)
+		// R2-3); a refused one is the same files, too big or too small on
+		// every indexer.
+		s.blocklist(ctx, d, reason, extra["rescue"] == true || extra["refused"] != nil)
 	}
 	s.Log.Warn("download failed", "download_id", d.ID, "title", d.Title, "reason", reason, "rescue", extra["rescue"] == true)
 	s.Bus.Publish(EventFailed, events.Admins, map[string]any{"downloadId": d.ID, "title": d.Title, "reason": reason})

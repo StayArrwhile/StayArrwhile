@@ -414,6 +414,7 @@ const (
 	AutopilotCardAreaFallback  AutopilotCardArea = "fallback"
 	AutopilotCardAreaImports   AutopilotCardArea = "imports"
 	AutopilotCardAreaLeftovers AutopilotCardArea = "leftovers"
+	AutopilotCardAreaSize      AutopilotCardArea = "size"
 	AutopilotCardAreaStalled   AutopilotCardArea = "stalled"
 	AutopilotCardAreaSubtitles AutopilotCardArea = "subtitles"
 	AutopilotCardAreaVpn       AutopilotCardArea = "vpn"
@@ -429,6 +430,8 @@ func (e AutopilotCardArea) Valid() bool {
 	case AutopilotCardAreaImports:
 		return true
 	case AutopilotCardAreaLeftovers:
+		return true
+	case AutopilotCardAreaSize:
 		return true
 	case AutopilotCardAreaStalled:
 		return true
@@ -453,6 +456,7 @@ const (
 	AutopilotEntryActionPaused    AutopilotEntryAction = "paused"
 	AutopilotEntryActionRaised    AutopilotEntryAction = "raised"
 	AutopilotEntryActionRecovered AutopilotEntryAction = "recovered"
+	AutopilotEntryActionRefused   AutopilotEntryAction = "refused"
 	AutopilotEntryActionRescued   AutopilotEntryAction = "rescued"
 	AutopilotEntryActionResolved  AutopilotEntryAction = "resolved"
 	AutopilotEntryActionResumed   AutopilotEntryAction = "resumed"
@@ -485,6 +489,8 @@ func (e AutopilotEntryAction) Valid() bool {
 		return true
 	case AutopilotEntryActionRecovered:
 		return true
+	case AutopilotEntryActionRefused:
+		return true
 	case AutopilotEntryActionRescued:
 		return true
 	case AutopilotEntryActionResolved:
@@ -510,6 +516,7 @@ const (
 	AutopilotEntryAreaFallback  AutopilotEntryArea = "fallback"
 	AutopilotEntryAreaImports   AutopilotEntryArea = "imports"
 	AutopilotEntryAreaLeftovers AutopilotEntryArea = "leftovers"
+	AutopilotEntryAreaSize      AutopilotEntryArea = "size"
 	AutopilotEntryAreaStalled   AutopilotEntryArea = "stalled"
 	AutopilotEntryAreaSubtitles AutopilotEntryArea = "subtitles"
 	AutopilotEntryAreaVpn       AutopilotEntryArea = "vpn"
@@ -525,6 +532,8 @@ func (e AutopilotEntryArea) Valid() bool {
 	case AutopilotEntryAreaImports:
 		return true
 	case AutopilotEntryAreaLeftovers:
+		return true
+	case AutopilotEntryAreaSize:
 		return true
 	case AutopilotEntryAreaStalled:
 		return true
@@ -636,6 +645,27 @@ func (e AutopilotSettingsLeftoversMode) Valid() bool {
 	case AutopilotSettingsLeftoversModeAuto:
 		return true
 	case AutopilotSettingsLeftoversModeOff:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AutopilotSettingsSizeMode.
+const (
+	AutopilotSettingsSizeModeAsk  AutopilotSettingsSizeMode = "ask"
+	AutopilotSettingsSizeModeAuto AutopilotSettingsSizeMode = "auto"
+	AutopilotSettingsSizeModeOff  AutopilotSettingsSizeMode = "off"
+)
+
+// Valid indicates whether the value is a known member of the AutopilotSettingsSizeMode enum.
+func (e AutopilotSettingsSizeMode) Valid() bool {
+	switch e {
+	case AutopilotSettingsSizeModeAsk:
+		return true
+	case AutopilotSettingsSizeModeAuto:
+		return true
+	case AutopilotSettingsSizeModeOff:
 		return true
 	default:
 		return false
@@ -4482,6 +4512,7 @@ const (
 	GetAutopilotLogParamsAreaFallback  GetAutopilotLogParamsArea = "fallback"
 	GetAutopilotLogParamsAreaImports   GetAutopilotLogParamsArea = "imports"
 	GetAutopilotLogParamsAreaLeftovers GetAutopilotLogParamsArea = "leftovers"
+	GetAutopilotLogParamsAreaSize      GetAutopilotLogParamsArea = "size"
 	GetAutopilotLogParamsAreaStalled   GetAutopilotLogParamsArea = "stalled"
 	GetAutopilotLogParamsAreaSubtitles GetAutopilotLogParamsArea = "subtitles"
 	GetAutopilotLogParamsAreaVpn       GetAutopilotLogParamsArea = "vpn"
@@ -4497,6 +4528,8 @@ func (e GetAutopilotLogParamsArea) Valid() bool {
 	case GetAutopilotLogParamsAreaImports:
 		return true
 	case GetAutopilotLogParamsAreaLeftovers:
+		return true
+	case GetAutopilotLogParamsAreaSize:
 		return true
 	case GetAutopilotLogParamsAreaStalled:
 		return true
@@ -5573,6 +5606,11 @@ type AutopilotSettings struct {
 		Mode AutopilotSettingsLeftoversMode `json:"mode"`
 	} `json:"leftovers"`
 
+	// Size Sizes the indexer got wrong (v0.4.5): once the download client says how big a download really is, its release is judged again at that size with the fit check. One the profile refuses at its real size is stopped before it downloads: Automatic removes it with its data, blocklists the release and searches again; Ask me pauses it and asks in Needs you; Off leaves it to the import. Left out of a save, it stays as it was.
+	Size struct {
+		Mode AutopilotSettingsSizeMode `json:"mode"`
+	} `json:"size"`
+
 	// Stalled The stalled-download rescue (F8). A rule of 0 minutes, or a speed floor of 0, is off.
 	Stalled struct {
 		GraceMin     int                          `json:"graceMin"`
@@ -5607,6 +5645,9 @@ type AutopilotSettingsImportsMode string
 
 // AutopilotSettingsLeftoversMode defines model for AutopilotSettings.Leftovers.Mode.
 type AutopilotSettingsLeftoversMode string
+
+// AutopilotSettingsSizeMode defines model for AutopilotSettings.Size.Mode.
+type AutopilotSettingsSizeMode string
 
 // AutopilotSettingsStalledMode defines model for AutopilotSettings.Stalled.Mode.
 type AutopilotSettingsStalledMode string

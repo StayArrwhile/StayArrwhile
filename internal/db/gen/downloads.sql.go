@@ -1509,6 +1509,34 @@ func (q *Queries) SetDownloadCleanup(ctx context.Context, arg SetDownloadCleanup
 	return err
 }
 
+const setDownloadRelease = `-- name: SetDownloadRelease :execrows
+UPDATE downloads SET release_json = ?1, cf_score = ?2, updated_at = ?3
+WHERE id = ?4 AND status IN ('queued', 'downloading', 'paused')
+`
+
+type SetDownloadReleaseParams struct {
+	ReleaseJson string
+	CfScore     int64
+	Now         int64
+	ID          int64
+}
+
+// The grab judged again at the size its client reports: the release with
+// that size, its formats and score. Only a download still in the client's
+// queue: an import may be reading it.
+func (q *Queries) SetDownloadRelease(ctx context.Context, arg SetDownloadReleaseParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, setDownloadRelease,
+		arg.ReleaseJson,
+		arg.CfScore,
+		arg.Now,
+		arg.ID,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
 const setDownloadStatus = `-- name: SetDownloadStatus :exec
 UPDATE downloads SET status = ?1, error = ?2, blocked_json = ?3, updated_at = ?4,
     finished_at = max(finished_at, CAST(?5 AS INTEGER))

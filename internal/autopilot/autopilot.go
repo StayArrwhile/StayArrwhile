@@ -21,6 +21,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/stayarrwhile/stayarrwhile/internal/acquire"
 	"github.com/stayarrwhile/stayarrwhile/internal/clock"
 	"github.com/stayarrwhile/stayarrwhile/internal/db"
 	dbgen "github.com/stayarrwhile/stayarrwhile/internal/db/gen"
@@ -47,6 +48,7 @@ const (
 	AreaLeftovers = "leftovers"
 	AreaFallback  = "fallback" // Lower the bar (F16)
 	AreaDisk      = "disk"     // Save disk space (F18)
+	AreaSize      = "size"     // Sizes the indexer got wrong (audit F2)
 )
 
 // Actions in the log.
@@ -94,6 +96,8 @@ type Settings struct {
 	Fallback Fallback `json:"fallback"`
 	// Disk is "Save disk space" (F18).
 	Disk Disk `json:"disk"`
+	// Size is "Sizes the indexer got wrong" (audit F2, realsize.go).
+	Size Size `json:"size"`
 }
 
 // Fallback lowers the bar for a title that has waited its profile's
@@ -190,6 +194,8 @@ func Defaults() Settings {
 		Leftovers: Leftovers{Mode: Auto},
 		Fallback:  Fallback{Mode: Auto},
 		Disk:      Disk{Mode: Auto},
+		// The owner's own profile refuses what it stops.
+		Size: Size{Mode: Auto},
 	}
 }
 
@@ -234,6 +240,9 @@ func (st Settings) Validate() error {
 	}
 	if !in(st.Fallback.Mode, Off, Ask, Auto) {
 		return &ValidationError{"fallback.mode", "Pick Off, Ask me or Automatic."}
+	}
+	if !in(st.Size.Mode, Off, Ask, Auto) {
+		return &ValidationError{"size.mode", "Pick Off, Ask me or Automatic."}
 	}
 	dk := st.Disk
 	switch {
@@ -298,6 +307,9 @@ type Service struct {
 	Search   func(ctx context.Context, kind string, id int64) error
 	// FreeSpace serves Save disk space (F18): free bytes at a path.
 	FreeSpace func(path string) (int64, error)
+	// RealSize judges a download's release again at the size its client
+	// reports (acquire.Service.AtRealSize; nil: sizes aren't judged again).
+	RealSize func(ctx context.Context, d dbgen.Download, size int64) (acquire.RealSize, bool, error)
 
 	// Tick is how often Run looks (15 s; tests shorten it).
 	Tick time.Duration
@@ -337,6 +349,9 @@ func (s *Service) Save(ctx context.Context, st Settings) (Settings, error) {
 	}
 	if st.Disk.Mode == "" {
 		st.Disk = s.Load(ctx).Disk
+	}
+	if st.Size.Mode == "" {
+		st.Size = s.Load(ctx).Size // a save from before v0.4.5
 	}
 	if err := st.Validate(); err != nil {
 		return st, err
@@ -532,6 +547,8 @@ func (s *Service) Resolve(ctx context.Context, id int64, action string) error {
 		err = s.resolveFallback(ctx, c, action)
 	case AreaDisk:
 		err = s.resolveDisk(ctx, c, action)
+	case AreaSize:
+		err = s.resolveSize(ctx, c, action)
 	default:
 		err = ErrUnknownChoice
 	}
