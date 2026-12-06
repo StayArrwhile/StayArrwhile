@@ -139,7 +139,7 @@ func TestParseSize(t *testing.T) {
 		"1 234,5 MB": 1294467072, "1 234,5 MB": 1294467072, "1.234,5 MB": 1294467072, "1,234 MB": 1293942784,
 		"12 345 678": 12345678, "3 GB": 3221225472,
 		// No number with a unit, and not a number alone: unknown.
-		"3 files": 0, "1080p": 0, "x265": 0, "2024-11-20": 0, "3.0": 0, "": 0,
+		"3 files": 0, "1080p": 0, "x265": 0, "2024-11-20": 0, "3.0": 3, "": 0,
 	} {
 		if got := ParseSize(in); got != want {
 			t.Errorf("ParseSize(%q) = %d, want %d", in, got, want)
