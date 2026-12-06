@@ -250,8 +250,8 @@ func (s *Server) ListFilms(w http.ResponseWriter, r *http.Request, params apigen
 	if params.Genre != nil {
 		q.Genre = *params.Genre
 	}
-	if params.Fit != nil {
-		q.Fit = string(*params.Fit)
+	if params.Fit != nil && p.IsAdmin() {
+		q.Fit = string(*params.Fit) // whether files fit is the owner's and admins'
 	}
 	if !vf.Unlimited() {
 		q.CertFilter, q.Certs = true, users.AllowedCerts(vf.Country, vf.Limit)
@@ -271,10 +271,16 @@ func (s *Server) ListFilms(w http.ResponseWriter, r *http.Request, params apigen
 		s.fail(w, r, "count films", err)
 		return
 	}
-	misfits, err := s.Films.MisfitCount(r.Context(), q.CertFilter, q.Certs)
-	if err != nil {
-		s.fail(w, r, "count films", err)
-		return
+	misfits := 0
+	if p.IsAdmin() {
+		if misfits, err = s.Films.MisfitCount(r.Context(), q.CertFilter, q.Certs); err != nil {
+			s.fail(w, r, "count films", err)
+			return
+		}
+	} else {
+		for i := range rows {
+			rows[i].Misfit = false
+		}
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"items": rows, "total": total, "counts": counts, "misfits": misfits, "nextSearchAt": s.nextMissingSearch(r.Context())})
 }

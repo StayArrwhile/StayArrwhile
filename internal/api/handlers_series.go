@@ -71,6 +71,9 @@ func (s *Server) ListSeries(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, "read the series", err)
 		return
 	}
+	if !p.IsAdmin() {
+		householdSeriesList(&out)
+	}
 	out.NextSearchAt = s.nextMissingSearch(ctx)
 	writeJSON(w, http.StatusOK, out)
 }
