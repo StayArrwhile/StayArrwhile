@@ -192,6 +192,7 @@ var specs = []spec{
 	{CodeNotUpgrade, true, checkUpgrade},
 	{CodeSizeTooSmall, true, checkSizeMin},
 	{CodeSizeTooLarge, true, checkSizeMax},
+	{CodeSizeUnknown, true, checkSizeKnown},
 	{CodeScoreBelowMin, true, checkMinScore},
 	{CodeRequiredFormat, true, checkRequiredFormats},
 	{CodeWrongLanguage, true, checkLanguage},
@@ -417,31 +418,42 @@ func checkUpgrade(s *evalState) string {
 	return fmt.Sprintf("Not an upgrade: same quality (%s) and score %d doesn't reach %d", s.q.Name, s.score, need)
 }
 
-func sizeLimits(s *evalState) (minB, maxB float64, ok bool) {
+// sizeLimits are the quality's size limits for the item, in bytes, with
+// the playing time each was judged on ("a 112-minute film"). A film or
+// episode whose runtime isn't known yet is judged over the runtimes it
+// likely has (runtimeRange): it once had no size limits at all.
+func sizeLimits(s *evalState) (minB, maxB float64, minOn, maxOn string, ok bool) {
 	def, found := s.ctx.Definitions[s.q.ID]
-	if !found || s.item.RuntimeMin <= 0 {
-		return 0, 0, false
+	if !found {
+		return 0, 0, "", "", false
 	}
-	rt := float64(s.item.RuntimeMin)
-	return def.MinSize * rt * (1 << 20), def.MaxSize * rt * (1 << 20), true
+	lo, hi := float64(s.item.RuntimeMin), float64(s.item.RuntimeMin)
+	minOn, maxOn = sizeSubject(s.item), sizeSubject(s.item)
+	if s.item.RuntimeMin <= 0 {
+		if s.item.IsAlbum() {
+			return 0, 0, "", "", false
+		}
+		lo, hi, minOn, maxOn = runtimeRange(s.item)
+	}
+	return def.MinSize * lo * (1 << 20), def.MaxSize * hi * (1 << 20), minOn, maxOn, true
 }
 
 func checkSizeMin(s *evalState) string {
-	minB, _, ok := sizeLimits(s)
+	minB, _, on, _, ok := sizeLimits(s)
 	if !ok || s.cand.Size <= 0 || minB <= 0 || float64(s.cand.Size) >= minB {
 		return ""
 	}
 	return fmt.Sprintf("Too small: %s is under the %s minimum for %s on %s",
-		FormatBytes(s.cand.Size), FormatBytes(int64(minB)), s.q.Name, sizeSubject(s.item))
+		FormatBytes(s.cand.Size), FormatBytes(int64(minB)), s.q.Name, on)
 }
 
 func checkSizeMax(s *evalState) string {
-	_, maxB, ok := sizeLimits(s)
+	_, maxB, _, on, ok := sizeLimits(s)
 	if !ok || s.cand.Size <= 0 || maxB <= 0 || float64(s.cand.Size) <= maxB {
 		return ""
 	}
 	return fmt.Sprintf("Too large: %s is over the %s limit for %s on %s",
-		FormatBytes(s.cand.Size), FormatBytes(int64(maxB)), s.q.Name, sizeSubject(s.item))
+		FormatBytes(s.cand.Size), FormatBytes(int64(maxB)), s.q.Name, on)
 }
 
 func checkMinScore(s *evalState) string {

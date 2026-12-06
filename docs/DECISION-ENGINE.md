@@ -88,7 +88,8 @@ Each spec returns `accept` or `reject(code, message, permanent bool)`.
   - and a film name with no year, when the library holds another film of that title, TMDB knows one, or TMDB can't be asked (a remake: "Dune.2160p…"). The indexer's TMDB or IMDb id settles it either way. With no TMDB key there is no TMDB to ask, so only the library's films count. Override takes it, and the import then takes it for the film it was grabbed for, without asking again.
 - quality not allowed in profile
 - not an upgrade over the existing file / cutoff already met
-- size outside limits (per runtime)
+- size outside limits (per runtime). A film or episode whose runtime isn't known yet (TMDB has none for a title just announced) is judged over the runtimes it likely has: the minimum on the shortest (a film 60 minutes, an episode 20), the maximum on the longest (180 and 70), and the reason says so. It once had no size limits at all.
+- size unknown (`size_unknown`), for a film or episode release under a profile that limits size: a minimum or maximum for its quality, or a size format it scores (either way: "not over 10 GB" at +100 would reward a size nobody knows). Its size can't be checked: a size condition can't be judged either way on it (neither "over 10 GB" nor "not over 10 GB" matches), and the limits and the free-space floor skip it, so a release of unknown size once passed every size rule, and one refused at 200 GB was taken at "0" over a good file. With no size rule it passes, as in Radarr; music isn't judged here. Override still takes it.
 - CF score below minimum, or a required format missing
 - unwanted language (`wrong_language`), judged on what the release names (item 174):
   - It names the wanted language: it passes.
