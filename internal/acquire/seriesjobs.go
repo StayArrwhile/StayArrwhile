@@ -123,6 +123,7 @@ func (j *Jobs) refreshSeries(ctx context.Context, r *jobs.Run) error {
 		return err
 	}
 	j.afterRefresh(ctx)
+	j.refreshed(ctx, "series", a.SeriesID)
 	r.Progress(ctx, 1, "Refreshed "+sr.Title)
 	return nil
 }
@@ -131,6 +132,12 @@ func (j *Jobs) refreshSeries(ctx context.Context, r *jobs.Run) error {
 func (j *Jobs) afterRefresh(ctx context.Context) {
 	if j.AfterRefresh != nil {
 		j.AfterRefresh(ctx)
+	}
+}
+
+func (j *Jobs) refreshed(ctx context.Context, kind string, id int64) {
+	if j.Refreshed != nil {
+		j.Refreshed(ctx, kind, id)
 	}
 }
 
