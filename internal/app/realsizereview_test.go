@@ -1,6 +1,7 @@
 package app_test
 
 import (
+	"context"
 	"fmt"
 	"net/http"
 	"slices"
@@ -192,5 +193,100 @@ func TestTheVPNGuardLeavesADownloadTheSizeCheckAsksAbout(t *testing.T) {
 	vpnUp(t, w, true)
 	if len(w.qbit.Paused()) != 0 {
 		t.Fatalf("kept, and the VPN is back: still paused %v", w.qbit.Paused())
+	}
+}
+
+// TestUpgradeDayWithASizeSevenPercentOverRemovesNothing: upgrade day, as
+// TestAProfileEditedWhileDownloadingRemovesNothing has it, with the client's
+// size 7.5% over the page's (8.0 GiB shown, 8.6 GiB real). The profile's
+// edit refuses the release at either size alike; Automatic removed the
+// download with its data and blocklisted it, naming the size.
+func TestUpgradeDayWithASizeSevenPercentOverRemovesNothing(t *testing.T) {
+	t.Parallel()
+	const title = "Northlight.2024.1080p.BluRay.x264-GRP"
+	rel := testfakes.Release{Title: title, Size: 8 << 30, Age: 48 * time.Hour, Seeders: 90, TMDbID: 812001,
+		Files: []testfakes.TorrentFile{{Path: title + ".mkv", Size: 9_234_000_000}}}
+	w := newFilmWorld(t, []testfakes.Release{rel}, nil)
+	w.qbit.Stick(rel.Title, testfakes.Stuck{State: "metaDL"})
+	addSpaceSaverFilm(t, w)
+	waitFor(t, "the grab", 15*time.Second, func() bool { return len(w.qbit.Added()) == 1 })
+	scoreFormat(t, w, "HD Space Saver", "No GRP", `-GRP\b`, -10000)
+	w.qbit.Unstick(rel.Title)
+	st, blocked := downloadOutcome(t, w, rel.Title)
+	var log sizeLog
+	expect(t, w.c.do("GET", "/api/v1/autopilot/log?area=size", nil, &log), http.StatusOK)
+	var bl []map[string]any
+	expect(t, w.c.do("GET", "/api/v1/blocklist", nil, &bl), http.StatusOK)
+	if st == "failed" || len(removedWithData(w.qbit)) != 0 || len(log.Entries) != 0 {
+		t.Errorf("a download in flight when the profile changed, its size 7.5%% over the page's: %s, removed with data %v, blocklist %v, size log %+v (%s)",
+			st, removedWithData(w.qbit), bl, log.Entries, blocked)
+	}
+}
+
+// TestACardStaysForASizeThatStillDoesntFit: Ask me, the 44.4 GB download
+// is paused and asked about. The owner deselects an extra in qBittorrent:
+// it now reports 43 GB, which HD Space Saver refuses just the same. The card
+// says it is paused until the owner chooses: it stays, and the download
+// stays paused (it was closed and the download started).
+func TestACardStaysForASizeThatStillDoesntFit(t *testing.T) {
+	t.Parallel()
+	w := newFilmWorld(t, []testfakes.Release{sizeLiar}, nil)
+	setSizeMode(t, w, "ask")
+	addSpaceSaverFilm(t, w)
+	waitSizeCard(t, w)
+	if !slices.Equal(w.qbit.Paused(), []string{sizeLiar.Title}) {
+		t.Fatalf("paused %v", w.qbit.Paused())
+	}
+	w.qbit.SetSize(sizeLiar.Title, 43_000_000_000)
+	calls := w.qbit.InfoCalls()
+	waitFor(t, "three more polls", 15*time.Second, func() bool { return w.qbit.InfoCalls() >= calls+3 })
+	var cs sizeCards
+	expect(t, w.c.do("GET", "/api/v1/autopilot/cards", nil, &cs), http.StatusOK)
+	var log sizeLog
+	expect(t, w.c.do("GET", "/api/v1/autopilot/log?area=size", nil, &log), http.StatusOK)
+	if len(cs.Cards) != 1 || !slices.Equal(w.qbit.Paused(), []string{sizeLiar.Title}) {
+		t.Errorf("43 GB, still refused by the profile, nobody chose: cards %+v, paused %v, size log %+v", cs.Cards, w.qbit.Paused(), log.Entries)
+	}
+}
+
+// TestACardIsClosedForASizeThatFits: a card whose download fits at a later
+// size is closed, and the download started again.
+func TestACardIsClosedForASizeThatFits(t *testing.T) {
+	t.Parallel()
+	w := newFilmWorld(t, []testfakes.Release{sizeLiar}, nil)
+	setSizeMode(t, w, "ask")
+	addSpaceSaverFilm(t, w)
+	waitSizeCard(t, w)
+	w.qbit.SetSize(sizeLiar.Title, 9_000_000_000)
+	waitFor(t, "the card closed and the download started", 15*time.Second, func() bool {
+		var cs sizeCards
+		w.c.do("GET", "/api/v1/autopilot/cards", nil, &cs)
+		return len(cs.Cards) == 0 && len(w.qbit.Paused()) == 0
+	})
+	var log sizeLog
+	expect(t, w.c.do("GET", "/api/v1/autopilot/log?area=size", nil, &log), http.StatusOK)
+	if len(log.Entries) != 2 || log.Entries[0].Action != "recovered" {
+		t.Errorf("size log %+v", log.Entries)
+	}
+}
+
+// TestADownloadGrabbedBeforeTheCheckIsAskedAbout: a download grabbed before
+// the size check first ran (the queue on upgrade day) is asked about, never
+// removed by Automatic: its grab knew nothing of the check.
+func TestADownloadGrabbedBeforeTheCheckIsAskedAbout(t *testing.T) {
+	t.Parallel()
+	w := newFilmWorld(t, []testfakes.Release{sizeLiar}, nil)
+	// As if the check started after this grab.
+	type since struct {
+		At int64 `json:"at"`
+	}
+	if err := w.h.app.Settings.SaveJSON(context.Background(), "autopilot.size_since", since{At: time.Now().Add(time.Hour).UnixMilli()}); err != nil {
+		t.Fatal(err)
+	}
+	addSpaceSaverFilm(t, w)
+	card := waitSizeCard(t, w)
+	if len(removedWithData(w.qbit)) != 0 || !slices.Equal(w.qbit.Paused(), []string{sizeLiar.Title}) ||
+		!strings.Contains(card.Detail, "grabbed before sizes were checked") {
+		t.Fatalf("removed %v, paused %v, card %+v", removedWithData(w.qbit), w.qbit.Paused(), card)
 	}
 }

@@ -30,6 +30,9 @@ type RealSize struct {
 	Profile string
 	// Note, when set, says why the autopilot asks rather than acts.
 	Note string
+	// Fits says the release fits its profile at the real size: every misfit
+	// there is one the owner took.
+	Fits bool
 }
 
 // judged is what judging a download's release again needs: the release as
@@ -96,40 +99,46 @@ func (s *Service) AtRealSize(ctx context.Context, d dbgen.Download, size int64) 
 	if !ok || err != nil || size <= 0 {
 		return RealSize{}, false, err
 	}
-	c := j.grabbed.Candidate
-	rs = RealSize{Was: c.Size, Release: j.grabbed, Profile: j.dctx.Profile.Name}
-	base := baseline(j)
-	c.Size = size
-	now := decision.Score(j.dctx, j.item, c)
-	rs.Release.Candidate, rs.Release.Formats, rs.Release.Score = c, now.Formats, now.Score
-	rs.Release.Rejections = stillTaken(base, size, now.Score, now.Formats)
-	rs.Misfits = newMisfits(j.dctx, j.item, base, size, now.Score, now.Formats)
+	rs = RealSize{Was: j.grabbed.Candidate.Size, Profile: j.dctx.Profile.Name}
+	rs.Misfits, rs.Release, rs.Fits = judge(j.dctx, j.item, j.grabbed, size)
 	return rs, true, nil
 }
 
-// baseline is the release as grabbed, scored by the profile as it is today
-// at the size it was grabbed on: what the real size changes is judged
-// against it. Against the grab's own score and formats, a profile edited
-// since (formats added on upgrading, at -10000) looked like something the
-// real size brought, and every download in flight was removed at its first
-// poll, "8.6 GB, not the 8.6 GB the indexer showed".
-func baseline(j judged) decision.Decision {
-	base := j.grabbed
-	then := decision.Score(j.dctx, j.item, j.grabbed.Candidate)
-	base.Score, base.Formats = then.Score, then.Formats
-	return base
+// judge is the size check's verdict on a release, grabbed as grabbed (as
+// the download keeps it), at its real size: the misfits the real size
+// brings, the release to keep with the download from now on (the real
+// size, and the score, formats and refusals taken at it), and whether the
+// release fits at that size (every misfit one the owner took).
+func judge(dctx *decision.Context, item decision.Item, grabbed decision.Decision, size int64) (misfits []decision.Misfit, release decision.Decision, fits bool) {
+	// The profile as it is today, at the size grabbed on and at the real one.
+	then := decision.Score(dctx, item, grabbed.Candidate)
+	c := grabbed.Candidate
+	c.Size = size
+	now := decision.Score(dctx, item, c)
+	atGrab := decision.CheckFit(dctx, perEpisode(item), facts(grabbed, item, grabbed.Candidate.Size))
+	atReal := decision.CheckFit(dctx, perEpisode(item), facts(grabbed, item, size))
+	misfits = newMisfits(grabbed, then, atGrab, atReal, size, now.Score, now.Formats)
+	release = grabbed
+	release.Candidate, release.Formats, release.Score = c, now.Formats, now.Score
+	release.Rejections = stillTaken(grabbed, size, now.Score, now.Formats)
+	fits = true
+	for _, m := range atReal {
+		fits = fits && release.Has(m.Code)
+	}
+	return misfits, release, fits
 }
 
-// stillTaken are the refusals the owner took the release with that still
-// hold at the real size and score, base being the release at the size it
-// was taken (baseline). Kept with the real size, a refusal taken at a
-// smaller size, a better score or fewer formats scored down would cover
-// what the owner never saw (a grab by hand over a 50 GB size refusal that
-// is 60 GB): those go, so the import asks about them.
-func stillTaken(base decision.Decision, size int64, score int, formats []decision.FormatMatch) []decision.Rejection {
-	out := make([]decision.Rejection, 0, len(base.Rejections))
-	for _, r := range base.Rejections {
-		if decision.OwnerAccepted(base, decision.Misfit{Code: r.Code}, size, score, formats) {
+// stillTaken are the refusals the owner took the release with (grabbed as
+// the download keeps it: the size, score and formats they took it at) that
+// still hold at the real size, score and formats. Kept with the real size,
+// a refusal taken at a smaller size, a better score or fewer formats scored
+// down would cover what the owner never saw: a grab by hand over a 50 GB
+// size refusal that is 60 GB, or over a "-100 for x264" format that now
+// matches a format added since at -10000. Those go, so the import asks.
+func stillTaken(grabbed decision.Decision, size int64, score int, formats []decision.FormatMatch) []decision.Rejection {
+	out := make([]decision.Rejection, 0, len(grabbed.Rejections))
+	for _, r := range grabbed.Rejections {
+		if decision.OwnerAccepted(grabbed, decision.Misfit{Code: r.Code}, size, score, formats) {
 			out = append(out, r)
 		}
 	}
@@ -181,25 +190,59 @@ func facts(grabbed decision.Decision, item decision.Item, size int64) decision.F
 	return decision.FileFacts{Title: grabbed.Candidate.Title, QualityID: grabbed.Quality.ID, Size: size, Languages: grabbed.Languages}
 }
 
-// newMisfits are the fit check's misfits at the real size, scoring score
-// with formats, that weren't known or accepted at the size the release was
-// grabbed on, base being the release at that size as today's profile scores
-// it (baseline). A kind the fit check finds at that size too, or the grab
-// carried as a refusal (a grab by hand over it, a "Keep downloading"),
-// counts only if the real size and score are no worse than then
-// (decision.OwnerAccepted). What the real size brings is new; a profile
-// edited since isn't.
-func newMisfits(dctx *decision.Context, item decision.Item, base decision.Decision, size int64, score int, formats []decision.FormatMatch) []decision.Misfit {
-	known := base
-	known.Rejections = slices.Clone(base.Rejections)
-	for _, m := range decision.CheckFit(dctx, perEpisode(item), facts(base, item, base.Candidate.Size)) {
-		known.Rejections = append(known.Rejections, decision.Rejection{Code: m.Code, Message: m.Text})
+// newMisfits are the fit check's misfits at the real size (atReal, which
+// scores score with formats) that the real size brings. One of a kind the
+// fit check finds at the size grabbed on too (atGrab, by the profile as it
+// is today: then is the release scored so) is the profile's, not the
+// size's: a profile edited since the grab (formats added on upgrading, at
+// -10000) refuses a download at either size alike, and is left to the
+// import. It is the size's only if the real size makes it worse (a lower
+// score, a format scored down it didn't match, a size limit more than 5%
+// further over), or if the owner took it by hand at the size grabbed on and
+// the real size is more than 5% bigger. Any other kind is new unless the
+// owner took it, at no worse a size, score or formats
+// (decision.OwnerAccepted).
+func newMisfits(grabbed, then decision.Decision, atGrab, atReal []decision.Misfit, size int64, score int, formats []decision.FormatMatch) []decision.Misfit {
+	was := grabbed.Candidate.Size
+	grew := was > 0 && float64(size) > float64(was)*(1+decision.FitMargin)
+	known := map[string]bool{}
+	for _, m := range atGrab {
+		known[m.Code] = true
 	}
 	var out []decision.Misfit
-	for _, m := range decision.CheckFit(dctx, perEpisode(item), facts(base, item, size)) {
-		if !decision.OwnerAccepted(known, m, size, score, formats) {
-			out = append(out, m)
+	for _, m := range atReal {
+		switch {
+		case known[m.Code]:
+			// Taken by hand at the size grabbed on: more than 5% bigger is more
+			// than the owner took.
+			takenSmaller := grew && grabbed.Has(m.Code)
+			if !worse(then, m, grew, score, formats) && !takenSmaller {
+				continue
+			}
+		case decision.OwnerAccepted(grabbed, m, size, score, formats):
+			continue
 		}
+		out = append(out, m)
 	}
 	return out
+}
+
+// worse reports whether a misfit found at the size grabbed on too is worse
+// at the real size: a size limit more than 5% further over, or a score
+// lower than then's, or a format scored below zero that then didn't match.
+func worse(then decision.Decision, m decision.Misfit, grew bool, score int, formats []decision.FormatMatch) bool {
+	switch m.Code {
+	case decision.CodeSizeTooLarge:
+		return grew
+	case decision.CodeScoreBelowMin:
+		if score < then.Score {
+			return true
+		}
+		for _, f := range formats {
+			if f.Score < 0 && !slices.ContainsFunc(then.Formats, func(g decision.FormatMatch) bool { return g.ID == f.ID }) {
+				return true
+			}
+		}
+	}
+	return false
 }

@@ -104,7 +104,9 @@ func (s *Service) judgeSize(ctx context.Context, mode string, d dbgen.Download, 
 	}
 	title := s.titleOf(ctx, d)
 	if len(rs.Misfits) == 0 {
-		s.fitsNow(ctx, d, title)
+		if rs.Fits {
+			s.fitsNow(ctx, d, title)
+		}
 		return
 	}
 	s.Log.Info("a download is a size its profile refuses", "download_id", d.ID, "title", d.Title, "size", size, "grabbed_on", rs.Was, "mode", mode)
@@ -113,6 +115,9 @@ func (s *Service) judgeSize(ctx context.Context, mode string, d dbgen.Download, 
 		// releases lately that every one seems to lie (a whole site's sizes
 		// misread), or the owner leaves private torrents alone: then it asks.
 		switch n := s.refusedLately(ctx, d); {
+		case s.grabbedBefore(ctx, d):
+			mode = Ask
+			rs.Note = "It was grabbed before sizes were checked as they download, so it waits for you rather than being removed."
 		case n >= sizeMaxRefused:
 			mode = Ask
 			rs.Note = fmt.Sprintf("%d releases of it were removed for their real size in 30 days, so this one waits for you.", n)
@@ -127,6 +132,45 @@ func (s *Service) judgeSize(ctx context.Context, mode string, d dbgen.Download, 
 	case Auto:
 		s.refuseSize(ctx, d, title, realSizeWords(size, rs.Was), refusedWords(rs), false)
 	}
+}
+
+// sizeSinceKey keeps when the size check first ran on this install.
+const sizeSinceKey = "autopilot.size_since"
+
+// sizeSince is when the size check first ran on this install (Unix ms).
+type sizeSince struct {
+	At int64 `json:"at"`
+}
+
+// StartSizeCheck records, once, when the size check first runs (the first
+// start of the version that brings it), before the poll starts. A download
+// grabbed before then was grabbed knowing nothing of it: Automatic asks
+// about one of those rather than removing it.
+func (s *Service) StartSizeCheck(ctx context.Context) {
+	if s.Settings == nil {
+		return
+	}
+	var since sizeSince
+	if err := s.Settings.LoadJSON(ctx, sizeSinceKey, &since); err != nil || since.At > 0 {
+		return
+	}
+	since.At = s.Clock.Now().UnixMilli()
+	if err := s.Settings.SaveJSON(ctx, sizeSinceKey, since); err != nil {
+		s.Log.Warn("record when the size check started", "err", err)
+	}
+}
+
+// grabbedBefore reports whether a download was grabbed before the size
+// check first ran (or when that can't be told).
+func (s *Service) grabbedBefore(ctx context.Context, d dbgen.Download) bool {
+	var since sizeSince
+	if s.Settings == nil {
+		return false
+	}
+	if err := s.Settings.LoadJSON(ctx, sizeSinceKey, &since); err != nil || since.At == 0 {
+		return true
+	}
+	return d.GrabbedAt < since.At
 }
 
 // sizeMaxRefused is how many of one title's releases Automatic removes for

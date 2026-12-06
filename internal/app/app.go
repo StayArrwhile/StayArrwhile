@@ -492,6 +492,7 @@ func (a *App) StartWork(ctx context.Context) error {
 		return err
 	}
 	go a.Scheduler.Run(ctx)
+	a.Autopilot.StartSizeCheck(ctx)
 	go a.Downloads.Run(ctx)
 	go a.Autopilot.Run(ctx)
 	go a.Sampler.Run(ctx)

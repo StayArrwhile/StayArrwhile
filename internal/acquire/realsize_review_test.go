@@ -61,3 +61,116 @@ func TestASizeFormatRefusalTakenAt12GBDoesntCover44GB(t *testing.T) {
 		t.Errorf("the 12 GB refusal is kept with the release at 44.4 GB: %+v", kept)
 	}
 }
+
+// TestAProfileEditedSinceIsntCountedAsNewWhateverTheSize: upgrade day with
+// a real size more than 5% over the indexer's (8.0 GiB shown, 8.6 GiB real:
+// a page that rounds, or says GB for GiB). The profile's edit refuses the
+// release at either size alike (same score, same formats, under the limit),
+// so it isn't the size check's to act on; it was, treated as a refusal taken
+// at the grabbed size, and the 5% bound then removed it with its data.
+func TestAProfileEditedSinceIsntCountedAsNewWhateverTheSize(t *testing.T) {
+	film := decision.Item{Kind: "film", Title: "Northlight", Year: 2024, RuntimeMin: 112, OriginalLanguage: "english"}
+	c := decision.Candidate{Title: "Northlight.2024.1080p.BluRay.x264-GRP", Size: 8 << 30}
+
+	then := sizeCtx(t, decision.ProfileHDSpaceSaver, decision.DefaultDefinitions())
+	at := decision.Score(then, film, c)
+	grabbed := decision.Decision{Candidate: c, Quality: quality.Bluray1080p, Languages: []string{"english"}, Score: at.Score, Formats: at.Formats}
+	if grabbed.Score != 0 {
+		t.Fatalf("score at the grab = %d, want 0", grabbed.Score)
+	}
+
+	now := sizeCtx(t, decision.ProfileHDSpaceSaver, decision.DefaultDefinitions())
+	now.Formats = append(now.Formats, decision.CustomFormat{ID: 99, Name: "Upscaled",
+		Specs: []decision.FormatSpec{{Name: "x264", Implementation: decision.SpecReleaseTitle, Value: `\bx264\b`}}})
+	now.Profile.FormatScores[99] = -10000
+
+	for _, real := range []int64{c.Size + 1, c.Size * 104 / 100, c.Size * 106 / 100, 9_234_000_000} {
+		a, b := decision.Score(now, film, c), decision.Score(now, film, decision.Candidate{Title: c.Title, Size: real})
+		if a.Score != b.Score || len(a.Formats) != len(b.Formats) {
+			t.Fatalf("the size changes the score: %d at the grab's size, %d at %d", a.Score, b.Score, real)
+		}
+		if got := atReal(now, film, grabbed, real); len(got) != 0 {
+			t.Errorf("real size %d (%.1f%% over the page's), a profile edited since, the same score and formats at both sizes: misfits %+v, want none",
+				real, 100*float64(real-c.Size)/float64(c.Size), got)
+		}
+	}
+}
+
+// TestASecondSizeThatStillDoesntFitIsntFitting: a download judged at
+// 44.4 GB is refused and asked about, and its release is kept at 44.4 GB.
+// The client then reports 43 GB (a file deselected), still refused. Judged
+// again it brings no new misfit; that read as "it fits now", and the card
+// was closed and the download started.
+func TestASecondSizeThatStillDoesntFitIsntFitting(t *testing.T) {
+	ctx := sizeCtx(t, decision.ProfileHDSpaceSaver, decision.DefaultDefinitions())
+	film := decision.Item{Kind: "film", Title: "Northlight", Year: 2024, RuntimeMin: 112, OriginalLanguage: "english"}
+	c := decision.Candidate{Title: "Northlight.2024.1080p.BluRay.x264-GRP", Size: 8 << 30}
+	at := decision.Score(ctx, film, c)
+	grabbed := decision.Decision{Candidate: c, Quality: quality.Bluray1080p, Languages: []string{"english"}, Score: at.Score, Formats: at.Formats}
+
+	const first, second = 44_400_000_000, 43_000_000_000
+	if got := atReal(ctx, film, grabbed, first); len(got) == 0 {
+		t.Fatalf("at 44.4 GB: no misfit")
+	}
+	// As AtRealSize stores it with the download after the first judgement.
+	_, stored, fits := judge(ctx, film, grabbed, first)
+	if fits {
+		t.Fatalf("44.4 GB fits")
+	}
+	if len(stored.Rejections) != 0 {
+		t.Fatalf("stored with refusals the owner never took: %+v", stored.Rejections)
+	}
+	// The whole truth at the second size: the profile still refuses it.
+	if ms := decision.CheckFit(ctx, film, decision.FileFacts{Title: c.Title, QualityID: quality.Bluray1080p.ID, Size: second, Languages: []string{"english"}}); len(ms) == 0 {
+		t.Fatalf("43 GB fits HD Space Saver?")
+	}
+	if _, _, fits := judge(ctx, film, stored, second); fits {
+		t.Errorf("asked about at 44.4 GB, now 43 GB and still refused by the profile: read as fitting (the card closed, the download started)")
+	}
+	if _, _, fits := judge(ctx, film, stored, 9_000_000_000); !fits {
+		t.Errorf("at 9 GB it fits HD Space Saver")
+	}
+}
+
+// TestARefusalTakenByHandDoesntCoverAFormatAddedSince: a release taken by
+// hand over a "-100 for x264" format; the profile then gains a format that
+// matches it at -10000 (upgrade day's "Upscaled"); the client's size is one
+// byte off. Measured against today's profile, the refusal "still held" and
+// was kept with today's score and formats, so the import guard read the new
+// format as one the owner took, and the file went in unasked.
+func TestARefusalTakenByHandDoesntCoverAFormatAddedSince(t *testing.T) {
+	film := decision.Item{Kind: "film", Title: "Northlight", Year: 2024, RuntimeMin: 112, OriginalLanguage: "english"}
+	c := decision.Candidate{Title: "Northlight.2024.1080p.BluRay.x264-GRP", Size: 8 << 30}
+	x264 := decision.CustomFormat{ID: 98, Name: "No x264",
+		Specs: []decision.FormatSpec{{Name: "x264", Implementation: decision.SpecReleaseTitle, Value: `\bx264\b`}}}
+	then := sizeCtx(t, decision.ProfileHDSpaceSaver, decision.DefaultDefinitions())
+	then.Formats = append(then.Formats, x264)
+	then.Profile.FormatScores[98] = -100
+	at := decision.Score(then, film, c)
+	grabbed := decision.Decision{Candidate: c, Quality: quality.Bluray1080p, Languages: []string{"english"}, Score: at.Score, Formats: at.Formats,
+		Rejections: []decision.Rejection{{Code: decision.CodeScoreBelowMin, Permanent: true}}}
+	if grabbed.Score != -100 {
+		t.Fatalf("score at the grab = %d, want -100", grabbed.Score)
+	}
+	now := sizeCtx(t, decision.ProfileHDSpaceSaver, decision.DefaultDefinitions())
+	now.Formats = append(now.Formats, x264, decision.CustomFormat{ID: 99, Name: "Upscaled",
+		Specs: []decision.FormatSpec{{Name: "grp", Implementation: decision.SpecReleaseTitle, Value: `-GRP\b`}}})
+	now.Profile.FormatScores[98], now.Profile.FormatScores[99] = -100, -10000
+
+	real := c.Size + 1
+	misfits, stored, _ := judge(now, film, grabbed, real)
+	if len(misfits) != 0 {
+		t.Errorf("a size one byte off, the profile edited since: misfits %+v, want none (the size brought nothing)", misfits)
+	}
+
+	f := decision.FileFacts{Title: c.Title, QualityID: quality.Bluray1080p.ID, Size: real, Languages: []string{"english"}}
+	formats, score, _ := decision.FileScore(now, film, f)
+	// Never judged by the size check: the import goes by the grab as it was.
+	if decision.OwnerAccepted(grabbed, decision.Misfit{Code: decision.CodeScoreBelowMin}, real, score, formats) {
+		t.Fatalf("the grab as taken (-100) covers the file at %d", score)
+	}
+	if decision.OwnerAccepted(stored, decision.Misfit{Code: decision.CodeScoreBelowMin}, real, score, formats) {
+		t.Errorf("taken by hand at -100 over x264; after the size check the stored release is score %d with %d formats and refusals %+v: "+
+			"the import takes the file (score %d, \"Upscaled\" at -10000) as chosen, unasked", stored.Score, len(stored.Formats), stored.Rejections, score)
+	}
+}
