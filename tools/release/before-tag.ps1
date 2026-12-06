@@ -20,6 +20,20 @@ function Get-PublishImagesWhy {
   return ''
 }
 
+# '' when Docker Hub's sign-in (DOCKERHUB_USERNAME, DOCKERHUB_TOKEN) is
+# among the repo's secrets or the "registries" Environment's, else why not.
+# Only the names are read: a secret's value can't be.
+function Get-HubSecretsWhy {
+  $have = @()
+  $repoSecrets = Gh-Json @('secret', 'list', '-R', $script:GhRepo, '--json', 'name')
+  $envSecrets = Gh-Json @('secret', 'list', '-R', $script:GhRepo, '--env', 'registries', '--json', 'name')
+  if ($null -eq $repoSecrets -and $null -eq $envSecrets) { return "gh couldn't list the repo's secrets (it needs a maintainer's sign-in)." }
+  foreach ($s in @($repoSecrets) + @($envSecrets)) { if ($s) { $have += "$($s.name)" } }
+  $missing = @('DOCKERHUB_USERNAME', 'DOCKERHUB_TOKEN' | Where-Object { $have -notcontains $_ })
+  if ($missing.Count) { return "Docker Hub's sign-in isn't among the repo's secrets: $($missing -join ' and ') missing." }
+  return ''
+}
+
 # An HTTP error's status code (0 when there was no answer).
 function Get-HttpStatus($err) {
   try { return [int]$err.Exception.Response.StatusCode } catch { return 0 }
@@ -27,7 +41,10 @@ function Get-HttpStatus($err) {
 
 # Whether a registry's repository exists, as the registry's own API says:
 # 'absent', 'present', or 'unknown' (with Why). Docker Hub's API is asked as
-# anyone; GitHub's packages through gh, which needs the read:packages scope.
+# anyone, and answers 404 for a private repository as well: its 'absent' is
+# "not there yet, or private" (a private one is caught after the tag, when
+# the assets run reads the image as anyone and says to make it public).
+# GitHub's packages through gh, which needs the read:packages scope.
 function Get-RepositoryState([string]$repoName) {
   $e = Get-RegistryEndpoint $repoName
   $owner, $name = $e.Path -split '/', 2
@@ -53,8 +70,8 @@ function Get-RepositoryState([string]$repoName) {
 
 # What anyone reading a registry finds for $tag: @{ State; Why }, State
 # 'missing' (the repository answers anyone, and has no such tag yet),
-# 'absent' (no such repository yet, as its own API says), 'present' (the
-# tag is there already), or 'unreadable'.
+# 'absent' (no such repository yet as its own API says; for Docker Hub, or
+# a private one), 'present' (the tag is there already), or 'unreadable'.
 function Get-RegistryReadState([string]$repoName, [string]$tag) {
   $e = Get-RegistryEndpoint $repoName
   $code = 0
@@ -83,11 +100,14 @@ function Test-PublishReady([string]$tag, [switch]$Report) {
   $why = Get-PublishImagesWhy
   if ($why) { & $stop $why 'Set it to true (Settings, Secrets and variables, Actions, Variables: PUBLISH_IMAGES), then run this again. Nothing was tagged.' }
   else { Passed 'The repo variable PUBLISH_IMAGES is true: Images publishes the tag' }
+  $why = Get-HubSecretsWhy
+  if ($why) { & $stop $why 'Without them the tag''s Images run fails and publishes nothing. Add them (Settings, Secrets and variables, Actions), then run this again. Nothing was tagged.' }
+  else { Passed 'Docker Hub''s sign-in secrets are there (DOCKERHUB_USERNAME, DOCKERHUB_TOKEN)' }
   foreach ($r in @($script:ImageRepos.hub, $script:ImageRepos.ghcr)) {
     $s = Get-RegistryReadState $r $tag
     switch ($s.State) {
       'missing' { Passed "$r answers anyone, and has no $tag yet" }
-      'absent' { Passed "$r isn't there yet, as its API says: the first publish makes it (then make it public: docs\releasing.md)" }
+      'absent' { Passed "$r isn't there yet as its API says (for Docker Hub: or private): the first publish makes it; make it public (docs\releasing.md)" }
       'present' { & $stop "$r already has $tag." 'A version is published once: release the next patch. Nothing was tagged.' }
       default { & $stop "$r can't be read as anyone would read it: $($s.Why)." 'Fix that first (docs\releasing.md, "What the release PC needs"), then run this again. Nothing was tagged.' }
     }
