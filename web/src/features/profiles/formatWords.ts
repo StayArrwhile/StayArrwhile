@@ -9,6 +9,19 @@ function names(list: string[]): string {
   return `${list.slice(0, -1).join(', ')} and ${list.at(-1)}`
 }
 
+/** A condition whose name already says "not" ("Not 2160p", "Non-English"). */
+const saysNot = /^(not|no|non|without)\b/i
+
+/**
+ * A format's conditions in a line, a negated one with "not": "x265 · Not
+ * 2160p", not "x265 · not Not 2160p" for a negated "Not 2160p".
+ */
+export function conditionWords(format: CustomFormat): string {
+  return format.specifications
+    .map((s) => (s.negate && !saysNot.test(s.name.trim()) ? `not ${s.name}` : s.name))
+    .join(' · ')
+}
+
 /**
  * What deleting a custom format does, in words: the profiles that score it
  * and how, since their scores for it go too (137 W1-15).
