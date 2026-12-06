@@ -46,10 +46,16 @@ type corpusCase struct {
 		// it. SpokenLanguages are TMDB's (nil = not known yet, item 174).
 		OriginalLanguage *string  `json:"originalLanguage"`
 		SpokenLanguages  []string `json:"spokenLanguages"`
+		// RuntimeMin overrides the title's runtime (0 = not known yet).
+		RuntimeMin *int `json:"runtimeMin"`
 		// SeriesType is the series' type ("anime"; "" = standard).
 		SeriesType string `json:"seriesType"`
 	} `json:"item"`
 	Existing string `json:"existing"` // the title's file, a quality name
+	// ExistingRelease is the title's file by its release name: its quality
+	// (unless Existing names one) and its score with the profile's formats,
+	// as the library scores a file.
+	ExistingRelease string `json:"existingRelease"`
 	// ExistingFile says more of that file: its release group, custom-format
 	// score and revision (a proper or repack, version 2).
 	ExistingFile *struct {
@@ -228,6 +234,9 @@ func corpusContext(t *testing.T, c corpusCase) (*Context, Item) {
 			it.OriginalLanguage = *c.Item.OriginalLanguage
 		}
 		it.SpokenLanguages = c.Item.SpokenLanguages
+		if c.Item.RuntimeMin != nil {
+			it.RuntimeMin = *c.Item.RuntimeMin
+		}
 	}
 	it.SameTitleYears = c.SameTitleYears
 	switch {
@@ -243,6 +252,18 @@ func corpusContext(t *testing.T, c corpusCase) (*Context, Item) {
 			it.Existing.ReleaseGroup, it.Existing.CFScore = f.Group, f.Score
 			it.Existing.Revision = quality.Revision{Version: max(f.Version, 1), IsRepack: f.Repack}
 		}
+	}
+	if c.ExistingRelease != "" {
+		p := ParseFor(it, c.ExistingRelease)
+		q := p.Quality.Quality
+		if c.Existing != "" {
+			q, _ = quality.ByID(it.Existing.QualityID)
+		}
+		langs := ResolveLanguages(p.Languages, it.OriginalLanguage)
+		_, score := ScoreFormats(ctx.Formats, ctx.Profile, FormatInput{Title: c.ExistingRelease, Parsed: p, Quality: q,
+			Languages: langs, OriginalLanguage: it.OriginalLanguage})
+		it.Existing = &ExistingFile{QualityID: q.ID, Revision: p.Quality.Revision, CFScore: score, Languages: langs,
+			SourceGuessed: !p.Quality.Named(), ReleaseGroup: p.ReleaseGroup}
 	}
 	return ctx, it
 }

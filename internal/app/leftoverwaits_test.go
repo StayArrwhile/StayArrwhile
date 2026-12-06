@@ -54,8 +54,12 @@ func TestRemoveAllImportedAnswersWhatWaitsAndALookItsTime(t *testing.T) {
 		if err := os.WriteFile(p, b, 0o644); err != nil {
 			t.Fatal(err)
 		}
-		if err := os.Chtimes(p, changed, changed); err != nil {
-			t.Fatal(err)
+		// The folder of its own the file is in too: that folder is the
+		// leftover, and making it again dated it now.
+		for _, q := range []string{p, filepath.Dir(p)} {
+			if err := os.Chtimes(q, changed, changed); err != nil {
+				t.Fatal(err)
+			}
 		}
 	}
 	if err := os.Chtimes(local, changed, changed); err != nil {

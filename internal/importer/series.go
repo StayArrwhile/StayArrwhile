@@ -240,8 +240,9 @@ func (im *Importer) importSeries(ctx context.Context, d dbgen.Download, o Option
 			return err
 		}
 		if existing != nil && !o.Force {
-			rank, _ := dctx.Profile.Rank(ef.quality.Quality.ID)
-			if !decision.IsUpgrade(dctx.Profile, existing, rank, ef.score, ef.quality.Revision, releaseGroup(grabbed, ef.parsed), sr.SeriesType == "anime", dctx.Settings.PropersAndRepacks) {
+			guessed := !sourceNamed(true, filepath.Base(ef.video.Name), d.Title, grabbed.Candidate.Title)
+			if !decision.IsUpgradeOf(dctx.Profile, existing, ef.quality.Quality.ID, guessed, ef.score, ef.quality.Revision, releaseGroup(grabbed, ef.parsed),
+				sr.SeriesType == "anime", dctx.Settings.PropersAndRepacks) {
 				have, _ := quality.ByID(existing.QualityID)
 				ef.note = fmt.Sprintf("you have %s already", have.Name)
 				if why := decision.RevisionWhyNot(existing, ef.quality.Revision, ef.score, releaseGroup(grabbed, ef.parsed), sr.SeriesType == "anime", dctx.Settings.PropersAndRepacks); why != "" {

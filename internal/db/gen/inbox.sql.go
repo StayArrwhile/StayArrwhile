@@ -9,9 +9,54 @@ import (
 	"context"
 )
 
+const claimInboxFiling = `-- name: ClaimInboxFiling :execrows
+UPDATE music_inbox SET state = 'filing', note = ?1
+WHERE id = ?2 AND state IN ('sure', 'unsure') AND stamp = ?3
+`
+
+type ClaimInboxFilingParams struct {
+	Note  string
+	ID    int64
+	Stamp string
+}
+
+// One filing at a time: it goes ahead only while the unit is still a
+// match to file and its files are still as the look read them.
+func (q *Queries) ClaimInboxFiling(ctx context.Context, arg ClaimInboxFilingParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, claimInboxFiling, arg.Note, arg.ID, arg.Stamp)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
+const claimInboxUndo = `-- name: ClaimInboxUndo :execrows
+UPDATE music_inbox SET state = 'undoing', note = ?1,
+    unit_key = CASE WHEN EXISTS (SELECT 1 FROM music_inbox AS o WHERE o.unit_key = ?2 AND o.id <> ?3)
+                    THEN music_inbox.unit_key ELSE ?2 END
+WHERE id = ?3 AND state = 'filed'
+`
+
+type ClaimInboxUndoParams struct {
+	Note    string
+	UnitKey string
+	ID      int64
+}
+
+// One Undo at a time, and only of a filed unit. It takes its key back
+// while no unit dropped since has it, so a look while its files come back
+// sees them as this unit, being undone, never as an album of their own.
+func (q *Queries) ClaimInboxUndo(ctx context.Context, arg ClaimInboxUndoParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, claimInboxUndo, arg.Note, arg.UnitKey, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
 const deleteInboxNotSeen = `-- name: DeleteInboxNotSeen :execrows
 DELETE FROM music_inbox
-WHERE root_folder_id = ?1 AND seen_at < ?2 AND state NOT IN ('filing', 'filed')
+WHERE root_folder_id = ?1 AND seen_at < ?2 AND state NOT IN ('filing', 'filed', 'undoing', 'failed')
 `
 
 type DeleteInboxNotSeenParams struct {
@@ -19,8 +64,9 @@ type DeleteInboxNotSeenParams struct {
 	Before       int64
 }
 
-// Gone from an inbox that was read this look. A unit being filed, or filed
-// (kept for its Undo), stays.
+// Gone from an inbox that was read this look. A unit being filed, filed
+// (kept for its Undo), being undone or failed (its journal names files of
+// it elsewhere) stays.
 func (q *Queries) DeleteInboxNotSeen(ctx context.Context, arg DeleteInboxNotSeenParams) (int64, error) {
 	result, err := q.db.ExecContext(ctx, deleteInboxNotSeen, arg.RootFolderID, arg.Before)
 	if err != nil {
@@ -109,6 +155,137 @@ func (q *Queries) ListInbox(ctx context.Context) ([]MusicInbox, error) {
 	return items, nil
 }
 
+const listInboxInState = `-- name: ListInboxInState :many
+SELECT id, root_folder_id, unit_key, path, name, loose, files, size, stamp, state, note, artist, album, year, found_from, guesses_json, plan_json, found_at, seen_at, looked_at FROM music_inbox WHERE state = ? ORDER BY id
+`
+
+func (q *Queries) ListInboxInState(ctx context.Context, state string) ([]MusicInbox, error) {
+	rows, err := q.db.QueryContext(ctx, listInboxInState, state)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []MusicInbox{}
+	for rows.Next() {
+		var i MusicInbox
+		if err := rows.Scan(
+			&i.ID,
+			&i.RootFolderID,
+			&i.UnitKey,
+			&i.Path,
+			&i.Name,
+			&i.Loose,
+			&i.Files,
+			&i.Size,
+			&i.Stamp,
+			&i.State,
+			&i.Note,
+			&i.Artist,
+			&i.Album,
+			&i.Year,
+			&i.FoundFrom,
+			&i.GuessesJson,
+			&i.PlanJson,
+			&i.FoundAt,
+			&i.SeenAt,
+			&i.LookedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const setInboxJournal = `-- name: SetInboxJournal :exec
+UPDATE music_inbox SET state = ?1, note = ?2, plan_json = ?3 WHERE id = ?4
+`
+
+type SetInboxJournalParams struct {
+	State    string
+	Note     string
+	PlanJson string
+	ID       int64
+}
+
+// A filing's state with its journal: every old and new path, saved before
+// the first file moves.
+func (q *Queries) SetInboxJournal(ctx context.Context, arg SetInboxJournalParams) error {
+	_, err := q.db.ExecContext(ctx, setInboxJournal,
+		arg.State,
+		arg.Note,
+		arg.PlanJson,
+		arg.ID,
+	)
+	return err
+}
+
+const setInboxJournalIf = `-- name: SetInboxJournalIf :execrows
+UPDATE music_inbox SET state = ?1, note = ?2, plan_json = ?3 WHERE id = ?4 AND state = ?5
+`
+
+type SetInboxJournalIfParams struct {
+	State    string
+	Note     string
+	PlanJson string
+	ID       int64
+	Was      string
+}
+
+// The same, only while the unit is still in the state it was read in: an
+// Undo that finished meanwhile is never turned back into "filed".
+func (q *Queries) SetInboxJournalIf(ctx context.Context, arg SetInboxJournalIfParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, setInboxJournalIf,
+		arg.State,
+		arg.Note,
+		arg.PlanJson,
+		arg.ID,
+		arg.Was,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
+const setInboxSeen = `-- name: SetInboxSeen :exec
+UPDATE music_inbox SET seen_at = ?1 WHERE id = ?2
+`
+
+type SetInboxSeenParams struct {
+	Now int64
+	ID  int64
+}
+
+// A unit leaving filing, filed or undoing counts as seen now, so a look
+// under way never forgets it.
+func (q *Queries) SetInboxSeen(ctx context.Context, arg SetInboxSeenParams) error {
+	_, err := q.db.ExecContext(ctx, setInboxSeen, arg.Now, arg.ID)
+	return err
+}
+
+const setInboxStamp = `-- name: SetInboxStamp :exec
+UPDATE music_inbox SET stamp = ?1 WHERE id = ?2
+`
+
+type SetInboxStampParams struct {
+	Stamp string
+	ID    int64
+}
+
+// The unit's files as they are now, so a look doesn't take them for a
+// change.
+func (q *Queries) SetInboxStamp(ctx context.Context, arg SetInboxStampParams) error {
+	_, err := q.db.ExecContext(ctx, setInboxStamp, arg.Stamp, arg.ID)
+	return err
+}
+
 const setInboxState = `-- name: SetInboxState :exec
 UPDATE music_inbox SET state = ?1, note = ?2 WHERE id = ?3
 `
@@ -124,10 +301,57 @@ func (q *Queries) SetInboxState(ctx context.Context, arg SetInboxStateParams) er
 	return err
 }
 
-const setInboxVerdict = `-- name: SetInboxVerdict :exec
+const setInboxStateIf = `-- name: SetInboxStateIf :execrows
+UPDATE music_inbox SET state = ?1, note = ?2 WHERE id = ?3 AND state = ?4
+`
+
+type SetInboxStateIfParams struct {
+	State string
+	Note  string
+	ID    int64
+	Was   string
+}
+
+// Only while it is still in the state it was read in: a filing that
+// finished meanwhile is never undone by a stale answer.
+func (q *Queries) SetInboxStateIf(ctx context.Context, arg SetInboxStateIfParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, setInboxStateIf,
+		arg.State,
+		arg.Note,
+		arg.ID,
+		arg.Was,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
+const setInboxUnitKey = `-- name: SetInboxUnitKey :execrows
+UPDATE music_inbox SET unit_key = ?1
+WHERE music_inbox.id = ?2
+    AND NOT EXISTS (SELECT 1 FROM music_inbox AS o WHERE o.unit_key = ?1 AND o.id <> ?2)
+`
+
+type SetInboxUnitKeyParams struct {
+	UnitKey string
+	ID      int64
+}
+
+// A filed unit gives its key up, so an album dropped again under the same
+// name is a unit of its own; an Undo takes it back while it is free.
+func (q *Queries) SetInboxUnitKey(ctx context.Context, arg SetInboxUnitKeyParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, setInboxUnitKey, arg.UnitKey, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
+const setInboxVerdict = `-- name: SetInboxVerdict :execrows
 UPDATE music_inbox SET state = ?1, note = ?2, artist = ?3, album = ?4, year = ?5, found_from = ?6,
     guesses_json = ?7, plan_json = ?8, looked_at = ?9
-WHERE id = ?10
+WHERE id = ?10 AND state IN ('new', 'waiting')
 `
 
 type SetInboxVerdictParams struct {
@@ -143,8 +367,10 @@ type SetInboxVerdictParams struct {
 	ID          int64
 }
 
-func (q *Queries) SetInboxVerdict(ctx context.Context, arg SetInboxVerdictParams) error {
-	_, err := q.db.ExecContext(ctx, setInboxVerdict,
+// What a look found, only while the unit is still new or waiting: one the
+// owner ignored (or changed) meanwhile keeps the owner's word.
+func (q *Queries) SetInboxVerdict(ctx context.Context, arg SetInboxVerdictParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, setInboxVerdict,
 		arg.State,
 		arg.Note,
 		arg.Artist,
@@ -156,7 +382,32 @@ func (q *Queries) SetInboxVerdict(ctx context.Context, arg SetInboxVerdictParams
 		arg.Now,
 		arg.ID,
 	)
-	return err
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
+const takeInboxKeyFrom = `-- name: TakeInboxKeyFrom :execrows
+DELETE FROM music_inbox
+WHERE unit_key = ?1 AND id <> ?2 AND state NOT IN ('filing', 'filed', 'undoing', 'failed')
+`
+
+type TakeInboxKeyFromParams struct {
+	UnitKey string
+	ID      int64
+}
+
+// An undone unit takes its key back from a unit a look made of what its
+// filing left in the folder (a file matching no track, one that couldn't
+// be read): that one goes, as the undone unit is that folder again. Never
+// from a unit being filed, filed, being undone or failed.
+func (q *Queries) TakeInboxKeyFrom(ctx context.Context, arg TakeInboxKeyFromParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, takeInboxKeyFrom, arg.UnitKey, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
 }
 
 const upsertInboxUnit = `-- name: UpsertInboxUnit :one
@@ -166,9 +417,9 @@ VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?9)
 ON CONFLICT (unit_key) DO UPDATE SET
     seen_at = excluded.seen_at, path = excluded.path, name = excluded.name, loose = excluded.loose,
     files = excluded.files, size = excluded.size,
-    state = CASE WHEN music_inbox.stamp <> excluded.stamp AND music_inbox.state NOT IN ('filing', 'filed', 'ignored')
+    state = CASE WHEN music_inbox.stamp <> excluded.stamp AND music_inbox.state NOT IN ('filing', 'filed', 'undoing', 'failed', 'ignored')
                  THEN 'new' ELSE music_inbox.state END,
-    stamp = CASE WHEN music_inbox.state IN ('filing', 'filed') THEN music_inbox.stamp ELSE excluded.stamp END
+    stamp = CASE WHEN music_inbox.state IN ('filing', 'filed', 'undoing', 'failed') THEN music_inbox.stamp ELSE excluded.stamp END
 RETURNING id, root_folder_id, unit_key, path, name, loose, files, size, stamp, state, note, artist, album, year, found_from, guesses_json, plan_json, found_at, seen_at, looked_at
 `
 
@@ -186,8 +437,9 @@ type UpsertInboxUnitParams struct {
 
 // The music inbox (migration 00038).
 // A look found it: new, or seen again. A unit whose files changed since
-// (its stamp) is looked at again, unless it is being filed, was filed or
-// is ignored.
+// (its stamp) is looked at again, unless it is being filed, was filed, is
+// being undone, failed (its journal says where files it couldn't put back
+// are) or is ignored.
 func (q *Queries) UpsertInboxUnit(ctx context.Context, arg UpsertInboxUnitParams) (MusicInbox, error) {
 	row := q.db.QueryRowContext(ctx, upsertInboxUnit,
 		arg.RootFolderID,

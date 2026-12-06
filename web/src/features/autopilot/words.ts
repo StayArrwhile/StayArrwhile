@@ -64,6 +64,8 @@ export const areaWords: Record<string, string> = {
   fallback: 'Lower the bar',
   disk: 'Save disk space',
   size: 'Sizes the indexer got wrong',
+  // v0.4.5: a one-time notice an upgrade left (the Upscaled and Interpolated formats).
+  notice: 'What changed',
 }
 
 /** The three-way choice every part of the autopilot has. */

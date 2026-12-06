@@ -317,6 +317,10 @@ func (s *Service) searchOne(ctx context.Context, r dbgen.Indexer, caps newznab.C
 
 // dedupe keeps one copy of a release several indexers list: the one from
 // the preferred indexer (lower priority number), then the better seeded.
+// When the copy kept has no size worth the name (none, a stand-in, a few
+// bytes misread) and the one dropped has, the kept copy takes it: the same
+// torrent weighs the same, and an unknown size isn't taken by itself where
+// the profile limits size.
 func dedupe(in []Found) ([]Found, map[int64]int) {
 	best := map[string]int{}
 	dups := map[int64]int{}
@@ -329,13 +333,15 @@ func dedupe(in []Found) ([]Found, map[int64]int) {
 			out = append(out, f)
 			continue
 		}
-		cur := out[i]
-		if f.Indexer.Priority < cur.Indexer.Priority || (f.Indexer.Priority == cur.Indexer.Priority && f.Release.Seeders > cur.Release.Seeders) {
-			dups[cur.Indexer.ID]++
-			out[i] = f
-		} else {
-			dups[f.Indexer.ID]++
+		keep, drop := out[i], f
+		if f.Indexer.Priority < keep.Indexer.Priority || (f.Indexer.Priority == keep.Indexer.Priority && f.Release.Seeders > keep.Release.Seeders) {
+			keep, drop = f, out[i]
 		}
+		dups[drop.Indexer.ID]++
+		if keep.Release.Size < MinVideoSize && drop.Release.Size >= MinVideoSize {
+			keep.Release.Size, keep.Release.SizeText, keep.Release.SizeStandIn = drop.Release.Size, drop.Release.SizeText, drop.Release.SizeStandIn
+		}
+		out[i] = keep
 	}
 	return out, dups
 }
@@ -363,10 +369,14 @@ func dedupeKey(f Found) string {
 	return fmt.Sprintf("%s:t:%s:%d", f.Indexer.Protocol, t, f.Release.Size>>26)
 }
 
-func (s *Service) candidates(found []Found) []decision.Candidate {
+// candidates turns what the indexers found into the engine's candidates.
+// video says the search was for a film or episodes (sizeguard.go).
+func (s *Service) candidates(found []Found, video bool) []decision.Candidate {
 	out := make([]decision.Candidate, 0, len(found))
 	for _, f := range found {
-		out = append(out, Candidate(f.Indexer, f.Release))
+		rel := f.Release
+		s.guardSize(f.Indexer, &rel, video)
+		out = append(out, Candidate(f.Indexer, rel))
 	}
 	return out
 }
@@ -397,7 +407,7 @@ func (s *Service) SearchFilm(ctx context.Context, fq FilmQuery) ([]decision.Cand
 	if err != nil {
 		return nil, nil, err
 	}
-	return s.candidates(found), results, nil
+	return s.candidates(found, true), results, nil
 }
 
 // SearchSeries queries every enabled search indexer in parallel for a
@@ -419,7 +429,7 @@ func (s *Service) SearchSeries(ctx context.Context, sq SeriesQuery) ([]decision.
 	if err != nil {
 		return nil, nil, err
 	}
-	return s.candidates(found), results, nil
+	return s.candidates(found, true), results, nil
 }
 
 // Filter narrows a raw search (feeds and the Prowlarr compat API).
@@ -593,6 +603,7 @@ func (s *Service) RSS(ctx context.Context) ([]RSSResult, error) {
 			if rel.GUID == st.LastRssGuid {
 				break // feeds are newest first; stop at the last one seen
 			}
+			s.guardSize(r, &rel, false)
 			res.Candidates = append(res.Candidates, Candidate(r, rel))
 		}
 		s.mu.Lock()

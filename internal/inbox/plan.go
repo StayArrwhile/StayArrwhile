@@ -104,7 +104,9 @@ func PlanFor(lib Library, g Guess, af *importer.AlbumFolder) Plan {
 
 // check finds why a plan can't be filed as it is: a destination that
 // exists (any file, the library's or not: nothing is ever overwritten),
-// two files for one name, or a path outside the music root or the inbox.
+// two files for one name, a path outside the music root or the inbox, or
+// a track that isn't an ordinary file (a link to a file elsewhere: filing
+// it would put the link, not the music, in the library).
 func check(lib Library, p Plan) []string {
 	out := []string{}
 	if len(p.Moves) == 0 {
@@ -114,6 +116,10 @@ func check(lib Library, p Plan) []string {
 	for _, m := range p.Moves {
 		if !inside(lib.Inbox, m.From) {
 			out = append(out, fmt.Sprintf("%s isn't in the inbox.", m.From))
+		}
+		if fi, err := os.Lstat(m.From); err == nil && !fi.Mode().IsRegular() {
+			out = append(out, fmt.Sprintf("%s is a link or another special file, not the music itself; only ordinary files are filed (copy the file itself into the inbox).",
+				filepath.Base(m.From)))
 		}
 		if !inside(lib.Root, m.To) || inside(lib.Inbox, m.To) {
 			out = append(out, fmt.Sprintf("%s would land outside the music folder.", m.To))

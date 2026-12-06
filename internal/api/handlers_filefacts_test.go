@@ -8,6 +8,8 @@ import (
 
 	apigen "github.com/stayarrwhile/stayarrwhile/internal/api/gen"
 	dbgen "github.com/stayarrwhile/stayarrwhile/internal/db/gen"
+	"github.com/stayarrwhile/stayarrwhile/internal/decision"
+	"github.com/stayarrwhile/stayarrwhile/internal/library"
 	"github.com/stayarrwhile/stayarrwhile/internal/mediainfo"
 	"github.com/stayarrwhile/stayarrwhile/internal/quality"
 )
@@ -162,6 +164,69 @@ func TestSourceWords(t *testing.T) {
 	} {
 		if got := sourceWords(q); got != want {
 			t.Errorf("sourceWords(%s) = %q, want %q", q.Name, got, want)
+		}
+	}
+}
+
+// TestCopyAltered: "your copy" says when the release name says the picture
+// was upscaled or its frames made up (v0.4.5), from the scene name or, with
+// none, the file's name, whatever the file's facts come from.
+func TestCopyAltered(t *testing.T) {
+	const upscale = "The.Matrix.Reloaded.2003.Open.Matte.2160P.Ai Upscaled.WEB-DL.60FPS.AV1.SDR.EngSubs.DTS5.1.Marjenbo"
+	for _, c := range []struct {
+		name               string
+		mf                 dbgen.MediaFile
+		upscaled, interpol bool
+	}{
+		{"the scene name", dbgen.MediaFile{Kind: "film", Path: "/media/films/The Matrix Reloaded (2003)/The Matrix Reloaded (2003) [WEBDL-2160p].mkv",
+			SceneName: upscale, MediainfoJson: "{}"}, true, true},
+		{"the file's name", dbgen.MediaFile{Kind: "film", Path: "/media/films/The Matrix Reloaded (2003)/" + upscale + ".mkv", MediainfoJson: "{}"}, true, true},
+		{"read from the file", dbgen.MediaFile{Kind: "film", Path: "/media/films/Cars (2006)/Cars (2006) [2160p AI Upscale].mkv",
+			MediainfoJson: recordedFacts(t, "hdr10-2160p-hevc.json")}, true, false},
+		{"a true copy", dbgen.MediaFile{Kind: "film", Path: "/media/films/Northlight (2024)/Northlight (2024) [WEBDL-2160p].mkv",
+			SceneName: "Northlight.2024.2160p.WEB-DL.DDP5.1.H.265-FLUX", MediainfoJson: "{}"}, false, false},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			got := copyOf(c.mf, false, copyExtras{})
+			if (got.Upscaled != nil && *got.Upscaled) != c.upscaled || (got.Interpolated != nil && *got.Interpolated) != c.interpol {
+				t.Errorf("upscaled %v, interpolated %v; want %v, %v", got.Upscaled, got.Interpolated, c.upscaled, c.interpol)
+			}
+		})
+	}
+}
+
+// TestCopyAlteredAgreesWithScore: the chips on "your copy" and the file's
+// score read a name the same way, film or episode, so a file the page calls
+// an upscale (or interpolated) is the one its profile scores down, and an
+// episode at 50 fps is neither.
+func TestCopyAlteredAgreesWithScore(t *testing.T) {
+	formats := decision.DefaultVideoFormats()
+	scores := map[int]int{}
+	for i := range formats {
+		formats[i].ID = i + 1
+		if formats[i].Name == decision.FormatUpscaled || formats[i].Name == decision.FormatInterpolated {
+			scores[formats[i].ID] = -10000
+		}
+	}
+	dctx := &decision.Context{Profile: decision.Profile{FormatScores: scores}, Formats: formats}
+	for _, mf := range []dbgen.MediaFile{
+		{Kind: "film", Path: "/media/films/Northlight (2024)/Northlight.2024.1080p.BluRay.60fps.x264-GRP.mkv"},
+		{Kind: "film", Path: "/media/films/Northlight (2024)/Northlight (2024).mkv", SceneName: "Northlight.AI.Upscaled.2024.2160p.WEB-DL.x265-GRP"},
+		{Kind: "film", Path: "/media/films/Gemini Man (2019)/Gemini.Man.2019.HFR.60fps.2160p.UHD.BluRay.x265-GRP.mkv"},
+		{Kind: "film", Path: "/media/films/Upscale Living (2019)/Upscale.Living.2019.1080p.BluRay.x264-GRP.mkv"},
+		{Kind: "episode", Path: "/media/tv/Northlight/Season 01/Northlight.S01E01E02.1080p.50fps.WEB-DL.H.264-GRP.mkv"},
+		{Kind: "episode", Path: "/media/tv/Northlight/Season 01/Northlight.1x01.1080p.50fps.HDTV.x264-GRP.mkv"},
+		{Kind: "episode", Path: "/media/tv/Northlight/Season 02/Northlight.S02E05.The.Upscale.Hotel.720p.HDTV.x264-GRP.mkv"},
+		{Kind: "episode", Path: "/media/tv/Northlight/Season 01/Northlight.S01E01.1080p.AI.Upscaled.WEB-DL.H.264-GRP.mkv"},
+		{Kind: "episode", Path: "/media/tv/Northlight/Season 01/Northlight.S01E02.1080p.RIFE.WEB-DL.H.264-GRP.mkv"},
+	} {
+		mf.MediainfoJson = "{}"
+		c := copyOf(mf, false, copyExtras{})
+		chip := (c.Upscaled != nil && *c.Upscaled) || (c.Interpolated != nil && *c.Interpolated)
+		_, score, _ := decision.FileScore(dctx, decision.Item{Kind: map[bool]string{true: "episode", false: "film"}[mf.Kind == "episode"]},
+			decision.FileFacts{Title: library.FileTitle(mf.SceneName, mf.Path)})
+		if chip != (score < 0) {
+			t.Errorf("%s: the page says altered %v, the score is %d", mf.Path, chip, score)
 		}
 	}
 }
