@@ -31,6 +31,7 @@ func (a *App) buildAutopilot() {
 	a.Acquire.Disk = a.Autopilot.DiskStage
 	// Sizes the indexer got wrong (#184).
 	a.Autopilot.RealSize = a.Acquire.AtRealSize
+	a.Autopilot.KeepRealSize = a.Acquire.KeepAtRealSize
 	if a.opts.PollActive > 0 {
 		a.Autopilot.Tick = a.opts.PollActive
 	}

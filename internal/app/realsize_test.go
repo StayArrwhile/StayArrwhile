@@ -1,6 +1,7 @@
 package app_test
 
 import (
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"slices"
@@ -8,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/stayarrwhile/stayarrwhile/internal/decision"
 	"github.com/stayarrwhile/stayarrwhile/internal/testfakes"
 )
 
@@ -157,8 +159,8 @@ func TestAskMeStopsADownloadAtItsRealSize(t *testing.T) {
 	}
 }
 
-// TestKeepDownloadingResumesIt: Keep downloading resumes the download and
-// isn't asked again; its import has the last word.
+// TestKeepDownloadingResumesIt: Keep downloading resumes the download, and
+// it isn't asked about again, here or at its import.
 func TestKeepDownloadingResumesIt(t *testing.T) {
 	t.Parallel()
 	w := newFilmWorld(t, []testfakes.Release{sizeLiar}, nil)
@@ -180,6 +182,23 @@ func TestKeepDownloadingResumesIt(t *testing.T) {
 	expect(t, w.c.do("GET", "/api/v1/autopilot/log?area=size", nil, &log), http.StatusOK)
 	if len(log.Entries) != 2 || log.Entries[0].Action != "kept" || log.Entries[1].Action != "asked" {
 		t.Fatalf("autopilot log = %+v", log.Entries)
+	}
+	// The choice is kept with the release, as a refusal the owner took it
+	// with at its real size and score: what the import goes by
+	// (decision.OwnerAccepted), so it doesn't ask again.
+	var rel string
+	_ = w.h.app.DB.SQL.QueryRow(`SELECT release_json FROM downloads WHERE title = ?`, sizeLiar.Title).Scan(&rel)
+	var kept decision.Decision
+	if err := json.Unmarshal([]byte(rel), &kept); err != nil {
+		t.Fatal(err)
+	}
+	accepted := false
+	for _, r := range kept.Rejections {
+		accepted = accepted || (r.Code == decision.CodeScoreBelowMin && strings.HasPrefix(r.Message, "Kept by you at its real size: "))
+	}
+	if !accepted || kept.Candidate.Size != 44_400_000_000 || kept.Score != -10000 ||
+		!decision.OwnerAccepted(kept, decision.Misfit{Code: decision.CodeScoreBelowMin}, 44_400_000_000, -10000) {
+		t.Fatalf("kept release: size %d, score %d, rejections %+v", kept.Candidate.Size, kept.Score, kept.Rejections)
 	}
 }
 

@@ -25,6 +25,7 @@ import (
 	"github.com/stayarrwhile/stayarrwhile/internal/clock"
 	"github.com/stayarrwhile/stayarrwhile/internal/db"
 	dbgen "github.com/stayarrwhile/stayarrwhile/internal/db/gen"
+	"github.com/stayarrwhile/stayarrwhile/internal/decision"
 	"github.com/stayarrwhile/stayarrwhile/internal/downloads"
 	"github.com/stayarrwhile/stayarrwhile/internal/events"
 	"github.com/stayarrwhile/stayarrwhile/internal/library"
@@ -310,6 +311,9 @@ type Service struct {
 	// RealSize judges a download's release again at the size its client
 	// reports (acquire.Service.AtRealSize; nil: sizes aren't judged again).
 	RealSize func(ctx context.Context, d dbgen.Download, size int64) (acquire.RealSize, bool, error)
+	// KeepRealSize records the owner's "Keep downloading" with a download's
+	// release (acquire.Service.KeepAtRealSize; nil: not recorded).
+	KeepRealSize func(ctx context.Context, d dbgen.Download) (decision.Decision, bool, error)
 
 	// Tick is how often Run looks (15 s; tests shorten it).
 	Tick time.Duration

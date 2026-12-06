@@ -171,7 +171,7 @@ func (s *Service) askSize(ctx context.Context, d dbgen.Download, title string, r
 		Title:  title + " is " + size,
 		Detail: upper(why) + ". " + d.Title + ". " + paused,
 		NextStep: "Remove it: it is deleted from the download client, the release is blocklisted so it isn't grabbed again, " +
-			"and the title is searched again. Or keep downloading it, and its import checks it once more before it replaces anything.",
+			"and the title is searched again. Or keep downloading it: it is then taken at this size, and replaces your file only if it is an upgrade.",
 		Choices: []Choice{{Action: "remove", Label: "Remove and search again", Primary: true}, {Action: "keep", Label: "Keep downloading"}}})
 	s.note(ctx, Entry{Area: AreaSize, ItemKind: d.ItemKind, ItemID: d.ItemID, DownloadID: idp(d.ID), Title: title,
 		Action: ActAsked, Outcome: Waiting, Reason: "It is " + size + ", and " + why + ".", Detail: d.Title})
@@ -194,13 +194,43 @@ func (s *Service) resolveSize(ctx context.Context, c Card, action string) error 
 	case "remove":
 		s.refuseSize(ctx, d, title, size, "", true)
 	case "keep":
+		// The choice is kept with the release, so neither this check nor
+		// the import asks again (decision.OwnerAccepted) unless it turns out
+		// bigger still.
+		if err := s.keepSize(ctx, d); err != nil {
+			return err
+		}
 		if err := s.Downloads.SetPaused(ctx, d.ID, false); err != nil {
 			return fmt.Errorf("resume the download: %w", err)
 		}
 		s.drop(ctx, c.Key)
 		s.note(ctx, Entry{Area: AreaSize, ItemKind: d.ItemKind, ItemID: d.ItemID, DownloadID: idp(d.ID), Title: title,
-			Action: ActKept, Reason: "You chose to keep downloading it at " + size + ". Its import checks it once more before it replaces anything.",
-			Detail: d.Title})
+			Action: ActKept, Reason: "You chose to keep downloading it at " + size + ". Its import takes it at that size without asking again; " +
+				"whether it replaces your file still depends on it being an upgrade.", Detail: d.Title})
+	}
+	return nil
+}
+
+// keepSize records the owner's "Keep downloading" with the download's
+// release (acquire.Service.KeepAtRealSize).
+func (s *Service) keepSize(ctx context.Context, d dbgen.Download) error {
+	if s.KeepRealSize == nil {
+		return nil
+	}
+	kept, ok, err := s.KeepRealSize(ctx, d)
+	if err != nil {
+		return fmt.Errorf("record that you're keeping it: %w", err)
+	}
+	if !ok {
+		return nil
+	}
+	rel, err := json.Marshal(kept)
+	if err != nil {
+		return fmt.Errorf("record that you're keeping it: %w", err)
+	}
+	if _, err := s.DB.Q.SetDownloadRelease(ctx, dbgen.SetDownloadReleaseParams{ID: d.ID, ReleaseJson: string(rel),
+		CfScore: int64(kept.Score), Now: s.Clock.Now().UnixMilli()}); err != nil {
+		return fmt.Errorf("record that you're keeping it: %w", err)
 	}
 	return nil
 }

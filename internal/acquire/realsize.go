@@ -3,6 +3,7 @@ package acquire
 import (
 	"context"
 	"encoding/json"
+	"slices"
 
 	dbgen "github.com/stayarrwhile/stayarrwhile/internal/db/gen"
 	"github.com/stayarrwhile/stayarrwhile/internal/decision"
@@ -16,8 +17,9 @@ import (
 // at its size again until it had replaced a good file.
 type RealSize struct {
 	// Misfits are the ways the release breaks its profile at its real size
-	// that it didn't at the size it was grabbed on, as the fit check says
-	// them (decision.CheckFit). None: the real size changes nothing.
+	// that weren't known, or accepted, at the size it was grabbed on, as the
+	// fit check says them (decision.CheckFit). None: the real size changes
+	// nothing.
 	Misfits []decision.Misfit
 	// Release is the grab's decision with the real size, and the formats
 	// and score the engine gives it at that size.
@@ -28,87 +30,135 @@ type RealSize struct {
 	Profile string
 }
 
-// AtRealSize judges download d's release again at size, its real size, as
-// the fit check judges a file: films whole, a series' release per episode
-// (its size divided among the episodes it holds, each held to one
-// episode's runtime), so a season pack is judged as the episode files it
-// will be imported as. ok is false when there is nothing to judge: no
-// grab record, music, or a title no longer in the library.
-func (s *Service) AtRealSize(ctx context.Context, d dbgen.Download, size int64) (rs RealSize, ok bool, err error) {
-	var grabbed decision.Decision
-	if err := json.Unmarshal([]byte(d.ReleaseJson), &grabbed); err != nil || grabbed.Candidate.Title == "" || size <= 0 {
-		return RealSize{}, false, nil
+// judged is what judging a download's release again needs: the release as
+// grabbed, the engine's context and the item it was grabbed for.
+type judged struct {
+	grabbed decision.Decision
+	dctx    *decision.Context
+	item    decision.Item
+}
+
+// judging loads what judging download d's release again needs. ok is false
+// when there is nothing to judge: no grab record, music, or a title no
+// longer in the library.
+func (s *Service) judging(ctx context.Context, d dbgen.Download) (j judged, ok bool, err error) {
+	if err := json.Unmarshal([]byte(d.ReleaseJson), &j.grabbed); err != nil || j.grabbed.Candidate.Title == "" {
+		return judged{}, false, nil
 	}
-	var dctx *decision.Context
-	var item decision.Item
 	switch d.ItemKind {
 	case "film":
 		film, err := s.Films.Get(ctx, d.ItemID)
 		if err != nil {
-			return RealSize{}, false, nil
+			return judged{}, false, nil
 		}
-		if item, err = s.Films.Item(ctx, film); err != nil {
-			return RealSize{}, false, err
+		if j.item, err = s.Films.Item(ctx, film); err != nil {
+			return judged{}, false, err
 		}
-		if dctx, err = s.Profiles.ItemContext(ctx, film.ProfileID, "film", film.ID, "auto"); err != nil {
-			return RealSize{}, false, err
+		if j.dctx, err = s.Profiles.ItemContext(ctx, film.ProfileID, "film", film.ID, "auto"); err != nil {
+			return judged{}, false, err
 		}
 	case "series":
 		if s.Series == nil {
-			return RealSize{}, false, nil
+			return judged{}, false, nil
 		}
 		sr, err := s.Series.Get(ctx, d.ItemID)
 		if err != nil {
-			return RealSize{}, false, nil
+			return judged{}, false, nil
 		}
 		st, err := s.seriesState(ctx, sr)
 		if err != nil {
-			return RealSize{}, false, err
+			return judged{}, false, err
 		}
-		if item, err = s.seriesItem(ctx, st, library.ParseFor(grabbed.Candidate.Title), seriesRequest{}); err != nil {
-			return RealSize{}, false, err
+		if j.item, err = s.seriesItem(ctx, st, library.ParseFor(j.grabbed.Candidate.Title), seriesRequest{}); err != nil {
+			return judged{}, false, err
 		}
-		if dctx, err = s.Profiles.SeriesContext(ctx, sr.ProfileID, sr.ID, "auto"); err != nil {
-			return RealSize{}, false, err
+		if j.dctx, err = s.Profiles.SeriesContext(ctx, sr.ProfileID, sr.ID, "auto"); err != nil {
+			return judged{}, false, err
 		}
 	default:
-		return RealSize{}, false, nil
+		return judged{}, false, nil
 	}
 	// Judged as at the grab, without asking TMDB about a name with no year
 	// again: only the size has changed.
-	item.OtherFilms = nil
-	c := grabbed.Candidate
-	rs = RealSize{Was: c.Size, Release: grabbed, Profile: dctx.Profile.Name}
+	j.item.OtherFilms = nil
+	return j, true, nil
+}
+
+// AtRealSize judges download d's release again at size, its real size, as
+// the fit check judges a file: films whole, a series' release per episode
+// (its size divided among the episodes it holds, each held to one
+// episode's runtime), so a season pack is judged as the episode files it
+// will be imported as. ok is false when there is nothing to judge.
+func (s *Service) AtRealSize(ctx context.Context, d dbgen.Download, size int64) (rs RealSize, ok bool, err error) {
+	j, ok, err := s.judging(ctx, d)
+	if !ok || err != nil || size <= 0 {
+		return RealSize{}, false, err
+	}
+	c := j.grabbed.Candidate
+	rs = RealSize{Was: c.Size, Release: j.grabbed, Profile: j.dctx.Profile.Name}
 	c.Size = size
-	now := decision.Score(dctx, item, c)
+	now := decision.Score(j.dctx, j.item, c)
 	rs.Release.Candidate, rs.Release.Formats, rs.Release.Score = c, now.Formats, now.Score
-	rs.Misfits = newMisfits(dctx, item, grabbed, rs.Was, size)
+	rs.Misfits = newMisfits(j.dctx, j.item, j.grabbed, size, now.Score)
 	return rs, true, nil
 }
 
-// newMisfits are the fit check's misfits at the real size whose kind it
-// doesn't find at the size the release was grabbed on: what the real size
-// brings, not what was known (a release grabbed by hand over a refusal, a
-// profile edited since). A series' release is judged per episode.
-func newMisfits(dctx *decision.Context, item decision.Item, grabbed decision.Decision, was, size int64) []decision.Misfit {
-	per := int64(1)
-	if item.IsEpisode() && len(item.EpisodeIDs) > 1 {
-		per = int64(len(item.EpisodeIDs))
-		item.RuntimeMin /= len(item.EpisodeIDs)
+// KeepAtRealSize is the owner's "Keep downloading" on the size check's card:
+// download d's release as stored (at its real size, by AtRealSize) with
+// each way it breaks its profile at that size recorded as a refusal the
+// owner took it with ("Kept by you at its real size: …"), as a grab by hand
+// over a refusal records it. Neither this check nor the import asks about
+// those again (decision.OwnerAccepted), unless the size or score turns out
+// worse than what was kept.
+func (s *Service) KeepAtRealSize(ctx context.Context, d dbgen.Download) (decision.Decision, bool, error) {
+	j, ok, err := s.judging(ctx, d)
+	if !ok || err != nil {
+		return decision.Decision{}, false, err
 	}
-	facts := func(n int64) decision.FileFacts {
-		return decision.FileFacts{Title: grabbed.Candidate.Title, QualityID: grabbed.Quality.ID, Size: n / per, Languages: grabbed.Languages}
+	kept := j.grabbed
+	kept.Rejections = slices.Clone(kept.Rejections)
+	for _, m := range decision.CheckFit(j.dctx, perEpisode(j.item), facts(j.grabbed, j.item, kept.Candidate.Size)) {
+		if !kept.Has(m.Code) {
+			kept.Rejections = append(kept.Rejections, decision.Rejection{Code: m.Code, Message: "Kept by you at its real size: " + m.Text, Permanent: true})
+		}
 	}
-	known := map[string]bool{}
-	for _, m := range decision.CheckFit(dctx, item, facts(was)) {
-		known[m.Code] = true
+	return kept, true, nil
+}
+
+// perEpisode is the item a series' release is judged against per episode:
+// one episode's runtime.
+func perEpisode(item decision.Item) decision.Item {
+	if n := len(item.EpisodeIDs); item.IsEpisode() && n > 1 {
+		item.RuntimeMin /= n
 	}
-	for _, r := range grabbed.Rejections {
-		known[r.Code] = true // refused at the grab, and grabbed by hand all the same
+	return item
+}
+
+// facts is a release of size as the fit check reads it: a series' release
+// as one of its episode files (its size divided among them).
+func facts(grabbed decision.Decision, item decision.Item, size int64) decision.FileFacts {
+	if n := len(item.EpisodeIDs); item.IsEpisode() && n > 1 {
+		size /= int64(n)
+	}
+	return decision.FileFacts{Title: grabbed.Candidate.Title, QualityID: grabbed.Quality.ID, Size: size, Languages: grabbed.Languages}
+}
+
+// newMisfits are the fit check's misfits at the real size, scoring score,
+// that weren't known or accepted at the size the release was grabbed on: a
+// kind the fit check found at that size too, or the grab carried as a
+// refusal (a grab by hand over it, a "Keep downloading"), counts only if the
+// real size and score are no worse than then (decision.OwnerAccepted). What
+// the real size brings is new; a profile edited since isn't.
+func newMisfits(dctx *decision.Context, item decision.Item, grabbed decision.Decision, size int64, score int) []decision.Misfit {
+	was := grabbed.Candidate.Size
+	known := grabbed
+	known.Rejections = slices.Clone(grabbed.Rejections)
+	for _, m := range decision.CheckFit(dctx, perEpisode(item), facts(grabbed, item, was)) {
+		known.Rejections = append(known.Rejections, decision.Rejection{Code: m.Code, Message: m.Text})
 	}
 	var out []decision.Misfit
-	for _, m := range decision.CheckFit(dctx, item, facts(size)) {
-		if !known[m.Code] {
+	for _, m := range decision.CheckFit(dctx, perEpisode(item), facts(grabbed, item, size)) {
+		if !decision.OwnerAccepted(known, m, size, score) {
 			out = append(out, m)
 		}
 	}

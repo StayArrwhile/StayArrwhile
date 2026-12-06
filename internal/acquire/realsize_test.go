@@ -37,6 +37,14 @@ func sizeCtx(t *testing.T, name string, defs []decision.QualityDefinition) *deci
 	return ctx
 }
 
+// atReal is newMisfits for a release grabbed as grabbed whose real size is
+// size, scored at that size as AtRealSize scores it.
+func atReal(ctx *decision.Context, item decision.Item, grabbed decision.Decision, size int64) []decision.Misfit {
+	c := grabbed.Candidate
+	c.Size = size
+	return newMisfits(ctx, item, grabbed, size, decision.Score(ctx, item, c).Score)
+}
+
 func codesOf(ms []decision.Misfit) map[string]bool {
 	out := map[string]bool{}
 	for _, m := range ms {
@@ -52,14 +60,17 @@ func TestNewMisfitsAreWhatTheRealSizeBrings(t *testing.T) {
 	const gb = 1_000_000_000
 	ctx := sizeCtx(t, decision.ProfileHDSpaceSaver, decision.DefaultDefinitions())
 	film := decision.Item{Kind: "film", Title: "Northlight", Year: 2024, RuntimeMin: 112, OriginalLanguage: "english"}
+	// grab is the release as grabbed on size, scored at it, carrying
+	// refusals the owner went over.
 	grab := func(size int64, refused ...string) decision.Decision {
-		d := decision.Decision{Candidate: decision.Candidate{Title: "Northlight.2024.1080p.BluRay.x264-GRP", Size: size},
-			Quality: quality.Bluray1080p, Languages: []string{"english"}}
-		for _, c := range refused {
-			d.Rejections = append(d.Rejections, decision.Rejection{Code: c, Permanent: true})
+		c := decision.Candidate{Title: "Northlight.2024.1080p.BluRay.x264-GRP", Size: size}
+		d := decision.Decision{Candidate: c, Quality: quality.Bluray1080p, Languages: []string{"english"}, Score: decision.Score(ctx, film, c).Score}
+		for _, code := range refused {
+			d.Rejections = append(d.Rejections, decision.Rejection{Code: code, Permanent: true})
 		}
 		return d
 	}
+	scored := func(d decision.Decision, score int) decision.Decision { d.Score = score; return d }
 	for _, tc := range []struct {
 		name      string
 		grabbed   decision.Decision
@@ -71,10 +82,17 @@ func TestNewMisfitsAreWhatTheRealSizeBrings(t *testing.T) {
 		{"the page said 10.5 GB, it is 11.0 GB: within the margin of the size format", grab(10_500_000_000), 11 * gb, nil},
 		{"the page was right enough", grab(8 << 30), 8_600_000_000, nil},
 		{"grabbed by hand over the same refusal", grab(44_400_000_000, decision.CodeScoreBelowMin), 44_400_000_000, nil},
+		{"grabbed by hand over a low score, and the size scores it lower still", scored(grab(8<<30, decision.CodeScoreBelowMin), -100), 44_400_000_000,
+			[]string{decision.CodeScoreBelowMin}},
+		{"kept at 44.4 GB, and still 44.4 GB", grab(44_400_000_000, decision.CodeScoreBelowMin), 44_400_000_000, nil},
+		{"kept at 44.4 GB, and it grows to 60 GB: over the limit too", grab(44_400_000_000, decision.CodeScoreBelowMin), 60 * gb,
+			[]string{decision.CodeSizeTooLarge}},
+		{"grabbed by hand at 50 GB over the size limit, and it is 60 GB", grab(50*gb, decision.CodeSizeTooLarge, decision.CodeScoreBelowMin), 60 * gb,
+			[]string{decision.CodeSizeTooLarge}},
 		{"the page said 8.6 GB, it is 60 GB: over Bluray-1080p's limit as well", grab(8 << 30), 60 * gb,
 			[]string{decision.CodeScoreBelowMin, decision.CodeSizeTooLarge}},
 	} {
-		got := codesOf(newMisfits(ctx, film, tc.grabbed, tc.grabbed.Candidate.Size, tc.real))
+		got := codesOf(atReal(ctx, film, tc.grabbed, tc.real))
 		if len(got) != len(tc.wantCodes) {
 			t.Errorf("%s: misfits %v, want %v", tc.name, got, tc.wantCodes)
 			continue
@@ -118,7 +136,7 @@ func TestASeriesReleaseIsJudgedPerEpisode(t *testing.T) {
 		{"one episode at 10 GiB", item(1), single, 10 * gib, true},
 		{"one episode at 5 GiB", item(1), single, 5 * gib, false},
 	} {
-		got := codesOf(newMisfits(ctx, tc.item, tc.grab, tc.grab.Candidate.Size, tc.real))
+		got := codesOf(atReal(ctx, tc.item, tc.grab, tc.real))
 		if got[decision.CodeSizeTooLarge] != tc.large || len(got) > 1 {
 			t.Errorf("%s: misfits %v, want too large: %v", tc.name, got, tc.large)
 		}
