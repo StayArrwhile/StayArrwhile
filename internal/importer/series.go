@@ -146,9 +146,6 @@ func (im *Importer) importSeries(ctx context.Context, d dbgen.Download, o Option
 	expected := downloads.DownloadEpisodes(d)
 	var grabbed decision.Decision
 	_ = json.Unmarshal([]byte(d.ReleaseJson), &grabbed)
-	if len(grabbed.EpisodeIDs) == 0 {
-		grabbed.EpisodeIDs = expected // the episodes a pack taken by hand was taken for (fit.go)
-	}
 	dctx, err := im.Profiles.SeriesContext(ctx, sr.ProfileID, sr.ID, "auto")
 	if err != nil {
 		return err
@@ -229,7 +226,12 @@ func (im *Importer) importSeries(ctx context.Context, d dbgen.Download, o Option
 	}
 
 	// Upgrade check per file, against what's on disk now; then whether it
-	// fits the profile (fit.go).
+	// fits the profile (fit.go), a pack held to the size it was taken at as
+	// a whole.
+	var whole int64
+	for _, v := range main {
+		whole += v.Size
+	}
 	var todo []*episodeFile
 	var unfit []string
 	for _, ef := range mapped {
@@ -249,7 +251,7 @@ func (im *Importer) importSeries(ctx context.Context, d dbgen.Download, o Option
 		item := decision.Item{Kind: "episode", ID: sr.ID, RuntimeMin: library.EpisodesRuntime(sr.Runtime, ef.eps),
 			OriginalLanguage: sr.OriginalLanguage, EpisodeIDs: episodeIDs(ef.eps)}
 		keep, hold := fitVerdict(dctx, item, decision.FileFacts{Title: d.Title, QualityID: ef.quality.Quality.ID, Size: ef.video.Size,
-			Languages: ef.parsed.Languages}, grabbed, o)
+			Languages: ef.parsed.Languages}, grabbed, o, whole)
 		if hold {
 			ef.note = misfitWords(keep)
 			skipped = append(skipped, fmt.Sprintf("%s (doesn't fit %s: %s)", filepath.Base(ef.video.Name), dctx.Profile.Name, ef.note))

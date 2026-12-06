@@ -29,13 +29,14 @@ const CodeDoesntFit = "doesnt_fit"
 
 // fitVerdict checks a file an import would place. It returns the reasons a
 // file that goes in anyway is kept for (nil: it fits), and whether the
-// import must wait for a person.
-func fitVerdict(dctx *decision.Context, item decision.Item, f decision.FileFacts, grabbed decision.Decision, o Options) (keep []decision.Misfit, hold bool) {
+// import must wait for a person. whole is the download's video files' size
+// all told, for a file of a pack (0: the file is the whole release).
+func fitVerdict(dctx *decision.Context, item decision.Item, f decision.FileFacts, grabbed decision.Decision, o Options, whole int64) (keep []decision.Misfit, hold bool) {
 	ms := decision.CheckFit(dctx, item, f)
 	if len(ms) == 0 {
 		return nil, false
 	}
-	if o.Force || chosenDespite(dctx, item, f, grabbed, ms) {
+	if o.Force || chosenDespite(dctx, item, f, grabbed, ms, whole) {
 		return ms, false
 	}
 	return ms, true
@@ -48,18 +49,17 @@ func fitVerdict(dctx *decision.Context, item decision.Item, f decision.FileFacts
 // than they saw (past FitMargin), scoring lower, or matching a format scored
 // down that they didn't take, is held all the same: a grab by hand over a
 // 50 GB size refusal that turns out 60 GB, or over an x265 format that turns
-// out an upscale too. A file of a season pack is held to its share of the
-// size the pack was taken at, and scored with the grabbed release's
-// indexer flags, as the release was when it was taken (a format for a
-// freeleech flag counts for the file too).
-func chosenDespite(dctx *decision.Context, item decision.Item, f decision.FileFacts, grabbed decision.Decision, ms []decision.Misfit) bool {
-	taken := grabbed
-	if n := len(grabbed.EpisodeIDs); item.IsEpisode() && n > 1 {
-		taken.Candidate.Size = grabbed.Candidate.Size * int64(max(len(item.EpisodeIDs), 1)) / int64(n)
-	}
+// out an upscale too. A file of a season pack goes by the pack's size all
+// told (whole) against the size the pack was taken at: its episodes are
+// never one size, and held each to an even share, an honest pack's
+// double-length opener was held. A file is scored with the grabbed
+// release's indexer flags, as the release was when it was taken (a format
+// for a freeleech flag counts for the file too).
+func chosenDespite(dctx *decision.Context, item decision.Item, f decision.FileFacts, grabbed decision.Decision, ms []decision.Misfit, whole int64) bool {
+	size := max(f.Size, whole)
 	formats, score := takenScore(dctx, item, f, grabbed.Candidate.IndexerFlags)
 	for _, m := range ms {
-		if !decision.OwnerAccepted(taken, m, f.Size, score, formats) {
+		if !decision.OwnerAccepted(grabbed, m, size, score, formats) {
 			return false
 		}
 	}
@@ -138,7 +138,7 @@ func notUpgrade(dctx *decision.Context, existing *decision.ExistingFile, q parse
 // filmFit is the guard for a film's file.
 func filmFit(dctx *decision.Context, item decision.Item, d dbgen.Download, q parser.QualityResult, langs []string, size int64,
 	grabbed decision.Decision, files []FileInfo, o Options) ([]decision.Misfit, *Blocked) {
-	keep, hold := fitVerdict(dctx, item, decision.FileFacts{Title: d.Title, QualityID: q.Quality.ID, Size: size, Languages: langs}, grabbed, o)
+	keep, hold := fitVerdict(dctx, item, decision.FileFacts{Title: d.Title, QualityID: q.Quality.ID, Size: size, Languages: langs}, grabbed, o, 0)
 	if hold {
 		return nil, doesntFit(dctx.Profile.Name, []string{misfitWords(keep)}, files)
 	}

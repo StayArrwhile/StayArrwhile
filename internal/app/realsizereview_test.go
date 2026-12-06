@@ -290,3 +290,30 @@ func TestADownloadGrabbedBeforeTheCheckIsAskedAbout(t *testing.T) {
 		t.Fatalf("removed %v, paused %v, card %+v", removedWithData(w.qbit), w.qbit.Paused(), card)
 	}
 }
+
+// TestAKeptPackWithUnevenEpisodesIsImported: Keep downloading on a season
+// pack whose episodes aren't one size (a double-length opener) imports
+// every episode: the pack is what the owner kept, and its files are judged
+// by the pack's size all told. Held each to an even share, the opener was
+// held, and the owner asked again.
+func TestAKeptPackWithUnevenEpisodesIsImported(t *testing.T) {
+	t.Parallel()
+	files := episodeFiles(1, 6, 10<<30)
+	files[0].Size = 15 << 30
+	w := newSeriesWorld(t, []testfakes.Release{{Title: "Undertow.S01.1080p.BluRay.x264-BIGLIE", Size: 12 << 30, Age: 200 * time.Hour,
+		Seeders: 50, TVDbID: 401001, Files: files}})
+	setSizeMode(t, w.filmWorld, "ask")
+	sr := w.addSeries(t, map[string]any{"tmdbId": 91001, "monitor": "all", "profileId": w.profiles["Any"]})
+	w.runJob(t, "missing_search")
+	card := waitSizeCard(t, w.filmWorld)
+	expect(t, w.c.do("POST", fmt.Sprintf("/api/v1/autopilot/cards/%d/resolve", card.ID), map[string]string{"action": "keep"}, nil), http.StatusAccepted)
+	waitFor(t, "every episode imported", 30*time.Second, func() bool {
+		eps := w.episodes(t, sr["id"].(float64))
+		for n := 1; n <= 6; n++ {
+			if eps[fmt.Sprintf("S01E%02d", n)]["state"] != "ondisk" {
+				return false
+			}
+		}
+		return true
+	})
+}
