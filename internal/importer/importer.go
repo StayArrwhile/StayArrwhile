@@ -480,8 +480,7 @@ func (im *Importer) importFilm(ctx context.Context, d dbgen.Download, o Options)
 			Languages: decision.ResolveLanguages(parsed.Languages, film.OriginalLanguage), OriginalLanguage: film.OriginalLanguage, Size: video.Size})
 	}
 	if item.Existing != nil && !o.Force {
-		rank, _ := dctx.Profile.Rank(q.Quality.ID)
-		if !decision.IsUpgrade(dctx.Profile, item.Existing, rank, score, q.Revision, dctx.Settings.PropersAndRepacks) {
+		if !upgradeOver(dctx, item.Existing, q, score, false, filepath.Base(video.Name), d.Title, grabbed.Candidate.Title) {
 			have, _ := quality.ByID(item.Existing.QualityID)
 			return &Blocked{Code: "not_upgrade", Title: "Import blocked: not an upgrade any more",
 				Detail:  fmt.Sprintf("You now have %s (score %d); this is %s (score %d).", have.Name, item.Existing.CFScore, q.Quality.Name, score),

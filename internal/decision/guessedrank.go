@@ -40,6 +40,18 @@ func candidateAt(s *evalState) int {
 	return s.ctx.Profile.rankAt(s.q.ID, s.parsed.Quality.SourceGuessed)
 }
 
+// IsUpgradeOf is the engine's upgrade rule for a release known by its
+// quality and whether its source is only a guess, as the importer checks a
+// finished download: a guessed 2160p counts just below Bluray-1080p
+// (rankAt), and doesn't replace a file whose source is known
+// (guessedOverKnown).
+func IsUpgradeOf(p Profile, e *ExistingFile, qualityID int, guessed bool, candScore int, candRev quality.Revision, propers string) bool {
+	if q, ok := quality.ByID(qualityID); ok && guessed && q.Resolution >= 2160 && e != nil && !e.SourceGuessed {
+		return false
+	}
+	return isUpgradeAt(p, e, p.rankAt(qualityID, guessed), candScore, candRev, propers)
+}
+
 // isUpgradeAt is IsUpgrade with the candidate's place on the doubled scale
 // (rankAt).
 func isUpgradeAt(p Profile, e *ExistingFile, candAt, candScore int, candRev quality.Revision, propers string) bool {
