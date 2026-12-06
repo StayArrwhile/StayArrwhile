@@ -245,8 +245,7 @@ func (im *Importer) importSeries(ctx context.Context, d dbgen.Download, o Option
 		}
 		item := decision.Item{Kind: "episode", ID: sr.ID, RuntimeMin: library.EpisodesRuntime(sr.Runtime, ef.eps),
 			OriginalLanguage: sr.OriginalLanguage, EpisodeIDs: episodeIDs(ef.eps)}
-		keep, hold := fitVerdict(dctx, item, decision.FileFacts{Title: d.Title, QualityID: ef.quality.Quality.ID, Size: ef.video.Size,
-			Languages: ef.parsed.Languages}, grabbed, o)
+		keep, hold := im.judge(ctx, dctx, item, grabFacts(d.Title, grabbed, ef.parsed.Languages, ef.quality.Quality, ef.video.Size), ef.video.Name, grabbed, o)
 		if hold {
 			ef.note = misfitWords(keep)
 			skipped = append(skipped, fmt.Sprintf("%s (doesn't fit %s: %s)", filepath.Base(ef.video.Name), dctx.Profile.Name, ef.note))
@@ -469,7 +468,7 @@ func (im *Importer) importSeries(ctx context.Context, d dbgen.Download, o Option
 			if err != nil {
 				return fmt.Errorf("check placed file: %w", err)
 			}
-			langs, _ := json.Marshal(p.ef.parsed.Languages)
+			langs, _ := json.Marshal(fileLanguages(d.Title, grabbed, p.ef.parsed.Languages))
 			q := p.ef.quality
 			mf, err := qtx.CreateMediaFile(ctx, dbgen.CreateMediaFileParams{
 				Kind: "episode", ItemID: sr.ID, Path: filepath.ToSlash(p.dest), Size: st.Size(), QualityID: int64(q.Quality.ID),

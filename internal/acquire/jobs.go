@@ -311,15 +311,16 @@ func (j *Jobs) filmSearch(ctx context.Context, r *jobs.Run) error {
 
 func (j *Jobs) importDownload(ctx context.Context, r *jobs.Run) error {
 	var a struct {
-		DownloadID int64 `json:"downloadId"`
-		Force      bool  `json:"force"`
-		DeleteOld  bool  `json:"deleteOld"`
+		DownloadID int64  `json:"downloadId"`
+		Force      bool   `json:"force"`
+		DeleteOld  bool   `json:"deleteOld"`
+		Answered   string `json:"answered"`
 	}
 	if err := r.Args(&a); err != nil {
 		return err
 	}
 	r.Progress(ctx, 0.1, "Importing")
-	if err := j.Importer.Import(ctx, a.DownloadID, importer.Options{Force: a.Force, DeleteOld: a.DeleteOld}); err != nil {
+	if err := j.Importer.Import(ctx, a.DownloadID, importer.Options{Force: a.Force, DeleteOld: a.DeleteOld, Answered: a.Answered}); err != nil {
 		return err
 	}
 	d, err := j.S.DB.Q.GetDownload(ctx, a.DownloadID)

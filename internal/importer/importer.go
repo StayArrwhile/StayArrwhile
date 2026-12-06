@@ -158,6 +158,9 @@ func (im *Importer) afterFiles(ctx context.Context, ids ...int64) {
 type Options struct {
 	// Force skips the name and upgrade checks (a person said "import anyway").
 	Force bool
+	// Answered is the code of the card the person answered: Force lets in a
+	// file that doesn't fit only from its own card (CodeDoesntFit).
+	Answered string
 	// DeleteOld deletes the files being replaced instead of recycling them
 	// (a person chose "Replace without keeping the old file").
 	DeleteOld bool
@@ -481,7 +484,7 @@ func (im *Importer) importFilm(ctx context.Context, d dbgen.Download, o Options)
 	if held := notUpgrade(dctx, item.Existing, q, score, files, o); held != nil {
 		return held
 	}
-	keep, held := filmFit(dctx, item, d, q, parsed.Languages, video.Size, grabbed, files, o)
+	keep, held := im.filmFit(ctx, dctx, item, d, q, parsed.Languages, video, grabbed, files, o)
 	if held != nil {
 		return held
 	}
@@ -584,7 +587,7 @@ func (im *Importer) importFilm(ctx context.Context, d dbgen.Download, o Options)
 		extras = im.importExtras(src, video.Name, dest, d.Protocol, mm)
 	}
 
-	langs, _ := json.Marshal(parsed.Languages)
+	langs, _ := json.Marshal(fileLanguages(d.Title, grabbed, parsed.Languages))
 	tx, err := im.DB.SQL.BeginTx(ctx, nil)
 	if err != nil {
 		return err
@@ -1178,10 +1181,4 @@ func markImported(ctx context.Context, q *dbgen.Queries, id, now int64) error {
 		return fmt.Errorf("mark the download imported: %w", err)
 	}
 	return nil
-}
-
-// grabbedQuality is the grabbed release's quality, as the decision judged
-// it (Unknown when nothing was grabbed: an import by hand).
-func grabbedQuality(d decision.Decision) parser.QualityResult {
-	return parser.QualityResult{Quality: d.Quality, Revision: d.Revision}
 }
