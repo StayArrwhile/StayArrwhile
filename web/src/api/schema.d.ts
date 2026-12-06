@@ -3769,7 +3769,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** File every sure album in the inbox, one at a time (Ask me's "File all sure"); 404 while off */
+        /** File every sure album in the inbox, one at a time (Ask me's "File all sure"), each only while still sure of the same match; 409 while the inbox is off */
         post: operations["fileSureFromMusicInbox"];
         delete?: never;
         options?: never;
@@ -3788,7 +3788,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** File one album as its best guess, or the guess picked; it is looked up again first */
+        /** File one album as the look's best guess, or the guess picked; it is looked up again first, and refused when that guess isn't a match any more; 409 while the inbox is off */
         post: operations["fileFromMusicInbox"];
         delete?: never;
         options?: never;
@@ -14902,6 +14902,7 @@ export interface operations {
                 };
             };
             404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
         };
     };
     fileFromMusicInbox: {
@@ -14916,8 +14917,10 @@ export interface operations {
         requestBody?: {
             content: {
                 "application/json": {
-                    /** @description Which guess (0, the default: the best) */
-                    pick?: number;
+                    /** @description The picked guess's release group (its groupMbid), with artistMbid; neither: the look's best guess */
+                    groupMbid?: string;
+                    /** @description The picked guess's artist (its artistMbid) */
+                    artistMbid?: string;
                 };
             };
         };
@@ -14931,7 +14934,9 @@ export interface operations {
                     "application/json": components["schemas"]["Job"];
                 };
             };
+            400: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
         };
     };
     ignoreInMusicInbox: {

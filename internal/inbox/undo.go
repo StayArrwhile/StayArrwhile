@@ -313,7 +313,8 @@ func (s *Service) finishFiled(ctx context.Context, d Disk) {
 // are its own files). Their records go, the album is monitored again only
 // if it was before, and the folders the filing made go, while empty. An
 // artist the filing added stays (Undo never removes an artist); it follows
-// nothing, so nothing downloads.
+// nothing, so nothing downloads. The unit stays in the inbox, unsure, until
+// the owner files it: never filed again by Automatic.
 func (s *Service) Undo(ctx context.Context, id int64) (string, error) {
 	if !s.begin() {
 		return "", errStopping
@@ -364,7 +365,7 @@ func (s *Service) Undo(ctx context.Context, id int64) (string, error) {
 		}
 		moved++
 	}
-	note := fmt.Sprintf("Undone: its %d %s are back in the inbox.", moved, plural(moved, "file", "files"))
+	note := fmt.Sprintf("Undone: its %d %s are back in the inbox, and stay there until you file them.", moved, plural(moved, "file", "files"))
 	if j.ArtistAdded {
 		note += " The artist the filing added stays in the library, following nothing."
 	}
@@ -388,7 +389,9 @@ func (s *Service) Undo(ctx context.Context, id int64) (string, error) {
 		if _, err := q.SetInboxUnitKey(ctx, dbgen.SetInboxUnitKeyParams{ID: row.ID, UnitKey: j.UnitKey}); err != nil {
 			return err
 		}
-		return q.SetInboxState(ctx, dbgen.SetInboxStateParams{ID: row.ID, State: StateNew, Note: note})
+		// Unsure, not new: a look doesn't identify it again (its files are
+		// as they were), and Automatic never files it again by itself.
+		return q.SetInboxState(ctx, dbgen.SetInboxStateParams{ID: row.ID, State: StateUnsure, Note: note})
 	})
 	if err != nil {
 		return asWas(&Problem{500, "Not undone", fmt.Sprintf("It couldn't be recorded: %v.", err), "Its files went back to the library. Try again."})

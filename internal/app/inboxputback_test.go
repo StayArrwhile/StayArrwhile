@@ -71,7 +71,7 @@ func TestAPutBackThatFailsIsKeptAndSaysWhereEachFileIs(t *testing.T) {
 		},
 	}
 	w.svc().Disk = failing
-	if _, err := w.svc().File(context.Background(), it.ID, 0); err == nil || !strings.Contains(err.Error(), "couldn't be put back") {
+	if _, err := w.svc().File(context.Background(), it.ID, inbox.Pick{}); err == nil || !strings.Contains(err.Error(), "couldn't be put back") {
 		t.Fatalf("filing: %v", err)
 	}
 	stuck := []string{filepath.FromSlash(it.Plan.Moves[0].To), filepath.FromSlash(it.Plan.Moves[1].To)}
@@ -120,7 +120,7 @@ func TestAPutBackThatFailsIsKeptAndSaysWhereEachFileIs(t *testing.T) {
 	if lib := contents(t, album); len(lib) != 1 || lib[filepath.Base(third)] != "theirs" {
 		t.Errorf("the library folder after the start: %v", fileNames(lib))
 	}
-	if st, note := unitState(t, w, it.ID); st != "sure" || !strings.Contains(note, "put back") {
+	if st, note := unitState(t, w, it.ID); st != "unsure" || !strings.Contains(note, "put back") {
 		t.Errorf("the unit after the start: %s %q", st, note)
 	}
 }
@@ -133,7 +133,7 @@ func TestAnUndoThatCantBeRedoneSaysWhereEachFileIs(t *testing.T) {
 	w.drop(t, "Glass Weather", glassWeather())
 	it := w.look(t, "Glass Weather")
 	ctx := context.Background()
-	if _, err := w.svc().File(ctx, it.ID, 0); err != nil {
+	if _, err := w.svc().File(ctx, it.ID, inbox.Pick{}); err != nil {
 		t.Fatal(err)
 	}
 	j := unitJournal(t, w, it.ID)
@@ -205,7 +205,7 @@ func TestFilingOnAShareThatMakesUpInodeNumbers(t *testing.T) {
 	it := w.look(t, "Glass Weather")
 	before := contents(t, filepath.Join(w.inbox, "Glass Weather"))
 	w.svc().Disk = inbox.Disk{Lstat: lstatMadeUp}
-	if _, err := w.svc().File(context.Background(), it.ID, 0); err != nil {
+	if _, err := w.svc().File(context.Background(), it.ID, inbox.Pick{}); err != nil {
 		t.Fatalf("filing: %v", err)
 	}
 	lib := contents(t, filepath.Join(w.music, "The Northern Arc", "Glass Weather (2022)"))
@@ -240,7 +240,7 @@ func TestALinkThatCantBeToldFromACopyIsMovedInstead(t *testing.T) {
 		links++
 		return copyAsLink(from, to)
 	}}
-	if _, err := w.svc().File(context.Background(), it.ID, 0); err != nil {
+	if _, err := w.svc().File(context.Background(), it.ID, inbox.Pick{}); err != nil {
 		t.Fatalf("filing: %v", err)
 	}
 	lib := contents(t, filepath.Join(w.music, "The Northern Arc", "Glass Weather (2022)"))
@@ -284,7 +284,7 @@ func TestALinkWhoseAnswerWasLostIsTheFilingsOwn(t *testing.T) {
 		}
 		return nil
 	}}
-	if _, err := w.svc().File(context.Background(), it.ID, 0); err != nil {
+	if _, err := w.svc().File(context.Background(), it.ID, inbox.Pick{}); err != nil {
 		t.Fatalf("filing: %v", err)
 	}
 	if lib := contents(t, filepath.Join(w.music, "The Northern Arc", "Glass Weather (2022)")); len(lib) != 8 {
@@ -327,7 +327,7 @@ func TestFilingReadsNoFileWhileHoldingTheWriteLock(t *testing.T) {
 	}
 	probe := &lockProbe{inner: inner, w: w}
 	w.svc().Audio = probe
-	if _, err := w.svc().File(context.Background(), it.ID, 0); err != nil {
+	if _, err := w.svc().File(context.Background(), it.ID, inbox.Pick{}); err != nil {
 		t.Fatal(err)
 	}
 	if probe.held.Load() {
@@ -344,7 +344,7 @@ func TestAnUndoStoppedHalfWayThroughAMoveLeavesNoSecondName(t *testing.T) {
 	w.drop(t, "Glass Weather", glassWeather())
 	it := w.look(t, "Glass Weather")
 	ctx := context.Background()
-	if _, err := w.svc().File(ctx, it.ID, 0); err != nil {
+	if _, err := w.svc().File(ctx, it.ID, inbox.Pick{}); err != nil {
 		t.Fatal(err)
 	}
 	moves := 0
@@ -390,7 +390,7 @@ func TestUndoFinishesTheFilingsRemovalsFirst(t *testing.T) {
 		return os.Remove(p)
 	}}
 	w.svc().Disk = refuse
-	if _, err := w.svc().File(ctx, it.ID, 0); err != nil {
+	if _, err := w.svc().File(ctx, it.ID, inbox.Pick{}); err != nil {
 		t.Fatal(err)
 	}
 	if left := contents(t, src); len(left) != 8 {
@@ -422,7 +422,7 @@ func TestALookDuringAnUndoMakesNoSecondUnit(t *testing.T) {
 	w.drop(t, "Glass Weather", glassWeather())
 	it := w.look(t, "Glass Weather")
 	ctx := context.Background()
-	if _, err := w.svc().File(ctx, it.ID, 0); err != nil {
+	if _, err := w.svc().File(ctx, it.ID, inbox.Pick{}); err != nil {
 		t.Fatal(err)
 	}
 	moves := 0
@@ -449,7 +449,7 @@ func TestAFailedFilingSaysTheArtistItAddedStays(t *testing.T) {
 	w.drop(t, "Glass Weather", glassWeather())
 	it := w.look(t, "Glass Weather")
 	w.svc().Disk = inbox.Disk{Link: func(_, to string) error { return &os.LinkError{Op: "link", New: to, Err: syscall.EXDEV} }}
-	_, err := w.svc().File(context.Background(), it.ID, 0)
+	_, err := w.svc().File(context.Background(), it.ID, inbox.Pick{})
 	if err == nil {
 		t.Fatal("filed across disks")
 	}

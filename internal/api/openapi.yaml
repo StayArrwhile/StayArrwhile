@@ -4272,7 +4272,7 @@ paths:
     post:
       operationId: fileSureFromMusicInbox
       x-access: admin
-      summary: File every sure album in the inbox, one at a time (Ask me's "File all sure"); 404 while off
+      summary: File every sure album in the inbox, one at a time (Ask me's "File all sure"), each only while still sure of the same match; 409 while the inbox is off
       responses:
         "202":
           description: Queued
@@ -4280,6 +4280,7 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Job" }
         "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
 
   /music/inbox/{id}/file:
     parameters:
@@ -4287,7 +4288,7 @@ paths:
     post:
       operationId: fileFromMusicInbox
       x-access: admin
-      summary: File one album as its best guess, or the guess picked; it is looked up again first
+      summary: File one album as the look's best guess, or the guess picked; it is looked up again first, and refused when that guess isn't a match any more; 409 while the inbox is off
       requestBody:
         required: false
         content:
@@ -4295,14 +4296,17 @@ paths:
             schema:
               type: object
               properties:
-                pick: { type: integer, minimum: 0, maximum: 2, description: "Which guess (0, the default: the best)" }
+                groupMbid: { type: string, description: "The picked guess's release group (its groupMbid), with artistMbid; neither: the look's best guess" }
+                artistMbid: { type: string, description: "The picked guess's artist (its artistMbid)" }
       responses:
         "202":
           description: Queued
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Job" }
+        "400": { $ref: "#/components/responses/Problem" }
         "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
 
   /music/inbox/{id}/ignore:
     parameters:

@@ -10539,8 +10539,11 @@ type GetAlbumCoverParams struct {
 
 // FileFromMusicInboxJSONBody defines parameters for FileFromMusicInbox.
 type FileFromMusicInboxJSONBody struct {
-	// Pick Which guess (0, the default: the best)
-	Pick *int `json:"pick,omitempty"`
+	// ArtistMbid The picked guess's artist (its artistMbid)
+	ArtistMbid *string `json:"artistMbid,omitempty"`
+
+	// GroupMbid The picked guess's release group (its groupMbid), with artistMbid; neither: the look's best guess
+	GroupMbid *string `json:"groupMbid,omitempty"`
 }
 
 // IgnoreInMusicInboxJSONBody defines parameters for IgnoreInMusicInbox.
@@ -11760,13 +11763,13 @@ type ServerInterface interface {
 	// ListMusicInbox The music inbox (#93), still being built; 404 unless switched on (STAYARR_MUSIC_INBOX=1)
 	// (GET /music/inbox)
 	ListMusicInbox(w http.ResponseWriter, r *http.Request)
-	// FileSureFromMusicInbox File every sure album in the inbox, one at a time (Ask me's "File all sure"); 404 while off
+	// FileSureFromMusicInbox File every sure album in the inbox, one at a time (Ask me's "File all sure"), each only while still sure of the same match; 409 while the inbox is off
 	// (POST /music/inbox/file-sure)
 	FileSureFromMusicInbox(w http.ResponseWriter, r *http.Request)
 	// LookInMusicInbox Look now; reads the inboxes and identifies their new albums on MusicBrainz, moving nothing
 	// (POST /music/inbox/look)
 	LookInMusicInbox(w http.ResponseWriter, r *http.Request)
-	// FileFromMusicInbox File one album as its best guess, or the guess picked; it is looked up again first
+	// FileFromMusicInbox File one album as the look's best guess, or the guess picked; it is looked up again first, and refused when that guess isn't a match any more; 409 while the inbox is off
 	// (POST /music/inbox/{id}/file)
 	FileFromMusicInbox(w http.ResponseWriter, r *http.Request, id int64)
 	// IgnoreInMusicInbox Leave an album in the inbox, never filed or looked up (ignore false brings it back)

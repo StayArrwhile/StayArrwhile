@@ -155,14 +155,18 @@ func (p *Problem) Error() string { return p.Title + ": " + p.Detail }
 
 var errStopping = &Problem{503, "Stopping", "StayArrwhile is stopping, so nothing new is filed or undone.", "Try again once it has started."}
 
-// File files a unit as its guess number pick (0, the best). It claims the
-// unit first, then looks it up again, so it files what is there now, as
-// MusicBrainz says now.
-func (s *Service) File(ctx context.Context, id int64, pick int) (Filed, error) {
+// File files a unit as the match picked (Pick), refusing while the inbox
+// is off. It claims the unit first, then looks it up again, so it files
+// what is there now, as MusicBrainz says now, and only as the match the
+// owner saw.
+func (s *Service) File(ctx context.Context, id int64, pick Pick) (Filed, error) {
 	if !s.begin() {
 		return Filed{}, errStopping
 	}
 	defer s.inflight.Done()
+	if s.Mode(ctx) == Off {
+		return Filed{}, OffProblem()
+	}
 	row, err := s.DB.Q.GetInboxUnit(ctx, id)
 	if err != nil {
 		return Filed{}, &Problem{404, "Not in the inbox", "That album isn't in the music inbox (any more).", "Look again."}
@@ -194,7 +198,7 @@ func (s *Service) unclaim(ctx context.Context, row dbgen.MusicInbox, state, note
 }
 
 // fileClaimed checks the claimed unit again, then files it.
-func (s *Service) fileClaimed(ctx context.Context, row dbgen.MusicInbox, pick int) (Filed, error) {
+func (s *Service) fileClaimed(ctx context.Context, row dbgen.MusicInbox, pick Pick) (Filed, error) {
 	asWas := func() { s.unclaim(ctx, row, row.State, row.Note) }
 	root, err := s.DB.Q.GetRootFolder(ctx, row.RootFolderID)
 	if err != nil {
@@ -221,19 +225,35 @@ func (s *Service) fileClaimed(ctx context.Context, row dbgen.MusicInbox, pick in
 		asWas()
 		return Filed{}, &Problem{502, "MusicBrainz didn't answer", err.Error(), "Try again in a minute."}
 	}
-	if pick < 0 || pick >= len(v.Guesses) {
-		asWas()
-		return Filed{}, &Problem{422, "No such match", fmt.Sprintf("It has %d %s now.", len(v.Guesses), plural(len(v.Guesses), "match", "matches")), "Look again."}
-	}
 	if v.State == StateHad {
 		s.unclaim(ctx, row, StateNew, v.Note)
 		return Filed{}, &Problem{409, "In the library already", v.Note, "Ignore it."}
 	}
-	g := v.Guesses[pick]
+	pin, ok := pinned(row, pick)
+	if !ok {
+		return s.needsYou(ctx, row, &Problem{422, "No match to file it as", "It has no match to file it as.", "Pick a match, or look again."})
+	}
+	at := -1
+	for i, g := range v.Guesses {
+		if strings.EqualFold(g.GroupMBID, pin.GroupMBID) && strings.EqualFold(g.ArtistMBID, pin.ArtistMBID) {
+			at = i
+			break
+		}
+	}
+	if at < 0 {
+		what := "That match"
+		if pin.Album != "" {
+			what = pin.Album + " by " + pin.Artist
+		}
+		return s.needsYou(ctx, row, &Problem{409, "Not a match now", what + " isn't a match for it now, as MusicBrainz answers.", "Look again, then pick a match."})
+	}
+	if pick.Sure && (v.State != StateSure || at != 0) {
+		return s.needsYou(ctx, row, &Problem{409, "Not sure now", "It isn't sure now: " + strings.TrimSpace(v.Note), "Pick a match, or file it as it is."})
+	}
+	g := v.Guesses[at]
 	lib := Library{Root: filepath.FromSlash(root.Path), Inbox: s.InboxOf(root.Path), MM: mm, ArtistPath: s.artistPath(ctx)}
 	if plan := PlanFor(lib, g, af); len(plan.Problems) > 0 {
-		asWas()
-		return Filed{}, &Problem{409, "Can't be filed as planned", strings.Join(plan.Problems, " "), "Move what's in the way, then try again."}
+		return s.needsYou(ctx, row, &Problem{409, "Can't be filed as planned", strings.Join(plan.Problems, " "), "Move what's in the way, then try again."})
 	}
 	return s.file(ctx, root, row, g, lib, af)
 }
@@ -268,7 +288,12 @@ func (s *Service) file(ctx context.Context, root dbgen.RootFolder, row dbgen.Mus
 	if added {
 		stays = fmt.Sprintf(" The artist it added, %s, stays in the library, following nothing.", ar.Name)
 	}
+	// refuse: only the owner can settle it; later: it can be tried again.
 	refuse := func(p *Problem) (Filed, error) {
+		p.Detail += stays
+		return s.needsYou(ctx, row, p)
+	}
+	later := func(p *Problem) (Filed, error) {
 		p.Detail += stays
 		s.unclaim(ctx, row, row.State, strings.TrimSpace(row.Note+stays))
 		return Filed{}, p
@@ -284,7 +309,7 @@ func (s *Service) file(ctx context.Context, root dbgen.RootFolder, row dbgen.Mus
 	}
 	unlock, ok := s.turn(ctx, al.ID)
 	if !ok {
-		return refuse(&Problem{409, "Busy right now", al.Title + "'s files are being imported or moved right now.", "File it again once that has finished."})
+		return later(&Problem{409, "Busy right now", al.Title + "'s files are being imported or moved right now.", "File it again once that has finished."})
 	}
 	defer unlock()
 	// The plan again, now the artist is in the library (its own folder,
@@ -304,6 +329,9 @@ func (s *Service) file(ctx context.Context, root dbgen.RootFolder, row dbgen.Mus
 	}
 	d := s.Disk.orDefaults()
 	if err := s.place(ctx, d, row.ID, &j, af); err != nil {
+		if j.PreviousState == StateSure {
+			j.PreviousState = StateUnsure // it needs the owner: Automatic doesn't try it again at every look
+		}
 		if left := s.putBackOrKeep(ctx, d, row, &j, "It couldn't be filed ("+err.Error()+")", "It couldn't be filed, and nothing was: "+err.Error()+".", stays); len(left) > 0 {
 			return Filed{}, notAllBack(err.Error()+".", left, stays)
 		}

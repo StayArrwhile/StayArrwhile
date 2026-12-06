@@ -91,7 +91,7 @@ func TestFilingAnAlbumFromTheInboxAndUndoingIt(t *testing.T) {
 		t.Fatalf("Glass Weather: %+v", it)
 	}
 	before := contents(t, w.inbox)
-	filed, err := w.svc().File(context.Background(), it.ID, 0)
+	filed, err := w.svc().File(context.Background(), it.ID, inbox.Pick{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -186,7 +186,7 @@ func TestFilingAPartialAlbumLeavesItUnmonitored(t *testing.T) {
 	w := newInboxWorld(t)
 	w.drop(t, "Brightwater", testfakes.AlbumSpec{Artist: "Brightwater", Album: "Brightwater", Year: 2026, Tracks: testfakes.BrightwaterTracks[:10]})
 	it := w.look(t, "Brightwater")
-	filed, err := w.svc().File(context.Background(), it.ID, 0)
+	filed, err := w.svc().File(context.Background(), it.ID, inbox.Pick{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -279,7 +279,7 @@ func TestFilingNeverOverwritesAndIsWholeOrNothing(t *testing.T) {
 			c.set(fd, dest)
 			w.svc().Disk = fd.disk()
 			before := contents(t, w.inbox)
-			_, err := w.svc().File(context.Background(), it.ID, 0)
+			_, err := w.svc().File(context.Background(), it.ID, inbox.Pick{})
 			if err == nil || !strings.Contains(err.Error(), c.why) {
 				t.Fatalf("filing: %v, want %q", err, c.why)
 			}
@@ -299,7 +299,7 @@ func TestFilingNeverOverwritesAndIsWholeOrNothing(t *testing.T) {
 			if n != 0 {
 				t.Errorf("%d files recorded", n)
 			}
-			if it := inboxItems(t, w.c)["Glass Weather"]; it.State != "sure" || !strings.Contains(it.Note, "nothing was") {
+			if it := inboxItems(t, w.c)["Glass Weather"]; it.State != "unsure" || !strings.Contains(it.Note, "nothing was") {
 				t.Errorf("the unit: %s %q", it.State, it.Note)
 			}
 		})
@@ -334,7 +334,7 @@ func TestFilingLooseTracksKeepsTheInbox(t *testing.T) {
 	w := newInboxWorld(t)
 	w.drop(t, "", glassWeather())
 	it := w.look(t, "The Northern Arc - Glass Weather")
-	if _, err := w.svc().File(context.Background(), it.ID, 0); err != nil {
+	if _, err := w.svc().File(context.Background(), it.ID, inbox.Pick{}); err != nil {
 		t.Fatal(err)
 	}
 	if st, err := os.Stat(w.inbox); err != nil || !st.IsDir() {
@@ -364,7 +364,7 @@ func TestFilingWaitsForTheAlbumsTurn(t *testing.T) {
 	}()
 	<-held
 	w.svc().TurnWait = 200 * time.Millisecond
-	_, err := w.svc().File(context.Background(), it.ID, 0)
+	_, err := w.svc().File(context.Background(), it.ID, inbox.Pick{})
 	close(release)
 	if err == nil || !strings.Contains(err.Error(), "being imported or moved") {
 		t.Fatalf("filing during an import: %v", err)
@@ -373,7 +373,7 @@ func TestFilingWaitsForTheAlbumsTurn(t *testing.T) {
 		t.Errorf("files moved without the turn: %v", fileNames(lib))
 	}
 	w.svc().TurnWait = 0 // the usual wait: the import lets go in a moment
-	if _, err := w.svc().File(context.Background(), it.ID, 0); err != nil {
+	if _, err := w.svc().File(context.Background(), it.ID, inbox.Pick{}); err != nil {
 		t.Fatalf("once the turn is free: %v", err)
 	}
 }
@@ -383,7 +383,7 @@ func TestUndoRefusesWhenAFileChanged(t *testing.T) {
 	w := newInboxWorld(t)
 	w.drop(t, "Glass Weather", glassWeather())
 	it := w.look(t, "Glass Weather")
-	if _, err := w.svc().File(context.Background(), it.ID, 0); err != nil {
+	if _, err := w.svc().File(context.Background(), it.ID, inbox.Pick{}); err != nil {
 		t.Fatal(err)
 	}
 	album := filepath.Join(w.music, "The Northern Arc", "Glass Weather (2022)")
@@ -408,7 +408,7 @@ func TestFilingTwiceAtOnceFilesOnce(t *testing.T) {
 	errs := make(chan error, 2)
 	for range 2 {
 		go func() {
-			_, err := w.svc().File(context.Background(), it.ID, 0)
+			_, err := w.svc().File(context.Background(), it.ID, inbox.Pick{})
 			errs <- err
 		}()
 	}

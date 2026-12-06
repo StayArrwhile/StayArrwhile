@@ -3,6 +3,7 @@ package api
 import (
 	"errors"
 	"net/http"
+	"strings"
 
 	apigen "github.com/stayarrwhile/stayarrwhile/internal/api/gen"
 	"github.com/stayarrwhile/stayarrwhile/internal/inbox"
@@ -52,9 +53,20 @@ func (s *Server) LookInMusicInbox(w http.ResponseWriter, r *http.Request) {
 	s.queueInboxJob(w, r, inbox.LookJob, map[string]any{})
 }
 
+// inboxFiles says whether filing is on: Off refuses it (the jobs refuse
+// too, for one queued before), while Undo and Ignore still work.
+func (s *Server) inboxFiles(w http.ResponseWriter, r *http.Request) bool {
+	if s.Inbox.Mode(r.Context()) == inbox.Off {
+		p := inbox.OffProblem()
+		problem(w, p.Status, p.Title, p.Detail, p.Fix)
+		return false
+	}
+	return true
+}
+
 // FileSureFromMusicInbox implements POST /music/inbox/file-sure.
 func (s *Server) FileSureFromMusicInbox(w http.ResponseWriter, r *http.Request) {
-	if _, ok := requireAdmin(w, r); !ok || !s.inboxReady(w) {
+	if _, ok := requireAdmin(w, r); !ok || !s.inboxReady(w) || !s.inboxFiles(w, r) {
 		return
 	}
 	s.queueInboxJob(w, r, inbox.FileSureJob, map[string]any{})
@@ -62,7 +74,9 @@ func (s *Server) FileSureFromMusicInbox(w http.ResponseWriter, r *http.Request) 
 
 // FileFromMusicInbox implements POST /music/inbox/{id}/file: a job, since
 // filing looks the album up again on MusicBrainz and moves its files, and
-// must run to its end whether or not the browser waits.
+// must run to its end whether or not the browser waits. The match picked
+// is named by its release group and artist, as the owner saw it, never by
+// its place in a list that a fresh look-up may order differently.
 func (s *Server) FileFromMusicInbox(w http.ResponseWriter, r *http.Request, id int64) {
 	if _, ok := requireAdmin(w, r); !ok || !s.inboxReady(w) {
 		return
@@ -72,8 +86,19 @@ func (s *Server) FileFromMusicInbox(w http.ResponseWriter, r *http.Request, id i
 		return
 	}
 	a := inbox.FileArgs{ID: id}
-	if in.Pick != nil {
-		a.Pick = *in.Pick
+	if in.GroupMbid != nil {
+		a.GroupMBID = strings.TrimSpace(*in.GroupMbid)
+	}
+	if in.ArtistMbid != nil {
+		a.ArtistMBID = strings.TrimSpace(*in.ArtistMbid)
+	}
+	if (a.GroupMBID == "") != (a.ArtistMBID == "") {
+		problem(w, http.StatusBadRequest, "Half a match", "A picked match needs both its groupMbid and its artistMbid.",
+			"Send both, from one of the album's guesses, or neither to file it as its best guess.")
+		return
+	}
+	if !s.inboxFiles(w, r) {
+		return
 	}
 	s.queueInboxJob(w, r, inbox.FileJob, a)
 }

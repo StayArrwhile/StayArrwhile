@@ -288,10 +288,10 @@ func (q *Queries) SetInboxUnitKey(ctx context.Context, arg SetInboxUnitKeyParams
 	return result.RowsAffected()
 }
 
-const setInboxVerdict = `-- name: SetInboxVerdict :exec
+const setInboxVerdict = `-- name: SetInboxVerdict :execrows
 UPDATE music_inbox SET state = ?1, note = ?2, artist = ?3, album = ?4, year = ?5, found_from = ?6,
     guesses_json = ?7, plan_json = ?8, looked_at = ?9
-WHERE id = ?10
+WHERE id = ?10 AND state IN ('new', 'waiting')
 `
 
 type SetInboxVerdictParams struct {
@@ -307,8 +307,10 @@ type SetInboxVerdictParams struct {
 	ID          int64
 }
 
-func (q *Queries) SetInboxVerdict(ctx context.Context, arg SetInboxVerdictParams) error {
-	_, err := q.db.ExecContext(ctx, setInboxVerdict,
+// What a look found, only while the unit is still new or waiting: one the
+// owner ignored (or changed) meanwhile keeps the owner's word.
+func (q *Queries) SetInboxVerdict(ctx context.Context, arg SetInboxVerdictParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, setInboxVerdict,
 		arg.State,
 		arg.Note,
 		arg.Artist,
@@ -320,7 +322,10 @@ func (q *Queries) SetInboxVerdict(ctx context.Context, arg SetInboxVerdictParams
 		arg.Now,
 		arg.ID,
 	)
-	return err
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
 }
 
 const upsertInboxUnit = `-- name: UpsertInboxUnit :one

@@ -15,10 +15,12 @@ ON CONFLICT (unit_key) DO UPDATE SET
     stamp = CASE WHEN music_inbox.state IN ('filing', 'filed', 'undoing', 'failed') THEN music_inbox.stamp ELSE excluded.stamp END
 RETURNING *;
 
--- name: SetInboxVerdict :exec
+-- name: SetInboxVerdict :execrows
+-- What a look found, only while the unit is still new or waiting: one the
+-- owner ignored (or changed) meanwhile keeps the owner's word.
 UPDATE music_inbox SET state = @state, note = @note, artist = @artist, album = @album, year = @year, found_from = @found_from,
     guesses_json = @guesses_json, plan_json = @plan_json, looked_at = @now
-WHERE id = @id;
+WHERE id = @id AND state IN ('new', 'waiting');
 
 -- name: SetInboxState :exec
 UPDATE music_inbox SET state = @state, note = @note WHERE id = @id;
