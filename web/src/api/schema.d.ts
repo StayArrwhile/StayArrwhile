@@ -6808,7 +6808,7 @@ export interface components {
                 signInMethods: "local+media" | "local" | "jellyfin" | "plex";
                 requireSignInOnLan: boolean;
                 trustProxyHeaders: boolean;
-                /** @description Proxies beyond 127.0.0.1 whose X-Forwarded-For, X-Forwarded-Proto and X-Forwarded-Host are believed when trustProxyHeaders is on: the proxies' own addresses (172.30.0.2), or ranges holding only proxies, at most a /8 for IPv4 or a /16 for IPv6 (fc00::/7 too); 32 entries at most. Empty: loopback only. Left out of a PUT, the saved list stays. */
+                /** @description Proxies beyond 127.0.0.1 whose X-Forwarded-For, X-Forwarded-Proto and X-Forwarded-Host are believed when trustProxyHeaders is on: the proxies' own addresses (192.0.2.2), or ranges holding only proxies, at most a /8 for IPv4 or a /16 for IPv6 (fc00::/7 too); 32 entries at most. Empty: loopback only. Left out of a PUT, the saved list stays. */
                 trustedProxies?: string[];
             };
             metadata: {

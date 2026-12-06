@@ -194,6 +194,7 @@ func (s *Service) Look(ctx context.Context, progress func(done, total int, name 
 			}
 			continue
 		}
+		s.keepUndoneWithoutKey(ctx, root.ID)
 		if _, err := s.DB.Q.DeleteInboxNotSeen(ctx, dbgen.DeleteInboxNotSeenParams{RootFolderID: root.ID, Before: start}); err != nil {
 			s.Log.Warn("music inbox: forget what's gone", "inbox", inbox, "err", err)
 		}
@@ -395,4 +396,26 @@ func b2i(b bool) int64 {
 		return 1
 	}
 	return 0
+}
+
+// keepUndoneWithoutKey counts as seen an undone unit that couldn't take
+// its folder's key back (a unit being filed, or failed, held it: it keeps
+// its filed key, which no look lists), while its folder is there.
+func (s *Service) keepUndoneWithoutKey(ctx context.Context, rootID int64) {
+	rows, err := s.DB.Q.ListInbox(ctx)
+	if err != nil {
+		return
+	}
+	for _, r := range rows {
+		if r.RootFolderID != rootID || !strings.HasPrefix(r.UnitKey, "filed:") {
+			continue
+		}
+		switch r.State {
+		case StateFiling, StateFiled, StateUndoing, StateFailed:
+			continue // kept by their state
+		}
+		if st, err := os.Stat(filepath.FromSlash(r.Path)); err == nil && st.IsDir() {
+			s.seen(ctx, r.ID)
+		}
+	}
 }

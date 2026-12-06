@@ -40,20 +40,26 @@ func (s *Service) Close() {
 // put back stay in the journal (with the folders made); it says where
 // each of them is. A file found in neither place is never taken for put
 // back (a share that went away reads as "not there"): it stays in the
-// journal, said to be missing, and only a retry (putting right a unit that
-// failed or was stopped earlier, with the music folder and the inbox
-// there: rootsHere) lets it go, when it is missing a second time in a row.
-func (s *Service) putBack(d Disk, j *Journal, retry bool) []string {
+// journal, said to be missing. A find counts only in a retry (putting
+// right a unit that failed or was stopped earlier) with the music folder
+// and the inbox there (here, asked after the file is read), and the file
+// is let go only at its second such find in a row, the folders asked again
+// right before.
+func (s *Service) putBack(d Disk, j *Journal, retry bool, here func() bool) []string {
 	var kept []Placed
 	var where []string
 	for i := len(j.Placed) - 1; i >= 0; i-- {
 		p := j.Placed[i]
 		w := ""
 		switch {
-		case retry && inNeither(d, p) && p.Missing >= 1:
-			s.Log.Warn("music inbox: a file a filing couldn't put back was in neither place twice; it is let go", "file", p.From)
 		case inNeither(d, p):
-			p.Missing++
+			if retry && here() {
+				if p.Missing >= 1 && here() {
+					s.Log.Warn("music inbox: a file a filing couldn't put back was in neither place twice; it is let go", "file", p.From)
+					continue
+				}
+				p.Missing++
+			}
 			w = fmt.Sprintf("%s is in neither the inbox nor %s (its share away? moved or deleted?); if it is gone for good, it is let go once it is found missing twice", filepath.Base(p.From), p.To)
 		default:
 			p.Missing = 0
@@ -176,7 +182,7 @@ func (s *Service) putBackOrKeep(ctx context.Context, d Disk, row dbgen.MusicInbo
 
 // putBackOr is putBackOrKeep, retry as putBack's.
 func (s *Service) putBackOr(ctx context.Context, d Disk, row dbgen.MusicInbox, j *Journal, retry bool, why, note, more string) []string {
-	left := s.putBack(d, j, retry)
+	left := s.putBack(d, j, retry, s.rootsCheck(ctx, row))
 	if len(left) == 0 {
 		s.restore(ctx, row, *j, note+more)
 		return nil

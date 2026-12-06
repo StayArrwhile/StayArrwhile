@@ -33,7 +33,10 @@ test('Quick and Full (in parts) run in every merge group, under their required n
   // Quick never moves to the build PC in a merge group, whatever QUICK_RUNNER or the minutes say.
   assert.match(job('quick'), /QUICK_RUNNER: \$\{\{ \(github\.event_name == 'pull_request' \|\| github\.event_name == 'merge_group' \|\| inputs\.simulate == 'merge-group'\) && 'hosted' \|\|/)
   // The verdict fails unless Quick passed too, so a failed Quick can't leave Full green.
-  assert.match(job('full-split'), /exit \$\{\{ \(needs\.quick\.outputs\.passed == 'true' \|\| needs\.quick-pc\.result == 'success'\) && needs\.full-base\.result == 'success' && needs\.full-part\.result == 'success' && '0' \|\| '1' \}\}/)
+  assert.match(job('full-split'), /exit \$\{\{ \(needs\.quick\.outputs\.passed == 'true' \|\| needs\.quick-pc\.result == 'success'\) && needs\.full-base\.result == 'success' && needs\.full-part\.result == 'success' && needs\.full-windows\.result == 'success' && '0' \|\| '1' \}\}/)
+  // Windows PowerShell's part runs in a merge group too, on GitHub's runners.
+  assert.match(ifOf(job('full-windows')), /\(github\.event_name == 'merge_group' \|\| inputs\.simulate == 'merge-group'/)
+  assert.match(job('full-windows'), /runs-on: windows-latest/)
   // The commit standard checks the group's own range.
   assert.match(job('quick'), /github\.event_name == 'merge_group' && github\.event\.merge_group\.base_sha/)
   assert.match(job('quick'), /github\.event_name == 'merge_group' && github\.event\.merge_group\.head_sha/)

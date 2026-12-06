@@ -548,12 +548,14 @@ func (s *Service) verify(d Disk, p Placed, af infos) error {
 // takes them away again. Only ever inside the music root (the plan checks
 // that too; this holds it where the folders are made).
 func (s *Service) makeFolders(root, dir string, j *Journal) error {
-	root, dir = filepath.Clean(root), filepath.Clean(dir)
-	if !strings.HasPrefix(dir, root+string(filepath.Separator)) {
+	// Below the root, as the plan's own check reads it (a volume's root as
+	// the music folder, another case of it on Windows).
+	below := func(p string) bool { return inside(root, p) && !inside(p, root) }
+	if !below(dir) {
 		return fmt.Errorf("%s is outside the music folder %s", dir, root)
 	}
 	var missing []string
-	for p := dir; strings.HasPrefix(p, root+string(filepath.Separator)); p = filepath.Dir(p) {
+	for p := filepath.Clean(dir); below(p); p = filepath.Dir(p) {
 		if _, err := os.Stat(p); err == nil {
 			break
 		}
