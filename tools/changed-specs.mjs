@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Which browser specs cover what changed (field notes item 66): the
-// pre-flight (make preflight, tools\release.ps1 -Preflight) runs only those,
+// pre-flight (make preflight, node tools/preflight.mjs) runs only those,
 // after the foundation (web/e2e/lanes.ts), in minutes. The full suite still
 // runs in CI and at every release.
 //

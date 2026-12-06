@@ -9,7 +9,7 @@
 //
 // Dependabot updates the FROM lines of deploy/Dockerfile, ci.Dockerfile,
 // stress.Dockerfile and tool-images.Dockerfile, but not an image named in a
-// script (publish-images.mjs, image-checks.mjs, signing.ps1, release.ps1),
+// script (publish-images.mjs, image-checks.mjs, signing.ps1, tools/release),
 // which kept its old digest. Run by node --test (tools/ci, in Quick), so a
 // Dependabot pull request that bumps a tool fails until the scripts follow.
 // A script that names one of those images by its tag alone (alpine:3.24,
@@ -29,20 +29,50 @@ export function pinsIn(text) {
   return [...text.matchAll(PIN)].map((m) => ({ name: m[1], tag: m[2] ?? '', digest: m[3], ref: m[0], index: m.index }))
 }
 
-// name:tag with no digest after it (the tag taken whole, so it can't stop short of one).
-const TAGGED = /(?<![A-Za-z0-9._/:@-])([a-z0-9][a-z0-9._-]*(?:\/[a-z0-9][a-z0-9._-]*)*):([A-Za-z0-9][A-Za-z0-9._-]*)(?![A-Za-z0-9._-]|@sha256:)/g
+// name:tag with no digest after it: a registry's host:port may lead the name
+// (localhost:5000/x/y:1), and the tag is taken whole, so it can't stop short
+// of a digest. Not after $ ($env:X is PowerShell's) or a / (a path, a URL)
+// unless it is docker://, nor before a / (a registry's host:port on its own).
+const TAGGED = /(?:(?<=docker:\/\/)|(?<![A-Za-z0-9._/:@$-]))((?:[a-z0-9][a-z0-9.-]*:\d+\/)?[a-z0-9][a-z0-9._-]*(?:\/[a-z0-9][a-z0-9._-]*)*):([A-Za-z0-9][A-Za-z0-9._-]*)(?![A-Za-z0-9._/-]|@sha256:)/g
+// This project's own images, built where they run and never pulled.
+const OWN = /(^|\/)stayarr[a-z0-9._-]*$/
+// Names that look like an image's but aren't one: Trivy's vulnerability
+// database (an OCI artifact that must stay current), and a host on its own.
+export const NOT_IMAGES = new Set(['ghcr.io/aquasecurity/trivy-db', 'localhost'])
+// Where a name:tag is an image whatever its name: FROM, image:, docker://,
+// or anything after docker run, pull or create on the same line.
+const IMAGE_PLACE = /(?:\bFROM\s+(?:--platform=\S+\s+)?|\bimage:\s*['"]?|docker:\/\/|\bdocker\s+(?:run|pull|create)\b.*\s['"]?)$/
+
+/** Whether one name:tag match in a line is an image named without a digest. */
+function isUnpinnedImage(line, m, names) {
+  const [ref, name, tag] = m
+  if (!/[a-z]/.test(name) || OWN.test(name) || NOT_IMAGES.has(name)) return false
+  // A tag an image has: a digit in it (3.22, v1.57.2, 2), or latest.
+  if (!/\d/.test(tag) && tag !== 'latest') return false
+  // A known image, or a name with a registry or namespace path (aquasec/trivy, ghcr.io/x/y).
+  if (names.has(name) || name.includes('/')) return true
+  const before = line.slice(0, m.index)
+  if (IMAGE_PLACE.test(before)) return true
+  // A string that is the reference alone, with a version's tag
+  // ('golang:1.26-alpine', 'tool:v2'): an all-digit one there is more likely
+  // a port (host:6262), and 30px a style.
+  const quote = before.at(-1)
+  return Boolean(quote) && `'"\``.includes(quote) && line[m.index + ref.length] === quote && /^v?\d+(\.\d+)*([.-][A-Za-z0-9.-]+)?$/.test(tag) && !/^\d+$/.test(tag)
+}
 
 /**
- * The references in a text to one of the given images by tag alone, with no
- * digest: [{ name, tag, ref }]. Comment lines are skipped, and a tag must
- * look like an image's (a digit in it, or latest), so node:test is an import.
+ * Every image a text names by tag alone, with no digest: [{ name, tag, ref }].
+ * A known image (one a Dockerfile pins) with an image's tag; any name with a
+ * registry or namespace path; any name where an image goes (FROM, image:,
+ * docker run); a string that is a reference alone. Comment lines are
+ * skipped, and so are this project's own images (stayarrwhile:..., built
+ * where they run) and a tag with no digit (node:test is an import).
  */
 export function unpinnedIn(text, names) {
   return text
     .split(/\r?\n/)
     .filter((l) => !/^\s*(#|\/\/|\*|\/\*|<#)/.test(l))
-    .flatMap((l) => [...l.matchAll(TAGGED)])
-    .filter((m) => names.has(m[1]) && (/\d/.test(m[2]) || m[2] === 'latest'))
+    .flatMap((l) => [...l.matchAll(TAGGED)].filter((m) => isUnpinnedImage(l, m, names)))
     .map((m) => ({ name: m[1], tag: m[2], ref: m[0] }))
 }
 
@@ -126,11 +156,12 @@ export function verdict(dockerfiles, scripts) {
           : `${path} pins ${short(p.ref)}, which no Dockerfile pins, and which of theirs it follows isn't clear (${all.map((w) => short(w.ref)).join(', ')}): pin one of them`,
       )
     }
-    // A known image by its tag alone: whatever the tag points to that day, and no Dependabot.
+    // An image by its tag alone: whatever the tag points to that day, and no Dependabot.
     for (const u of unpinnedIn(text, want)) {
       const all = want.get(u.name)
-      const w = followPin(u, all) ?? all[0]
-      problems.push(`${path} runs ${u.ref} with no digest, so it runs whatever that tag points to that day and Dependabot never updates it: pin it as ${w.path} does (${short(w.ref)})`)
+      const w = all && (followPin(u, all) ?? all[0])
+      const how = w ? `pin it as ${w.path} does (${short(w.ref)})` : `pin it by digest (${u.ref}@sha256:…) and add it to deploy/tool-images.Dockerfile`
+      problems.push(`${path} runs ${u.ref} with no digest, so it runs whatever that tag points to that day and Dependabot never updates it: ${how}`)
     }
   }
   return { problems, want }

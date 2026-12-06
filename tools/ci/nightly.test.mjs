@@ -110,6 +110,20 @@ test("the green stages and the Nightly's parts run the same scripts", () => {
   // Neither leans on go test's default 10-minute timeout.
   assert.match(green, /^ {2}fuzz\)\n {4}go test -count=1 -timeout 30m -run TestFuzzNoPanic/m)
   assert.match(green, /^ {2}soak\)\n {4}STAYARR_SOAK_DAYS=2 go test -count=1 -timeout 30m -run TestSoakAccelerated/m)
+  // vitest has no timeout of its own: wherever CI runs it (Quick, the web
+  // part, the build PC's vitest stage), timeout(1) stops a run that hangs,
+  // with vitest its own child. Under make, make's shell died on the signal,
+  // timeout returned at once and a stuck vitest was left running.
+  const vitest = /\btimeout -k 30s 8m \.\/node_modules\/\.bin\/vitest run\b/
+  for (const file of ['deploy/ci-green.sh', 'deploy/ci.Dockerfile', '.github/workflows/ci.yml']) {
+    const lines = read(file)
+      .split('\n')
+      .filter((l) => !/^\s*#/.test(l))
+    assert.ok(lines.some((l) => vitest.test(l)), `${file} runs vitest under timeout(1)`)
+    for (const line of lines.filter((l) => /\bmake test-web\b|\bvitest run\b|\bnpm (run )?test\b/.test(l))) {
+      assert.match(line, vitest, `${file}: ${line.trim()}`)
+    }
+  }
   assert.equal(partCommand('tenk').script, 'sh deploy/ci-race.sh tenk')
   assert.match(dockerfile, /FROM base AS race-tenk\n[\s\S]*?sh deploy\/ci-race\.sh tenk/)
 })
