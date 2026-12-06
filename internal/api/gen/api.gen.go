@@ -1443,24 +1443,6 @@ func (e FitKeepInputKind) Valid() bool {
 	}
 }
 
-// Defines values for FitReplaceInputKind.
-const (
-	FitReplaceInputKindFilm   FitReplaceInputKind = "film"
-	FitReplaceInputKindSeries FitReplaceInputKind = "series"
-)
-
-// Valid indicates whether the value is a known member of the FitReplaceInputKind enum.
-func (e FitReplaceInputKind) Valid() bool {
-	switch e {
-	case FitReplaceInputKindFilm:
-		return true
-	case FitReplaceInputKindSeries:
-		return true
-	default:
-		return false
-	}
-}
-
 // Defines values for FlareSolverrPingState.
 const (
 	Answering    FlareSolverrPingState = "answering"
@@ -5679,7 +5661,7 @@ type AutopilotSettings struct {
 		Mode AutopilotSettingsFallbackMode `json:"mode"`
 	} `json:"fallback"`
 
-	// Fit Files that don't fit their profile (v0.4.5): Ask me raises one Needs you card naming them, whose Replace looks for a copy that fits each, at the file's own resolution, five at sea at a time; Off raises nothing. Replacing them by itself is planned for a later release. Left out of a save, it stays as it was.
+	// Fit Files that don't fit their profile (v0.4.5): Ask me tells you in Needs you, with one card naming them and a link to the Films Doesn't fit filter; Off says nothing. Each title page has Replace and Keep this file; replacing many at once, or by itself, is planned for a later release. Left out of a save, it stays as it was.
 	Fit struct {
 		Mode AutopilotSettingsFitMode `json:"mode"`
 	} `json:"fit"`
@@ -6769,52 +6751,6 @@ type FitKeepInput struct {
 // FitKeepInputKind defines model for FitKeepInput.Kind.
 type FitKeepInputKind string
 
-// FitReplaceInput defines model for FitReplaceInput.
-type FitReplaceInput struct {
-	// Above Take files of a quality above their profile too (a copy that fits is a lower quality)
-	Above *bool `json:"above,omitempty"`
-
-	// DryRun Plan only
-	DryRun *bool `json:"dryRun,omitempty"`
-
-	// Filter Films only, instead of ids: the Films page's filters (Replace all N takes every film they match)
-	Filter *struct {
-		Genre     *string `json:"genre,omitempty"`
-		ProfileId *int64  `json:"profileId,omitempty"`
-		QualityId *int64  `json:"qualityId,omitempty"`
-		Search    *string `json:"search,omitempty"`
-	} `json:"filter,omitempty"`
-	Ids  *[]int64            `json:"ids,omitempty"`
-	Kind FitReplaceInputKind `json:"kind"`
-
-	// Lower A copy of a lower resolution than the file may replace it
-	Lower *bool `json:"lower,omitempty"`
-}
-
-// FitReplaceInputKind defines model for FitReplaceInput.Kind.
-type FitReplaceInputKind string
-
-// FitReplacePlan defines model for FitReplacePlan.
-type FitReplacePlan struct {
-	// Asked Files asked for (0 on a dry run)
-	Asked int `json:"asked"`
-
-	// Files Files that will be replaced
-	Files       int    `json:"files"`
-	RecycleBin  string `json:"recycleBin"`
-	RecycleDays int    `json:"recycleDays"`
-
-	// Size What those files take now
-	Size int64 `json:"size"`
-
-	// Skipped Files left alone, by why: kept, replaced (came in by a replace), above (a quality above the profile, not ticked), recent (nothing fitted lately), wanted (on their way already)
-	Skipped map[string]int `json:"skipped"`
-
-	// Summary The plan in words
-	Summary string `json:"summary"`
-	Titles  int    `json:"titles"`
-}
-
 // FitReplaced The file in place came in by a replace of one that didn't fit
 type FitReplaced struct {
 	At          int64    `json:"at"`
@@ -7885,7 +7821,7 @@ type ManualSearch struct {
 	FilmId    int64           `json:"filmId"`
 	Indexers  []IndexerResult `json:"indexers"`
 
-	// Replace The file a replace search works over (a film's), and where a file that is replaced goes
+	// Replace The file a replace search works over (a film's; for a series, the lowest resolution of its files that don't fit), and where a file that is replaced goes
 	Replace    *ReplaceInfo `json:"replace,omitempty"`
 	SearchedAt time.Time    `json:"searchedAt"`
 }
@@ -9355,24 +9291,30 @@ type RemotePathMapping struct {
 	RemotePath string `json:"remotePath"`
 }
 
-// ReplaceInfo The file a replace search works over (a film's), and where a file that is replaced goes
+// ReplaceInfo The file a replace search works over (a film's; for a series, the lowest resolution of its files that don't fit), and where a file that is replaced goes
 type ReplaceInfo struct {
 	FileId *int64 `json:"fileId,omitempty"`
 
 	// Fit A file that doesn't fit its title's profile as the profile stands today, and what has been done about it
 	Fit *FileFit `json:"fit,omitempty"`
 
-	// Lower A copy of a lower resolution than the file may replace it
-	Lower   bool    `json:"lower"`
+	// Lower The search took a copy one step down too (lowerTo)
+	Lower bool `json:"lower"`
+
+	// LowerTo How far a lower quality goes: the next resolution under the file's its profile takes (0: nowhere: the profile takes nothing lower, or the file's resolution isn't known, so the dialog offers no lower)
+	LowerTo int     `json:"lowerTo"`
 	Quality *string `json:"quality,omitempty"`
 
-	// RecycleBin Where a replaced file goes (empty: it is deleted)
+	// RecycleBin Where a replaced file goes (empty: none is set, and the import waits for you in Needs you, as an upgrade's does)
 	RecycleBin string `json:"recycleBin"`
 
-	// RecycleDays How long the recycle bin keeps it
+	// RecycleDays How long the recycle bin keeps it (0: until you empty it)
 	RecycleDays int     `json:"recycleDays"`
 	Release     *string `json:"release,omitempty"`
-	Size        *int64  `json:"size,omitempty"`
+
+	// Resolution The file's resolution (0: not known)
+	Resolution int    `json:"resolution"`
+	Size       *int64 `json:"size,omitempty"`
 }
 
 // RequestCounts defines model for RequestCounts.
@@ -9626,7 +9568,7 @@ type SeriesManualSearch struct {
 	Indexers  []IndexerResult `json:"indexers"`
 	Label     string          `json:"label"`
 
-	// Replace The file a replace search works over (a film's), and where a file that is replaced goes
+	// Replace The file a replace search works over (a film's; for a series, the lowest resolution of its files that don't fit), and where a file that is replaced goes
 	Replace    *ReplaceInfo `json:"replace,omitempty"`
 	SearchedAt time.Time    `json:"searchedAt"`
 	Season     int          `json:"season"`
@@ -10737,7 +10679,7 @@ type SearchFilmReleasesParams struct {
 	// Replace Judge the releases as copies that fit, over a file that doesn't (the Replace dialog)
 	Replace *bool `form:"replace,omitempty" json:"replace,omitempty"`
 
-	// Lower With replace: a copy of a lower resolution than the file may replace it
+	// Lower With replace: a copy one step down may replace the file (the next resolution under the file's its profile takes, replace.lowerTo), never further
 	Lower *bool `form:"lower,omitempty" json:"lower,omitempty"`
 }
 
@@ -11025,7 +10967,7 @@ type SearchSeriesReleasesParams struct {
 	// Replace Judge the releases as copies that fit, over the series' episode files that don't
 	Replace *bool `form:"replace,omitempty" json:"replace,omitempty"`
 
-	// Lower With replace: a copy of a lower resolution than the file may replace it
+	// Lower With replace: a copy one step down may replace the file (the next resolution under the file's its profile takes, replace.lowerTo), never further
 	Lower *bool `form:"lower,omitempty" json:"lower,omitempty"`
 }
 
@@ -11211,9 +11153,6 @@ type GrabFilmReleaseJSONRequestBody = GrabInput
 
 // KeepMisfitJSONRequestBody defines body for KeepMisfit for application/json ContentType.
 type KeepMisfitJSONRequestBody = FitKeepInput
-
-// ReplaceMisfitsJSONRequestBody defines body for ReplaceMisfits for application/json ContentType.
-type ReplaceMisfitsJSONRequestBody = FitReplaceInput
 
 // FixStormWarningJSONRequestBody defines body for FixStormWarning for application/json ContentType.
 type FixStormWarningJSONRequestBody FixStormWarningJSONBody
@@ -11873,9 +11812,6 @@ type ServerInterface interface {
 	// KeepMisfit Keep a film's file, or a series' episode files, that don't fit their profile as they are (or stop keeping them)
 	// (POST /fit/keep)
 	KeepMisfit(w http.ResponseWriter, r *http.Request)
-	// ReplaceMisfits Ask for copies that fit over the selected titles' files that don't (Select mode, Replace all). dryRun gives the confirm's words
-	// (POST /fit/replace)
-	ReplaceMisfits(w http.ResponseWriter, r *http.Request)
 	// GetForecast The next 7 days across series, films and music, with storm warnings
 	// (GET /forecast)
 	GetForecast(w http.ResponseWriter, r *http.Request, params GetForecastParams)
@@ -14095,20 +14031,6 @@ func (siw *ServerInterfaceWrapper) KeepMisfit(w http.ResponseWriter, r *http.Req
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.KeepMisfit(w, r)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
-// ReplaceMisfits operation middleware
-func (siw *ServerInterfaceWrapper) ReplaceMisfits(w http.ResponseWriter, r *http.Request) {
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.ReplaceMisfits(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -19395,7 +19317,6 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/films/{id}/releases", wrapper.SearchFilmReleases)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/films/{id}/releases/grab", wrapper.GrabFilmRelease)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/fit/keep", wrapper.KeepMisfit)
-	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/fit/replace", wrapper.ReplaceMisfits)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/films/{id}/history", wrapper.GetFilmHistory)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/search", wrapper.CommandSearch)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/films/bulk", wrapper.BulkFilms)

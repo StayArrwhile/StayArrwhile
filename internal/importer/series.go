@@ -241,10 +241,17 @@ func (im *Importer) importSeries(ctx context.Context, d dbgen.Download, o Option
 		mappedEps = append(mappedEps, ef.eps...)
 	}
 	overs := im.seriesOvers(ctx, grabbed, mappedEps) // a replace's, over files that don't fit (fitreplace.go)
+	kept := 0
 	for _, ef := range mapped {
 		existing, err := im.Series.ExistingFor(ctx, dctx.Profile, ef.eps)
 		if err != nil {
 			return err
+		}
+		if !o.Force && im.keptOver(ctx, grabbed, fileIDsOf(ef.eps)...) {
+			ef.note = "you keep the file this was to replace"
+			skipped = append(skipped, fmt.Sprintf("%s (%s)", filepath.Base(ef.video.Name), ef.note))
+			kept++
+			continue
 		}
 		if allOver(ef.eps, overs) {
 			ef.over = firstOver(ef.eps, overs)
@@ -271,6 +278,9 @@ func (im *Importer) importSeries(ctx context.Context, d dbgen.Download, o Option
 	}
 	if len(todo) == 0 && len(unfit) > 0 {
 		return doesntFit(dctx.Profile.Name, grabbed.Replace, unfit, files)
+	}
+	if len(todo) == 0 && kept > 0 {
+		return keptHold(files)
 	}
 	if len(todo) == 0 {
 		return &Blocked{Code: "not_upgrade", Title: "Import blocked: not an upgrade any more",

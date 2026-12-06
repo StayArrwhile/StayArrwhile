@@ -542,7 +542,9 @@ func (s *Server) GrabFilmRelease(w http.ResponseWriter, r *http.Request, id int6
 	}
 	dl, err := grab(r.Context(), id, in.Guid, idx)
 	if err != nil {
-		s.replaceFailed(w, r, err)
+		if !replaceProblem(w, err) {
+			s.grabFailed(w, r, err)
+		}
 		return
 	}
 	writeJSON(w, http.StatusCreated, s.queueItem(r.Context(), dl))

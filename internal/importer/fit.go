@@ -251,6 +251,9 @@ func notUpgrade(dctx *decision.Context, existing *decision.ExistingFile, q parse
 func (im *Importer) filmChecks(ctx context.Context, dctx *decision.Context, film dbgen.Film, item decision.Item, d dbgen.Download,
 	q parser.QualityResult, score int, langs []string, video FileInfo, grabbed decision.Decision, files []FileInfo, o Options) (*replaceOver, []decision.Misfit, *Blocked) {
 	over := im.overMisfit(ctx, grabbed, film.FileID)
+	if over == nil && !o.Force && im.keptOver(ctx, grabbed, film.FileID) {
+		return nil, nil, keptHold(files)
+	}
 	if over == nil {
 		if held := notUpgrade(dctx, item.Existing, q, score, files, o); held != nil {
 			return nil, nil, held

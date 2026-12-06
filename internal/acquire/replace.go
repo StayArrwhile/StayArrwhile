@@ -16,13 +16,15 @@ import (
 
 // Replacing a file that doesn't fit its profile with a copy that does
 // (decision.Replace): the title page's dialog searches and grabs one by
-// hand; the replace job (fitjobs.go) does it for the files a card or Select
-// mode asked for. Each first checks the file still doesn't fit, and the
-// grab checks again: a downgrade only ever happens over a file that breaks
-// its profile.
+// hand. The search first checks the file still doesn't fit, and the grab
+// checks again: a downgrade only ever happens over a file that breaks its
+// profile, and one a person keeps as it is is never replaced.
 
 // ErrFits is a replace asked for over a file that fits its profile now.
 var ErrFits = errors.New("this file fits its profile now, so there's nothing to replace")
+
+// ErrKept is a replace asked for over a file a person keeps as it is.
+var ErrKept = errors.New("you keep this file as it is, so it isn't replaced")
 
 // ErrNotACopy is a release from a replace search that can't replace the
 // file: it doesn't fit either, or something holds it back.
@@ -32,8 +34,9 @@ func (e *ErrNotACopy) Error() string { return "this release can't replace the fi
 
 // ReplaceOptions say how far a replace may go.
 type ReplaceOptions struct {
-	// Lower lets a copy of a lower resolution than the file's replace it
-	// (a person said so, in words).
+	// Lower lets a copy one step down replace the file: the next resolution
+	// under the file's its profile takes (decision.LowerFloor), never
+	// further (a person said so, in words).
 	Lower bool
 }
 
@@ -45,10 +48,26 @@ type ReplaceInfo struct {
 	Release string          `json:"release"`
 	Fit     library.FileFit `json:"fit"`
 	Lower   bool            `json:"lower"`
+	// Resolution is the file's (for a series, the lowest of its files that
+	// don't fit; 0: not known), and LowerTo how far a lower quality goes
+	// (0: nowhere: the profile takes nothing lower, or the resolution isn't
+	// known).
+	Resolution int `json:"resolution"`
+	LowerTo    int `json:"lowerTo"`
+}
+
+// replaceFloor is the replace mode's resolution floor over a file of res:
+// its own, or with a lower quality allowed, one step down its profile.
+func replaceFloor(p decision.Profile, res int, opts ReplaceOptions) (min, lowerTo int) {
+	lowerTo = decision.LowerFloor(p, res)
+	if opts.Lower && lowerTo > 0 {
+		return lowerTo, lowerTo
+	}
+	return res, lowerTo
 }
 
 // filmReplace is the replace mode over a film's file, checked again now:
-// ErrFits when it fits.
+// ErrFits when it fits, ErrKept when a person keeps it as it is.
 func (s *Service) filmReplace(ctx context.Context, film dbgen.Film, opts ReplaceOptions) (*decision.Replace, ReplaceInfo, error) {
 	if film.FileID == nil {
 		return nil, ReplaceInfo{}, ErrFits
@@ -63,16 +82,23 @@ func (s *Service) filmReplace(ctx context.Context, film dbgen.Film, opts Replace
 	if fit == nil {
 		return nil, ReplaceInfo{}, ErrFits
 	}
+	if fit.Kept {
+		return nil, ReplaceInfo{}, ErrKept
+	}
 	mf, err := s.DB.Q.GetMediaFile(ctx, *film.FileID)
 	if err != nil {
 		return nil, ReplaceInfo{}, fmt.Errorf("read the film's file: %w", err)
 	}
+	p, err := s.Profiles.Get(ctx, film.ProfileID)
+	if err != nil {
+		return nil, ReplaceInfo{}, fmt.Errorf("read the film's profile: %w", err)
+	}
 	q, _ := quality.ByID(int(mf.QualityID))
 	r := &decision.Replace{}
-	if !opts.Lower {
-		r.MinResolution = q.Resolution
-	}
-	return r, ReplaceInfo{FileID: mf.ID, Size: mf.Size, Quality: q.Name, Release: library.FileTitle(mf.SceneName, mf.Path), Fit: *fit, Lower: opts.Lower}, nil
+	var lowerTo int
+	r.MinResolution, lowerTo = replaceFloor(p, q.Resolution, opts)
+	return r, ReplaceInfo{FileID: mf.ID, Size: mf.Size, Quality: q.Name, Release: library.FileTitle(mf.SceneName, mf.Path), Fit: *fit,
+		Lower: opts.Lower && lowerTo > 0, Resolution: q.Resolution, LowerTo: lowerTo}, nil
 }
 
 // ManualReplace searches every indexer for a copy that fits, over a film's
@@ -106,7 +132,7 @@ func (s *Service) ManualReplace(ctx context.Context, filmID int64, opts ReplaceO
 	if s.rcache == nil {
 		s.rcache = map[int64]cached{}
 	}
-	s.rcache[filmID] = cached{at: s.Clock.Now(), decisions: ds}
+	s.rcache[filmID] = cached{at: s.Clock.Now(), decisions: ds, replace: &replaceKey{fileIDs: []int64{info.FileID}, lower: opts.Lower}}
 	s.mu.Unlock()
 	if results == nil {
 		results = []indexers.Result{}
@@ -115,10 +141,11 @@ func (s *Service) ManualReplace(ctx context.Context, filmID int64, opts ReplaceO
 }
 
 // GrabReplace grabs a copy from the film's last replace search. It must be
-// one the search took as a copy that fits, and the file must still not
-// fit (the dialog may have stood open while the profile changed).
+// one the search took as a copy that fits, and the file must be the one the
+// search judged and still not fit, under the same lower choice (the dialog
+// may have stood open while the profile changed, or a file come in).
 func (s *Service) GrabReplace(ctx context.Context, filmID int64, guid string, indexerID int) (dbgen.Download, error) {
-	d, err := s.cachedReplace(filmID, guid, indexerID)
+	d, key, err := s.cachedReplace(filmID, guid, indexerID)
 	if err != nil {
 		return dbgen.Download{}, err
 	}
@@ -131,22 +158,34 @@ func (s *Service) GrabReplace(ctx context.Context, filmID int64, guid string, in
 		return dbgen.Download{}, err
 	}
 	defer unlock()
-	if _, _, err := s.filmReplace(ctx, film, ReplaceOptions{Lower: true}); err != nil {
+	_, info, err := s.filmReplace(ctx, film, ReplaceOptions{Lower: key.lower})
+	if err != nil {
 		return dbgen.Download{}, err
 	}
+	if len(key.fileIDs) != 1 || key.fileIDs[0] != info.FileID {
+		return dbgen.Download{}, &ErrNotACopy{Reason: "the film's file changed since the search: search again"}
+	}
 	return s.Downloads.Grab(ctx, downloads.GrabRequest{ItemKind: "film", ItemID: filmID, ItemName: film.Title, Decision: d, Manual: true})
+}
+
+// replaceKey is what a replace search judged: the files (a film's; a
+// series' that don't fit) and the lower choice. Its grab holds to them.
+type replaceKey struct {
+	fileIDs []int64
+	lower   bool
 }
 
 // cachedReplace finds a release in a replace search's results (by the
 // cache key: a film's id, or a series' seriesCacheKey) and checks it is a
 // copy that fits.
-func (s *Service) cachedReplace(key int64, guid string, indexerID int) (decision.Decision, error) {
+func (s *Service) cachedReplace(key int64, guid string, indexerID int) (decision.Decision, replaceKey, error) {
 	s.mu.Lock()
 	c, ok := s.rcache[key]
 	s.mu.Unlock()
-	if !ok || s.Clock.Now().Sub(c.at) > 30*time.Minute {
-		return decision.Decision{}, ErrNotCached
+	if !ok || s.Clock.Now().Sub(c.at) > 30*time.Minute || c.replace == nil {
+		return decision.Decision{}, replaceKey{}, ErrNotCached
 	}
+	rk := *c.replace
 	for _, d := range c.decisions {
 		if d.Candidate.GUID != guid || (indexerID != 0 && d.Candidate.IndexerID != indexerID) {
 			continue
@@ -156,91 +195,9 @@ func (s *Service) cachedReplace(key int64, guid string, indexerID int) (decision
 			if len(d.Rejections) > 0 {
 				why = d.Rejections[0].Message
 			}
-			return d, &ErrNotACopy{Reason: why}
+			return d, rk, &ErrNotACopy{Reason: why}
 		}
-		return d, nil
+		return d, rk, nil
 	}
-	return decision.Decision{}, ErrNotCached
-}
-
-// ReplaceResult says what a replace search for a file did.
-type ReplaceResult struct {
-	Found   int    `json:"found"`
-	Grabbed string `json:"grabbed,omitempty"`
-	// Note says why nothing was taken.
-	Note string `json:"note,omitempty"`
-	// Final: the note holds for now (every indexer answered and the closest
-	// releases were turned down for good), so the file waits FitRetryDays.
-	Final bool `json:"final,omitempty"`
-}
-
-// AutoReplace searches for a copy that fits over a film's file and grabs
-// the best (the replace job). A film with a download on its way is left
-// for later; nothing found is said on the file only when it is final.
-func (s *Service) AutoReplace(ctx context.Context, filmID int64, opts ReplaceOptions) (ReplaceResult, error) {
-	var res ReplaceResult
-	film, err := s.Films.Get(ctx, filmID)
-	if err != nil {
-		return res, err
-	}
-	if _, err := s.DB.Q.ActiveDownloadForItem(ctx, dbgen.ActiveDownloadForItemParams{ItemKind: "film", ItemID: filmID}); err == nil {
-		res.Note = "a download for it is on its way"
-		return res, nil
-	}
-	r, info, err := s.filmReplace(ctx, film, opts)
-	if err != nil {
-		return res, err
-	}
-	item, err := s.Films.Item(ctx, film)
-	if err != nil {
-		return res, err
-	}
-	cands, results, err := s.Indexers.SearchFilm(ctx, s.filmQuery(film, item))
-	if err != nil {
-		return res, err
-	}
-	cands = dedupe(cands)
-	res.Found = len(cands)
-	unlock, err := s.turn(ctx, "film", filmID)
-	if errors.Is(err, ErrBusy) {
-		res.Note = busyReason
-		return res, nil
-	} else if err != nil {
-		return res, err
-	}
-	defer unlock()
-	dctx, err := s.context(ctx, film, "auto")
-	if err != nil {
-		return res, err
-	}
-	dctx.Replace = r
-	ds := decision.Evaluate(dctx, item, cands)
-	if best, ok := decision.Best(ds); ok {
-		dl, err := s.Downloads.Grab(ctx, downloads.GrabRequest{ItemKind: "film", ItemID: filmID, ItemName: film.Title, Decision: best})
-		if err != nil {
-			return res, err
-		}
-		res.Grabbed = dl.Title
-		return res, s.Profiles.Searched(ctx, info.FileID, "")
-	}
-	res.Note, res.Final = nothingNote(ds, results)
-	if res.Final {
-		return res, s.Profiles.Searched(ctx, info.FileID, res.Note)
-	}
-	return res, nil
-}
-
-// nothingNote says why a replace search took nothing, and whether that is
-// final: every indexer answered and the closest releases were turned down
-// for good.
-func nothingNote(ds []decision.Decision, results []indexers.Result) (string, bool) {
-	searched, total, _, _ := indexers.Coverage(results)
-	note := decision.SearchNote(ds)
-	if note == "" {
-		note = "nothing found"
-	}
-	if cov := indexers.CoverageNote(results); cov != "" {
-		note += " · " + cov
-	}
-	return note, total > 0 && searched == total && decision.NothingFits(ds)
+	return decision.Decision{}, rk, ErrNotCached
 }

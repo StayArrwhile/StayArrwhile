@@ -648,14 +648,17 @@ func (s *Server) SearchSeriesReleases(w http.ResponseWriter, r *http.Request, id
 	}
 	replace, lower := params.Replace != nil && *params.Replace, params.Lower != nil && *params.Lower
 	var res acquire.SeriesManualResult
+	var info acquire.ReplaceInfo
 	var err error
 	if replace {
-		res, err = s.Acquire.ManualSeriesReplace(r.Context(), id, season, ep, acquire.ReplaceOptions{Lower: lower})
+		res, info, err = s.Acquire.ManualSeriesReplace(r.Context(), id, season, ep, acquire.ReplaceOptions{Lower: lower})
 	} else {
 		res, err = s.Acquire.ManualSeries(r.Context(), id, season, ep)
 	}
 	if err != nil {
-		s.replaceFailed(w, r, err)
+		if !replace || !replaceProblem(w, err) {
+			s.fail(w, r, "search for releases", err)
+		}
 		return
 	}
 	out := make([]decision.Decision, len(res.Decisions))
@@ -668,7 +671,7 @@ func (s *Server) SearchSeriesReleases(w http.ResponseWriter, r *http.Request, id
 		writeJSON(w, http.StatusOK, struct {
 			acquire.SeriesManualResult
 			Replace apigen.ReplaceInfo `json:"replace"`
-		}{res, s.replaceInfo(r.Context(), lower)})
+		}{res, s.replaceInfo(r.Context(), info)})
 		return
 	}
 	writeJSON(w, http.StatusOK, res)
@@ -693,7 +696,9 @@ func (s *Server) GrabSeriesRelease(w http.ResponseWriter, r *http.Request, id in
 	}
 	dl, err := grab(r.Context(), id, in.Guid, idx)
 	if err != nil {
-		s.replaceFailed(w, r, err)
+		if !replaceProblem(w, err) {
+			s.grabFailed(w, r, err)
+		}
 		return
 	}
 	writeJSON(w, http.StatusCreated, s.queueItem(r.Context(), dl))

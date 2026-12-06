@@ -304,8 +304,6 @@ type Service struct {
 	Search   func(ctx context.Context, kind string, id int64) error
 	// FreeSpace serves Save disk space (F18): free bytes at a path.
 	FreeSpace func(path string) (int64, error)
-	// ReplaceFits has the replace job look for copies that fit (fit.go).
-	ReplaceFits func(ctx context.Context)
 
 	// Tick is how often Run looks (15 s; tests shorten it).
 	Tick time.Duration

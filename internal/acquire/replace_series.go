@@ -2,7 +2,6 @@ package acquire
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"slices"
 
@@ -17,23 +16,23 @@ import (
 // release replaces only whole files that don't fit: an E03-E04 file goes
 // only with a release covering both, and never an episode whose file fits
 // (decision.Replace.Covers). A season pack does, when its episodes' files
-// are all ones that don't fit (or missing).
+// are all ones that don't fit (or missing). A file a person keeps as it is
+// counts as one that fits: a release over it is judged by the upgrade rule.
 
 // seriesReplace is the replace mode over a series' episode files that don't
-// fit, checked again now. only limits it to those files (nil: every file
-// of the series that doesn't fit); the others count as fitting, so a
-// release over them is judged by the upgrade rule. ErrFits: none left.
-func (s *Service) seriesReplace(ctx context.Context, seriesID int64, only []int64, opts ReplaceOptions) (*decision.Replace, error) {
-	if _, err := s.Profiles.CheckTitle(ctx, "series", seriesID); err != nil {
-		return nil, err
+// fit, checked again now, with the files it works over (by id). ErrFits:
+// none left.
+func (s *Service) seriesReplace(ctx context.Context, sr dbgen.Series, opts ReplaceOptions) (*decision.Replace, ReplaceInfo, error) {
+	if _, err := s.Profiles.CheckTitle(ctx, "series", sr.ID); err != nil {
+		return nil, ReplaceInfo{}, err
 	}
-	fits, err := s.Profiles.SeriesFits(ctx, seriesID)
+	fits, err := s.Profiles.SeriesFits(ctx, sr.ID)
 	if err != nil {
-		return nil, err
+		return nil, ReplaceInfo{}, err
 	}
-	eps, err := s.DB.Q.ListEpisodes(ctx, seriesID)
+	eps, err := s.DB.Q.ListEpisodes(ctx, sr.ID)
 	if err != nil {
-		return nil, err
+		return nil, ReplaceInfo{}, err
 	}
 	r := &decision.Replace{Episodes: map[int64]int64{}, FileEpisodes: map[int64][]int64{}, Fitting: map[int64]bool{}}
 	lowest := 0
@@ -41,7 +40,7 @@ func (s *Service) seriesReplace(ctx context.Context, seriesID int64, only []int6
 		if e.FileID == nil {
 			continue
 		}
-		if _, bad := fits[e.ID]; !bad || (only != nil && !slices.Contains(only, *e.FileID)) {
+		if f, bad := fits[e.ID]; !bad || f.Kept {
 			r.Fitting[e.ID] = true
 			continue
 		}
@@ -56,25 +55,39 @@ func (s *Service) seriesReplace(ctx context.Context, seriesID int64, only []int6
 		r.FileEpisodes[*e.FileID] = append(r.FileEpisodes[*e.FileID], e.ID)
 	}
 	if len(r.Episodes) == 0 {
-		return nil, ErrFits
+		return nil, ReplaceInfo{}, ErrFits
 	}
-	if !opts.Lower {
-		r.MinResolution = lowest
+	p, err := s.Profiles.Get(ctx, sr.ProfileID)
+	if err != nil {
+		return nil, ReplaceInfo{}, fmt.Errorf("read the series' profile: %w", err)
 	}
-	return r, nil
+	var lowerTo int
+	r.MinResolution, lowerTo = replaceFloor(p, lowest, opts)
+	info := ReplaceInfo{Lower: opts.Lower && lowerTo > 0, Resolution: lowest, LowerTo: lowerTo}
+	return r, info, nil
+}
+
+// fileIDs are the files a series replace works over, sorted.
+func fileIDs(r *decision.Replace) []int64 {
+	out := make([]int64, 0, len(r.FileEpisodes))
+	for id := range r.FileEpisodes {
+		out = append(out, id)
+	}
+	slices.Sort(out)
+	return out
 }
 
 // ManualSeriesReplace is ManualSeries over the series' episode files that
 // don't fit: every candidate for one episode or a season, judged as copies
 // to replace them (the series page's Replace dialog).
-func (s *Service) ManualSeriesReplace(ctx context.Context, seriesID int64, season int, episodeID int64, opts ReplaceOptions) (SeriesManualResult, error) {
+func (s *Service) ManualSeriesReplace(ctx context.Context, seriesID int64, season int, episodeID int64, opts ReplaceOptions) (SeriesManualResult, ReplaceInfo, error) {
 	sr, err := s.Series.Get(ctx, seriesID)
 	if err != nil {
-		return SeriesManualResult{}, err
+		return SeriesManualResult{}, ReplaceInfo{}, err
 	}
-	r, err := s.seriesReplace(ctx, seriesID, nil, opts)
+	r, info, err := s.seriesReplace(ctx, sr, opts)
 	if err != nil {
-		return SeriesManualResult{}, err
+		return SeriesManualResult{}, info, err
 	}
 	req := seriesRequest{search: "manual", requested: map[int64]bool{}, replace: r}
 	var q indexers.SeriesQuery
@@ -82,7 +95,7 @@ func (s *Service) ManualSeriesReplace(ctx context.Context, seriesID int64, seaso
 	if episodeID != 0 {
 		ep, err := s.DB.Q.GetEpisode(ctx, episodeID)
 		if err != nil || ep.SeriesID != seriesID {
-			return SeriesManualResult{}, library.ErrNotFound
+			return SeriesManualResult{}, info, library.ErrNotFound
 		}
 		req.requested[ep.ID] = true
 		season = int(ep.SeasonNumber)
@@ -100,30 +113,31 @@ func (s *Service) ManualSeriesReplace(ctx context.Context, seriesID int64, seaso
 	}
 	cands, results, err := s.Indexers.SearchSeries(ctx, q)
 	if err != nil {
-		return SeriesManualResult{}, err
+		return SeriesManualResult{}, info, err
 	}
 	ds, err := s.evaluateSeries(ctx, sr, cands, req)
 	if err != nil {
-		return SeriesManualResult{}, err
+		return SeriesManualResult{}, info, err
 	}
 	s.mu.Lock()
 	if s.rcache == nil {
 		s.rcache = map[int64]cached{}
 	}
-	s.rcache[seriesCacheKey(seriesID)] = cached{at: s.Clock.Now(), decisions: ds}
+	s.rcache[seriesCacheKey(seriesID)] = cached{at: s.Clock.Now(), decisions: ds, replace: &replaceKey{fileIDs: fileIDs(r), lower: opts.Lower}}
 	s.mu.Unlock()
 	if results == nil {
 		results = []indexers.Result{}
 	}
 	return SeriesManualResult{SeriesID: seriesID, Season: season, EpisodeID: episodeID, Label: label, Decisions: ds,
-		Indexers: results, SearchedAt: s.Clock.Now()}, nil
+		Indexers: results, SearchedAt: s.Clock.Now()}, info, nil
 }
 
 // GrabSeriesReplace grabs a copy from the series' last replace search, once
-// its episodes' files are checked again: it must still replace only whole
-// files that don't fit.
+// its episodes' files are checked again under the same lower choice: it
+// must still replace only whole files that don't fit, and ones the search
+// judged.
 func (s *Service) GrabSeriesReplace(ctx context.Context, seriesID int64, guid string, indexerID int) (dbgen.Download, error) {
-	d, err := s.cachedReplace(seriesCacheKey(seriesID), guid, indexerID)
+	d, key, err := s.cachedReplace(seriesCacheKey(seriesID), guid, indexerID)
 	if err != nil {
 		return dbgen.Download{}, err
 	}
@@ -136,88 +150,17 @@ func (s *Service) GrabSeriesReplace(ctx context.Context, seriesID int64, guid st
 		return dbgen.Download{}, err
 	}
 	defer unlock()
-	r, err := s.seriesReplace(ctx, seriesID, nil, ReplaceOptions{Lower: true})
+	r, _, err := s.seriesReplace(ctx, sr, ReplaceOptions{Lower: key.lower})
 	if err != nil {
 		return dbgen.Download{}, err
 	}
 	if !r.Covers(d.EpisodeIDs) {
 		return dbgen.Download{}, &ErrNotACopy{Reason: "its episodes' files fit now, or it covers only part of a file that doesn't"}
 	}
+	for _, e := range d.EpisodeIDs {
+		if f, ok := r.Episodes[e]; ok && !slices.Contains(key.fileIDs, f) {
+			return dbgen.Download{}, &ErrNotACopy{Reason: "the series' files changed since the search: search again"}
+		}
+	}
 	return s.grabSeries(ctx, sr, d, true)
-}
-
-// AutoReplaceEpisodes searches for copies that fit over one episode file of
-// a series (the replace job) and grabs the best: a release for its
-// episodes, or a season pack whose files all don't fit. A series with a
-// download on its way is left for later; nothing found is said on the
-// file only when it is final.
-func (s *Service) AutoReplaceEpisodes(ctx context.Context, seriesID, fileID int64, opts ReplaceOptions) (ReplaceResult, error) {
-	var res ReplaceResult
-	sr, err := s.Series.Get(ctx, seriesID)
-	if err != nil {
-		return res, err
-	}
-	if busy, err := s.seriesBusy(ctx, seriesID); err != nil || busy {
-		res.Note = "a download for it is on its way"
-		return res, err
-	}
-	r, err := s.seriesReplace(ctx, seriesID, []int64{fileID}, opts)
-	if err != nil {
-		return res, err
-	}
-	eps, err := s.DB.Q.ListEpisodesByFile(ctx, &fileID)
-	if err != nil || len(eps) == 0 {
-		return res, ErrFits
-	}
-	req := seriesRequest{search: "auto", requested: map[int64]bool{}, replace: r}
-	var cands []decision.Candidate
-	var results []indexers.Result
-	for _, e := range eps {
-		req.requested[e.ID] = true
-		c, rs, err := s.Indexers.SearchSeries(ctx, s.SeriesQueryFor(ctx, sr, int(e.SeasonNumber), &e))
-		if err != nil {
-			return res, err
-		}
-		cands, results = append(cands, c...), append(results, rs...)
-	}
-	res.Found = len(cands)
-	unlock, err := s.turnWithin(ctx, "series", seriesID, s.turnWait())
-	if errors.Is(err, ErrBusy) {
-		res.Note = busyReason
-		return res, nil
-	} else if err != nil {
-		return res, err
-	}
-	defer unlock()
-	ds, err := s.evaluateSeries(ctx, sr, cands, req)
-	if err != nil {
-		return res, err
-	}
-	got := SeriesAutoResult{covered: map[int64]bool{}}
-	if _, err := s.grabSet(ctx, sr, ds, &got); err != nil {
-		return res, err
-	}
-	if len(got.Grabbed) > 0 {
-		res.Grabbed = got.Grabbed[0]
-		return res, s.Profiles.Searched(ctx, fileID, "")
-	}
-	res.Note, res.Final = nothingNote(ds, results)
-	if res.Final {
-		return res, s.Profiles.Searched(ctx, fileID, res.Note)
-	}
-	return res, nil
-}
-
-// seriesBusy reports whether a download for the series is on its way.
-func (s *Service) seriesBusy(ctx context.Context, seriesID int64) (bool, error) {
-	active, err := s.DB.Q.ListActiveDownloads(ctx)
-	if err != nil {
-		return false, err
-	}
-	for _, d := range active {
-		if d.ItemKind == "series" && d.ItemID == seriesID {
-			return true, nil
-		}
-	}
-	return false, nil
 }

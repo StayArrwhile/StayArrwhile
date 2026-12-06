@@ -10,9 +10,11 @@ import (
 
 // A replace grab's copy (decision.Decision.Replace) goes in over a file that
 // doesn't fit its profile even when it is a lower quality, but only while
-// that file still doesn't fit: checked again here, as the import begins.
-// Over a file that fits by now (the profile changed meanwhile) it is
-// judged as any upgrade is. The copy itself must fit (the guard, fit.go).
+// that file still doesn't fit and nobody keeps it as it is: checked again
+// here, as the import begins. Over a file that fits by now (the profile
+// changed meanwhile), or one a person chose to keep while the copy was on
+// its way, it is judged as any upgrade is. The copy itself must fit (the
+// guard, fit.go).
 
 // replaceOver is the file a replace's copy goes over, as it was.
 type replaceOver struct {
@@ -21,7 +23,8 @@ type replaceOver struct {
 }
 
 // overMisfit is the file a replace grab's copy goes over, when it still
-// doesn't fit (nil: not a replace, or it fits now).
+// doesn't fit and isn't kept (nil: not a replace, it fits now, or it is
+// kept).
 func (im *Importer) overMisfit(ctx context.Context, grabbed decision.Decision, fileID *int64) *replaceOver {
 	if !grabbed.Replace || fileID == nil || im.Profiles == nil {
 		return nil
@@ -31,7 +34,7 @@ func (im *Importer) overMisfit(ctx context.Context, grabbed decision.Decision, f
 		return nil
 	}
 	fit, err := im.Profiles.FileFit(ctx, *fileID)
-	if err != nil || fit == nil {
+	if err != nil || fit == nil || fit.Kept {
 		return nil
 	}
 	mf, err := im.DB.Q.GetMediaFile(ctx, *fileID)
@@ -99,4 +102,41 @@ func firstOver(eps []dbgen.Episode, overs map[int64]*replaceOver) *replaceOver {
 		}
 	}
 	return nil
+}
+
+// CodeKeptFile holds a replace's copy whose file a person chose to keep as
+// it is while the copy was on its way.
+const CodeKeptFile = "kept_file"
+
+// keptHold is the card for it.
+func keptHold(files []FileInfo) *Blocked {
+	return &Blocked{Code: CodeKeptFile, Title: "Import blocked: you keep the file this was to replace",
+		Detail: "You chose Keep this file while this copy was on its way, so it doesn't go in over it.", Files: files,
+		Choices: []Choice{{Action: "remove", Label: "Remove download", Primary: true}, {Action: "import_anyway", Label: "Replace anyway"}}}
+}
+
+// keptOver reports whether a replace's copy would go over a file a person
+// keeps as it is (whether it fits or not).
+func (im *Importer) keptOver(ctx context.Context, grabbed decision.Decision, eps ...*int64) bool {
+	if !grabbed.Replace {
+		return false
+	}
+	for _, id := range eps {
+		if id == nil {
+			continue
+		}
+		if m, err := im.DB.Q.GetMisfit(ctx, *id); err == nil && m.Kept != 0 {
+			return true
+		}
+	}
+	return false
+}
+
+// fileIDsOf are the episodes' files.
+func fileIDsOf(eps []dbgen.Episode) []*int64 {
+	out := make([]*int64, 0, len(eps))
+	for _, e := range eps {
+		out = append(out, e.FileID)
+	}
+	return out
 }

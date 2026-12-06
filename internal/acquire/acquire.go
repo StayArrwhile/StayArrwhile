@@ -76,6 +76,8 @@ func (s *Service) items() *itemlock.Locks {
 type cached struct {
 	at        time.Time
 	decisions []decision.Decision
+	// replace: a replace search's, what it judged (replace.go).
+	replace *replaceKey
 }
 
 // ManualResult is the Film page's release table.

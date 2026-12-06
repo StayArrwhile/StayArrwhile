@@ -563,23 +563,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/fit/replace": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Ask for copies that fit over the selected titles' files that don't (Select mode, Replace all). dryRun gives the confirm's words */
-        post: operations["replaceMisfits"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/films/{id}/history": {
         parameters: {
             query?: never;
@@ -4951,7 +4934,7 @@ export interface components {
                 upgradesBelowGb: number;
                 pauseUpgrades: boolean;
             };
-            /** @description Files that don't fit their profile (v0.4.5): Ask me raises one Needs you card naming them, whose Replace looks for a copy that fits each, at the file's own resolution, five at sea at a time; Off raises nothing. Replacing them by itself is planned for a later release. Left out of a save, it stays as it was. */
+            /** @description Files that don't fit their profile (v0.4.5): Ask me tells you in Needs you, with one card naming them and a link to the Films Doesn't fit filter; Off says nothing. Each title page has Replace and Keep this file; replacing many at once, or by itself, is planned for a later release. Left out of a save, it stays as it was. */
             fit: {
                 /** @enum {string} */
                 mode: "off" | "ask";
@@ -5845,7 +5828,7 @@ export interface components {
             searchedAt: string;
             replace?: components["schemas"]["ReplaceInfo"];
         };
-        /** @description The file a replace search works over (a film's), and where a file that is replaced goes */
+        /** @description The file a replace search works over (a film's; for a series, the lowest resolution of its files that don't fit), and where a file that is replaced goes */
         ReplaceInfo: {
             /** Format: int64 */
             fileId?: number;
@@ -5854,11 +5837,15 @@ export interface components {
             quality?: string;
             release?: string;
             fit?: components["schemas"]["FileFit"];
-            /** @description A copy of a lower resolution than the file may replace it */
+            /** @description The search took a copy one step down too (lowerTo) */
             lower: boolean;
-            /** @description Where a replaced file goes (empty: it is deleted) */
+            /** @description The file's resolution (0: not known) */
+            resolution: number;
+            /** @description How far a lower quality goes: the next resolution under the file's its profile takes (0: nowhere: the profile takes nothing lower, or the file's resolution isn't known, so the dialog offers no lower) */
+            lowerTo: number;
+            /** @description Where a replaced file goes (empty: none is set, and the import waits for you in Needs you, as an upgrade's does) */
             recycleBin: string;
-            /** @description How long the recycle bin keeps it */
+            /** @description How long the recycle bin keeps it (0: until you empty it) */
             recycleDays: number;
         };
         /** @description The file in place came in by a replace of one that didn't fit */
@@ -5876,46 +5863,6 @@ export interface components {
             /** @description A series' episodes whose files to keep (left out: every episode file of the series that doesn't fit) */
             episodeIds?: number[];
             kept: boolean;
-        };
-        FitReplaceInput: {
-            /** @enum {string} */
-            kind: "film" | "series";
-            ids?: number[];
-            /** @description Films only, instead of ids: the Films page's filters (Replace all N takes every film they match) */
-            filter?: {
-                search?: string;
-                /** Format: int64 */
-                profileId?: number;
-                /** Format: int64 */
-                qualityId?: number;
-                genre?: string;
-            };
-            /** @description A copy of a lower resolution than the file may replace it */
-            lower?: boolean;
-            /** @description Take files of a quality above their profile too (a copy that fits is a lower quality) */
-            above?: boolean;
-            /** @description Plan only */
-            dryRun?: boolean;
-        };
-        FitReplacePlan: {
-            /** @description Files that will be replaced */
-            files: number;
-            titles: number;
-            /**
-             * Format: int64
-             * @description What those files take now
-             */
-            size: number;
-            /** @description Files left alone, by why: kept, replaced (came in by a replace), above (a quality above the profile, not ticked), recent (nothing fitted lately), wanted (on their way already) */
-            skipped: {
-                [key: string]: number;
-            };
-            recycleBin: string;
-            recycleDays: number;
-            /** @description The plan in words */
-            summary: string;
-            /** @description Files asked for (0 on a dry run) */
-            asked: number;
         };
         GrabInput: {
             guid: string;
@@ -9431,7 +9378,7 @@ export interface operations {
             query?: {
                 /** @description Judge the releases as copies that fit, over a file that doesn't (the Replace dialog) */
                 replace?: boolean;
-                /** @description With replace: a copy of a lower resolution than the file may replace it */
+                /** @description With replace: a copy one step down may replace the file (the next resolution under the file's its profile takes, replace.lowerTo), never further */
                 lower?: boolean;
             };
             header?: never;
@@ -9509,31 +9456,6 @@ export interface operations {
                 };
             };
             404: components["responses"]["Problem"];
-            422: components["responses"]["Problem"];
-        };
-    };
-    replaceMisfits: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["FitReplaceInput"];
-            };
-        };
-        responses: {
-            /** @description The plan (dry run) or what was asked for */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["FitReplacePlan"];
-                };
-            };
             422: components["responses"]["Problem"];
         };
     };
@@ -12955,7 +12877,7 @@ export interface operations {
                 episodeId?: number;
                 /** @description Judge the releases as copies that fit, over the series' episode files that don't */
                 replace?: boolean;
-                /** @description With replace: a copy of a lower resolution than the file may replace it */
+                /** @description With replace: a copy one step down may replace the file (the next resolution under the file's its profile takes, replace.lowerTo), never further */
                 lower?: boolean;
             };
             header?: never;
