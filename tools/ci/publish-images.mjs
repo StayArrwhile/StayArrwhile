@@ -262,9 +262,23 @@ function tryRun(cmd, args) {
   }
 }
 
-// How a registry says a tag isn't there (Docker Hub, ghcr.io and registry:2,
-// through imagetools inspect).
-const NOT_FOUND = /not found|manifest unknown|name unknown/i
+/**
+ * Whether imagetools inspect's stderr is the registry saying a reference
+ * isn't there: its error code (MANIFEST_UNKNOWN, NAME_UNKNOWN), or the line
+ * buildx words it in, "ERROR: <the reference>: not found" (Docker Hub,
+ * ghcr.io and registry:2 alike). Nothing else that merely says "not found"
+ * counts: a shell's "docker: not found", a token endpoint's "404 Not Found".
+ */
+export function isNotFound(stderr, ref) {
+  // The reference as buildx prints it: the same name and tag, its registry
+  // and path written out (docker.io/... for Docker Hub).
+  const name = ref.split('/').at(-1).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const line = new RegExp(`^(ERROR: )?(\\S*/)?${name}: not found$`)
+  return stderr
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .some((l) => /(^|[\s:])(MANIFEST_UNKNOWN|NAME_UNKNOWN)(:|\s|$)/.test(l) || line.test(l))
+}
 
 /**
  * The manifest list digest a reference names, from imagetools inspect's
@@ -276,7 +290,7 @@ const NOT_FOUND = /not found|manifest unknown|name unknown/i
  */
 export function readDigest({ status, stdout = '', stderr = '' }, ref) {
   if (status !== 0) {
-    if (NOT_FOUND.test(stderr)) return ''
+    if (isNotFound(stderr, ref)) return ''
     const why = stderr.trim().split('\n').at(-1) || `exit ${status}`
     throw new Error(`couldn't read ${ref} from its registry (${why}); nothing was changed: run this again`)
   }
@@ -473,7 +487,7 @@ export function alreadySigned(check) {
  */
 function releaseAt(ref) {
   const r = spawnSync('docker', ['buildx', 'imagetools', 'inspect', '--format', '{{json (index .Image "linux/amd64").Config.Labels}}', ref], { cwd: ROOT, encoding: 'utf8' })
-  if (r.status !== 0) return NOT_FOUND.test(r.stderr ?? '') ? '' : null
+  if (r.status !== 0) return isNotFound(r.stderr ?? '', ref) ? '' : null
   try {
     return JSON.parse(r.stdout)['org.opencontainers.image.version'] || null
   } catch {

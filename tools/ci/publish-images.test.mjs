@@ -20,6 +20,7 @@ import {
   manifestBytes,
   newer,
   platformsOf,
+  isNotFound,
   readDigest,
   checkPlatforms,
   refsFor,
@@ -262,9 +263,33 @@ test("a registry's answer: '' only for a tag that isn't there; anything unread s
   const D = `sha256:${'d'.repeat(64)}`
   const ref = 'ghcr.io/stayarrwhile/stayarrwhile:v0.4.5'
   assert.equal(readDigest({ status: 0, stdout: JSON.stringify({ digest: D, manifests: [] }) }, ref), D)
-  // Each registry's "no such tag".
-  for (const stderr of [`ERROR: ${ref}: not found`, 'MANIFEST_UNKNOWN: manifest unknown', 'NAME_UNKNOWN: repository name not known to registry (name unknown)']) {
-    assert.equal(readDigest({ status: 1, stderr }, ref), '', stderr)
+  // Each registry's "no such tag": buildx's line for the reference, and the registries' error codes.
+  const dryRef = 'localhost:44507/dockerhub/stayarrwhile/stayarrwhile:v0.4.5-rehearsal'
+  for (const [stderr, r] of [
+    [`ERROR: ${ref}: not found`, ref],
+    [`ERROR: ${ref}: not found\n`, ref],
+    ['ERROR: docker.io/stayarrwhile/stayarrwhile:v0.4.5: not found', 'docker.io/stayarrwhile/stayarrwhile:v0.4.5'],
+    [`ERROR: ${dryRef}: not found`, dryRef],
+    ['ERROR: unexpected status from HEAD request to https://ghcr.io/v2/stayarrwhile/stayarrwhile/manifests/v0.4.5: MANIFEST_UNKNOWN: manifest unknown', ref],
+    ['ERROR: failed to resolve: NAME_UNKNOWN: repository name not known to registry', ref],
+  ]) {
+    assert.equal(isNotFound(stderr, r), true, stderr)
+    assert.equal(readDigest({ status: 1, stderr }, r), '', stderr)
+  }
+  // Anything else that merely says "not found", or names another reference,
+  // is not the registry saying so: it stops the run like any error.
+  for (const stderr of [
+    'sh: docker: command not found',
+    'sh: 1: docker: not found',
+    'ERROR: failed to authorize: failed to fetch anonymous token: unexpected status from GET request to https://ghcr.io/token: 404 Not Found',
+    'Error: not found',
+    'ERROR: ghcr.io/stayarrwhile/stayarrwhile:v0.4.4: not found',
+    'ERROR: ghcr.io/stayarrwhile/stayarrwhile:v0.4.5-rc.1: not found',
+    'ERROR: something about manifest unknown, in lower case',
+    'ERROR: MANIFEST_UNKNOWNISH',
+  ]) {
+    assert.equal(isNotFound(stderr, ref), false, stderr)
+    assert.throws(() => readDigest({ status: 1, stderr }, ref), /couldn't read .*: run this again/, stderr)
   }
   // A registry that didn't answer, a refused sign-in or an answer with no
   // digest never reads as "not published": that would build the release
