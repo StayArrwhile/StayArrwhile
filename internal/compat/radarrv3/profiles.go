@@ -327,6 +327,7 @@ var implementationNames = map[string]string{
 	decision.SpecReleaseTitle: "Release Title", decision.SpecReleaseGroup: "Release Group", decision.SpecSource: "Source",
 	decision.SpecResolution: "Resolution", decision.SpecQualityModifier: "Quality Modifier", decision.SpecLanguage: "Language",
 	decision.SpecEdition: "Edition", decision.SpecIndexerFlag: "Indexer Flag", decision.SpecSize: "Size", decision.SpecYear: "Year",
+	decision.SpecReleaseFlag: "Release Flag", // StayArrwhile's own (v0.4.5): what the parser reads, by name
 }
 
 func formatToRadarr(cf decision.CustomFormat) map[string]any {

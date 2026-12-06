@@ -124,6 +124,11 @@ const HeldUpID = 812030
 const (
 	AskFirstID = 812031
 	OnDiskID   = 812032
+	// LeftoverID is a quiet film with one release of its own (cmd/stayarrwhile
+	// fakes): the browser test of "Left in the download folder" adds it,
+	// lets it import, and has the fake client forget its torrent, so its
+	// folder is left behind. No other spec touches it.
+	LeftoverID = 812033
 )
 
 func init() {
@@ -137,6 +142,8 @@ func init() {
 		Overview: "A boat built from biscuit tins sets out to sea.", Digital: "2024-06-11", Status: "Released", Quiet: true})
 	// Their words are no other fixture title's, so each is found only by its own search.
 	Films = append(Films,
+		Film{ID: LeftoverID, IMDb: "tt9120330", Title: "Cormorant Tally", Year: 2025, Runtime: 91, Language: "en",
+			Overview: "Two keepers count the birds on a rock, and disagree.", Digital: "2025-05-20", Status: "Released", Quiet: true},
 		Film{ID: AskFirstID, IMDb: "tt9120310", Title: "Puffin Ledger", Year: 2025, Runtime: 93, Language: "en",
 			Overview: "A count of every puffin on the cliff, and the one that is missing.", Digital: "2025-07-02", Status: "Released", Quiet: true},
 		Film{ID: OnDiskID, IMDb: "tt9120320", Title: "Oyster Almanac", Year: 2026, Runtime: 108, Language: "en",
@@ -859,6 +866,8 @@ type QBit struct {
 	// indexer's ContentFor); nil writes filler.
 	Content func(name, path string) []byte
 	stuck   map[string]Stuck
+	// forgotten are torrents dropped with their files kept (/_fake/forget).
+	forgotten []*job
 	// Interface is "Network interface" in qBittorrent's Advanced settings
 	// ("" = any); Interfaces maps the interfaces it sees to their
 	// addresses (F15's VPN guard).
@@ -913,36 +922,9 @@ func NewQBit(user, pass, saveDir string, addr ...string) *QBit {
 func (q *QBit) serve(w http.ResponseWriter, r *http.Request) {
 	q.mu.Lock()
 	defer q.mu.Unlock()
-	// The e2e suite and the README pictures steer the fake (v0.4.0):
-	// POST /_fake/stick?name=…&state=stalledDL&seeds=0 holds a torrent,
-	// /_fake/unstick?name=… lets it go, and
-	// /_fake/interfaces?bound=wg0&up=wg0,eth0 sets what it is bound to and
-	// the interfaces it sees (each with one address).
+	// The e2e suite and the README pictures steer the fake (qbitsteer.go).
 	if strings.HasPrefix(r.URL.Path, "/_fake/") && r.Method == http.MethodPost {
-		v := r.URL.Query()
-		switch r.URL.Path {
-		case "/_fake/stick":
-			if q.stuck == nil {
-				q.stuck = map[string]Stuck{}
-			}
-			seeds, _ := strconv.Atoi(v.Get("seeds"))
-			speed, _ := strconv.ParseInt(v.Get("speed"), 10, 64)
-			q.stuck[v.Get("name")] = Stuck{State: v.Get("state"), Seeds: seeds, Speed: speed}
-		case "/_fake/unstick":
-			delete(q.stuck, v.Get("name"))
-		case "/_fake/interfaces":
-			q.Interface = v.Get("bound")
-			q.Interfaces = map[string][]string{}
-			for i, n := range strings.Split(v.Get("up"), ",") {
-				if n != "" {
-					q.Interfaces[n] = []string{fmt.Sprintf("10.64.0.%d", i+2)}
-				}
-			}
-		default:
-			w.WriteHeader(http.StatusNotFound)
-			return
-		}
-		w.WriteHeader(http.StatusNoContent)
+		q.steer(w, r)
 		return
 	}
 	cookie := q.CookieName
@@ -1015,15 +997,7 @@ func (q *QBit) serve(w http.ResponseWriter, r *http.Request) {
 		}
 		_ = json.NewEncoder(w).Encode(out)
 	case "/api/v2/torrents/createCategory":
-		_ = r.ParseForm()
-		// A category that's there already is a 409 Conflict, "Unable to
-		// create category" (createCategoryAction): the fake took it again.
-		if q.cats[r.Form.Get("category")] {
-			w.WriteHeader(http.StatusConflict)
-			_, _ = w.Write([]byte("Unable to create category"))
-			return
-		}
-		q.cats[r.Form.Get("category")] = true
+		q.createCategory(w, r) // qbitcats.go
 	case "/api/v2/torrents/add":
 		if err := r.ParseMultipartForm(32 << 20); err != nil {
 			w.WriteHeader(http.StatusBadRequest)

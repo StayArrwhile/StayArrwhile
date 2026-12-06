@@ -150,3 +150,28 @@ func TestDecide(t *testing.T) {
 		t.Errorf("MusicBrainz ids in the tags: %s", got)
 	}
 }
+
+// A listing that couldn't read a folder under the inbox says so (complete
+// false), so a look forgets nothing that time: the album may still be in
+// it.
+func TestAListingThatMissedAFolderSaysSo(t *testing.T) {
+	inbox := t.TempDir()
+	writeAlbum(t, filepath.Join(inbox, "Glass Weather"), testfakes.AlbumSpec{Artist: "The Northern Arc", Album: "Glass Weather", Tracks: testfakes.GlassWeatherTracks})
+	locked := filepath.Join(inbox, "Artist", "Locked")
+	writeAlbum(t, locked, testfakes.AlbumSpec{Artist: "Artist", Album: "Locked", Tracks: testfakes.GlassWeatherTracks[:2]})
+	_, complete, err := UnitsRead(context.Background(), inbox, nil)
+	if err != nil || !complete {
+		t.Fatalf("every folder readable: complete %v, %v", complete, err)
+	}
+	if err := os.Chmod(locked, 0); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(locked, 0o755) })
+	if _, err := os.ReadDir(locked); err == nil {
+		t.Skip("this system reads a folder whose permissions forbid it (Windows, or root)")
+	}
+	units, complete, err := UnitsRead(context.Background(), inbox, nil)
+	if err != nil || complete {
+		t.Errorf("a folder that couldn't be read: complete %v, %v (%d units)", complete, err, len(units))
+	}
+}

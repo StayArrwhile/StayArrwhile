@@ -123,6 +123,7 @@ func (j *Jobs) refreshSeries(ctx context.Context, r *jobs.Run) error {
 		return err
 	}
 	j.afterRefresh(ctx)
+	j.refreshed(ctx, "series", a.SeriesID)
 	r.Progress(ctx, 1, "Refreshed "+sr.Title)
 	return nil
 }
@@ -131,6 +132,12 @@ func (j *Jobs) refreshSeries(ctx context.Context, r *jobs.Run) error {
 func (j *Jobs) afterRefresh(ctx context.Context) {
 	if j.AfterRefresh != nil {
 		j.AfterRefresh(ctx)
+	}
+}
+
+func (j *Jobs) refreshed(ctx context.Context, kind string, id int64) {
+	if j.Refreshed != nil {
+		j.Refreshed(ctx, kind, id)
 	}
 }
 
@@ -199,7 +206,7 @@ func (j *Jobs) upgradeSeries(ctx context.Context) (checked, grabbed int, err err
 			if err != nil {
 				continue
 			}
-			if !decision.CutoffMet(p, &decision.ExistingFile{QualityID: int(mf.QualityID), CFScore: int(mf.CfScore)}) {
+			if !decision.CutoffMet(p, library.Existing(mf)) {
 				below = append(below, upgradeEpisode{series: sr.ID, episode: e.ID, searched: e.LastSearchAt})
 			}
 		}

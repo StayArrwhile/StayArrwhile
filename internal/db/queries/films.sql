@@ -81,7 +81,7 @@ ORDER BY f.last_search_at ASC, f.added_at DESC
 LIMIT @lim;
 
 -- name: ListFilmsWithFiles :many
-SELECT f.*, mf.quality_id AS file_quality_id, mf.cf_score AS file_cf_score
+SELECT f.*, mf.quality_id AS file_quality_id, mf.cf_score AS file_cf_score, mf.path AS file_path, mf.scene_name AS file_scene_name
 FROM films f JOIN media_files mf ON mf.id = f.file_id
 WHERE f.monitored = 1
 ORDER BY f.last_search_at ASC;
@@ -215,19 +215,6 @@ ORDER BY cinema_release, id;
 -- Newest in the library first (the Films banner fills up with these when
 -- few films were imported lately, v0.1.3).
 SELECT * FROM films ORDER BY added_at DESC LIMIT @lim;
-
--- name: ListFilesForScoring :many
--- Every film and episode file with what its custom-format score depends on
--- (audit R1-8: scores are kept current when formats or profiles change).
-SELECT mf.id, mf.kind, mf.path, mf.scene_name, mf.quality_id, mf.languages_json, mf.size, mf.cf_score,
-       f.profile_id, f.original_language
-FROM media_files mf JOIN films f ON f.file_id = mf.id
-WHERE mf.kind = 'film'
-UNION ALL
-SELECT mf.id, mf.kind, mf.path, mf.scene_name, mf.quality_id, mf.languages_json, mf.size, mf.cf_score,
-       s.profile_id, s.original_language
-FROM media_files mf JOIN series s ON s.id = mf.item_id
-WHERE mf.kind = 'episode';
 
 -- name: CountScoredFiles :one
 SELECT COUNT(*) FROM media_files WHERE kind IN ('film', 'episode');

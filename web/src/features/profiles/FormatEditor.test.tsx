@@ -44,6 +44,7 @@ describe('the custom format editor (137 W1-9)', () => {
     ['AudioSourceSpecification', 'Audio source'],
     ['SourceSpecification', 'Source'],
     ['QualityModifierSpecification', 'Modifier'],
+    ['ReleaseFlagSpecification', 'The name says'],
   ])('saves the option shown after Kind becomes %s', async (kind, label) => {
     saved.length = 0
     render(

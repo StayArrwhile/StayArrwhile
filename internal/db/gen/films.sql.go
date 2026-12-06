@@ -888,67 +888,6 @@ func (q *Queries) ListAllFilms(ctx context.Context) ([]Film, error) {
 	return items, nil
 }
 
-const listFilesForScoring = `-- name: ListFilesForScoring :many
-SELECT mf.id, mf.kind, mf.path, mf.scene_name, mf.quality_id, mf.languages_json, mf.size, mf.cf_score,
-       f.profile_id, f.original_language
-FROM media_files mf JOIN films f ON f.file_id = mf.id
-WHERE mf.kind = 'film'
-UNION ALL
-SELECT mf.id, mf.kind, mf.path, mf.scene_name, mf.quality_id, mf.languages_json, mf.size, mf.cf_score,
-       s.profile_id, s.original_language
-FROM media_files mf JOIN series s ON s.id = mf.item_id
-WHERE mf.kind = 'episode'
-`
-
-type ListFilesForScoringRow struct {
-	ID               int64
-	Kind             string
-	Path             string
-	SceneName        string
-	QualityID        int64
-	LanguagesJson    string
-	Size             int64
-	CfScore          int64
-	ProfileID        int64
-	OriginalLanguage string
-}
-
-// Every film and episode file with what its custom-format score depends on
-// (audit R1-8: scores are kept current when formats or profiles change).
-func (q *Queries) ListFilesForScoring(ctx context.Context) ([]ListFilesForScoringRow, error) {
-	rows, err := q.db.QueryContext(ctx, listFilesForScoring)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []ListFilesForScoringRow{}
-	for rows.Next() {
-		var i ListFilesForScoringRow
-		if err := rows.Scan(
-			&i.ID,
-			&i.Kind,
-			&i.Path,
-			&i.SceneName,
-			&i.QualityID,
-			&i.LanguagesJson,
-			&i.Size,
-			&i.CfScore,
-			&i.ProfileID,
-			&i.OriginalLanguage,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const listFilmTMDBIDs = `-- name: ListFilmTMDBIDs :many
 SELECT id, tmdb_id FROM films
 `
@@ -1059,7 +998,7 @@ func (q *Queries) ListFilmsAwaitingHomeRelease(ctx context.Context, arg ListFilm
 }
 
 const listFilmsWithFiles = `-- name: ListFilmsWithFiles :many
-SELECT f.id, f.tmdb_id, f.imdb_id, f.title, f.original_title, f.sort_title, f.clean_title, f.year, f.overview, f.runtime, f.tmdb_status, f.studio, f.certification, f.genres_json, f.original_language, f.alt_titles_json, f.poster_path, f.backdrop_path, f.rating, f.popularity, f.monitored, f.profile_id, f.root_folder_id, f.path, f.minimum_availability, f.cinema_release, f.digital_release, f.physical_release, f.available_at, f.wanted_edition, f.file_id, f.added_at, f.last_search_at, f.refreshed_at, f.last_search_note, f.collection_id, f.collection_checked_at, f.tagline, f.missing_since, f.spoken_languages_json, mf.quality_id AS file_quality_id, mf.cf_score AS file_cf_score
+SELECT f.id, f.tmdb_id, f.imdb_id, f.title, f.original_title, f.sort_title, f.clean_title, f.year, f.overview, f.runtime, f.tmdb_status, f.studio, f.certification, f.genres_json, f.original_language, f.alt_titles_json, f.poster_path, f.backdrop_path, f.rating, f.popularity, f.monitored, f.profile_id, f.root_folder_id, f.path, f.minimum_availability, f.cinema_release, f.digital_release, f.physical_release, f.available_at, f.wanted_edition, f.file_id, f.added_at, f.last_search_at, f.refreshed_at, f.last_search_note, f.collection_id, f.collection_checked_at, f.tagline, f.missing_since, f.spoken_languages_json, mf.quality_id AS file_quality_id, mf.cf_score AS file_cf_score, mf.path AS file_path, mf.scene_name AS file_scene_name
 FROM films f JOIN media_files mf ON mf.id = f.file_id
 WHERE f.monitored = 1
 ORDER BY f.last_search_at ASC
@@ -1108,6 +1047,8 @@ type ListFilmsWithFilesRow struct {
 	SpokenLanguagesJson string
 	FileQualityID       int64
 	FileCfScore         int64
+	FilePath            string
+	FileSceneName       string
 }
 
 func (q *Queries) ListFilmsWithFiles(ctx context.Context) ([]ListFilmsWithFilesRow, error) {
@@ -1162,6 +1103,8 @@ func (q *Queries) ListFilmsWithFiles(ctx context.Context) ([]ListFilmsWithFilesR
 			&i.SpokenLanguagesJson,
 			&i.FileQualityID,
 			&i.FileCfScore,
+			&i.FilePath,
+			&i.FileSceneName,
 		); err != nil {
 			return nil, err
 		}

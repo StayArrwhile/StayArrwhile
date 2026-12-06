@@ -122,8 +122,6 @@ type Options struct {
 	// MusicBrainzTries is how many times one request meets a busy
 	// MusicBrainz before it is "busy" (0 = the client's five; v0.4.3 tests).
 	MusicBrainzTries int
-	// MusicInbox switches the music inbox on (STAYARR_MUSIC_INBOX).
-	MusicInbox bool
 	// TurnWait is how long a search waits for a title's turn (0 = acquire's
 	// default; v0.4.4 tests shorten it, item 157 D-9).
 	TurnWait time.Duration
@@ -194,7 +192,7 @@ type App struct {
 	Bulk *bulk.Service
 	// Found is "Found on disk" (item 97, v0.4.1).
 	Found   *found.Service
-	Inbox   *inbox.Service // the music inbox, while it's built: nil unless switched on
+	Inbox   *inbox.Service // the music inbox (its mode is a setting, Off by default)
 	Updates *update.Checker
 	Sampler *system.Sampler
 	// Folders checks root folders and the bin, writing test files only when
@@ -385,7 +383,7 @@ func Build(ctx context.Context, cfg config.Config, o Options) (*App, error) {
 	a.Forecast = &forecast.Service{DB: a.DB, Clock: a.Clock, Series: a.Series, Films: a.Films, Profiles: a.Profiles,
 		Indexers: a.Indexers, Bus: a.Bus, Log: a.Log, Zone: o.Zone, Settings: a.Settings, FreeSpace: freeSpace}
 	a.Forecast.Register(a.Jobs)
-	(&acquire.Jobs{S: a.Acquire, Importer: a.Importer, Settings: a.Settings, Bus: a.Bus, AfterRefresh: a.evaluateStorms,
+	(&acquire.Jobs{S: a.Acquire, Importer: a.Importer, Settings: a.Settings, Bus: a.Bus, AfterRefresh: a.evaluateStorms, Refreshed: a.refreshed,
 		FoundOnDisk: a.foundScan}).Register(a.Jobs)
 	a.Migrate = &migrate.Service{DB: a.DB, Secrets: a.Secrets, Settings: a.Settings, Profiles: a.Profiles, Jobs: a.Jobs,
 		Bus: a.Bus, Clock: a.Clock, Log: a.Log, Client: migrate.NewClient(30*time.Second, !o.UnguardedHTTP),
@@ -409,7 +407,7 @@ func Build(ctx context.Context, cfg config.Config, o Options) (*App, error) {
 	}
 	a.buildAutopilot()
 	a.buildBulk()
-	a.buildInbox(cfg.MusicInbox || o.MusicInbox)
+	a.buildInbox()
 	a.buildHealth()
 	a.Health.Provide(a.renumberedChecks)
 	a.Updates = update.New(o.Version, a.Clock.Now)
@@ -495,10 +493,14 @@ func (a *App) StartWork(ctx context.Context) error {
 	} else if n > 0 {
 		a.Log.Info("resumed interrupted imports", "count", n)
 	}
+	// A music inbox filing or Undo a stop left part-way is put right
+	// before anything else runs, whatever the inbox's mode.
+	a.recoverInbox(ctx)
 	if err := a.Jobs.Start(ctx); err != nil {
 		return err
 	}
 	go a.Scheduler.Run(ctx)
+	a.Autopilot.StartSizeCheck(ctx)
 	go a.Downloads.Run(ctx)
 	go a.Autopilot.Run(ctx)
 	go a.Sampler.Run(ctx)
@@ -508,6 +510,7 @@ func (a *App) StartWork(ctx context.Context) error {
 		a.Log.Warn("queue the first health checks", "err", err)
 	}
 	go a.stormsOnChange(ctx)
+	go a.fitOnChange(ctx)
 	// Series an earlier import carried (before phase 4) come in now.
 	a.Migrate.QueueSeries(ctx)
 	// Artists it carried come in now (phase 8); their track lists follow
@@ -534,8 +537,12 @@ func (a *App) StartWork(ctx context.Context) error {
 // WaitWork blocks until job workers have stopped.
 func (a *App) WaitWork() { a.Jobs.Wait() }
 
-// Close releases the database and log file.
+// Close releases the database and log file, once any music inbox filing
+// under way has finished.
 func (a *App) Close() {
+	if a.Inbox != nil {
+		a.Inbox.Close()
+	}
 	if a.DB != nil {
 		_ = a.DB.Close()
 	}

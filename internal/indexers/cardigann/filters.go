@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"html"
-	"math"
 	"net/url"
 	"regexp"
 	"strconv"
@@ -337,69 +336,4 @@ func ParseDate(s string, now time.Time) (time.Time, bool) {
 		}
 	}
 	return parseRelative(s, now)
-}
-
-// sizeRe is a number, any kind of space (a no-break one too), and a unit
-// that ends where letters do: a cell may run on into more text, as
-// 1337x's does into its seeders ("21.4 GB29"). It once had to end at a
-// word boundary, so "21.4 GB29" and "21.4&nbsp;GB" read as 21 bytes.
-var sizeRe = regexp.MustCompile(`(?i)([\d.,]+)[\s\p{Zs}]*((?:[kmgtp]i?)?(?:bytes?|octets?|[bo])|[kmgtp])?(?:\PL|$)`)
-
-// ParseSize reads "1.5 GB", "700 MiB", "1,234.5 MB", "1.2G" or bytes.
-// Cardigann treats KB/MB/GB as binary units, as the sites mean them.
-func ParseSize(s string) int64 {
-	s = strings.TrimSpace(s)
-	m := sizeRe.FindStringSubmatch(s)
-	if m == nil {
-		return 0
-	}
-	num := m[1]
-	switch {
-	case strings.Count(num, ",") > 0 && strings.Count(num, ".") == 0 && !regexp.MustCompile(`,\d{3}$`).MatchString(num):
-		num = strings.ReplaceAll(num, ",", ".") // decimal comma: "1,5 GB"
-	default:
-		num = strings.ReplaceAll(num, ",", "")
-	}
-	v, err := strconv.ParseFloat(num, 64)
-	if err != nil {
-		return 0
-	}
-	unit := strings.ToLower(m[2])
-	mult := 1.0
-	switch {
-	case strings.HasPrefix(unit, "k"):
-		mult = 1 << 10
-	case strings.HasPrefix(unit, "m"):
-		mult = 1 << 20
-	case strings.HasPrefix(unit, "g"):
-		mult = 1 << 30
-	case strings.HasPrefix(unit, "t"):
-		mult = 1 << 40
-	case strings.HasPrefix(unit, "p"):
-		mult = 1 << 50
-	}
-	return int64(math.Round(v * mult))
-}
-
-// ParseInt reads "1,234" or " 12 " as a number (0 if none).
-func ParseInt(s string) int {
-	s = strings.Map(func(r rune) rune {
-		if r == ',' || r == ' ' || r == ' ' || r == '.' {
-			return -1
-		}
-		return r
-	}, strings.TrimSpace(s))
-	n, err := strconv.Atoi(s)
-	if err != nil {
-		if f, err := strconv.ParseFloat(s, 64); err == nil {
-			return int(f)
-		}
-		re := regexp.MustCompile(`\d+`)
-		if d := re.FindString(s); d != "" {
-			n, _ = strconv.Atoi(d)
-			return n
-		}
-		return 0
-	}
-	return n
 }

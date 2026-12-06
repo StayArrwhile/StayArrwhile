@@ -118,6 +118,13 @@ type MediaManagement struct {
 	// a suggested match; automatic: sure matches are added too (files are
 	// never moved by themselves).
 	FoundOnDisk string `json:"foundOnDisk"`
+
+	// The music inbox (#93): unsorted music dropped into a music root's
+	// _inbox, sorted into Artist/Album folders. off (the default; "" reads
+	// as off): not read; ask: identified and planned, filed when the owner
+	// says; automatic: sure albums filed by themselves, the rest in Needs
+	// you.
+	MusicInbox string `json:"musicInbox"`
 }
 
 // FoundOnDisk modes.
@@ -187,6 +194,7 @@ func DefaultMediaManagement() MediaManagement {
 		SampleSizeMB:      300,
 		PropersAndRepacks: "preferAndUpgrade",
 		FoundOnDisk:       "ask",
+		MusicInbox:        "off",
 		MinSeeders:        1,
 		BlockHardSubs:     true,
 		RenameEpisodes:    true,
@@ -293,6 +301,9 @@ func (m MediaManagement) Validate() error {
 	}
 	if m.FoundOnDisk != "" && !slices.Contains(FoundOnDiskModes, m.FoundOnDisk) { // "" reads as ask
 		c.add("foundOnDisk", "Pick off, ask or automatic.")
+	}
+	if m.MusicInbox != "" && !slices.Contains(FoundOnDiskModes, m.MusicInbox) { // "" reads as off
+		c.add("musicInbox", "Pick off, ask or automatic.")
 	}
 	if !isAbsPath(m.RecycleBin) {
 		c.add("recycleBin", "Use an absolute path, such as /media/_recycle.")
@@ -471,6 +482,9 @@ func (s *Store) MediaManagement(ctx context.Context) (MediaManagement, error) {
 		m.FoundOnDisk = s.FoundDefault
 	}
 	err := s.load(ctx, KeyMediaManagement, &m)
+	if m.MusicInbox == "" {
+		m.MusicInbox = "off" // saved empty before it had a default: the API's choices have no ""
+	}
 	return m, err
 }
 

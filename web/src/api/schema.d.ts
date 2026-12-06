@@ -3753,7 +3753,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The music inbox (#93), still being built; 404 unless switched on (STAYARR_MUSIC_INBOX=1) */
+        /** Every album found in the music inboxes (#93), and the inbox mode */
         get: operations["listMusicInbox"];
         put?: never;
         post?: never;
@@ -3774,6 +3774,80 @@ export interface paths {
         put?: never;
         /** Look now; reads the inboxes and identifies their new albums on MusicBrainz, moving nothing */
         post: operations["lookInMusicInbox"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/music/inbox/file-sure": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** File every sure album in the inbox, one at a time (Ask me's "File all sure"), each only while still sure of the same match; 409 while the inbox is off */
+        post: operations["fileSureFromMusicInbox"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/music/inbox/{id}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** File one album as the look's best guess, or the guess picked; it is looked up again first, and refused when that guess isn't a match any more; 409 while the inbox is off */
+        post: operations["fileFromMusicInbox"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/music/inbox/{id}/ignore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Leave an album in the inbox, never filed or looked up (ignore false brings it back) */
+        post: operations["ignoreInMusicInbox"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/music/inbox/{id}/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Put a filed album's files back in the inbox, within 30 days, if nothing has changed them */
+        post: operations["undoMusicInboxFiling"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4121,12 +4195,16 @@ export interface components {
              * @description When a missing episode was last searched for (0 = never; v0.1.4)
              */
             lastSearchAt: number;
+            /** @description Episodes whose file doesn't fit the profile as it stands today */
+            misfitEpisodes: number;
         };
         SeriesList: {
             items: components["schemas"]["SeriesRow"][];
             counts: {
                 [key: string]: number;
             };
+            /** @description How many series have an episode whose file doesn't fit their profile (the Doesn't fit filter's count) */
+            misfits: number;
             /**
              * Format: int64
              * @description When the scheduled missing search runs next (0 = it is off; v0.1.4)
@@ -4157,6 +4235,8 @@ export interface components {
             /** Format: int64 */
             score: number;
             cutoffMet: boolean;
+            /** @description Why the file doesn't fit the series' profile; null when it fits */
+            fit?: components["schemas"]["FileFit"] | null;
         };
         Episode: {
             /** Format: int64 */
@@ -4251,6 +4331,8 @@ export interface components {
             /** Format: int64 */
             sizeOnDisk: number;
             files: number;
+            /** @description Episodes whose file doesn't fit the profile as it stands today */
+            misfitEpisodes: number;
             next?: components["schemas"]["Episode"];
             queue: components["schemas"]["QueueItem"][];
             /** @description A temporary profile override in force */
@@ -4906,6 +4988,11 @@ export interface components {
                 upgradesBelowGb: number;
                 pauseUpgrades: boolean;
             };
+            /** @description Sizes the indexer got wrong (v0.4.5): once the download client says how big a download really is, its release is judged again at that size with the fit check. One the profile refuses at its real size is stopped before it downloads: Automatic removes it with its data, blocklists the release and searches again; Ask me pauses it and asks in Needs you; Off leaves it to the import. Left out of a save, it stays as it was. */
+            size: {
+                /** @enum {string} */
+                mode: "off" | "ask" | "auto";
+            };
         };
         /** @description Save disk space (v0.4.3, F18): one root folder now. */
         DiskStage: {
@@ -5019,7 +5106,7 @@ export interface components {
             /** Format: int64 */
             at: number;
             /** @enum {string} */
-            area: "stalled" | "imports" | "subtitles" | "vpn" | "leftovers" | "fallback" | "disk";
+            area: "stalled" | "imports" | "subtitles" | "vpn" | "leftovers" | "fallback" | "disk" | "size";
             itemKind: string;
             /** Format: int64 */
             itemId: number;
@@ -5027,7 +5114,7 @@ export interface components {
             downloadId?: number;
             title: string;
             /** @enum {string} */
-            action: "rescued" | "asked" | "kept" | "gave_up" | "recovered" | "retried" | "healed" | "paused" | "resumed" | "warned" | "stopped" | "resolved" | "cleaned" | "lowered" | "raised" | "saving" | "eased";
+            action: "rescued" | "asked" | "kept" | "gave_up" | "recovered" | "retried" | "healed" | "paused" | "resumed" | "warned" | "stopped" | "resolved" | "cleaned" | "lowered" | "raised" | "saving" | "eased" | "refused";
             /** @enum {string} */
             outcome: "done" | "failed" | "waiting";
             reason: string;
@@ -5037,8 +5124,11 @@ export interface components {
             /** Format: int64 */
             id: number;
             key: string;
-            /** @enum {string} */
-            area: "stalled" | "imports" | "subtitles" | "vpn" | "leftovers" | "fallback" | "disk";
+            /**
+             * @description notice (v0.4.5): a one-time notice an upgrade left; any choice closes it
+             * @enum {string}
+             */
+            area: "stalled" | "imports" | "subtitles" | "vpn" | "leftovers" | "fallback" | "disk" | "size" | "notice";
             itemKind: string;
             /** Format: int64 */
             itemId: number;
@@ -5087,10 +5177,10 @@ export interface components {
         };
         NeedsItem: {
             /**
-             * @description autopilot and vpn: v0.4.0; found: v0.4.1 (Found on disk)
+             * @description autopilot and vpn: v0.4.0; found: v0.4.1 (Found on disk); inbox: the music inbox
              * @enum {string}
              */
-            kind: "blocked" | "subtitles" | "storms" | "system" | "requests" | "autopilot" | "vpn" | "found";
+            kind: "blocked" | "subtitles" | "storms" | "system" | "requests" | "autopilot" | "vpn" | "found" | "inbox";
             count: number;
             title: string;
             detail: string;
@@ -5353,6 +5443,8 @@ export interface components {
              * @description When StayArrwhile last searched for it (0 = never; v0.1.4)
              */
             lastSearchAt: number;
+            /** @description Its file doesn't fit its profile as the profile stands today (FileFit says why) */
+            misfit: boolean;
         };
         BulkInput: {
             ids?: number[];
@@ -5365,6 +5457,11 @@ export interface components {
                 /** Format: int64 */
                 qualityId?: number;
                 genre?: string;
+                /**
+                 * @description misfit: only films whose file doesn't fit its profile
+                 * @enum {string}
+                 */
+                fit?: "misfit";
             };
             change: components["schemas"]["BulkChange"];
             /** @description Plan only */
@@ -5522,6 +5619,8 @@ export interface components {
             counts: {
                 [key: string]: number;
             };
+            /** @description How many films' files don't fit their profile (the Doesn't fit filter's count) */
+            misfits: number;
             /**
              * Format: int64
              * @description When the scheduled missing search runs next (0 = it is off; v0.1.4)
@@ -5576,6 +5675,32 @@ export interface components {
             languages: string[];
             /** Format: int64 */
             dateAdded: number;
+            /** @description Why the file doesn't fit its title's profile; null when it fits */
+            fit?: components["schemas"]["FileFit"] | null;
+        };
+        /** @description A file that doesn't fit its title's profile as the profile stands today, and what has been done about it */
+        FileFit: {
+            reasons: components["schemas"]["Misfit"][];
+            /**
+             * Format: int64
+             * @description When the check last found it so
+             */
+            checkedAt: number;
+            /** @description The owner keeps this file as it is (it is never offered for a replace) */
+            kept: boolean;
+            /**
+             * Format: int64
+             * @description When a search for a copy that fits last ran (0 = never)
+             */
+            searchedAt: number;
+            /** @description Why that search took nothing (empty when none ran or it took one) */
+            searchNote: string;
+        };
+        Misfit: {
+            /** @enum {string} */
+            code: "quality_not_allowed" | "size_too_large" | "cf_score_below_min";
+            /** @description The reason in plain words: 42.4 GB, which your “Size: over 10 GB” format scores -10000 */
+            text: string;
         };
         FilmDetail: {
             /** Format: int64 */
@@ -5783,6 +5908,8 @@ export interface components {
             /** Format: int64 */
             at: number;
             match?: components["schemas"]["AlbumMatch"];
+            /** @description The cards a person answered on the way to this one, by code (v0.4.5): Import anyway on a doesnt_fit card lets in a file that doesn't fit, and the checks the other cards answered stay settled */
+            answered?: string[];
         };
         QueueItem: {
             /** Format: int64 */
@@ -6137,6 +6264,11 @@ export interface components {
              * @enum {string}
              */
             foundOnDisk?: "off" | "ask" | "automatic";
+            /**
+             * @description The music inbox (#93): off (the default; not read), ask (identified and planned, filed when you say) or automatic (sure albums filed by themselves, the rest in Needs you). Left out keeps it
+             * @enum {string}
+             */
+            musicInbox?: "off" | "ask" | "automatic";
         };
         MediaManagementView: {
             settings: components["schemas"]["MediaManagementFull"];
@@ -7454,6 +7586,10 @@ export interface components {
             probedAt: number;
             /** @description Why the file couldn't be read, in plain words (empty when it could, or hasn't been tried) */
             probeError: string;
+            /** @description v0.4.5: its release name says it was upscaled from a lower resolution (an AI upscale), so it isn't a true copy of its resolution */
+            upscaled?: boolean;
+            /** @description v0.4.5: its release name says frames were made up to raise the frame rate (a film at 60 fps) */
+            interpolated?: boolean;
         };
         TitlePerson: {
             /** @description TMDB's person id */
@@ -8063,6 +8199,8 @@ export interface components {
             artistId?: number;
         };
         InboxList: {
+            /** @enum {string} */
+            mode: "off" | "ask" | "automatic";
             items: components["schemas"]["InboxItem"][];
         };
         /** @description One album in a music inbox (#93), a folder or the loose tracks of one album, and what a look found */
@@ -8083,7 +8221,7 @@ export interface components {
              * @description waiting: still being written, or a download client has it; had: the library has the album's files already
              * @enum {string}
              */
-            state: "new" | "waiting" | "sure" | "unsure" | "unknown" | "had" | "filing" | "filed" | "failed" | "ignored";
+            state: "new" | "waiting" | "sure" | "unsure" | "unknown" | "had" | "filing" | "filed" | "undoing" | "failed" | "ignored";
             /** @description Why it is in this state */
             note: string;
             /** @description What its tags or folder name say */
@@ -8104,6 +8242,11 @@ export interface components {
         InboxGuess: {
             artistMbid: string;
             artist: string;
+            /** @description As MusicBrainz says: Group, Person…; with the country and the note, what tells two artists of one name apart */
+            artistType?: string;
+            artistCountry?: string;
+            /** @description MusicBrainz's note on the artist */
+            artistDisambiguation?: string;
             groupMbid: string;
             album: string;
             year: number;
@@ -9000,6 +9143,8 @@ export interface operations {
                 qualityId?: number;
                 /** @description A TMDB genre (phase 9) */
                 genre?: string;
+                /** @description misfit: only films whose file doesn't fit its profile */
+                fit?: "misfit";
                 sort?: "title" | "added" | "year" | "rating" | "size" | "status" | "quality" | "profile";
                 /** @description Sort direction; left out, each column starts in its own (v0.1.4) */
                 dir?: "asc" | "desc";
@@ -9843,7 +9988,7 @@ export interface operations {
     getAutopilotLog: {
         parameters: {
             query?: {
-                area?: "stalled" | "imports" | "subtitles" | "vpn" | "leftovers" | "fallback" | "disk";
+                area?: "stalled" | "imports" | "subtitles" | "vpn" | "leftovers" | "fallback" | "disk" | "size";
                 limit?: number;
             };
             header?: never;
@@ -14864,6 +15009,122 @@ export interface operations {
                 };
             };
             404: components["responses"]["Problem"];
+        };
+    };
+    fileSureFromMusicInbox: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Queued */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Job"];
+                };
+            };
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    fileFromMusicInbox: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    /** @description The picked guess's release group (its groupMbid), with artistMbid; neither: the look's best guess */
+                    groupMbid?: string;
+                    /** @description The picked guess's artist (its artistMbid) */
+                    artistMbid?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Queued */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Job"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    ignoreInMusicInbox: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    ignore: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Saved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InboxItem"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    undoMusicInboxFiling: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Undone */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        summary: string;
+                    };
+                };
+            };
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            410: components["responses"]["Problem"];
+            500: components["responses"]["Problem"];
+            503: components["responses"]["Problem"];
         };
     };
     listArtists: {

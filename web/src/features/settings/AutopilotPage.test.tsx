@@ -54,6 +54,7 @@ const start: AutopilotSettings = {
   leftovers: { mode: 'auto' },
   fallback: { mode: 'auto' },
   disk: { mode: 'auto', smallerBelowGb: 0, upgradesBelowGb: 0, pauseUpgrades: false },
+  size: { mode: 'auto' },
 }
 
 describe('Autopilot settings (137 W1-14)', () => {

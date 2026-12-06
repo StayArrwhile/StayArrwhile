@@ -531,6 +531,16 @@ type MigrateRun struct {
 	JobID         *int64
 }
 
+type MisfitFile struct {
+	FileID      int64
+	ReasonsJson string
+	CheckedAt   int64
+	AskedAt     int64
+	Kept        int64
+	SearchedAt  int64
+	SearchNote  string
+}
+
 type MusicInbox struct {
 	ID           int64
 	RootFolderID int64

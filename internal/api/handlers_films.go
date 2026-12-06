@@ -91,6 +91,7 @@ func (s *Server) filmDetail(ctx context.Context, f dbgen.Film) (apigen.FilmDetai
 	if f.FileID != nil {
 		if mf, err := s.DB.Q.GetMediaFile(ctx, *f.FileID); err == nil {
 			file := mediaFile(mf)
+			file.Fit = s.fileFit(ctx, mf.ID)
 			d.File = &file
 			ef := library.ExistingFromRow(mf)
 			d.CutoffMet = decision.CutoffMet(prof, &ef)
@@ -249,6 +250,9 @@ func (s *Server) ListFilms(w http.ResponseWriter, r *http.Request, params apigen
 	if params.Genre != nil {
 		q.Genre = *params.Genre
 	}
+	if params.Fit != nil && p.IsAdmin() {
+		q.Fit = string(*params.Fit) // whether files fit is the owner's and admins'
+	}
 	if !vf.Unlimited() {
 		q.CertFilter, q.Certs = true, users.AllowedCerts(vf.Country, vf.Limit)
 	}
@@ -267,7 +271,18 @@ func (s *Server) ListFilms(w http.ResponseWriter, r *http.Request, params apigen
 		s.fail(w, r, "count films", err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"items": rows, "total": total, "counts": counts, "nextSearchAt": s.nextMissingSearch(r.Context())})
+	misfits := 0
+	if p.IsAdmin() {
+		if misfits, err = s.Films.MisfitCount(r.Context(), q.CertFilter, q.Certs); err != nil {
+			s.fail(w, r, "count films", err)
+			return
+		}
+	} else {
+		for i := range rows {
+			rows[i].Misfit = false
+		}
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"items": rows, "total": total, "counts": counts, "misfits": misfits, "nextSearchAt": s.nextMissingSearch(r.Context())})
 }
 
 // ListFilmGenres implements GET /films/genres.
