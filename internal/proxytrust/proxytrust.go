@@ -43,8 +43,8 @@ func Split(s string) []string {
 	return strings.FieldsFunc(s, func(r rune) bool { return r == ',' || unicode.IsSpace(r) })
 }
 
-// Parse reads the entries: each an address (172.30.0.2, fd00::5) or a
-// range of proxies (172.30.0.0/28). Empty entries are skipped. It refuses,
+// Parse reads the entries: each an address (192.0.2.2, fd00::5) or a
+// range of proxies (192.0.2.0/28). Empty entries are skipped. It refuses,
 // in plain words, anything else, a range wider than a /8 (IPv4) or a /16
 // (IPv6, fc00::/7 allowed), and a list longer than MaxEntries.
 func Parse(entries []string) (List, error) {
@@ -93,17 +93,17 @@ func parseEntry(e string) (netip.Prefix, error) {
 	case p.Bits() == 0:
 		return p, everyAddress(e)
 	case p.Addr().Is4() && p.Bits() < widestIPv4, p.Addr().Is6() && p.Bits() < widestIPv6 && p != uniqueLocal:
-		return p, fmt.Errorf("%s is too wide to hold only proxies: a range can be at most a /8 for IPv4, or a /16 for IPv6; list your proxy's own address, such as 172.30.0.2", e)
+		return p, fmt.Errorf("%s is too wide to hold only proxies: a range can be at most a /8 for IPv4, or a /16 for IPv6; list your proxy's own address, such as 192.0.2.2", e)
 	}
 	return p, nil
 }
 
 func everyAddress(e string) error {
-	return fmt.Errorf("%s trusts every address, so anyone could claim to be anyone; list your proxy's own address, such as 172.30.0.2", e)
+	return fmt.Errorf("%s trusts every address, so anyone could claim to be anyone; list your proxy's own address, such as 192.0.2.2", e)
 }
 
 func notAnAddress(e string) error {
-	return fmt.Errorf("%q isn't an address or a range; write your proxy's address, such as 172.30.0.2, or a range that holds only proxies, such as 172.30.0.0/28", e)
+	return fmt.Errorf("%q isn't an address or a range; write your proxy's address, such as 192.0.2.2, or a range that holds only proxies, such as 192.0.2.0/28", e)
 }
 
 // Tidy trims the entries, drops empty ones and repeats, and writes those
