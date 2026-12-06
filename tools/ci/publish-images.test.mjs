@@ -20,8 +20,6 @@ import {
   manifestBytes,
   newer,
   platformsOf,
-  isNotFound,
-  readDigest,
   checkPlatforms,
   refsFor,
   REPO_URL,
@@ -118,6 +116,13 @@ test('images.yml: the tag publishes its own tags; X.Y and latest follow the publ
   // A manual run of a release copies what its tag's run published: it never builds.
   assert.match(publish, /REPUBLISH: \$\{\{ github\.event_name == 'workflow_dispatch' && inputs\.tag && '--republish-only' \|\| '' \}\}/)
   assert.match(publish, /--skip-if-current \$REPUBLISH/)
+  // Without Docker Hub's sign-in a release fails, publishing nothing; only the Nightly goes to ghcr.io alone.
+  const hubStep = (job) => job.slice(job.indexOf('- name: Sign in to Docker Hub'), job.indexOf('- name:', job.indexOf('- name: Sign in to Docker Hub') + 10))
+  assert.match(hubStep(publish), /if \[ "\$TRACK" != nightly \]; then\s+echo "::error::[^"]*nothing was published[^"]*"\s+exit 1\s+fi\s+echo "::notice::Docker Hub is skipped/)
+  assert.match(hubStep(follow), /then\s+echo "::error::[^"]*nothing was moved[^"]*"\s+exit 1\s+fi/)
+  assert.doesNotMatch(hubStep(follow), /registries=ghcr"/)
+  // The first publish's registry reads may ask GitHub's API whether the package is there, with the job's token.
+  for (const job of [publish, follow]) assert.match(job, /GH_TOKEN: \$\{\{ github\.token \}\}/)
   // It asks GitHub that the release is published (a draft can't be seen with contents: read), and moves nothing back unless by hand.
   assert.match(follow, /gh release view "\$VERSION" -R "\$GITHUB_REPOSITORY" --json isDraft --jq \.isDraft/)
   assert.match(follow, /if \[ "\$draft" != false \]; then[\s\S]*?exit 1/)
@@ -257,53 +262,6 @@ test("every container that writes into the work folder runs as this user (on Lin
   // tool() adds asThisUser() to its docker array; the key's generation passes it itself.
   assert.match(src, /const docker = \['run'[^\n]*\n[\s\S]{0,200}docker\.push\(\.\.\.asThisUser\(\)\)/)
   assert.match(mounts[1], /\.\.\.asThisUser\(\), '-v', `\$\{work\}:\/w`/)
-})
-
-test("a registry's answer: '' only for a tag that isn't there; anything unread stops the run", () => {
-  const D = `sha256:${'d'.repeat(64)}`
-  const ref = 'ghcr.io/stayarrwhile/stayarrwhile:v0.4.5'
-  assert.equal(readDigest({ status: 0, stdout: JSON.stringify({ digest: D, manifests: [] }) }, ref), D)
-  // Each registry's "no such tag": buildx's line for the reference, and the registries' error codes.
-  const dryRef = 'localhost:44507/dockerhub/stayarrwhile/stayarrwhile:v0.4.5-rehearsal'
-  for (const [stderr, r] of [
-    [`ERROR: ${ref}: not found`, ref],
-    [`ERROR: ${ref}: not found\n`, ref],
-    ['ERROR: docker.io/stayarrwhile/stayarrwhile:v0.4.5: not found', 'docker.io/stayarrwhile/stayarrwhile:v0.4.5'],
-    [`ERROR: ${dryRef}: not found`, dryRef],
-    ['ERROR: unexpected status from HEAD request to https://ghcr.io/v2/stayarrwhile/stayarrwhile/manifests/v0.4.5: MANIFEST_UNKNOWN: manifest unknown', ref],
-    ['ERROR: failed to resolve: NAME_UNKNOWN: repository name not known to registry', ref],
-  ]) {
-    assert.equal(isNotFound(stderr, r), true, stderr)
-    assert.equal(readDigest({ status: 1, stderr }, r), '', stderr)
-  }
-  // Anything else that merely says "not found", or names another reference,
-  // is not the registry saying so: it stops the run like any error.
-  for (const stderr of [
-    'sh: docker: command not found',
-    'sh: 1: docker: not found',
-    'ERROR: failed to authorize: failed to fetch anonymous token: unexpected status from GET request to https://ghcr.io/token: 404 Not Found',
-    'Error: not found',
-    'ERROR: ghcr.io/stayarrwhile/stayarrwhile:v0.4.4: not found',
-    'ERROR: ghcr.io/stayarrwhile/stayarrwhile:v0.4.5-rc.1: not found',
-    'ERROR: something about manifest unknown, in lower case',
-    'ERROR: MANIFEST_UNKNOWNISH',
-  ]) {
-    assert.equal(isNotFound(stderr, ref), false, stderr)
-    assert.throws(() => readDigest({ status: 1, stderr }, ref), /couldn't read .*: run this again/, stderr)
-  }
-  // A registry that didn't answer, a refused sign-in or an answer with no
-  // digest never reads as "not published": that would build the release
-  // again and move vX.Y.Z after its zips named the old digest.
-  for (const r of [
-    { status: 1, stderr: 'ERROR: failed to do request: Head "https://ghcr.io/v2/...": dial tcp: i/o timeout' },
-    { status: 1, stderr: 'ERROR: unexpected status from HEAD request: 401 Unauthorized' },
-    { status: 1, stderr: 'ERROR: toomanyrequests: rate limit' },
-    { status: 1, stderr: '' },
-    { status: 0, stdout: '' },
-    { status: 0, stdout: '{"mediaType":"application/vnd.oci.image.index.v1+json"}' },
-  ]) {
-    assert.throws(() => readDigest(r, ref), /couldn't read .*: run this again|names no digest/, JSON.stringify(r))
-  }
 })
 
 test('a release already published is copied, never built again, and signed only where it does not check', () => {

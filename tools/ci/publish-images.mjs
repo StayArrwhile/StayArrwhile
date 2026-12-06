@@ -62,6 +62,10 @@ import { appendFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from
 import { homedir, tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+// What a registry's answer means: a digest, "no such tag", or a stop (tools/ci/registry-read.mjs).
+import { isNotFound, readDigest } from './registry-read.mjs'
+
+export { isNotFound, readDigest }
 
 const here = dirname(fileURLToPath(import.meta.url))
 const ROOT = join(here, '..', '..')
@@ -262,52 +266,10 @@ function tryRun(cmd, args) {
   }
 }
 
-/**
- * Whether imagetools inspect's stderr is the registry saying a reference
- * isn't there: its error code (MANIFEST_UNKNOWN, NAME_UNKNOWN), or the line
- * buildx words it in, "ERROR: <the reference>: not found" (Docker Hub,
- * ghcr.io and registry:2 alike). Nothing else that merely says "not found"
- * counts: a shell's "docker: not found", a token endpoint's "404 Not Found".
- */
-export function isNotFound(stderr, ref) {
-  // The reference as buildx prints it: the same name and tag, its registry
-  // and path written out (docker.io/... for Docker Hub).
-  const name = ref.split('/').at(-1).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-  const line = new RegExp(`^(ERROR: )?(\\S*/)?${name}: not found$`)
-  return stderr
-    .split(/\r?\n/)
-    .map((l) => l.trim())
-    .some((l) => /(^|[\s:])(MANIFEST_UNKNOWN|NAME_UNKNOWN)(:|\s|$)/.test(l) || line.test(l))
-}
-
-/**
- * The manifest list digest a reference names, from imagetools inspect's
- * result ({ status, stdout, stderr }): '' only when the registry says there
- * is no such tag. Anything else it can't read (a registry that didn't
- * answer, a refused sign-in, an answer with no digest) throws: read as "not
- * published", a re-run would build the release again and move its tag to a
- * new digest after its zips named the old one.
- */
-export function readDigest({ status, stdout = '', stderr = '' }, ref) {
-  if (status !== 0) {
-    if (isNotFound(stderr, ref)) return ''
-    const why = stderr.trim().split('\n').at(-1) || `exit ${status}`
-    throw new Error(`couldn't read ${ref} from its registry (${why}); nothing was changed: run this again`)
-  }
-  let digest
-  try {
-    digest = JSON.parse(stdout).digest
-  } catch {
-    digest = undefined
-  }
-  if (!/^sha256:[0-9a-f]{64}$/.test(digest ?? '')) throw new Error(`${ref}: the registry's answer names no digest`)
-  return digest
-}
-
 /** The digest a reference names in its registry, '' when there is no such tag (readDigest). */
 function digestAt(ref) {
   const r = spawnSync('docker', ['buildx', 'imagetools', 'inspect', '--format', '{{json .Manifest}}', ref], { cwd: ROOT, encoding: 'utf8' })
-  return readDigest({ status: r.status ?? 1, stdout: r.stdout ?? '', stderr: r.stderr ?? `${r.error ?? ''}` }, ref)
+  return readDigest({ status: r.status ?? 1, stdout: r.stdout ?? '', stderr: r.stderr ?? `${r.error ?? ''}` }, ref, { log: say })
 }
 
 /** On Linux, a container runs as this user, so it can use the files this user made (and nobody else can). */
