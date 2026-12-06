@@ -55,6 +55,7 @@ describe('a file that doesn’t fit its profile', () => {
     expect(binWords({ recycleBin: '', recycleDays: 7 })).toMatch(
       /No recycle bin is set.*waits for you in Needs you/,
     )
+    expect(binWords({ recycleBin: '/media/_recycle', recycleDays: 1 })).toMatch(/for 1 day.$/)
     expect(binWords(undefined)).toBe('')
   })
 

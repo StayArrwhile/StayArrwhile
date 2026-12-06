@@ -9,9 +9,8 @@ export type FileFit = Schemas['FileFit']
 export type FitReplaced = Schemas['FitReplaced']
 export type ReplaceInfo = Schemas['ReplaceInfo']
 
-/** What a Replace dialog searches over: a film, or a series' episode or season. */
-export type ReplaceTarget =
-  { kind: 'film'; id: number } | { kind: 'series'; id: number; episodeId?: number; season?: number }
+/** What a Replace dialog searches over: a film's file, or an episode's. */
+export type ReplaceTarget = { kind: 'film'; id: number } | { kind: 'series'; id: number; episodeId: number }
 
 export const fitKeys = {
   replace: (t: ReplaceTarget, lower: boolean) => ['fit', 'replace', t, lower] as const,
@@ -34,15 +33,18 @@ export const replaceSearchQuery = (t: ReplaceTarget, lower: boolean, enabled: bo
         api.GET('/series/{id}/releases', {
           params: {
             path: { id: t.id },
-            query: { episodeId: t.episodeId, season: t.season, replace: true, lower },
+            query: { episodeId: t.episodeId, replace: true, lower },
           },
         }),
       )
       return { decisions: r.decisions, replace: r.replace, label: r.label }
     },
     enabled,
-    staleTime: 5 * 60_000,
-    gcTime: 10 * 60_000,
+    // Each dialog searches afresh: the server keeps one replace search per
+    // film or series for the grab, so another dialog's results, kept here,
+    // would offer a copy the grab no longer knows.
+    staleTime: 0,
+    gcTime: 0,
     retry: false,
   })
 

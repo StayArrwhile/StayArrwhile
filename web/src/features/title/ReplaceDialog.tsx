@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
 import { replaceSearchQuery, useReplaceGrab, type FileFit, type ReplaceTarget } from '@/api/fit'
+import { qualitiesQuery } from '@/api/films'
 import { Button } from '@/components/primitives'
 import { Pill, Sheet, Skeleton, SwitchLine } from '@/components/v2'
 import { InlineProblem } from '@/features/shell/ErrorPanel'
@@ -36,9 +37,20 @@ export function ReplaceDialog({
   const search = useQuery(replaceSearchQuery(target, lower, true))
   const grab = useReplaceGrab(target)
   const cancel = useRef<HTMLButtonElement>(null)
-  const fileRes = base.data?.replace?.resolution ?? 0
+  // This file's own resolution, from its quality: what "lower" is measured
+  // against (the server's, when the quality isn't listed).
+  const { data: qualities } = useQuery(qualitiesQuery)
+  const fileRes =
+    qualities?.find((q) => q.name === file.quality)?.resolution ?? base.data?.replace?.resolution ?? 0
   const lowerTo = base.data?.replace?.lowerTo ?? 0
-  const pick = search.data?.decisions.find((d) => d.recommended && d.rejections.length === 0)
+  // Only a release the search took as a copy that fits (never an ordinary
+  // upgrade it would also recommend): the grab refuses anything else.
+  const pick = search.data?.decisions.find((d) => d.recommended && d.rejections.length === 0 && d.replace)
+  const again = () => {
+    grab.reset()
+    void base.refetch()
+    void search.refetch()
+  }
   const closest = search.data?.decisions[0]?.rejections[0]?.message
   const info = search.data?.replace
   const lowerCopy = pick && fileRes > 0 && pick.quality.resolution < fileRes
@@ -67,7 +79,11 @@ export function ReplaceDialog({
               )
             }
           >
-            {pick ? `Replace with this ${lowerCopy ? 'lower-quality ' : ''}copy` : 'Nothing to grab'}
+            {search.isPending
+              ? 'Searching…'
+              : pick
+                ? `Replace with this ${lowerCopy ? 'lower-quality ' : ''}copy`
+                : 'Nothing to grab'}
           </Button>
         </div>
       }
@@ -139,11 +155,25 @@ export function ReplaceDialog({
                   {' '}
                   Allowing one step down, to {resWords(lowerTo)}, may find one.
                 </span>
-              ) : null}
+              ) : (
+                <span className="text-text-2">
+                  {' '}
+                  You can keep this file as it is (Keep this file), or move the title to a profile it fits.
+                </span>
+              )}
             </p>
           )}
         </div>
-        <InlineProblem error={grab.error} />
+        {grab.error ? (
+          <div className="flex flex-col gap-2">
+            <InlineProblem error={grab.error} />
+            <div>
+              <Button variant="secondary" size="sm" onClick={again}>
+                Search again
+              </Button>
+            </div>
+          </div>
+        ) : null}
       </div>
     </Sheet>
   )

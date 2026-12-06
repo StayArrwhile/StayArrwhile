@@ -93,7 +93,7 @@ export function SeriesPage() {
   const setSort = (v: Sort) => setUrlSort({ key: v, dir: 'asc' })
   const [profileId, setProfileId] = useState<number | undefined>()
   // v0.4.5: series with an episode file that doesn't fit their profile.
-  const misfit = linked.fit === 'misfit'
+  const misfit = admin && linked.fit === 'misfit' // whether files fit is the owner's and admins'
   const setMisfit = (on: boolean) => setAddress({ fit: on ? 'misfit' : undefined })
   const { data: profiles } = useQuery({ ...profilesQuery, enabled: admin })
   const setAddress = (patch: Record<string, unknown>) =>

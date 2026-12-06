@@ -52,6 +52,7 @@ export function binWords(info?: Pick<ReplaceInfo, 'recycleBin' | 'recycleDays'>)
   if (!info) return ''
   if (!info.recycleBin)
     return "No recycle bin is set in Media management, so once it's in, the import waits for you in Needs you before your current file goes."
-  const howLong = info.recycleDays > 0 ? `for ${info.recycleDays} days` : 'until you empty it'
+  const days = info.recycleDays
+  const howLong = days > 0 ? `for ${days} ${days === 1 ? 'day' : 'days'}` : 'until you empty it'
   return `Once it's in, your current file goes to the recycle bin (${info.recycleBin}) ${howLong}.`
 }

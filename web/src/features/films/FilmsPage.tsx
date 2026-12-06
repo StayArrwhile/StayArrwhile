@@ -105,15 +105,16 @@ export function FilmsPage() {
     sort: 'added',
     state: linked.state,
     genre: linked.genre,
-    fit: linked.fit,
+    fit: admin ? linked.fit : undefined, // whether files fit is the owner's and admins'
   })
   // The address can change under the page (a row's "See all", then Back):
   // the filter follows it.
-  const address = `${linked.state ?? ''}|${linked.genre ?? ''}|${linked.fit ?? ''}`
+  const linkedFit = admin ? linked.fit : undefined
+  const address = `${linked.state ?? ''}|${linked.genre ?? ''}|${linkedFit ?? ''}`
   const [seen, setSeen] = useState(address)
   if (seen !== address) {
     setSeen(address)
-    setFilter((f) => ({ ...f, state: linked.state, genre: linked.genre, fit: linked.fit }))
+    setFilter((f) => ({ ...f, state: linked.state, genre: linked.genre, fit: linkedFit }))
   }
   // The sort lives in the address (?sort=title&dir=desc), so it survives a
   // reload and the menu and the headings agree (field-notes item 19).

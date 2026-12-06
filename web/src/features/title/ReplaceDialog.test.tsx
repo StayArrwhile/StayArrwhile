@@ -8,13 +8,17 @@ import { ReplaceDialog } from './ReplaceDialog'
 
 // A stand-in server: the replace search (a 1080p BluRay fits only when one
 // step down is allowed), and the grabs. The file's resolution and how far
-// one step down goes are what the server says (resolution 0: not known).
+// one step down goes are what the server says (resolution 0: not known);
+// decisions, when set, are what every search answers; grabError fails the
+// next grab.
 const server = vi.hoisted(() => ({
   searches: [] as boolean[],
   grabs: [] as Array<{ guid: string }>,
   resolution: 2160,
   lowerTo: 1080,
   recycleDays: 7,
+  decisions: undefined as unknown[] | undefined,
+  grabError: false,
 }))
 
 const bluray = {
@@ -27,6 +31,7 @@ const bluray = {
   },
   quality: { id: 7, name: 'Bluray-1080p', source: 'bluray', resolution: 1080, modifier: '' },
   recommended: true,
+  replace: true,
   rejections: [] as Array<{ code: string; message: string }>,
 }
 
@@ -45,7 +50,7 @@ vi.mock('@/api/fit', async () => {
           }
           return {
             label: '',
-            decisions: [lower ? bluray : held],
+            decisions: server.decisions ?? [lower ? bluray : held],
             replace: {
               lower,
               resolution: server.resolution,
@@ -60,9 +65,31 @@ vi.mock('@/api/fit', async () => {
       rq.useMutation({
         mutationFn: (b: { guid: string }) => {
           server.grabs.push(b)
+          if (server.grabError) {
+            server.grabError = false
+            return Promise.reject(
+              new Error('This release is no longer in the search results. Run the search again.'),
+            )
+          }
           return Promise.resolve({})
         },
       }),
+  }
+})
+
+vi.mock('@/api/films', async (importOriginal) => {
+  const rq = await import('@tanstack/react-query')
+  const real = await importOriginal<typeof import('@/api/films')>()
+  return {
+    ...real,
+    qualitiesQuery: rq.queryOptions({
+      queryKey: ['qualities'],
+      queryFn: () =>
+        Promise.resolve([
+          { id: 18, name: 'WEBDL-2160p', resolution: 2160 },
+          { id: 0, name: 'Unknown', resolution: 0 },
+        ]),
+    }),
   }
 })
 
@@ -135,5 +162,91 @@ describe('Replace with a copy that fits: no step down to offer', () => {
     server.resolution = 2160
     server.lowerTo = 1080
     server.recycleDays = 7
+  })
+})
+
+describe('Replace with a copy that fits: what it offers', () => {
+  it('measures lower against this file’s own quality, whatever the search says of others', async () => {
+    // An episode of a series whose other file that doesn't fit is 720p.
+    server.resolution = 720
+    server.lowerTo = 480
+    server.decisions = [{ ...bluray, candidate: { ...bluray.candidate, guid: 'g-1080' } }]
+    render(
+      wrap(
+        <ReplaceDialog
+          target={{ kind: 'series', id: 1, episodeId: 3 }}
+          name="Undertow S01E03"
+          file={{ ...file, fit: null }}
+          onClose={() => {}}
+        />,
+      ),
+    )
+    expect(await screen.findByText('A lower quality: 1080p instead of 2160p')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Replace with this lower-quality copy' })).toBeTruthy()
+    server.resolution = 2160
+    server.lowerTo = 1080
+    server.decisions = undefined
+  })
+
+  it('never picks a release the search didn’t take as a copy that fits', async () => {
+    server.decisions = [{ ...bluray, replace: false }]
+    render(
+      wrap(
+        <ReplaceDialog
+          target={{ kind: 'film', id: 3 }}
+          name="Northlight (2024)"
+          file={file}
+          onClose={() => {}}
+        />,
+      ),
+    )
+    expect(await screen.findByText(/Nothing that fits was found/)).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Nothing to grab' })).toHaveProperty('disabled', true)
+    server.decisions = undefined
+  })
+
+  it('says it is searching, and offers Search again when the grab is refused', async () => {
+    server.decisions = [bluray]
+    server.grabError = true
+    render(
+      wrap(
+        <ReplaceDialog
+          target={{ kind: 'film', id: 4 }}
+          name="Northlight (2024)"
+          file={file}
+          onClose={() => {}}
+        />,
+      ),
+    )
+    expect(screen.getByRole('button', { name: 'Searching…' })).toHaveProperty('disabled', true)
+    await userEvent.click(await screen.findByRole('button', { name: 'Replace with this lower-quality copy' }))
+    expect(await screen.findByText(/Run the search again/)).toBeTruthy()
+    const before = server.searches.length
+    await userEvent.click(screen.getByRole('button', { name: 'Search again' }))
+    await waitFor(() => expect(server.searches.length).toBeGreaterThan(before))
+    expect(screen.queryByText(/Run the search again/)).toBeNull()
+    server.decisions = undefined
+  })
+
+  it('gives a next step when nothing fits and there is no step down', async () => {
+    server.lowerTo = 0
+    server.decisions = []
+    render(
+      wrap(
+        <ReplaceDialog
+          target={{ kind: 'film', id: 5 }}
+          name="Northlight (2024)"
+          file={file}
+          onClose={() => {}}
+        />,
+      ),
+    )
+    expect(
+      await screen.findByText(
+        /keep this file as it is \(Keep this file\), or move the title to a profile it fits/,
+      ),
+    ).toBeTruthy()
+    server.lowerTo = 1080
+    server.decisions = undefined
   })
 })
