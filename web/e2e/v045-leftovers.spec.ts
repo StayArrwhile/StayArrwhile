@@ -88,22 +88,22 @@ test('Left in the download folder: a waiting leftover says why, and Remove all s
     // The look the button made (a look from the last two minutes is reused).
     expect((await leftovers(page, false)).checkedAt, 'Look again looked').toBeGreaterThan(before)
 
-    // Remove all imported keeps it, and says why, in words. Only when it's
-    // the lane's one imported leftover: the button removes every one that
-    // may go, and another spec's aren't this spec's to remove.
+    // Remove all imported keeps it, and says why, in words. The button
+    // removes every imported leftover that may go, and other specs' aren't
+    // this spec's to remove; but every file the fakes write is dated by the
+    // real clock, ahead of the server's, so in a lane every imported
+    // leftover waits and the button removes none. Said first, so a lane
+    // where that stops being true fails here rather than losing files.
     const imported = (await leftovers(page)).items.filter((l) => l.kind === 'imported')
-    if (imported.length === 1) {
-      await section.getByRole('button', { name: /^Remove all imported/ }).click()
-      const said = section.getByRole('status').filter({ hasText: 'Nothing removed yet' })
-      await expect(said).toContainText(`${mine!.name}: ${mine!.wait}.`)
-      await expect(section).not.toContainText('Freed 0 B')
-      await expect(row).toBeVisible()
-    } else {
-      test.info().annotations.push({
-        type: 'skipped step',
-        description: `Remove all imported: ${imported.length} imported leftovers in this lane, not only this spec's`,
-      })
-    }
+    expect(
+      imported.filter((l) => !l.wait).map((l) => l.name),
+      'imported leftovers that may go now (Remove all imported would delete them)',
+    ).toEqual([])
+    await section.getByRole('button', { name: /^Remove all imported/ }).click()
+    const said = section.getByRole('status').filter({ hasText: 'Nothing removed yet' })
+    await expect(said).toContainText(`${mine!.name}: ${mine!.wait}.`)
+    await expect(section).not.toContainText('Freed 0 B')
+    await expect(row).toBeVisible()
     await axe(page, '/activity with a waiting leftover')
 
     // Its own Remove asks first and doesn't wait.
