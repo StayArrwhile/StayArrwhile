@@ -54,7 +54,7 @@ func TestSwappedEpisodesSwapNames(t *testing.T) {
 	r.wantNamed(t, 3, 2)
 	r.wantNamed(t, 2, 3)
 	for n, was := range map[int]int{3: 2, 2: 3} {
-		if got, want := contents(r.srt(n)), fmt.Sprintf("subtitle of file %d", was); got != want {
+		if got, want := fileText(r.srt(n)), fmt.Sprintf("subtitle of file %d", was); got != want {
 			t.Errorf("%s holds %q, want %q", filepath.Base(r.srt(n)), got, want)
 		}
 		if got := r.subtitleOnRecord(r.ids[was]); got != r.srt(n) {
@@ -110,16 +110,16 @@ func TestALoopThatCantFinishPutsTheFileBack(t *testing.T) {
 			r.settle(t)
 			if refusals == 1 {
 				for _, n := range []int{2, 3} {
-					if id, path := r.holds(5 - n); id != r.ids[n] || filepath.FromSlash(path) != r.name(n) || contents(r.name(n)) != fmt.Sprintf("episode file %d", n) {
-						t.Errorf("file %d is on record at %s, holding %q at its old name: want it back there", r.ids[n], filepath.Base(path), contents(r.name(n)))
+					if id, path := r.holds(5 - n); id != r.ids[n] || filepath.FromSlash(path) != r.name(n) || fileText(r.name(n)) != fmt.Sprintf("episode file %d", n) {
+						t.Errorf("file %d is on record at %s, holding %q at its old name: want it back there", r.ids[n], filepath.Base(path), fileText(r.name(n)))
 					}
 				}
 				r.noTemporaryNames(t)
 			} else {
 				var path string
 				_ = r.w.h.app.DB.SQL.QueryRow(`SELECT path FROM media_files WHERE id = ?`, r.ids[2]).Scan(&path)
-				if !strings.HasPrefix(filepath.Base(path), "stayarr-renumbering-") || contents(filepath.FromSlash(path)) != "episode file 2" {
-					t.Errorf("file %d is on record at %s, holding %q: want it waiting under its temporary name", r.ids[2], path, contents(filepath.FromSlash(path)))
+				if !strings.HasPrefix(filepath.Base(path), "stayarr-renumbering-") || fileText(filepath.FromSlash(path)) != "episode file 2" {
+					t.Errorf("file %d is on record at %s, holding %q: want it waiting under its temporary name", r.ids[2], path, fileText(filepath.FromSlash(path)))
 				}
 			}
 			if m := r.marks(t); m != 2 {
@@ -164,14 +164,14 @@ func TestASidecarThatCantFollowKeepsItsVideoWhereItIs(t *testing.T) {
 		r.dump(t)
 	}
 	for _, n := range []int{2, 3} {
-		if got, want := contents(r.name(n)), fmt.Sprintf("episode file %d", n); got != want {
+		if got, want := fileText(r.name(n)), fmt.Sprintf("episode file %d", n); got != want {
 			t.Errorf("%s holds %q, want %q (kept)", filepath.Base(r.name(n)), got, want)
 		}
-		if got, want := contents(r.srt(n)), fmt.Sprintf("subtitle of file %d", n); got != want {
+		if got, want := fileText(r.srt(n)), fmt.Sprintf("subtitle of file %d", n); got != want {
 			t.Errorf("beside %s sits %s holding %q, want its own %q", filepath.Base(r.name(n)), filepath.Base(r.srt(n)), got, want)
 		}
 	}
-	if contents(r.srt(4)) != "stray" {
+	if fileText(r.srt(4)) != "stray" {
 		t.Errorf("the stray subtitle was changed")
 	}
 	if m := r.marks(t); m != 2 {
@@ -189,7 +189,7 @@ func TestASidecarThatCantFollowKeepsItsVideoWhereItIs(t *testing.T) {
 	r.wantNamed(t, 3, 2)
 	r.wantNamed(t, 4, 3)
 	for n, was := range map[int]int{3: 2, 4: 3} {
-		if got, want := contents(r.srt(n)), fmt.Sprintf("subtitle of file %d", was); got != want {
+		if got, want := fileText(r.srt(n)), fmt.Sprintf("subtitle of file %d", was); got != want {
 			t.Errorf("%s holds %q, want %q", filepath.Base(r.srt(n)), got, want)
 		}
 		if got := r.subtitleOnRecord(r.ids[was]); got != r.srt(n) {
@@ -241,7 +241,7 @@ func TestAStopBetweenRenameAndRecordIsFinished(t *testing.T) {
 			if id, path := r.holds(4); id != r.ids[3] || filepath.FromSlash(path) != r.name(4) {
 				t.Errorf("S01E04 is on record as file %d at %s; its file is at %s", id, filepath.Base(path), filepath.Base(r.name(4)))
 			}
-			if got := contents(r.srt(4)); got != "subtitle of file 3" {
+			if got := fileText(r.srt(4)); got != "subtitle of file 3" {
 				t.Errorf("%s holds %q, want old E03's subtitle, which followed", filepath.Base(r.srt(4)), got)
 			}
 			if got := r.subtitleOnRecord(r.ids[3]); got != r.srt(4) {
@@ -278,11 +278,11 @@ func TestARecordFailurePutsTheFileBack(t *testing.T) {
 		r.dump(t)
 	}
 	for _, n := range []int{2, 3} {
-		if got, want := contents(r.name(n)), fmt.Sprintf("episode file %d", n); got != want {
+		if got, want := fileText(r.name(n)), fmt.Sprintf("episode file %d", n); got != want {
 			t.Errorf("%s holds %q, want %q (put back)", filepath.Base(r.name(n)), got, want)
 		}
 	}
-	if got := contents(r.srt(3)); got != "subtitle of file 3" {
+	if got := fileText(r.srt(3)); got != "subtitle of file 3" {
 		t.Errorf("%s holds %q, want it put back", filepath.Base(r.srt(3)), got)
 	}
 	if got := r.subtitleOnRecord(r.ids[3]); got != r.srt(3) {
@@ -311,8 +311,8 @@ func TestATwoEpisodeFileFollowsASplitAndItsReturn(t *testing.T) {
 	r.refresh(t, splitPilot())
 	r.settle(t)
 	r.wantNamed(t, 5, 4)
-	if want := filepath.Join(r.season, "Undertow - S01E03-E04.mkv"); contents(want) != "episodes 2 and 3" || at() != want {
-		t.Errorf("the two-episode file: %s holds %q, on record at %s", filepath.Base(want), contents(want), at())
+	if want := filepath.Join(r.season, "Undertow - S01E03-E04.mkv"); fileText(want) != "episodes 2 and 3" || at() != want {
+		t.Errorf("the two-episode file: %s holds %q, on record at %s", filepath.Base(want), fileText(want), at())
 	}
 	r.refresh(t, reordered(nil))
 	r.settle(t)
@@ -320,8 +320,8 @@ func TestATwoEpisodeFileFollowsASplitAndItsReturn(t *testing.T) {
 		r.dump(t)
 	}
 	r.wantNamed(t, 4, 4)
-	if contents(multi) != "episodes 2 and 3" || at() != multi {
-		t.Errorf("the two-episode file after TMDB took the split back: %s holds %q, on record at %s", filepath.Base(multi), contents(multi), at())
+	if fileText(multi) != "episodes 2 and 3" || at() != multi {
+		t.Errorf("the two-episode file after TMDB took the split back: %s holds %q, on record at %s", filepath.Base(multi), fileText(multi), at())
 	}
 	if m := r.marks(t); m != 0 {
 		t.Errorf("%d marks left, want 0", m)
@@ -356,11 +356,11 @@ func TestAFileMovedToAnotherSeasonTakesEverythingNamedAfterIt(t *testing.T) {
 	want := filepath.Join(s2dir, "Undertow - S02E09")
 	var path string
 	_ = r.w.h.app.DB.SQL.QueryRow(`SELECT path FROM media_files WHERE id = ?`, r.ids[6]).Scan(&path)
-	if contents(want+".mkv") != "episode file 6" || filepath.FromSlash(path) != want+".mkv" {
-		t.Errorf("the moved episode's file: %s holds %q, on record at %s", want+".mkv", contents(want+".mkv"), path)
+	if fileText(want+".mkv") != "episode file 6" || filepath.FromSlash(path) != want+".mkv" {
+		t.Errorf("the moved episode's file: %s holds %q, on record at %s", want+".mkv", fileText(want+".mkv"), path)
 	}
-	if contents(want+".en.srt") != "subtitle of file 6" || contents(want+"-thumb.jpg") != "thumb of file 6" {
-		t.Errorf("its subtitle (%q) and artwork (%q) didn't follow", contents(want+".en.srt"), contents(want+"-thumb.jpg"))
+	if fileText(want+".en.srt") != "subtitle of file 6" || fileText(want+"-thumb.jpg") != "thumb of file 6" {
+		t.Errorf("its subtitle (%q) and artwork (%q) didn't follow", fileText(want+".en.srt"), fileText(want+"-thumb.jpg"))
 	}
 	if left, _ := os.ReadDir(r.season); len(left) != 0 {
 		t.Errorf("%d files left in Season 01, want none", len(left))
@@ -411,9 +411,9 @@ func TestAnimeAbsoluteNamesFollowASplitInAnEarlierSeason(t *testing.T) {
 			t.Fatal(err)
 		}
 		want := filepath.Join(r.root, fmt.Sprintf("Season %02d", s), fmt.Sprintf("Undertow - %03d.mkv", abs))
-		if filepath.FromSlash(path) != want || !strings.HasPrefix(contents(want), fmt.Sprintf("S%02dE", s)) {
+		if filepath.FromSlash(path) != want || !strings.HasPrefix(fileText(want), fmt.Sprintf("S%02dE", s)) {
 			t.Errorf("S%02dE%02d is absolute %03d now, but its file is on record at %s (and %s holds %q)", s, n, abs, filepath.Base(path),
-				filepath.Base(want), contents(want))
+				filepath.Base(want), fileText(want))
 		}
 	}
 	if err := rows.Err(); err != nil {
@@ -448,7 +448,7 @@ func TestARenumberedFileKeepsItsQualityInTheDefaultName(t *testing.T) {
 		names = append(names, e.Name())
 	}
 	if !strings.Contains(filepath.Base(path), "S01E03") || !strings.Contains(filepath.Base(path), "The Lamp Room") ||
-		contents(filepath.FromSlash(path)) != "episode file 2" || len(names) != 1 {
+		fileText(filepath.FromSlash(path)) != "episode file 2" || len(names) != 1 {
 		t.Errorf("the file is on record at %s, and Season 01 holds %v", filepath.Base(path), names)
 	}
 	t.Logf("renamed to %s", filepath.Base(path))

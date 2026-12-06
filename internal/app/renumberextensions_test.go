@@ -44,7 +44,7 @@ func TestASeasonOfMixedExtensionsIsRenamedInOneGo(t *testing.T) {
 	r.refresh(t, splitPilot())
 	r.settle(t)
 	for _, n := range []int{2, 3, 4, 5} {
-		if got, want := contents(r.named(n+1, exts[n])), fmt.Sprintf("episode file %d", n); got != want {
+		if got, want := fileText(r.named(n+1, exts[n])), fmt.Sprintf("episode file %d", n); got != want {
 			t.Errorf("%s holds %q, want %q", filepath.Base(r.named(n+1, exts[n])), got, want)
 		}
 	}
@@ -69,10 +69,10 @@ func TestASwapAcrossExtensionsSwapsNames(t *testing.T) {
 	if t.Failed() {
 		r.dump(t)
 	}
-	if got := contents(r.named(3, ".mp4")); got != "episode file 2" {
+	if got := fileText(r.named(3, ".mp4")); got != "episode file 2" {
 		t.Errorf("S01E03.mp4 holds %q, want old E02's file", got)
 	}
-	if got := contents(r.named(2, ".mkv")); got != "episode file 3" {
+	if got := fileText(r.named(2, ".mkv")); got != "episode file 3" {
 		t.Errorf("S01E02.mkv holds %q, want old E03's file", got)
 	}
 	r.noTemporaryNames(t)
@@ -105,7 +105,7 @@ func TestAnotherEpisodesVideoInTheWayIsNeverToBeDeleted(t *testing.T) {
 				t.Fatal(err)
 			}
 			r.settle(t)
-			if got := contents(r.named(2, ".mp4")); got != "episode file 2" {
+			if got := fileText(r.named(2, ".mp4")); got != "episode file 2" {
 				t.Errorf("S01E02.mp4 holds %q, want it kept", got)
 			}
 			c := r.renumberCheck(t)
@@ -233,7 +233,7 @@ func TestARecordInAnotherCaseIsStillAnotherEpisodesVideo(t *testing.T) {
 		t.Fatal(err)
 	}
 	r.settle(t)
-	if got := contents(r.named(2, ".mp4")); got != "episode file 2" {
+	if got := fileText(r.named(2, ".mp4")); got != "episode file 2" {
 		t.Errorf("S01E02.mp4 holds %q, want it kept", got)
 	}
 	r.otherEpisodesVideoSaid(t)

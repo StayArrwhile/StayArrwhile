@@ -149,8 +149,8 @@ func (r *renumberWorld) renamedLines(t *testing.T) int {
 	return r.count(t, `SELECT count(*) FROM history WHERE series_id = ? AND event = 'renamed'`, r.sid)
 }
 
-// contents is a file's text, or "<the error>".
-func contents(p string) string {
+// fileText is a file's text, or "<the error>".
+func fileText(p string) string {
 	b, err := os.ReadFile(p)
 	if err != nil {
 		return "<" + err.Error() + ">"
@@ -163,7 +163,7 @@ func (r *renumberWorld) dump(t *testing.T) {
 	t.Helper()
 	entries, _ := os.ReadDir(r.season)
 	for _, e := range entries {
-		t.Logf("  on disk: %-40s %q", e.Name(), contents(filepath.Join(r.season, e.Name())))
+		t.Logf("  on disk: %-40s %q", e.Name(), fileText(filepath.Join(r.season, e.Name())))
 	}
 	rows, err := r.w.h.app.DB.SQL.Query(`SELECT e.episode_number, e.title, coalesce(mf.id, 0), coalesce(mf.path, '') FROM episodes e
 		LEFT JOIN media_files mf ON mf.id = e.file_id WHERE e.series_id = ? AND e.season_number = 1 ORDER BY e.episode_number`, r.sid)
@@ -191,7 +191,7 @@ func (r *renumberWorld) wantNamed(t *testing.T, n, was int) {
 	if id != r.ids[was] || filepath.FromSlash(path) != r.name(n) {
 		t.Errorf("S01E%02d is served by file %d at %s on record, want file %d (old E%02d) at %s", n, id, filepath.Base(path), r.ids[was], was, filepath.Base(r.name(n)))
 	}
-	if got, want := contents(r.name(n)), fmt.Sprintf("episode file %d", was); got != want {
+	if got, want := fileText(r.name(n)), fmt.Sprintf("episode file %d", was); got != want {
 		t.Errorf("%s holds %q, want %q: Plex and Jellyfin read the number from the name", filepath.Base(r.name(n)), got, want)
 	}
 }
