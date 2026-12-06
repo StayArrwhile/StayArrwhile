@@ -158,13 +158,15 @@ func (s *Service) Look(ctx context.Context, progress func(done, total int, name 
 			continue
 		}
 		inbox := s.InboxOf(root.Path)
-		units, err := Units(ctx, inbox, s.Audio)
+		// Taken before the listing: a unit touched from here on (an Undo
+		// that finishes while this look runs) is never forgotten by it.
+		start := s.Clock.Now().UnixMilli()
+		units, complete, err := UnitsRead(ctx, inbox, s.Audio)
 		if err != nil {
 			s.Log.Warn("music inbox: read it", "inbox", inbox, "err", err)
 			continue // unreachable: keep what was found there
 		}
 		sum.Inboxes++
-		start := s.Clock.Now().UnixMilli()
 		lib := Library{Root: filepath.FromSlash(root.Path), Inbox: inbox, MM: mm, ArtistPath: s.artistPath(ctx)}
 		for i, u := range units {
 			if ctx.Err() != nil {
@@ -178,10 +180,15 @@ func (s *Service) Look(ctx context.Context, progress func(done, total int, name 
 				return sum, err
 			}
 		}
-		// What's gone is forgotten only when the inbox itself is there: a
-		// missing one is a share not mounted yet as often as an empty inbox,
-		// and forgetting would lose what the owner ignored.
-		if st, err := os.Stat(inbox); err != nil || !st.IsDir() {
+		// What's gone is forgotten only when the inbox itself is there and
+		// every folder in it could be read: a missing one is a share not
+		// mounted yet as often as an empty inbox, an unreadable folder may
+		// still hold its album, and forgetting would lose what the owner
+		// ignored or undid.
+		if st, err := os.Stat(inbox); err != nil || !st.IsDir() || !complete {
+			if !complete {
+				s.Log.Warn("music inbox: a folder in it couldn't be read, so nothing is forgotten this time", "inbox", inbox)
+			}
 			continue
 		}
 		if _, err := s.DB.Q.DeleteInboxNotSeen(ctx, dbgen.DeleteInboxNotSeenParams{RootFolderID: root.ID, Before: start}); err != nil {
@@ -290,11 +297,24 @@ func (s *Service) owned(ctx context.Context, groupMBID string) (bool, string) {
 	if err != nil {
 		return false, ""
 	}
-	files, err := s.DB.Q.ListAlbumTrackFiles(ctx, al.ID)
-	if err != nil || len(files) == 0 {
+	return s.albumHas(ctx, al.ID)
+}
+
+// albumHas says whether the library has files of an album: its tracks
+// joined to files, or files recorded against it that its artist's refresh
+// hasn't joined to tracks yet (a filing just now).
+func (s *Service) albumHas(ctx context.Context, albumID int64) (bool, string) {
+	n := 0
+	if files, err := s.DB.Q.ListAlbumTrackFiles(ctx, albumID); err == nil {
+		n = len(files)
+	}
+	if rec, err := s.DB.Q.CountAlbumRecordedFiles(ctx, albumID); err == nil && int(rec) > n {
+		n = int(rec)
+	}
+	if n == 0 {
 		return false, ""
 	}
-	return true, fmt.Sprintf("%d %s", len(files), plural(len(files), "track", "tracks"))
+	return true, fmt.Sprintf("%d %s", n, plural(n, "track", "tracks"))
 }
 
 // artistPath finds a library artist's folder by MusicBrainz id.

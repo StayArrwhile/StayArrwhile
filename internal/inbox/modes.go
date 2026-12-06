@@ -74,7 +74,7 @@ func pinned(row dbgen.MusicInbox, pick Pick) (Guess, bool) {
 func picked(row dbgen.MusicInbox, pick Pick, v Verdict) (Guess, *Problem) {
 	pin, ok := pinned(row, pick)
 	if !ok {
-		return Guess{}, &Problem{422, "No match to file it as", "It has no match to file it as.", "Pick a match, or look again."}
+		return Guess{}, &Problem{422, "No match to file it as", "It has no match to file it as.", "Tag its files with their artist and album, so the next look can identify it, or Ignore it."}
 	}
 	at := -1
 	for i, g := range v.Guesses {
@@ -88,7 +88,7 @@ func picked(row dbgen.MusicInbox, pick Pick, v Verdict) (Guess, *Problem) {
 		if pin.Album != "" {
 			what = pin.Album + " by " + pin.Artist
 		}
-		return Guess{}, &Problem{409, "Not a match now", what + " isn't a match for it now, as MusicBrainz answers.", "Look again, then pick a match."}
+		return Guess{}, &Problem{409, "Not a match now", what + " isn't a match for it now, as MusicBrainz answers.", "Pick another of its matches, or Ignore it."}
 	}
 	if pick.Sure && (v.State != StateSure || at != 0) {
 		return Guess{}, &Problem{409, "Not sure now", "It isn't sure now: " + strings.TrimSpace(v.Note), "Pick a match, or file it as it is."}
@@ -169,7 +169,7 @@ func (s *Service) FileSure(ctx context.Context, auto bool, progress func(done, t
 func (s *Service) Ignore(ctx context.Context, id int64, ignore bool) (Item, error) {
 	row, err := s.DB.Q.GetInboxUnit(ctx, id)
 	if err != nil {
-		return Item{}, &Problem{404, "Not in the inbox", "That album isn't in the music inbox (any more).", "Look again."}
+		return Item{}, &Problem{404, "Not in the inbox", "That album isn't in the music inbox (any more).", "Reload the music inbox."}
 	}
 	filedOrBusy := &Problem{409, "Filed", "It is filed, being filed or being undone.", "Undo it first, or wait a moment."}
 	if row.State == StateFiling || row.State == StateFiled || row.State == StateUndoing {
@@ -201,12 +201,10 @@ func (s *Service) Ignore(ctx context.Context, id int64, ignore bool) (Item, erro
 
 // NeedsYou counts the albums waiting for the owner, and names the first:
 // unsure (pick a match), not identified, already had, failed, and in Ask
-// me the sure ones too (file them).
+// me the sure ones too (file them). Off, only the failed ones: their files
+// are out of place whatever the mode.
 func (s *Service) NeedsYou(ctx context.Context) (int, string) {
 	mode := s.Mode(ctx)
-	if mode == Off {
-		return 0, ""
-	}
 	rows, err := s.DB.Q.ListInbox(ctx)
 	if err != nil {
 		return 0, ""
@@ -214,7 +212,11 @@ func (s *Service) NeedsYou(ctx context.Context) (int, string) {
 	n, first := 0, ""
 	for _, r := range rows {
 		switch r.State {
-		case StateUnsure, StateUnknown, StateHad, StateFailed:
+		case StateFailed:
+		case StateUnsure, StateUnknown, StateHad:
+			if mode == Off {
+				continue
+			}
 		case StateSure:
 			if mode != Ask {
 				continue
@@ -242,7 +244,7 @@ func (s *Service) registerFiling(q *jobs.Queue) {
 		f, err := s.File(ctx, a.ID, a.Pick)
 		var p *Problem
 		if errors.As(err, &p) {
-			return jobs.Permanent(err)
+			return jobs.Permanent(p.withFix())
 		}
 		if err != nil {
 			return err
@@ -256,7 +258,7 @@ func (s *Service) registerFiling(q *jobs.Queue) {
 		})
 		var p *Problem
 		if errors.As(err, &p) {
-			return jobs.Permanent(err) // switched off: it needs the owner, not time
+			return jobs.Permanent(p.withFix()) // switched off: it needs the owner, not time
 		}
 		if err != nil {
 			return err
@@ -268,4 +270,28 @@ func (s *Service) registerFiling(q *jobs.Queue) {
 		r.Progress(ctx, 1, msg)
 		return nil
 	}})
+}
+
+// cantFileFix is what to do about a unit whose state can't be filed.
+func cantFileFix(state string) string {
+	switch state {
+	case StateNew, StateWaiting:
+		return "It's looked at at the next look; file it then."
+	case StateUnknown:
+		return "Tag its files with their artist and album, so the next look can identify it, or Ignore it."
+	case StateHad:
+		return "Ignore it, or delete it yourself."
+	case StateIgnored:
+		return "Bring it back first."
+	case StateFailed:
+		return "Its note says where its files are; they are put right first."
+	default:
+		return "Reload the music inbox."
+	}
+}
+
+// withFix is the refusal with what to do, for a job's line (Error leaves
+// the fix out).
+func (p *Problem) withFix() error {
+	return errors.New(strings.TrimSpace(p.Title + ": " + p.Detail + " " + p.Fix))
 }

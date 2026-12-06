@@ -77,3 +77,26 @@ WHERE id = @id AND state = 'filed';
 UPDATE music_inbox SET unit_key = @unit_key
 WHERE music_inbox.id = @id
     AND NOT EXISTS (SELECT 1 FROM music_inbox AS o WHERE o.unit_key = @unit_key AND o.id <> @id);
+
+-- name: CountAlbumRecordedFiles :one
+-- The track files recorded against an album, joined to its tracks or not
+-- yet (an artist's refresh joins a filing's files to their tracks later).
+SELECT count(*) FROM media_files WHERE kind = 'track' AND item_id = @album_id;
+
+-- name: SetInboxSeen :exec
+-- A unit leaving filing, filed or undoing counts as seen now, so a look
+-- under way never forgets it.
+UPDATE music_inbox SET seen_at = @now WHERE id = @id;
+
+-- name: TakeInboxKeyFrom :execrows
+-- An undone unit takes its key back from a unit a look made of what its
+-- filing left in the folder (a file matching no track, one that couldn't
+-- be read): that one goes, as the undone unit is that folder again. Never
+-- from a unit being filed, filed, being undone or failed.
+DELETE FROM music_inbox
+WHERE unit_key = @unit_key AND id <> @id AND state NOT IN ('filing', 'filed', 'undoing', 'failed');
+
+-- name: SetInboxStamp :exec
+-- The unit's files as they are now, so a look doesn't take them for a
+-- change.
+UPDATE music_inbox SET stamp = @stamp WHERE id = @id;

@@ -137,7 +137,7 @@ func TestFileAsThisFilesTheGuessShown(t *testing.T) {
 	var job map[string]any
 	expect(t, w.c.do("POST", fmt.Sprintf("/api/v1/music/inbox/%d/file", it.ID),
 		map[string]any{"groupMbid": testfakes.GroupMBID(999), "artistMbid": gs[1].ArtistMBID}, &job), http.StatusAccepted)
-	if j := waitInboxJob(t, w.c, job); j["status"] != "failed" || !strings.Contains(fmt.Sprint(j["error"], j["message"]), "isn't a match for it now") {
+	if j := waitInboxJob(t, w.c, job); j["status"] != "failed" || !strings.Contains(fmt.Sprint(j["error"], j["message"]), "isn't a match for it now") || !strings.Contains(fmt.Sprint(j["error"], j["message"]), "Pick another of its matches") {
 		t.Errorf("a guess not given now: %v", j)
 	}
 	// MusicBrainz answers in another order now.
