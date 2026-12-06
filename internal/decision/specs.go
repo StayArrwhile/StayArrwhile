@@ -390,11 +390,17 @@ func IsUpgrade(p Profile, e *ExistingFile, candRank, candScore int, candRev qual
 		return false
 	}
 	// Same quality: a proper or repack, or a better custom-format score.
-	if propers != PropersDoNotUpgrade && candRev.Compare(e.Revision) > 0 && revisionWhyNot(e, candRev, candScore, candGroup, anime) == "" {
-		return true
-	}
-	if candRev.Compare(e.Revision) < 0 {
-		return false
+	// "Treat like any release" (doNotPrefer) leaves the revision out
+	// altogether, as in Radarr: a proper is no upgrade by being one, and an
+	// older revision with a better score is.
+	if propers != PropersDoNotPrefer {
+		rev := candRev.Compare(e.Revision)
+		if rev > 0 && propers != PropersDoNotUpgrade && revisionWhyNot(e, candRev, candScore, candGroup, anime) == "" {
+			return true
+		}
+		if rev < 0 {
+			return false
+		}
 	}
 	return e.CFScore < p.CutoffFormatScore && candScore >= e.CFScore+max(p.MinUpgradeFormatScore, 1)
 }
@@ -405,7 +411,7 @@ func IsUpgrade(p Profile, e *ExistingFile, candRank, candScore int, candRev qual
 // when the candidate isn't a newer revision or the setting leaves
 // revisions out.
 func RevisionWhyNot(e *ExistingFile, rev quality.Revision, score int, group string, anime bool, propers string) string {
-	if e == nil || propers == PropersDoNotUpgrade || rev.Compare(e.Revision) <= 0 {
+	if e == nil || propers == PropersDoNotUpgrade || propers == PropersDoNotPrefer || rev.Compare(e.Revision) <= 0 {
 		return ""
 	}
 	return revisionWhyNot(e, rev, score, group, anime)
