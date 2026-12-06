@@ -258,6 +258,7 @@ func parse(title string, tryTV, tryFilm bool) (r Release, matched bool) {
 				masked = strings.ReplaceAll(masked, r.ReleaseGroup, "RlsGrp")
 			}
 			r.Languages = ParseLanguages(masked)
+			r.Flags.Interpolated = r.Flags.Interpolated || filmInterpolated(masked)
 		}
 	}()
 	switch {

@@ -20,7 +20,23 @@ var (
 	streamingRe   = mustRe(`\b(?<service>AMZN|NF|DSNP|ATVP|HMAX|MAX|PCOK|PMTP|HULU|iT|STAN|CRAV|BCORE|CRiT|MUBI|ROKU|RED|VDL|iP|MA)\b`, true)
 	tenBitRe      = mustRe(`\b(?:10[-. ]?bit|Hi10P?)\b`)
 	requestInfoRe = mustRe(`^(?:\[.+?\])+`)
+
+	// StayArrwhile's own: upscales and frame interpolation.
+	upscaledRe     = mustRe(UpscaledPattern)
+	interpolatedRe = mustRe(`\bInterpolat(?:ed|ion)\b`)
+	highFPSRe      = mustRe(`\b(?:50|60|120)[-_. ]?FPS\b`)
+	hfrRe          = mustRe(`\bHFR\b`)
 )
+
+// UpscaledPattern is how a release name says its picture was upscaled: "AI
+// Upscaled", "Upscale", "AI-Enhanced" and the like. It counts the word only
+// after the year, the episode or the resolution, so a film called "Upscale
+// Living" isn't one, and not after "not" or "non". The default Upscaled
+// custom format uses it as its release-title condition, so the format and
+// the parser agree.
+const UpscaledPattern = `(?<=\b(?:(?:19|20)\d{2}|S\d{1,4}(?:E\d{1,4})?|\d{3,4}[pi]|4K|UHD)\b.*)` +
+	`(?<!\bno[nt]?[-_. ]?(?:AI[-_. ]?)?)` +
+	`\b(?:AI[-_. ]?(?:Upscal(?:e[ds]?|ing)|Enhanced?)|Upscal(?:e[ds]?|ing))\b`
 
 // Flags are yes/no facts about a release.
 type Flags struct {
@@ -30,6 +46,13 @@ type Flags struct {
 	HardSubs   bool `json:"hardSubs,omitempty"`
 	ThreeD     bool `json:"threeD,omitempty"`
 	TenBit     bool `json:"tenBit,omitempty"`
+	// Upscaled: the name says the picture was blown up from a lower
+	// resolution ("AI Upscaled", "Upscale", "AI-Enhanced"), so it isn't a
+	// true copy of the resolution it is labelled with.
+	Upscaled bool `json:"upscaled,omitempty"`
+	// Interpolated: frames were made up to raise the frame rate (a film at
+	// "60FPS", "Interpolated"), which changes how the film moves.
+	Interpolated bool `json:"interpolated,omitempty"`
 }
 
 func parseVideoCodec(t string) string {
@@ -104,7 +127,18 @@ func parseFlags(t string) Flags {
 		HardSubs:   hardSubsRe.is(t),
 		ThreeD:     threeDRe.is(t),
 		TenBit:     tenBitRe.is(t),
+		Upscaled:   upscaledRe.is(t),
+		// A name that says so; a film's frame rate is read in parse.
+		Interpolated: interpolatedRe.is(t),
 	}
+}
+
+// filmInterpolated reports whether a film's name gives a frame rate only
+// interpolation makes (50 or 60 fps), unless it says the film was shot at a
+// high frame rate (HFR). Live TV is broadcast at 50 or 60, so episodes
+// don't count.
+func filmInterpolated(masked string) bool {
+	return highFPSRe.is(masked) && !hfrRe.is(masked)
 }
 
 func parseStreaming(t string) string {

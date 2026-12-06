@@ -63,12 +63,14 @@ type qualityRules struct {
 	ext                                       map[string]quality.Quality
 }
 
+// Both apps' WEB-DL words, and StayArrwhile's own WBDL, a misspelt WEB-DL
+// that read as HDTV from the resolution alone.
 var (
 	filmQuality = qualityRules{
 		film: true,
 		source: mustRe(`\b(?:` +
 			`(?<bluray>M?Blu[-_. ]?Ray|HD[-_. ]?DVD|BD(?!$)|UHD2?BD|BDISO|BDMux|BD25|BD50|BR[-_. ]?DISK)|` +
-			`(?<webdl>WEB[-_. ]?DL(?:mux)?|AmazonHD|AmazonSD|iTunesHD|MaxdomeHD|NetflixU?HD|WebHD|HBOMaxHD|DisneyHD|[. ]WEB[. ](?:[xh][ .]?26[45]|AVC|HEVC|DDP?5[. ]1)|[. ](?-i:WEB)$|(?:\d{3,4}0p)[-. ](?:Hybrid[-_. ]?)?WEB[-. ]|[-. ]WEB[-. ]\d{3,4}0p|\b\s\/\sWEB\s\/\s\b|(?:AMZN|NF|DP)[. -]WEB[. -](?!Rip))|` +
+			`(?<webdl>WEB[-_. ]?DL(?:mux)?|WBDL|AmazonHD|AmazonSD|iTunesHD|MaxdomeHD|NetflixU?HD|WebHD|HBOMaxHD|DisneyHD|[. ]WEB[. ](?:[xh][ .]?26[45]|AVC|HEVC|DDP?5[. ]1)|[. ](?-i:WEB)$|(?:\d{3,4}0p)[-. ](?:Hybrid[-_. ]?)?WEB[-. ]|[-. ]WEB[-. ]\d{3,4}0p|\b\s\/\sWEB\s\/\s\b|(?:AMZN|NF|DP)[. -]WEB[. -](?!Rip))|` +
 			`(?<webrip>WebRip|Web-Rip|WEBMux)|` +
 			`(?<hdtv>HDTV)|` +
 			`(?<bdrip>BDRip|BDLight|HD[-_. ]?DVDRip|UHDBDRip)|` +
@@ -96,7 +98,7 @@ var (
 	episodeQuality = qualityRules{
 		source: mustRe(`\b(?:` +
 			`(?<bluray>BluRay|Blu-Ray|HD-?DVD|BDMux|BD(?!$))|` +
-			`(?<webdl>WEB[-_. ]DL(?:mux)?|WEBDL|AmazonHD|AmazonSD|iTunesHD|MaxdomeHD|NetflixU?HD|WebHD|HBOMaxHD|DisneyHD|[. ]WEB[. ](?:[xh][ .]?26[456]|AVC|HEVC|EAC3|DDP?[ .]?5[. ]1)|[. ](?-i:WEB)$|(?:720|1080|2160)p[-. ]WEB[-. ]|[-. ]WEB[-. ](?:720|1080|2160)p|\b\s\/\sWEB\s\/\s\b|(?:AMZN|ATVP|DP|NF)[. -]WEB[. -](?!Rip))|` +
+			`(?<webdl>WEB[-_. ]DL(?:mux)?|WEBDL|WBDL|AmazonHD|AmazonSD|iTunesHD|MaxdomeHD|NetflixU?HD|WebHD|HBOMaxHD|DisneyHD|[. ]WEB[. ](?:[xh][ .]?26[456]|AVC|HEVC|EAC3|DDP?[ .]?5[. ]1)|[. ](?-i:WEB)$|(?:720|1080|2160)p[-. ]WEB[-. ]|[-. ]WEB[-. ](?:720|1080|2160)p|\b\s\/\sWEB\s\/\s\b|(?:AMZN|ATVP|DP|NF)[. -]WEB[. -](?!Rip))|` +
 			`(?<webrip>WebRip|Web-Rip|WEBMux)|` +
 			`(?<hdtv>HDTV)|` +
 			`(?<bdrip>BDRip|BDLight)|` +

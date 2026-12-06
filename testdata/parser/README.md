@@ -15,6 +15,7 @@ The corpus only grows: never edit a case to match the parser; fix the parser
 |---|---|
 | `stayarr.jsonl` | Hand-written cases from the design fixtures (invented titles). |
 | `tv.jsonl` | Phase 4 hand-written series cases from the fixtures: multi-episode, daily, anime absolute, season packs, multi-season packs, specials and proper/repack. `TestTVCorpusCoverage` counts every category across the corpus. |
+| `upscaled.jsonl` | Upscaled and frame-interpolated releases (`upscaled`, `interpolated`): public release names, invented ones, and near-misses that must not match (the word in a film's title, "Not Upscaled", a film shot at a high frame rate, live TV at 50 fps). Also WBDL, a misspelt WEB-DL. |
 | `generated_film.jsonl`, `generated_tv.jsonl` | `go run ./internal/parser/corpusgen`: names assembled from parts with known meaning, so expectations come from construction, not from the parser. |
 | `radarr.jsonl` | Radarr's parser tests (`src/NzbDrone.Core.Test/ParserTests/*.cs`, commit `c482b32`, 17 Nov 2026), extracted by `tools/corpus/extract-arr.mjs`. |
 | `sonarr.jsonl` | Sonarr's parser tests (same folder, commit `51a2412`, 16 Nov 2026), extracted the same way. |
