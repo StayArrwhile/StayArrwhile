@@ -38,13 +38,29 @@ func (s *Service) Close() {
 // putBack undoes what place did, file by file, newest first (takeBack),
 // then takes away the folders it made, while empty. The files it couldn't
 // put back stay in the journal (with the folders made); it says where
-// each of them is.
-func (s *Service) putBack(d Disk, j *Journal) []string {
+// each of them is. retry: putting right a unit that failed or was stopped
+// earlier, when a file in neither place may be on a share that is away:
+// it stays in the journal, said to be missing, and is let go only when it
+// is missing a second time in a row (both times with the music folder and
+// the inbox there: rootsHere).
+func (s *Service) putBack(d Disk, j *Journal, retry bool) []string {
 	var kept []Placed
 	var where []string
 	for i := len(j.Placed) - 1; i >= 0; i-- {
-		if w := s.takeBack(d, j.Placed[i]); w != "" {
-			kept = append([]Placed{j.Placed[i]}, kept...)
+		p := j.Placed[i]
+		w := ""
+		switch {
+		case retry && inNeither(d, p) && p.Missing >= 1:
+			s.Log.Warn("music inbox: a file a filing couldn't put back was in neither place twice; it is let go", "file", p.From)
+		case retry && inNeither(d, p):
+			p.Missing++
+			w = fmt.Sprintf("%s is in neither the inbox nor %s (moved or deleted?); if that was meant, it is let go at the next look", filepath.Base(p.From), p.To)
+		default:
+			p.Missing = 0
+			w = s.takeBack(d, p)
+		}
+		if w != "" {
+			kept = append([]Placed{p}, kept...)
 			where = append([]string{w}, where...)
 		}
 	}
@@ -53,6 +69,31 @@ func (s *Service) putBack(d Disk, j *Journal) []string {
 	}
 	j.Placed = kept
 	return where
+}
+
+// inNeither says whether a placed file is at neither its new name nor its
+// inbox name.
+func inNeither(d Disk, p Placed) bool {
+	_, errA := d.Lstat(p.From)
+	_, errB := d.Lstat(p.To)
+	return errors.Is(errA, fs.ErrNotExist) && errors.Is(errB, fs.ErrNotExist)
+}
+
+// rootsHere says whether a unit's music root folder and its inbox are
+// there. A share not mounted yet (its mount point there, empty) holds
+// neither the inbox nor the library's folders, and a file "not there"
+// then says nothing: putting right waits until they are.
+func (s *Service) rootsHere(ctx context.Context, row dbgen.MusicInbox) bool {
+	root, err := s.DB.Q.GetRootFolder(ctx, row.RootFolderID)
+	if err != nil {
+		return false
+	}
+	for _, dir := range []string{filepath.FromSlash(root.Path), s.InboxOf(root.Path)} {
+		if st, err := os.Stat(dir); err != nil || !st.IsDir() {
+			return false
+		}
+	}
+	return true
 }
 
 // takeBack undoes one placement, telling the file by its size and time as
@@ -110,16 +151,22 @@ func stuckLine(where []string, back string) string {
 }
 
 const (
-	putBackLater = "StayArrwhile puts them back when it next starts; or move them back into the inbox yourself."
-	refileLater  = "StayArrwhile files them again when it next starts; or move them back to where they were filed yourself."
+	putBackLater = "StayArrwhile puts them back at the next look or start; or move them back into the inbox yourself."
+	refileLater  = "StayArrwhile files them again at the next look or start; or move them back to where they were filed yourself."
 )
 
 // putBackOrKeep puts back what a filing placed, then the unit as it was
 // before, with note. Files it couldn't put back keep the unit "failed",
 // its journal holding them and its note saying why, then where each is,
-// until a start puts them back (Recover). more ends either note.
+// until a look or a start puts them back (putRightFailed). more ends
+// either note.
 func (s *Service) putBackOrKeep(ctx context.Context, d Disk, row dbgen.MusicInbox, j *Journal, why, note, more string) []string {
-	left := s.putBack(d, j)
+	return s.putBackOr(ctx, d, row, j, false, why, note, more)
+}
+
+// putBackOr is putBackOrKeep, retry as putBack's.
+func (s *Service) putBackOr(ctx context.Context, d Disk, row dbgen.MusicInbox, j *Journal, retry bool, why, note, more string) []string {
+	left := s.putBack(d, j, retry)
 	if len(left) == 0 {
 		s.restore(ctx, row, *j, note+more)
 		return nil
@@ -164,7 +211,10 @@ func (s *Service) restore(ctx context.Context, row dbgen.MusicInbox, j Journal, 
 // journal; an Undo still "undoing" has its files filed again, as they
 // were; a "failed" unit has its files put back, or filed again, as the
 // failure couldn't (putRightFailed, which each look runs too); a filed
-// unit whose inbox names weren't all removed has them removed.
+// unit whose inbox names weren't all removed has them removed. A unit
+// whose music folder or inbox isn't there (a share not mounted yet) is
+// left as it is; a stopped one becomes "failed", kept, so the first look
+// once they are there puts it right.
 func (s *Service) Recover(ctx context.Context) {
 	d := s.Disk.orDefaults()
 	s.finishFiled(ctx, d)
@@ -173,13 +223,22 @@ func (s *Service) Recover(ctx context.Context) {
 		if !ok {
 			continue
 		}
+		if !s.rootsHere(ctx, row) {
+			s.awaitRoots(ctx, row, j, false, "A filing was stopped part-way (a restart)")
+			continue
+		}
 		n := len(j.Placed)
-		left := s.putBackOrKeep(ctx, d, row, &j, "A filing was stopped part-way (a restart)",
+		left := s.putBackOr(ctx, d, row, &j, true, "A filing was stopped part-way (a restart)",
 			fmt.Sprintf("A filing was stopped part-way (a restart); its %d placed %s went back, so nothing of it was filed. File it again.", n, plural(n, "file", "files")), "")
 		s.Log.Warn("music inbox: a filing stopped part-way was put back", "name", row.Name, "files", n, "not_put_back", len(left))
 	}
 	for _, row := range s.inState(ctx, StateUndoing) {
-		if j, ok := s.journalOf(row); ok {
+		j, ok := s.journalOf(row)
+		switch {
+		case !ok:
+		case !s.rootsHere(ctx, row):
+			s.awaitRoots(ctx, row, j, true, "An Undo was stopped part-way (a restart)")
+		default:
 			s.refileAll(ctx, d, row, j, "An Undo was stopped part-way (a restart)",
 				"An Undo was stopped part-way (a restart); its files went back to the library, as filed. Undo it again if you want.")
 		}
@@ -187,15 +246,25 @@ func (s *Service) Recover(ctx context.Context) {
 	s.putRightFailed(ctx, d, "at this start")
 }
 
+// awaitRoots keeps a stopped filing or Undo whose music folder or inbox
+// isn't there, journal and all, as "failed": the first look once they are
+// there puts it right.
+func (s *Service) awaitRoots(ctx context.Context, row dbgen.MusicInbox, j Journal, undo bool, why string) {
+	j.Placing, j.UndoFailed = false, undo
+	s.keepFailed(ctx, row, j, why+", and its music folder or inbox wasn't there (a share not mounted yet?); it is put right at the first look once it is.")
+}
+
 // putRightFailed tries again, at a start or a look ("when"), what failed
 // units' journals name: the files a failed filing couldn't put back go back
 // to the inbox, the files a failed Undo couldn't file again go back to the
 // library. Each in its album's turn (one that can't be had is left for the
-// next time), with the unit read again in it.
+// next time), with the unit read again in it; only while its music folder
+// and inbox are there (rootsHere), so a share that isn't mounted is never
+// taken for files put back.
 func (s *Service) putRightFailed(ctx context.Context, d Disk, when string) {
 	for _, r := range s.inState(ctx, StateFailed) {
 		j, ok := s.journalOf(r)
-		if !ok || !s.begin() {
+		if !ok || !s.rootsHere(ctx, r) || !s.begin() {
 			continue
 		}
 		func() {
@@ -223,16 +292,29 @@ func (s *Service) putRightFailed(ctx context.Context, d Disk, when string) {
 				more = fmt.Sprintf(" %d %s the library has recorded since stay%s there: %s.", len(left), plural(len(left), "file", "files"),
 					plural(len(left), "s", ""), strings.Join(left, "; "))
 			}
-			s.putBackOrKeep(ctx, d, row, &j, "A filing failed",
-				"A filing failed; "+when+" "+whatsFound(d, j.Placed)+". Nothing of it was filed: file it again.", more)
+			back, found := whatsFound(d, j.Placed)
+			why := "A filing failed"
+			if len(found) > 0 {
+				why += "; " + when + " " + strings.Join(found, "; ")
+			}
+			if back > 0 {
+				found = append([]string{fmt.Sprintf("%d %s put back in the inbox", back, plural(back, "file was", "files were"))}, found...)
+			}
+			if len(found) == 0 {
+				found = []string{"nothing was out of place any more"}
+			}
+			s.putBackOr(ctx, d, row, &j, true, why,
+				"A filing failed; "+when+" "+strings.Join(found, "; ")+". Nothing of it was filed: file it again.", more)
 		}()
 	}
 }
 
-// whatsFound says what putting back a failed filing's files finds: those
-// that go back to the inbox, those already back in it, those whose inbox
-// name holds another file now, those in neither place.
-func whatsFound(d Disk, placed []Placed) string {
+// whatsFound says what putting back a failed filing's files finds, before
+// anything moves: how many are at their new names (to go back to the
+// inbox), and which are already back in it, which have a changed file at
+// their inbox names, and which, in neither place a second time, are let
+// go (one missing the first time is kept: putBack says so).
+func whatsFound(d Disk, placed []Placed) (int, []string) {
 	var back int
 	var already, changed, neither []string
 	for _, p := range placed {
@@ -246,14 +328,11 @@ func whatsFound(d Disk, placed []Placed) string {
 			already = append(already, name)
 		case err == nil:
 			changed = append(changed, name)
-		default:
+		case p.Missing >= 1:
 			neither = append(neither, name)
 		}
 	}
 	var out []string
-	if back > 0 {
-		out = append(out, fmt.Sprintf("%d %s put back in the inbox", back, plural(back, "file was", "files were")))
-	}
 	if len(already) > 0 {
 		out = append(out, fmt.Sprintf("%s %s already back in the inbox", strings.Join(already, ", "), plural(len(already), "was", "were")))
 	}
@@ -261,12 +340,9 @@ func whatsFound(d Disk, placed []Placed) string {
 		out = append(out, fmt.Sprintf("%s %s no longer filed, and the inbox holds a changed file of that name", strings.Join(changed, ", "), plural(len(changed), "was", "were")))
 	}
 	if len(neither) > 0 {
-		out = append(out, fmt.Sprintf("%s %s in neither place (moved or deleted)", strings.Join(neither, ", "), plural(len(neither), "was", "were")))
+		out = append(out, fmt.Sprintf("%s %s in neither place again (moved or deleted), so let go", strings.Join(neither, ", "), plural(len(neither), "was", "were")))
 	}
-	if len(out) == 0 {
-		return "nothing was out of place any more"
-	}
-	return strings.Join(out, "; ")
+	return back, out
 }
 
 func (s *Service) inState(ctx context.Context, state string) []dbgen.MusicInbox {
@@ -369,6 +445,16 @@ func (s *Service) refile(d Disk, p Placed) string {
 			return fmt.Sprintf("%s is at %s", name, p.From)
 		}
 		return ""
+	case errB == nil && dst.Mode().IsRegular() && errors.Is(errA, fs.ErrNotExist):
+		// At its filed name, changed there since (retagged in the library):
+		// it is where it belongs, and its record with it.
+		s.Log.Info("music inbox: a file of an Undo that didn't finish was changed in the library since; it stays there", "file", p.To)
+		return ""
+	case errA == nil && p.is(src) && errB == nil:
+		return fmt.Sprintf("%s is in the inbox as it was filed, and another file is at %s", name, p.To)
+	case errors.Is(errA, fs.ErrNotExist) && errors.Is(errB, fs.ErrNotExist):
+		s.Log.Error("music inbox: after an Undo that didn't finish, a file is in neither place", "file", p.To)
+		return fmt.Sprintf("%s is in neither the inbox nor %s (moved or deleted?)", name, p.To)
 	default:
 		s.Log.Error("music inbox: after an Undo that didn't finish, a file is neither where it was filed nor in the inbox as it was", "file", p.To)
 		return fmt.Sprintf("%s is neither at %s, as filed, nor at %s, as it was", name, p.To, p.From)
@@ -377,11 +463,11 @@ func (s *Service) refile(d Disk, p Placed) string {
 
 // finishFiled takes away the inbox names a recorded filing left when it
 // was stopped, or couldn't remove, before (its files are also under their
-// new names).
+// new names); not while its music folder or inbox isn't there.
 func (s *Service) finishFiled(ctx context.Context, d Disk) {
 	for _, row := range s.inState(ctx, StateFiled) {
 		var j Journal
-		if json.Unmarshal([]byte(row.PlanJson), &j) != nil || j.OriginalsRemoved {
+		if json.Unmarshal([]byte(row.PlanJson), &j) != nil || j.OriginalsRemoved || !s.rootsHere(ctx, row) {
 			continue
 		}
 		s.removeOriginals(ctx, d, row, &j, row.Note)
