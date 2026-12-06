@@ -1,7 +1,7 @@
 # Reviewed security findings that don't fail a release (field notes F27).
 #
 # Every release runs the scanners (deploy/ci-security.sh in CI, then
-# tools/release.ps1 on the image: tools/security/image-checks.mjs), and
+# the Release workflow on the image: tools/security/image-checks.mjs), and
 # tools/secreport fails it on any finding at the failing level that isn't
 # listed here. An entry needs:
 #   tool      govulncheck, osv, npm-audit, npm-audit-dev, gitleaks, trivy-fs,

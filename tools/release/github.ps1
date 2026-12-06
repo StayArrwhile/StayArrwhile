@@ -1,8 +1,12 @@
-# What the release command asks GitHub (tools\release.ps1 dot-sources this,
-# after common.ps1 and tools\security\signing.ps1): CI's verdicts on the
-# release commit, the Nightly's security findings, the Images run on the tag,
-# the published image's digest and signature, and the previous release's
-# bundle. Everything goes through gh (signed in as a maintainer) and docker.
+# What the release asks GitHub and the registries (dot-sourced after
+# common.ps1 by tools\release.ps1 on the release PC, and by
+# tools/release/build.ps1 on GitHub's runners): CI's verdicts on the release
+# commit, the Images run on the tag, the Release workflow's runs and their
+# files, whether the tag landed, the published image's digest read as anyone
+# would read it, the previous release's bundle, and the draft. Everything
+# goes through gh (signed in as a maintainer, or the run's token) and HTTPS:
+# nothing here needs Docker, except checking the previous release's signed
+# checksums on the runner (tools/security/signing.ps1).
 
 $script:GhRepo = 'StayArrwhile/StayArrwhile'
 $script:ImageRepos = [ordered]@{ hub = 'docker.io/stayarrwhile/stayarrwhile'; ghcr = 'ghcr.io/stayarrwhile/stayarrwhile' }
@@ -14,6 +18,9 @@ $script:ImageRepos = [ordered]@{ hub = 'docker.io/stayarrwhile/stayarrwhile'; gh
 $script:CiJobs = @("Quick (GitHub's runners)", 'Full (in parts)', 'Full, the base image')
 $script:NightlyJob = 'Nightly (everything)'
 $script:ImagesJob = 'Images'
+# The Release workflow (.github/workflows/release.yml): its runs are named
+# "Release <version>, <stage>", and each stage's job by the stage.
+$script:ReleaseJobs = @{ candidate = 'Candidate'; assets = 'Assets' }
 
 # gh's JSON output, parsed; $null when gh fails or prints nothing.
 function Gh-Json([string[]]$ghArgs) {
@@ -28,14 +35,14 @@ function Gh-Json([string[]]$ghArgs) {
 # A workflow's runs on a commit, newest first (optionally one event's, on one branch).
 function Get-Runs([string]$workflow, [string]$sha, [string]$event = '', [string]$branch = '') {
   $a = @('run', 'list', '-R', $script:GhRepo, '--workflow', $workflow, '--commit', $sha, '--limit', '20',
-    '--json', 'databaseId,status,conclusion,event,createdAt,url,headBranch')
+    '--json', 'databaseId,status,conclusion,event,createdAt,url,headBranch,displayTitle')
   if ($event) { $a += @('--event', $event) }
   if ($branch) { $a += @('--branch', $branch) }
   # The branch again, here: what main's verdict is mustn't hang on gh's filter alone.
   return @(Gh-Json $a | Where-Object { $_ -and (-not $branch -or $_.headBranch -eq $branch) })
 }
 # A run as its latest attempt is (a re-run of failed jobs is the same run, a later attempt).
-function Get-Run([long]$id) { return (Gh-Json @('run', 'view', "$id", '-R', $script:GhRepo, '--json', 'status,conclusion,url,jobs,attempt')) }
+function Get-Run([long]$id) { return (Gh-Json @('run', 'view', "$id", '-R', $script:GhRepo, '--json', 'status,conclusion,url,jobs,attempt,headSha')) }
 # A job's conclusion in a run ('' when the run has no such job).
 function Get-JobConclusion($run, [string]$name) {
   $job = @($run.jobs | Where-Object { $_.name -eq $name }) | Select-Object -First 1
@@ -91,7 +98,8 @@ function Test-NightlyStress($run) {
 # The Nightly that ran everything on the release commit and passed, its
 # stress run included. Waits for one that is running; with -Dispatch, starts
 # one on main when there is none and waits for it. Returns @{ RunId; Why }
-# (RunId 0 when not green).
+# (RunId 0 when not green). Its security part's findings (the
+# security-<commit> artifact) feed the release's security report.
 function Get-NightlyVerdict([string]$sha, [switch]$Dispatch, [switch]$NoWait) {
   $noStress = $null
   for ($round = 0; $round -lt 2; $round++) {
@@ -133,18 +141,11 @@ function Get-NightlyVerdict([string]$sha, [switch]$Dispatch, [switch]$NoWait) {
   return [pscustomobject]@{ RunId = 0; Why = "No Nightly has passed $($sha.Substring(0,7)) (gh workflow run nightly.yml --ref main starts one)." }
 }
 
-# The code scans the green Nightly kept (its security part), for the report.
-function Save-NightlyScans([long]$runId, [string]$sha, [string]$dir) {
-  New-Item -ItemType Directory -Force -Path $dir | Out-Null
-  $null = Quiet { gh run download $runId -R $script:GhRepo -n "security-$sha" -D $dir }
-  return ($LASTEXITCODE -eq 0)
-}
-
 # The Images run the tag started (its own run, the tag push): waits for it to
 # appear and finish. Its latest attempt counts, so after "Re-run failed jobs"
 # on it, running the release again picks up that re-run's result. Only that
-# run will do: its signature names images.yml at this tag, which the release
-# checks; a run started by hand is main's.
+# run will do: its signature names images.yml at this tag, which the
+# release's assets run checks; a run started by hand is main's.
 function Wait-ImagesRun([string]$sha, [string]$tag) {
   $found = $null
   for ($i = 0; $i -lt 40 -and -not $found; $i++) {
@@ -165,6 +166,63 @@ function Wait-ImagesRun([string]$sha, [string]$tag) {
   Passed "Images published $tag ($($run.url), attempt $($run.attempt))"
 }
 
+# --- the Release workflow (.github/workflows/release.yml) ----------------------------
+
+# A stage's run of the Release workflow on this commit and ref, newest first.
+function Get-ReleaseRuns([string]$sha, [string]$ref, [string]$version, [string]$stage) {
+  $title = "Release $version, $stage"
+  return @(Get-Runs 'release.yml' $sha 'workflow_dispatch' | Where-Object { $_.displayTitle -eq $title -and $_.headBranch -eq $ref })
+}
+
+# The Release workflow's $stage for $version on this commit, run on $ref
+# (main for the candidate, the tag for the assets, a branch for a
+# rehearsal): a run that passed is used again; one that is running is waited
+# for; with none, one is started (gh workflow run) and waited for. A failed
+# run stops the release with its link: its latest attempt counts, so after
+# "Re-run failed jobs" on it, running the release again picks the re-run up
+# (a cancelled run is started afresh). $failFix: what to do about a failure
+# in the code, for the stop message. Returns the run's id.
+function Invoke-ReleaseRun([string]$sha, [string]$ref, [string]$version, [string]$stage, [hashtable]$inputs = @{}, [string]$failFix = '') {
+  $job = if ($stage -eq 'rehearsal') { $script:ReleaseJobs.assets } else { $script:ReleaseJobs[$stage] }
+  $run = @(Get-ReleaseRuns $sha $ref $version $stage) | Select-Object -First 1
+  if ($run -and $run.status -eq 'completed' -and $run.conclusion -eq 'cancelled') { $run = $null }
+  if (-not $run) {
+    $a = @('workflow', 'run', 'release.yml', '-R', $script:GhRepo, '--ref', $ref, '-f', "version=$version", '-f', "stage=$stage")
+    foreach ($k in ($inputs.Keys | Sort-Object)) { $a += @('-f', "$k=$($inputs[$k])") }
+    $null = Quiet { gh @a }
+    if ($LASTEXITCODE -ne 0) { Stop-Release "Couldn't start the Release workflow ($stage) on $ref." 'Is .github/workflows/release.yml on main, and the workflow enabled (Actions, Release)?' }
+    Say "Started the Release workflow's $stage on $ref."
+    for ($i = 0; $i -lt 40 -and -not $run; $i++) {
+      Start-Sleep -Seconds 15
+      $run = @(Get-ReleaseRuns $sha $ref $version $stage | Where-Object { $_.status -ne 'completed' }) | Select-Object -First 1
+    }
+    if (-not $run) { Stop-Release "The Release workflow's $stage was started on $ref, but its run never showed up on $($sha.Substring(0,7))." "Look in Actions, Release: if $ref has moved past $($sha.Substring(0,7)), the run built another commit." }
+  }
+  $done = Get-Run $run.databaseId
+  if ($done.status -ne 'completed') { $done = Wait-Run $run.databaseId "the Release workflow's $stage" }
+  if ($done.headSha -and $done.headSha -ne $sha) { Stop-Release "The Release workflow's $stage ran on $($done.headSha.Substring(0,7)), not $($sha.Substring(0,7)): $($done.url)" }
+  if ($done.conclusion -ne 'success' -or (Get-JobConclusion $done $job) -ne 'success') {
+    Stop-Release "The Release workflow's $stage didn't pass (the run: $($done.conclusion); its $job job: $(Get-JobConclusion $done $job); attempt $($done.attempt)): $($done.url)" `
+      ("Read its log; its last step says what stopped it. $failFix " +
+      'If the cause was outside the code (GitHub, a registry, the network), use Re-run failed jobs on that run, then run this command again: it reads the run''s latest attempt.')
+  }
+  Passed "The Release workflow's $stage passed on $($sha.Substring(0,7)) ($($done.url), attempt $($done.attempt))"
+  return [long]$run.databaseId
+}
+
+# A run's artifact, downloaded into $dir (made empty first). Stops when it isn't there.
+function Save-RunArtifact([long]$runId, [string]$name, [string]$dir) {
+  if (Test-Path -LiteralPath $dir) { Remove-Item -Recurse -Force -LiteralPath $dir }
+  New-Item -ItemType Directory -Force -Path $dir | Out-Null
+  $null = Quiet { gh run download $runId -R $script:GhRepo -n $name -D $dir }
+  if ($LASTEXITCODE -ne 0 -or -not (Get-ChildItem -LiteralPath $dir -Force)) {
+    Stop-Release "Couldn't download $name from run $runId." 'An artifact is kept for 30 days: if it has expired, run the stage again (Actions, Release, Run workflow).'
+  }
+  Passed "Downloaded $name from run $runId"
+}
+
+# --- the tag, and the published image -------------------------------------------------
+
 # Whether $Remote has the tag on this commit: 'yes', 'no', 'other' (on another
 # commit), or 'unknown' when it can't be asked (three tries).
 function Get-RemoteTagState([string]$tag, [string]$sha) {
@@ -183,38 +241,53 @@ function Get-RemoteTagState([string]$tag, [string]$sha) {
   return 'unknown'
 }
 
-# Runs a docker command as anyone would: with an empty Docker config of its
-# own, so no login on this PC (docker login, Docker Desktop's credential
-# store) lends it a read a stranger wouldn't get. Its output; stderr dropped.
-function Invoke-Anonymous([scriptblock]$command) {
-  $empty = Join-Path ([IO.Path]::GetTempPath()) ('stayarr-anon-' + [guid]::NewGuid().ToString('N'))
-  New-Item -ItemType Directory -Path $empty | Out-Null
-  $saved = $env:DOCKER_CONFIG
-  try {
-    $env:DOCKER_CONFIG = $empty
-    return (Quiet $command)
-  } finally {
-    $env:DOCKER_CONFIG = $saved
-    Remove-Item -Recurse -Force -LiteralPath $empty -ErrorAction SilentlyContinue
+# How a registry is read without signing in: its address, the repository's
+# path, and where it hands out an anonymous token.
+function Get-RegistryEndpoint([string]$repoName) {
+  $path = $repoName -replace '^[^/]+/', ''
+  if ($repoName -like 'docker.io/*') {
+    return [pscustomobject]@{ Base = 'https://registry-1.docker.io'; Path = $path; Token = "https://auth.docker.io/token?service=registry.docker.io&scope=repository:${path}:pull" }
   }
+  if ($repoName -like 'ghcr.io/*') {
+    return [pscustomobject]@{ Base = 'https://ghcr.io'; Path = $path; Token = "https://ghcr.io/token?scope=repository:${path}:pull" }
+  }
+  throw "No registry known for $repoName."
 }
-# A reference's manifest list digest, read from its registry as anyone ('' if it can't be read).
-function Get-ImageDigest([string]$ref) {
-  $json = Invoke-Anonymous { docker buildx imagetools inspect --format '{{json .Manifest}}' $ref }
-  try { return "$((("$json" | ConvertFrom-Json)).digest)" } catch { return '' }
+# The registry's request, as anyone makes it: an anonymous token, never a sign-in on this machine.
+function Invoke-Registry([string]$repoName, [string]$path, [string]$method = 'GET', [string]$accept = '') {
+  $e = Get-RegistryEndpoint $repoName
+  $token = (Invoke-RestMethod -UseBasicParsing -Uri $e.Token -TimeoutSec 60).token
+  $headers = @{ Authorization = "Bearer $token" }
+  if ($accept) { $headers.Accept = $accept }
+  return Invoke-WebRequest -UseBasicParsing -Method $method -Uri "$($e.Base)/v2/$($e.Path)/$path" -Headers $headers -TimeoutSec 60
 }
-# The commit an image says it was built from (its amd64 revision label), read as anyone.
-function Get-ImageRevision([string]$ref) {
-  $json = Invoke-Anonymous { docker buildx imagetools inspect --format '{{json (index .Image "linux/amd64").Config.Labels}}' $ref }
-  try { return "$((("$json" | ConvertFrom-Json)).'org.opencontainers.image.revision')" } catch { return '' }
+$script:ManifestTypes = 'application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.v2+json'
+# A tag's manifest list digest, read from its registry as anyone would read
+# it, over HTTPS (no Docker, no sign-in): '' when it can't be read (no such
+# tag, a private package, no answer).
+function Get-RegistryDigest([string]$repoName, [string]$tag) {
+  try {
+    $r = Invoke-Registry $repoName "manifests/$tag" 'HEAD' $script:ManifestTypes
+    $d = "$(@($r.Headers['Docker-Content-Digest'])[0])"
+    if ($d -match '^sha256:[0-9a-f]{64}$') { return $d }
+  } catch { }
+  return ''
 }
-# Checks a published image's keyless signature: made by images.yml, at this tag.
-function Test-KeylessImage([string]$refAtDigest, [string]$tag) {
-  $identity = '^https://github\.com/StayArrwhile/StayArrwhile/\.github/workflows/images\.yml@refs/tags/' + [regex]::Escape($tag) + '$'
-  $ErrorActionPreference = 'Continue'
-  $null = & docker run --rm $script:CosignImage verify $refAtDigest --certificate-identity-regexp $identity --certificate-oidc-issuer https://token.actions.githubusercontent.com 2>&1
-  return ($LASTEXITCODE -eq 0)
+# The commit an image says it was built from (its amd64 image's revision label), read as anyone ('' if unread).
+function Get-RegistryRevision([string]$repoName, [string]$digest) {
+  try {
+    $index = (Invoke-Registry $repoName "manifests/$digest" 'GET' $script:ManifestTypes).Content | ConvertFrom-Json
+    $manifest = $index
+    if ($index.manifests) {
+      $amd64 = @($index.manifests | Where-Object { $_.platform.os -eq 'linux' -and $_.platform.architecture -eq 'amd64' })[0]
+      $manifest = (Invoke-Registry $repoName "manifests/$($amd64.digest)" 'GET' $script:ManifestTypes).Content | ConvertFrom-Json
+    }
+    $config = (Invoke-Registry $repoName "blobs/$($manifest.config.digest)").Content
+    if ($config -is [byte[]]) { $config = [Text.Encoding]::UTF8.GetString($config) }
+    return "$(($config | ConvertFrom-Json).config.Labels.'org.opencontainers.image.revision')"
+  } catch { return '' }
 }
+
 # The command anyone runs to check the image (printed at the end).
 # images.yml on main or on a release's tag, as tools/ci/publish-images.mjs's
 # KEYLESS_IDENTITY (tools/ci/release-tools.test.mjs keeps them the same).
@@ -224,25 +297,42 @@ function Get-KeylessVerifyLine([string]$ref) {
 }
 
 # The previous release's bundle, from its GitHub release, checked against its
-# signed checksums with deploy\cosign.pub. Returns the zip's path.
+# signed checksums with deploy/cosign.pub. Returns the zip's path.
 function Get-PreviousBundle([string]$previous, [string]$dir) {
   New-Item -ItemType Directory -Force -Path $dir | Out-Null
   $zip = "stayarrwhile-$previous-windows-amd64.zip"
   $sums = "stayarrwhile-$previous-windows-amd64-SHA256SUMS.txt"
   $null = Quiet { gh release download $previous -R $script:GhRepo -D $dir -p $zip -p $sums -p "$sums.sigstore.json" }
   foreach ($f in @($zip, $sums, "$sums.sigstore.json")) {
-    if (-not (Test-Path -LiteralPath (Join-Path $dir $f))) { Stop-Release "Couldn't download $f from the $previous release." 'Pass -PreviousBundle with the zip, or check the release on GitHub.' }
+    if (-not (Test-Path -LiteralPath (Join-Path $dir $f))) { Stop-Release "Couldn't download $f from the $previous release." 'Check the release on GitHub, or pass the previous release to test the upgrade from.' }
   }
-  $pub = Join-Path $repo 'deploy\cosign.pub'
-  Check (Test-ReleaseSignature -File (Join-Path $dir $sums) -Bundle (Join-Path $dir "$sums.sigstore.json") -PublicKey $pub) "The $previous release's checksums are signed with deploy\cosign.pub"
+  $pub = Join-Path $repo 'deploy/cosign.pub'
+  Check (Test-ReleaseSignature -File (Join-Path $dir $sums) -Bundle (Join-Path $dir "$sums.sigstore.json") -PublicKey $pub) "The $previous release's checksums are signed with deploy/cosign.pub"
   $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $dir $zip)).Hash.ToLower()
   $line = @([IO.File]::ReadAllLines((Join-Path $dir $sums)) | Where-Object { $_ -match "^$hash\s+$([regex]::Escape($zip))$" })
   Check ($line.Count -eq 1) "The downloaded $zip matches its signed checksum"
   return (Join-Path $dir $zip)
 }
 
+# --- the draft ------------------------------------------------------------------------
+
+# The GitHub release of a tag: 'none', 'draft' or 'published' ('unknown' when gh can't say).
+function Get-ReleaseState([string]$tag) {
+  $ErrorActionPreference = 'Continue'
+  $out = & gh release view $tag -R $script:GhRepo --json isDraft 2>&1 | ForEach-Object { "$_" }
+  if ($LASTEXITCODE -ne 0) { if ("$out" -match 'release not found|Not Found|HTTP 404') { return 'none' } else { return 'unknown' } }
+  try { if ((($out -join "`n") | ConvertFrom-Json).isDraft) { return 'draft' } else { return 'published' } } catch { return 'unknown' }
+}
 # gh's arguments for the draft pre-release (the owner publishes it).
 function Get-DraftArgs([string]$tag, [string]$notes, [string[]]$assets) {
   return @('release', 'create', $tag, '-R', $script:GhRepo, '--draft', '--prerelease', '--verify-tag',
     '--title', "StayArrwhile $tag - [Alpha]", '--notes-file', $notes) + $assets
+}
+# The draft an earlier run left, made whole: its text, then every file
+# (--clobber replaces those already there). Returns @{ Edit; Upload }, gh's arguments.
+function Get-DraftResumeArgs([string]$tag, [string]$notes, [string[]]$assets) {
+  return [pscustomobject]@{
+    Edit   = @('release', 'edit', $tag, '-R', $script:GhRepo, '--draft', '--prerelease', '--title', "StayArrwhile $tag - [Alpha]", '--notes-file', $notes)
+    Upload = @('release', 'upload', $tag, '-R', $script:GhRepo, '--clobber') + $assets
+  }
 }

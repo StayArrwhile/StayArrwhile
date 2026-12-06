@@ -1,9 +1,52 @@
-# The release command's checks on an image and its Windows bundle
-# (tools\release.ps1 dot-sources this after common.ps1): the smoke test, a
-# fresh install, an upgrade from the previous release, the security checks
-# and the privacy check. Each runs the same way on the candidate built here
-# before the tag and on the image that was published after it. Everything
+# The release's checks on an image and its Windows bundle, run on GitHub's
+# runners by tools/release/build.ps1 (after common.ps1): the smoke test, a
+# fresh install, an upgrade from the previous release, and the security
+# checks. Each runs the same way on the candidate built from the release
+# commit before the tag and on the image published after it. Everything
 # they create is named stayarr-rel-... and listed in $created for the clean-up.
+#
+# The installs run the bundle's own install.ps1, the way install.cmd does,
+# under pwsh with the runner's Docker (Linux containers, as Docker Desktop
+# runs them on Windows).
+
+# gitleaks, the official image, pinned by digest (deploy/tool-images.Dockerfile keeps it current).
+$script:gitleaksImage = 'zricethezav/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f'
+
+# --- a test install's API ---------------------------------------------------------
+
+# A throwaway password for the test installs' owner account. It exists only
+# in this process and in containers this run removes.
+$script:testPassword = 'release test ' + [guid]::NewGuid().ToString('N')
+function New-Api([int]$port) {
+  return [pscustomobject]@{ Base = "http://127.0.0.1:$port"; Session = (New-Object Microsoft.PowerShell.Commands.WebRequestSession) }
+}
+function Invoke-Api($api, [string]$method, [string]$path, $body = $null) {
+  $p = @{ Method = $method; Uri = ($api.Base + $path); WebSession = $api.Session; UseBasicParsing = $true; TimeoutSec = 60
+    Headers = @{ Origin = $api.Base } }
+  if ($null -ne $body) { $p.Body = ($body | ConvertTo-Json -Depth 6); $p.ContentType = 'application/json' }
+  return Invoke-RestMethod @p
+}
+function New-Owner($api) {
+  $null = Invoke-Api $api 'POST' '/api/v1/setup/owner' @{ displayName = 'Release Test'; username = 'releasetest'; email = 'release@test.invalid'; password = $script:testPassword }
+}
+function Enter-Owner($api) {
+  $null = Invoke-Api $api 'POST' '/api/v1/auth/login' @{ username = 'releasetest'; password = $script:testPassword }
+}
+function Wait-Healthy([string]$container, [int]$seconds = 150) {
+  $status = ''
+  for ($i = 0; $i -lt ($seconds / 3); $i++) {
+    $status = Quiet { docker inspect -f '{{.State.Health.Status}}' $container }
+    if ($status -eq 'healthy' -or $status -eq 'unhealthy') { break }
+    Start-Sleep -Seconds 3
+  }
+  return "$status"
+}
+function Error-Lines([string]$container) {
+  $logs = Quiet { docker logs $container 2>&1 }
+  return @($logs | Where-Object { "$_" -match '"level":"ERROR"|level=ERROR' }).Count
+}
+
+# --- the checks ----------------------------------------------------------------------
 
 # The image runs: its version and tools, healthy, not root, the web app,
 # first-run setup, the schema, a restart, no ERROR lines.
@@ -39,13 +82,24 @@ function Test-ReleaseImage([string]$image, [string]$tag, [int]$schema, [string]$
   $null = Quiet { docker rm -f -v $smoke }
 }
 
+# A test install's folder. On Linux its backups folder is made writable by
+# anyone first: the app (uid 1000) writes its backups into it, and Docker
+# Desktop's folders on Windows take any container user's writes, where a
+# Linux runner's folder (its own user's) wouldn't.
+function New-InstallDir([string]$dir) {
+  New-Item -ItemType Directory -Force -Path (Join-Path $dir 'backups') | Out-Null
+  if ($IsLinux) { $null = Quiet { chmod 0777 (Join-Path $dir 'backups') } }
+  return $dir
+}
+
 # A fresh install from a bundle folder, the way install.cmd runs it.
 function Test-FreshInstall([string]$bundleDir, [string]$tag, [int]$schema, [string]$label) {
   Step "Testing a fresh install from $label"
   $name = "stayarr-rel-fresh-$stamp-$label"
   $port = Free-Port
   $created.Installs += $name
-  $installArgs = @('-InstallDir', (Join-Path $created.Temp "install-$label"), '-Name', $name, '-Port', "$port", '-Unattended', '-LocalMediaForTest', '-NoBrowser')
+  $dir = New-InstallDir (Join-Path $created.Temp "install-$label")
+  $installArgs = @('-InstallDir', $dir, '-Name', $name, '-Port', "$port", '-Unattended', '-LocalMediaForTest', '-NoBrowser')
   $run = Run-Script (Join-Path $bundleDir 'install.ps1') $installArgs
   Check ($run.Code -eq 0) 'install.ps1 finished' $run.Text
   Say (@($run.Text -split "`n" | Where-Object { $_ -match 'Downloaded from|Loading .*checksum|already on this PC' }) -join '; ')
@@ -71,7 +125,8 @@ function Test-Upgrade([string]$previousZip, [string]$previous, [string]$bundleDi
   $name = "stayarr-rel-upg-$stamp-$label"
   $port = Free-Port
   $created.Installs += $name
-  $upgArgs = @('-InstallDir', (Join-Path $created.Temp "upgrade-install-$label"), '-Name', $name, '-Port', "$port", '-Unattended', '-LocalMediaForTest', '-NoBrowser')
+  $dir = New-InstallDir (Join-Path $created.Temp "upgrade-install-$label")
+  $upgArgs = @('-InstallDir', $dir, '-Name', $name, '-Port', "$port", '-Unattended', '-LocalMediaForTest', '-NoBrowser')
   $run = Run-Script (Join-Path $prevDir 'install.ps1') $upgArgs
   Check ($run.Code -eq 0) "Installed $previous from its own bundle" $run.Text
   $api = New-Api $port
@@ -104,7 +159,7 @@ function Get-GitleaksConfig([string]$commit, [string]$file) {
 }
 
 function Remove-TestInstall([string]$name) {
-  # Never the real install.
+  # Never a real install.
   if ($name -eq 'stayarrwhile' -or -not $name.StartsWith('stayarr-rel-')) { return }
   $null = Quiet { docker rm -f -v $name }
   $null = Quiet { docker volume rm "$name-config" "$name-media" }
@@ -113,9 +168,11 @@ function Remove-TestInstall([string]$name) {
 
 # The security checks (gitleaks over the commits, then Trivy, the SBOMs, ZAP
 # and the egress test on the image) judged with the code scans by
-# tools\secreport. $codeScans: the Nightly's findings, or '' (a rehearsal
-# without them: the report says they didn't run). Returns the report's base path.
+# tools/secreport. $codeScans: the Nightly's findings, or '' (a rehearsal
+# without them: the report says they didn't run). Returns the folder with
+# the findings and the SBOMs; the report is $reportBase.md and .json.
 function Invoke-SecurityChecks([string]$image, [string]$tag, [string]$head, [string]$previous, [string]$codeScans, [string]$reportBase) {
+  $ErrorActionPreference = 'Continue'
   Step "Security checks on ${image}: gitleaks, Trivy, SBOMs, ZAP, the egress test"
   $sec = Join-Path $created.Temp "security-$stamp-$([guid]::NewGuid().ToString('N').Substring(0, 6))"
   New-Item -ItemType Directory -Force -Path $sec | Out-Null
@@ -129,80 +186,50 @@ function Invoke-SecurityChecks([string]$image, [string]$tag, [string]$head, [str
   } else {
     Say 'No code scans (a rehearsal without a Nightly on this commit): the report says they did not run.'
   }
-  # gitleaks over the commits since the last release, from a clone (a
-  # worktree's .git points at a Windows path a container can't follow), with
-  # the release commit's own .gitleaks.toml: the clone has no files checked
-  # out, and without it gitleaks fell back to its defaults and flagged the
-  # tests' invented values the file allows.
+  # gitleaks over the commits since the last release, from a clone, with the
+  # release commit's own .gitleaks.toml: the clone has no files checked out,
+  # and without it gitleaks fell back to its defaults and flagged the tests'
+  # invented values the file allows.
   $glSrc = Join-Path $created.Temp "gitleaks-src-$stamp"
   if (-not (Test-Path $glSrc)) { $null = Quiet { git clone --quiet --no-checkout $repo $glSrc } }
   $glConfig = Get-GitleaksConfig $head (Join-Path $sec 'gitleaks.toml')
-  $null = Quiet {
+  $code = Invoke-Shown {
     docker run --rm -v "${glSrc}:/repo:ro" -v "${sec}:/out" -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0='*' `
       $script:gitleaksImage git /repo @glConfig --log-opts="$previous..$head" --redact --no-banner --exit-code 0 --report-format json --report-path /out/gitleaks.json
   }
-  Check (Test-Path (Join-Path $sec 'gitleaks.json')) "gitleaks read the commits $previous..$($head.Substring(0,7))$(if ($glConfig) { ', with the repo''s .gitleaks.toml' })"
-  # Out-Host: a program's output inside a function is the function's
-  # result, and this one returns the folder (the rehearsal found it holding
-  # every line image-checks printed).
-  & node (Join-Path $repo 'tools\security\image-checks.mjs') --image $image --out $sec --repo $repo | Out-Host
-  Check ($LASTEXITCODE -eq 0) "The image's checks ran (Trivy, SBOMs, ZAP, the egress test)" 'The step that stopped is above.'
+  Check ($code -eq 0 -and (Test-Path (Join-Path $sec 'gitleaks.json'))) "gitleaks read the commits $previous..$($head.Substring(0,7))$(if ($glConfig) { ', with the repo''s .gitleaks.toml' })"
+  $code = Invoke-Shown { node (Join-Path $repo 'tools/security/image-checks.mjs') --image $image --out $sec --repo $repo }
+  Check ($code -eq 0) "The image's checks ran (Trivy, SBOMs, ZAP, the egress test)" 'The step that stopped is above.'
   New-Item -ItemType Directory -Force -Path (Split-Path $reportBase) | Out-Null
   Push-Location $repo
   try {
-    & go run ./tools/secreport -in $sec -allowlist (Join-Path $repo 'deploy\security\allowlist.yaml') -require ($required -join ',') `
-      -version $tag -commit $head -md "$reportBase.md" -json "$reportBase.json" | Out-Host
-    $verdict = $LASTEXITCODE
+    $verdict = Invoke-Shown {
+      go run ./tools/secreport -in $sec -allowlist (Join-Path $repo 'deploy/security/allowlist.yaml') -require ($required -join ',') `
+        -version $tag -commit $head -md "$reportBase.md" -json "$reportBase.json"
+    }
   } finally { Pop-Location }
   if ($verdict -ne 0 -and (Test-Path "$reportBase.md")) {
-    # Say which, here: the report is removed with the rest when the run stops.
+    # Say which, here, in the run's log.
     $open = $false
     foreach ($line in [IO.File]::ReadAllLines("$reportBase.md")) {
       if ($line -match '^## ') { $open = $line -match 'Open findings|Allowlist problems' }
       if ($open -and $line.Trim()) { Say $line }
     }
   }
-  Check ($verdict -eq 0) "The security report has no open findings ($(Split-Path "$reportBase.md" -Leaf))" 'Fix each open finding, or list it in deploy\security\allowlist.yaml with a reason and an expiry date.'
+  Check ($verdict -eq 0) "The security report has no open findings ($(Split-Path "$reportBase.md" -Leaf))" 'Fix each open finding, or list it in deploy/security/allowlist.yaml with a reason and an expiry date.'
   return $sec
 }
 
-# Nothing that ships names the owner's setup: every file, the zips opened,
-# and the image's own binary (the web app is inside it) and config.
-function Test-ShippedPrivacy([string[]]$files, [string]$image, $ownerDetails) {
-  Step "Checking that nothing that ships names the owner's setup"
-  $piiImage = Join-Path $created.Temp "pii-image-$stamp"
-  New-Item -ItemType Directory -Force -Path $piiImage | Out-Null
-  $box = "stayarr-rel-pii-$stamp"
+# What the privacy check on the release PC reads of an image (it can't run
+# here: the owner's details are known only there): the binary, which holds
+# the web app, and the image's config, into $dir.
+function Save-ImageFiles([string]$image, [string]$dir) {
+  New-Item -ItemType Directory -Force -Path $dir | Out-Null
+  $box = "stayarr-rel-files-$stamp"
   $created.Containers += $box
   $null = Quiet { docker create --name $box $image }
-  $null = Quiet { docker cp "${box}:/usr/local/bin/stayarrwhile" (Join-Path $piiImage 'stayarrwhile') }
+  $null = Quiet { docker cp "${box}:/usr/local/bin/stayarrwhile" (Join-Path $dir 'stayarrwhile') }
   $null = Quiet { docker rm -f $box }
-  Check (Test-Path (Join-Path $piiImage 'stayarrwhile')) "Copied the binary out of $image"
-  [IO.File]::WriteAllText((Join-Path $piiImage 'image-config.json'), "$(Quiet { docker image inspect $image })")
-  $hits = Find-OwnerDetails -Paths ($files + @($piiImage)) -Details $ownerDetails
-  Check ($hits.Count -eq 0) "None of the $($files.Count) files that ship, nor the image's binary and config, names the owner's setup ($($ownerDetails.Count) details and the 192.168 and C:\Users rules)" "Found ($($hits.Count)): $($hits -join '; '). Use a neutral example (//nas/share/Media, 192.0.2.x, C:\Users\you)."
-}
-
-# SHA256SUMS of everything that ships (sha256sum's format, LF only), then
-# signed with the project's key, offline. Returns @{ Sums; Signature }.
-function Write-SignedSums([string[]]$files, [string]$sums, [string]$privateDir, [switch]$Unsigned) {
-  Step '8. Checksums, and the signature (the project''s key, offline, on this PC)'
-  $text = (($files | ForEach-Object { '{0}  {1}' -f (Get-FileHash -Algorithm SHA256 $_).Hash.ToLower(), (Split-Path $_ -Leaf) }) -join "`n") + "`n"
-  [IO.File]::WriteAllText($sums, $text, [Text.Encoding]::ASCII)
-  Check (-not ([IO.File]::ReadAllBytes($sums) -contains 13)) "The checksums file has Unix line endings only ($(Split-Path $sums -Leaf))"
-  $created.Files += $sums
-  Passed "Wrote the checksums of the $($files.Count) files that ship"
-  if ($Unsigned) {
-    Say 'Not signed (-SkipSigning, rehearsal only).'
-    return [pscustomobject]@{ Sums = $sums; Signature = '' }
-  }
-  $keys = Get-SigningPaths $privateDir
-  if (-not (Test-Path -LiteralPath $keys.Key) -or -not (Test-Path -LiteralPath $keys.Password)) {
-    Stop-Release "There is no signing key in the private folder ($privateDir\.dev)." 'Run tools\signing-setup.ps1 there first: once, yourself, in your own terminal (it asks for the key''s password).'
-  }
-  $pub = Join-Path $repo 'deploy\cosign.pub'
-  $signature = Protect-ReleaseFile -File $sums -KeyPath $keys.Key -Password (Read-SigningPassword $keys.Password)
-  $created.Files += $signature
-  Check (Test-ReleaseSignature -File $sums -Bundle $signature -PublicKey $pub) "Signed the checksums, and the signature checks with deploy\cosign.pub ($(Split-Path $signature -Leaf))"
-  return [pscustomobject]@{ Sums = $sums; Signature = $signature }
+  Check (Test-Path (Join-Path $dir 'stayarrwhile')) "Copied the binary out of $image, for the privacy check"
+  [IO.File]::WriteAllText((Join-Path $dir 'image-config.json'), "$(Quiet { docker image inspect $image })")
 }

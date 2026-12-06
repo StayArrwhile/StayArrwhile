@@ -1,0 +1,195 @@
+# The release's work, on GitHub's runners: everything a release builds and
+# tests, so the release PC builds and runs nothing (docs/releasing.md).
+# tools\release.ps1 starts each stage and waits for it; Run workflow does too.
+#
+#   candidate  before the tag, on main at the release commit: an amd64 image
+#              built from the commit, smoke-tested, packed into a Windows
+#              bundle, installed fresh and as an upgrade from the previous
+#              release (the bundle's own install.ps1, under pwsh), and put
+#              through the security checks (gitleaks, Trivy, Syft, ZAP, the
+#              egress test, judged by tools/secreport with the Nightly's code
+#              scans). The tag can't be moved once pushed, so whatever can
+#              fail, fails here.
+#   assets     after the tag's Images run published vX.Y.Z, on that tag: the
+#              image read from both registries as anyone would read it, its
+#              revision and keyless signature checked, the Windows zips
+#              built from its exact digest (the small one downloads it, the
+#              offline one holds it), each installed fresh and as an
+#              upgrade, the security checks again, and "By the numbers".
+#              The files that ship go into the release-<version> artifact,
+#              with release.json (the digest, each file's SHA-256, the
+#              numbers, the checks that passed).
+#   rehearsal  both, from any branch, publishing nothing: the candidate
+#              stands in for the published image, from a throwaway registry
+#              inside the runner (images.yml's dry run rehearses the publish
+#              itself). Its version ends in -rehearsal.
+#
+# The release PC then downloads the files, checks their digests, runs the
+# privacy check (the owner's details are known only there), signs
+# SHA256SUMS offline and makes the draft. This workflow reads no secret,
+# signs in nowhere and its token only reads: nothing it does can publish.
+# The work itself is tools/release/build.ps1.
+name: Release
+run-name: Release ${{ inputs.version }}, ${{ inputs.stage }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'The release, vX.Y.Z (a rehearsal: vX.Y.Z-rehearsal)'
+        required: true
+        type: string
+      stage:
+        description: 'candidate (before the tag, on main), assets (after Images published the tag, on the tag) or rehearsal (both, any branch, nothing published)'
+        required: true
+        type: choice
+        options: [rehearsal, candidate, assets]
+        default: rehearsal
+      nightly_run:
+        description: "The green Nightly's run on this commit, whose code scans go into the security report (a release needs it; a rehearsal may leave it empty)"
+        type: string
+        default: ''
+      previous:
+        description: 'The release to test the upgrade from (default: the newest tag before this one)'
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+# One run of a stage of a version at a time; a second waits.
+concurrency:
+  group: release-${{ inputs.version }}-${{ inputs.stage }}
+  cancel-in-progress: false
+
+jobs:
+  candidate:
+    name: Candidate
+    if: inputs.stage == 'candidate' || inputs.stage == 'rehearsal'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    permissions:
+      contents: read
+      actions: read # the Nightly's code scans: another run's artifact
+    env:
+      VERSION: ${{ inputs.version }}
+      STAGE: ${{ inputs.stage }}
+      PREVIOUS: ${{ inputs.previous }}
+      NIGHTLY_RUN: ${{ inputs.nightly_run }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # the previous release is git describe's; gitleaks reads the commits since it
+          persist-credentials: false
+      - name: What runs, and where
+        env:
+          REF: ${{ github.ref }}
+        run: sh tools/release/where.sh candidate
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod # tools/secreport
+          cache: false
+      - name: Room on the disk
+        run: sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL && df -h /
+      - name: The Nightly's code scans (its security-<commit> artifact)
+        if: inputs.nightly_run != ''
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: security-${{ github.sha }}
+          path: ${{ runner.temp }}/code-scans
+          run-id: ${{ inputs.nightly_run }}
+          github-token: ${{ github.token }}
+      - name: The candidate (tools/release/build.ps1 -Stage candidate)
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }} # the previous release's bundle
+          CODE_SCANS: ${{ inputs.nightly_run != '' && format('{0}/code-scans', runner.temp) || '' }}
+        run: |
+          $a = @{ Stage = 'candidate'; Version = $env:VERSION; Out = "$env:RUNNER_TEMP/out"; Previous = $env:PREVIOUS; CodeScans = $env:CODE_SCANS }
+          if ($env:STAGE -eq 'rehearsal') { $a.Rehearsal = $true }
+          ./tools/release/build.ps1 @a
+          exit $LASTEXITCODE
+      - name: The candidate's files, for the privacy check on the release PC
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: candidate-${{ inputs.version }}
+          path: ${{ runner.temp }}/out/candidate/
+          if-no-files-found: error
+          retention-days: 30
+      - name: The candidate's image, for the rehearsal's assets
+        if: inputs.stage == 'rehearsal'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: candidate-image-${{ inputs.version }}
+          path: ${{ runner.temp }}/out/candidate-image/image.tar.gz
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0 # already gzipped
+
+  assets:
+    name: Assets
+    needs: candidate
+    if: ${{ !cancelled() && (inputs.stage == 'assets' || inputs.stage == 'rehearsal' && needs.candidate.result == 'success') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    permissions:
+      contents: read
+      actions: read # the Nightly's code scans: another run's artifact
+    env:
+      VERSION: ${{ inputs.version }}
+      STAGE: ${{ inputs.stage }}
+      PREVIOUS: ${{ inputs.previous }}
+      NIGHTLY_RUN: ${{ inputs.nightly_run }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # the previous release is git describe's; gitleaks reads the commits since it
+          persist-credentials: false
+      - name: What runs, and where
+        env:
+          REF: ${{ github.ref }}
+        run: sh tools/release/where.sh assets
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod # tools/secreport
+          cache: false
+      - name: Room on the disk
+        run: sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL && df -h /
+      - name: The Nightly's code scans (its security-<commit> artifact)
+        if: inputs.nightly_run != ''
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: security-${{ github.sha }}
+          path: ${{ runner.temp }}/code-scans
+          run-id: ${{ inputs.nightly_run }}
+          github-token: ${{ github.token }}
+      - name: The candidate's image (a rehearsal)
+        if: inputs.stage == 'rehearsal'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: candidate-image-${{ inputs.version }}
+          path: ${{ runner.temp }}/candidate-image
+      - name: The assets (tools/release/build.ps1 -Stage assets)
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }} # the previous release's bundle
+          CODE_SCANS: ${{ inputs.nightly_run != '' && format('{0}/code-scans', runner.temp) || '' }}
+        run: |
+          $a = @{ Stage = 'assets'; Version = $env:VERSION; Out = "$env:RUNNER_TEMP/out"; Previous = $env:PREVIOUS; CodeScans = $env:CODE_SCANS }
+          if ($env:STAGE -eq 'rehearsal') { $a.Rehearsal = $true; $a.CandidateImage = "$env:RUNNER_TEMP/candidate-image/image.tar.gz" }
+          ./tools/release/build.ps1 @a
+          exit $LASTEXITCODE
+      - name: The files that ship, with release.json
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-${{ inputs.version }}
+          path: ${{ runner.temp }}/out/release/
+          if-no-files-found: error
+          retention-days: 30
+      - name: The image's binary and config, for the privacy check on the release PC
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-privacy-${{ inputs.version }}
+          path: ${{ runner.temp }}/out/privacy/
+          if-no-files-found: error
+          retention-days: 30

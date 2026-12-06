@@ -1,9 +1,11 @@
 // node --test tools/githooks tools/ci   (CI's Quick tier runs these)
-// The release command's own tests (tools/release/release.test.ps1): the
-// private folder, the version written everywhere it is named, CI's and the
-// Nightly's verdicts from a stand-in for gh, and the draft. The release runs
-// on Windows (its paths are Windows paths), so these run where Windows
-// PowerShell is: the pre-flight on the release PC.
+// The release's own tests: tools/release/release.test.ps1 (the private
+// folder, the version written everywhere it is named, CI's, the Nightly's
+// and the Release workflow's verdicts from a stand-in for gh, the registry
+// read as anyone, the downloaded files' checks and the draft), run with
+// whichever PowerShell is here: pwsh on GitHub's runners (Quick), Windows
+// PowerShell on the release PC. Skipped where there is none (the CI image).
+// Then what the scripts and workflows must keep true.
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
@@ -11,69 +13,160 @@ import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { KEYLESS_IDENTITY } from './publish-images.mjs'
 
-const windows = process.platform === 'win32'
 const file = (p) => fileURLToPath(new URL(`../../${p}`, import.meta.url))
+const read = (p) => readFileSync(file(p), 'utf8').replaceAll('\r\n', '\n')
+const shell = ['pwsh', 'powershell'].find((s) => spawnSync(s, ['-NoProfile', '-Command', '$PSVersionTable.PSVersion.Major'], { encoding: 'utf8' }).status === 0)
 
-test('the release command: private folder, version, verdicts, draft (release.test.ps1)', { skip: !windows && 'Windows only' }, () => {
-  const r = spawnSync('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', file('tools/release/release.test.ps1')], { encoding: 'utf8' })
+// The release command and what it dot-sources: everything that runs on the release PC.
+const LOCAL = ['tools/release.ps1', 'tools/release/common.ps1', 'tools/release/github.ps1', 'tools/release/assets.ps1', 'tools/release/prepare.ps1']
+// What runs on GitHub's runners.
+const RUNNER = ['tools/release/build.ps1', 'tools/release/checks.ps1']
+
+test('the release command: private folder, version, verdicts, files, draft (release.test.ps1)', { skip: !shell && 'no PowerShell here' }, () => {
+  const r = spawnSync(shell, ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', file('tools/release/release.test.ps1')], { encoding: 'utf8' })
   assert.equal(r.status, 0, r.stdout + r.stderr)
   assert.match(r.stdout, /release tools: all passed/)
 })
 
 test('the release refuses without CI and the Nightly green, and has no way round it', () => {
-  const release = readFileSync(file('tools/release.ps1'), 'utf8')
+  const release = read('tools/release.ps1')
   // No switch skips CI.
-  assert.doesNotMatch(release, /\[switch\]\$Skip(Ci|Nightly|Preflight)\b/)
+  assert.doesNotMatch(release, /\[switch\]\$Skip(Ci|Nightly|Preflight|Candidate)\b/)
   assert.match(release, /if \(\$ciWhy\) \{ Stop-Release \$ciWhy /)
   assert.match(release, /if \(-not \$nightly\.RunId\) \{ Stop-Release \$nightly\.Why /)
   // Only a rehearsal reports instead, and a rehearsal pushes nothing and makes no release.
   assert.match(release, /if \(\$Rehearse\) \{\s+foreach \(\$why in @\(\$ciWhy, \$nightly\.Why\)/)
   const push = release.indexOf('git -C $repo push $Remote')
-  const create = release.indexOf('$out = Quiet { gh @draft }')
-  assert.ok(push > 0 && create > 0)
-  assert.match(release.slice(release.lastIndexOf('if ($Rehearse)', push), push), /Publishing to a throwaway registry/)
-  assert.match(release.slice(release.lastIndexOf('if ($Rehearse)', create), create), /printed, not made/)
-  // The candidate is tested before the tag is pushed.
+  const draft = release.indexOf('Publish-Draft $tag $notes $assets')
+  assert.ok(push > 0 && draft > 0)
+  assert.match(release.slice(release.lastIndexOf('if ($Rehearse)', push), push), /The tag \(a rehearsal: none/)
+  assert.match(release.slice(release.lastIndexOf('if ($Rehearse)', draft), draft), /printed, not made/)
+  // The candidate passed on GitHub's runners, and its files the privacy check here, before the tag is pushed.
+  const candidate = release.indexOf("Invoke-ReleaseRun $head 'main' $tag 'candidate'")
+  assert.ok(candidate > 0 && candidate < push)
   assert.ok(release.indexOf("Passed 'The candidate passed every check") < push)
+  assert.ok(release.indexOf('Test-ShippedPrivacy $candFiles') < push)
 })
 
-test('the image check people are shown names the same signer as the publish', () => {
-  // tools/ci/publish-images.mjs's KEYLESS_IDENTITY: images.yml on main or a release tag.
-  const github = readFileSync(file('tools/release/github.ps1'), 'utf8')
-  assert.equal(/^\$script:KeylessIdentity = '([^']+)'$/m.exec(github)?.[1], KEYLESS_IDENTITY)
-  assert.match(github, /--certificate-identity-regexp '" \+ \$script:KeylessIdentity \+ "'/)
-  assert.ok(readFileSync(file('docs/releasing.md'), 'utf8').includes(`--certificate-identity-regexp '${KEYLESS_IDENTITY}'`), 'docs/releasing.md')
+test('nothing is built or run on the release PC: GitHub runs it, the PC signs', () => {
+  for (const f of LOCAL) {
+    // The code, without its comments and help.
+    const text = read(f)
+      .replace(/<#[\s\S]*?#>/g, '')
+      .split('\n')
+      .filter((l) => !/^\s*#/.test(l))
+      .join('\n')
+    // Docker only to say it runs, for the signing step (tools/security/signing.ps1 runs cosign, offline).
+    assert.doesNotMatch(text, /\bdocker\s+(?!info\b)[a-z]/, `${f} runs docker`)
+    assert.doesNotMatch(text, /publish-images\.mjs|build-bundle\.ps1|image-checks\.mjs|by-the-numbers|go run|pc-lock|preflight\.mjs|E2E_LOCK_HELD/, `${f} builds or tests here`)
+  }
+  const release = read('tools/release.ps1')
+  for (const f of RUNNER) assert.ok(!release.includes(f.replace('tools/', '')), `tools/release.ps1 loads ${f}`)
+  // The runners' part does what the PC used to.
+  const build = read('tools/release/build.ps1')
+  for (const step of ['docker build', 'build-bundle.ps1', 'Test-ReleaseImage', 'Test-FreshInstall', 'Test-Upgrade', 'Invoke-SecurityChecks', 'by-the-numbers.mjs', 'Test-KeylessImage']) {
+    assert.ok(build.includes(step), `build.ps1 runs ${step}`)
+  }
+})
+
+test('release.yml: the runners do the work, read no secret, write nothing; the PC reads what it makes', () => {
+  const yml = read('.github/workflows/release.yml')
+  assert.match(yml, /^on:\n {2}workflow_dispatch:\n/m)
+  assert.doesNotMatch(yml, /secrets\.|: write\b|docker login|id-token/)
+  // Each job checks what it may run where (main, the tag, or a rehearsal) before building.
+  assert.match(yml, /run: sh tools\/release\/where\.sh candidate/)
+  assert.match(yml, /run: sh tools\/release\/where\.sh assets/)
+  // The names release.ps1 looks for: the run's title, its jobs, its artifacts.
+  assert.match(yml, /^run-name: Release \$\{\{ inputs\.version \}\}, \$\{\{ inputs\.stage \}\}$/m)
+  const github = read('tools/release/github.ps1')
+  assert.match(github, /\$title = "Release \$version, \$stage"/)
+  assert.match(github, /\$script:ReleaseJobs = @\{ candidate = 'Candidate'; assets = 'Assets' \}/)
+  assert.match(yml, /^ {2}candidate:\n {4}name: Candidate$/m)
+  assert.match(yml, /^ {2}assets:\n {4}name: Assets$/m)
+  const release = read('tools/release.ps1')
+  for (const [artifact, wanted] of [
+    ['candidate-${{ inputs.version }}', 'Save-RunArtifact $candRun "candidate-$tag"'],
+    ['release-${{ inputs.version }}', 'Save-RunArtifact $assetsRun "release-$tag"'],
+    ['release-privacy-${{ inputs.version }}', 'Save-RunArtifact $assetsRun "release-privacy-$tag"'],
+  ]) {
+    assert.ok(yml.includes(`name: ${artifact}\n`), `release.yml uploads ${artifact}`)
+    assert.ok(release.includes(wanted), `release.ps1 downloads ${artifact}`)
+  }
 })
 
 test("whether the tag was pushed is the remote's answer, whatever git push said", () => {
   // Windows PowerShell can turn git's stderr into an error after the tag
   // landed: then "Nothing was published" was printed and the tag deleted here.
-  const release = readFileSync(file('tools/release.ps1'), 'utf8').replaceAll('\r\n', '\n')
+  const release = read('tools/release.ps1')
   const push = release.slice(release.indexOf('git -C $repo push $Remote'))
   assert.match(push, /^git -C \$repo push \$Remote "refs\/tags\/\$tag" \}\n\s+\$state = Get-RemoteTagState \$tag \$head\n\s+\$created\.TagPushed = \(\$state -ne 'no'\)/)
   assert.match(release, /\$null = Quiet \{ git -C \$repo push \$Remote/, 'the push itself never throws')
   assert.doesNotMatch(release, /Check \(\$LASTEXITCODE -eq 0\) "Pushed the tag/)
 })
 
-test('scripts run with powershell -File get lists as one comma-separated argument, and the PowerShell is plain ASCII', () => {
+test('once the tag is pushed, its files stay, and a draft an earlier run left is finished', () => {
+  const release = read('tools/release.ps1')
+  const cleanUp = release.slice(release.indexOf('function Clean-Up'), release.indexOf("Say 'Done.'"))
+  assert.match(cleanUp, /if \(-not \$released -and -not \$created\.TagPushed\) \{[\s\S]*Remove-Item -Force -LiteralPath \$x/)
+  // A tag with no release, or a draft, is picked up; a published release is not.
+  assert.match(release, /if \(\$releaseState -eq 'published'\) \{ Stop-Release/)
+  const assets = read('tools/release/assets.ps1')
+  assert.match(assets, /if \(\$state -eq 'draft'\) \{[\s\S]*gh @edit[\s\S]*gh @upload/)
+  assert.match(read('tools/release/github.ps1'), /'release', 'upload', \$tag, '-R', \$script:GhRepo, '--clobber'/)
+  assert.doesNotMatch(assets + release, /run the command below by hand/)
+})
+
+test('the image check people are shown names the same signer as the publish', () => {
+  // tools/ci/publish-images.mjs's KEYLESS_IDENTITY: images.yml on main or a release tag.
+  const github = read('tools/release/github.ps1')
+  assert.equal(/^\$script:KeylessIdentity = '([^']+)'$/m.exec(github)?.[1], KEYLESS_IDENTITY)
+  assert.match(github, /--certificate-identity-regexp '" \+ \$script:KeylessIdentity \+ "'/)
+  assert.ok(read('docs/releasing.md').includes(`--certificate-identity-regexp '${KEYLESS_IDENTITY}'`), 'docs/releasing.md')
+})
+
+test('scripts run with -File get lists as one comma-separated argument, and the PowerShell is plain ASCII', () => {
   // powershell -File binds a list's second item to the next parameter: the
   // rehearsal's second registry landed in build-bundle's -Arch.
-  const release = readFileSync(file('tools/release.ps1'), 'utf8')
-  assert.match(release, /-Registries \(\$registries -join ','\)/)
-  assert.match(readFileSync(file('deploy/windows/build-bundle.ps1'), 'utf8'), /\$Registries \| ForEach-Object \{ "\$_" -split ',' \}/)
+  assert.match(read('tools/release/build.ps1'), /-Registries \(\$registries -join ','\)/)
+  assert.match(read('deploy/windows/build-bundle.ps1'), /\$Registries \| ForEach-Object \{ "\$_" -split ',' \}/)
   // Windows PowerShell reads a file without a byte-order mark in the system's
   // code page, so anything but ASCII prints garbled.
-  for (const f of ['tools/release.ps1', 'tools/release/common.ps1', 'tools/release/github.ps1', 'tools/release/checks.ps1', 'tools/release/prepare.ps1', 'deploy/windows/build-bundle.ps1']) {
-    const text = readFileSync(file(f), 'utf8')
-    assert.ok(!/[^\x00-\x7f]/.test(text), `${f} has a character that isn't ASCII`)
+  for (const f of [...LOCAL, ...RUNNER, 'deploy/windows/build-bundle.ps1']) {
+    assert.ok(!/[^\x00-\x7f]/.test(read(f)), `${f} has a character that isn't ASCII`)
+  }
+})
+
+test('every program the release runs goes through Quiet, Invoke-Shown or a function that allows its stderr', () => {
+  // Windows PowerShell 5.1 turns a program's redirected stderr into errors
+  // that $ErrorActionPreference = 'Stop' makes fatal: git push -u stopped
+  // -Prepare after the branch had been pushed.
+  const program = /^\s*(?:\$\w+\s*=\s*)?&?\s*(?:git|gh|docker|node|go|pwsh|powershell(?:\.exe)?)\s/
+  for (const f of [...LOCAL, ...RUNNER]) {
+    const lines = read(f).split('\n')
+    let help = false
+    lines.forEach((l, i) => {
+      // Not in a comment, nor in the help block (<# ... #>) with its examples.
+      if (/^\s*<#/.test(l)) help = true
+      if (help) {
+        if (/#>\s*$/.test(l)) help = false
+        return
+      }
+      if (!program.test(l) || /^\s*#/.test(l)) return
+      // Inside Quiet { ... } or Invoke-Shown { ... } opened on the line before.
+      if (/(Quiet|Invoke-Shown) \{\s*$/.test(lines[i - 1] ?? '')) return
+      // Or in a function that allows stderr first: $ErrorActionPreference = 'Continue' after its start.
+      let j = i
+      while (j > 0 && !/^function /.test(lines[j]) && !/\$ErrorActionPreference = 'Continue'/.test(lines[j])) j--
+      assert.ok(/\$ErrorActionPreference = 'Continue'/.test(lines[j]), `${f}:${i + 1} runs a program outside Quiet or Invoke-Shown: ${l.trim()}`)
+    })
   }
 })
 
 test("a function whose result is used doesn't return a program's output with it", () => {
   // A program's output inside a PowerShell function becomes part of its
   // result: Invoke-SecurityChecks returned image-checks' lines with its folder.
-  for (const f of ['tools/release/checks.ps1', 'tools/release/github.ps1']) {
-    const lines = readFileSync(file(f), 'utf8').split('\n')
+  for (const f of ['tools/release/checks.ps1', 'tools/release/github.ps1', 'tools/release/assets.ps1', 'tools/release/build.ps1']) {
+    const lines = read(f).split('\n')
     lines.forEach((l, i) => {
       if (!/^\s*& (node|go|docker|gh)\b/.test(l)) return
       let whole = l
@@ -86,8 +179,28 @@ test("a function whose result is used doesn't return a program's output with it"
 test("the release's gitleaks reads the commit's own .gitleaks.toml", () => {
   // Its clone has no files checked out: without --config, gitleaks fell back to
   // its defaults and flagged the tests' invented values the file allows.
-  const checks = readFileSync(file('tools/release/checks.ps1'), 'utf8')
+  const checks = read('tools/release/checks.ps1')
   assert.match(checks, /git -C \$repo show "\$\{commit\}:\.gitleaks\.toml"/)
   assert.match(checks, /\$script:gitleaksImage git \/repo @glConfig --log-opts=/)
-  assert.match(readFileSync(file('.gitleaks.toml'), 'utf8'), /^\[\[allowlists\]\]$/m)
+  assert.match(read('.gitleaks.toml'), /^\[\[allowlists\]\]$/m)
+})
+
+test('where.sh lets each stage run only where it belongs', { skip: spawnSync('sh', ['-c', 'true']).status !== 0 && 'no sh here' }, () => {
+  const where = (env, job) => spawnSync('sh', [file('tools/release/where.sh'), job], { encoding: 'utf8', env: { ...process.env, NIGHTLY_RUN: '', ...env } })
+  const ok = (env, job) => assert.equal(where(env, job).status, 0, `${JSON.stringify(env)} ${job}: ${where(env, job).stdout}`)
+  const no = (env, job, why) => {
+    const r = where(env, job)
+    assert.equal(r.status, 1, `${JSON.stringify(env)} ${job}`)
+    assert.match(r.stdout, why)
+  }
+  ok({ VERSION: 'v0.4.5-rehearsal', STAGE: 'rehearsal', REF: 'refs/heads/work/x' }, 'candidate')
+  ok({ VERSION: 'v0.4.5', STAGE: 'candidate', REF: 'refs/heads/main', NIGHTLY_RUN: '123' }, 'candidate')
+  ok({ VERSION: 'v0.4.5', STAGE: 'assets', REF: 'refs/tags/v0.4.5', NIGHTLY_RUN: '123' }, 'assets')
+  no({ VERSION: 'v0.4.5', STAGE: 'rehearsal', REF: 'refs/heads/work/x' }, 'candidate', /ends in -rehearsal/)
+  no({ VERSION: 'v0.4.5', STAGE: 'candidate', REF: 'refs/heads/work/x', NIGHTLY_RUN: '123' }, 'candidate', /runs on main/)
+  no({ VERSION: 'v0.4.5', STAGE: 'assets', REF: 'refs/heads/main', NIGHTLY_RUN: '123' }, 'assets', /on its tag, refs\/tags\/v0\.4\.5/)
+  no({ VERSION: 'v0.4.5', STAGE: 'candidate', REF: 'refs/heads/main' }, 'candidate', /needs the green Nightly/)
+  no({ VERSION: 'v0.4.5-rehearsal', STAGE: 'candidate', REF: 'refs/heads/main', NIGHTLY_RUN: '123' }, 'candidate', /a rehearsal's version/)
+  no({ VERSION: 'v0.4.5', STAGE: 'assets', REF: 'refs/tags/v0.4.5', NIGHTLY_RUN: '12; rm' }, 'assets', /a run's number/)
+  no({ VERSION: '0.4.5', STAGE: 'rehearsal', REF: 'refs/heads/x' }, 'assets', /isn't a version/)
 })

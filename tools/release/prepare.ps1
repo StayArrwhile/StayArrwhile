@@ -15,9 +15,9 @@ function Get-VersionEdits([string]$version) {
   $plain = $version.Substring(1)
   return @(
     @{ File = 'Makefile'; Pattern = '(?m)^RELEASE(\s*):=(\s*)v\d+\.\d+\.\d+\s*$'; Replace = "RELEASE`$1:=`$2$version" },
-    @{ File = 'deploy\Dockerfile'; Pattern = '(?m)^ARG VERSION=v\d+\.\d+\.\d+\s*$'; Replace = "ARG VERSION=$version" },
-    @{ File = 'internal\api\openapi.yaml'; Pattern = '(?m)^(  version: )"?\d+\.\d+\.\d+"?\s*$'; Replace = "`${1}$plain" },
-    @{ File = '.github\ISSUE_TEMPLATE\bug.yml'; Pattern = '(?m)^(\s+placeholder: )v\d+\.\d+\.\d+\s*$'; Replace = "`${1}$version" }
+    @{ File = 'deploy/Dockerfile'; Pattern = '(?m)^ARG VERSION=v\d+\.\d+\.\d+\s*$'; Replace = "ARG VERSION=$version" },
+    @{ File = 'internal/api/openapi.yaml'; Pattern = '(?m)^(  version: )"?\d+\.\d+\.\d+"?\s*$'; Replace = "`${1}$plain" },
+    @{ File = '.github/ISSUE_TEMPLATE/bug.yml'; Pattern = '(?m)^(\s+placeholder: )v\d+\.\d+\.\d+\s*$'; Replace = "`${1}$version" }
   )
 }
 
@@ -32,11 +32,11 @@ function Set-ReleaseVersion([string]$root, [string]$version, [string]$previous) 
     if ($next -ne $text) { [IO.File]::WriteAllText($path, $next, (New-Object Text.UTF8Encoding $false)); $changed += $e.File }
   }
   # The Windows bundle's README names the newest release in its examples.
-  $readme = Join-Path $root 'deploy\windows\README.md'
+  $readme = Join-Path $root 'deploy/windows/README.md'
   if ($previous -and (Test-Path $readme)) {
     $text = [IO.File]::ReadAllText($readme)
     $next = $text.Replace($previous, $version)
-    if ($next -ne $text) { [IO.File]::WriteAllText($readme, $next, (New-Object Text.UTF8Encoding $false)); $changed += 'deploy\windows\README.md' }
+    if ($next -ne $text) { [IO.File]::WriteAllText($readme, $next, (New-Object Text.UTF8Encoding $false)); $changed += 'deploy/windows/README.md' }
   }
   return $changed
 }
@@ -53,7 +53,7 @@ function Invoke-Prepare([string]$version) {
   Check ($LASTEXITCODE -eq 0) "The branch has main's newest commit" "Merge main into it first: git merge $Remote/main"
   $dirty = Git-Out status --porcelain
   Check (-not $dirty) 'Nothing is left uncommitted' "Commit the notes (or remove these) first:`n$dirty"
-  foreach ($notes in @("docs\release-notes-$plain.md", "release\$version\notes.md")) {
+  foreach ($notes in @("docs/release-notes-$plain.md", "release/$version/notes.md")) {
     Check (Test-Path (Join-Path $repo $notes)) "$notes is written" 'Write it on this branch and commit it, then run this again (docs\releasing.md says what goes in each).'
   }
   $previous = Git-Out describe --tags --abbrev=0 --match 'v[0-9]*' HEAD
@@ -69,8 +69,10 @@ function Invoke-Prepare([string]$version) {
   } else {
     Passed "The version already says $version everywhere"
   }
-  git -C $repo push -u $Remote "work/release-$version"
-  Check ($LASTEXITCODE -eq 0) "Pushed work/release-$version"
+  # Through Quiet: git push writes its progress to stderr, which Windows
+  # PowerShell 5.1 would turn into a stop under $ErrorActionPreference = 'Stop'.
+  $null = Quiet { git -C $repo push -u $Remote "work/release-$version" }
+  Check ($LASTEXITCODE -eq 0) "Pushed work/release-$version" "git push -u $Remote work/release-$version failed: run it yourself to see why, then this again."
   $open = Gh-Json @('pr', 'list', '-R', $script:GhRepo, '--head', "work/release-$version", '--state', 'open', '--json', 'url')
   if ($open -and @($open).Count) {
     Passed "Its pull request is open: $(@($open)[0].url)"

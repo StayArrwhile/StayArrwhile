@@ -1,7 +1,9 @@
-# The release command's small helpers (tools\release.ps1 dot-sources this):
-# printing, checks, git and docker, the build PC's lock, the private folder,
-# the test installs' API, and the secret scan. They use the release's own
-# variables ($repo, $created, $Rehearse) from the script that loads them.
+# The release's small helpers, shared by the release command on the release
+# PC (tools\release.ps1, Windows PowerShell 5.1) and the release's work on
+# GitHub's runners (tools/release/build.ps1, pwsh on Linux): printing, checks,
+# git, running programs, the private folder and the secret scan. They use
+# the caller's own variables ($repo, $created). Paths are written with
+# forward slashes: Windows takes them, Linux needs them.
 
 $script:passed = New-Object System.Collections.Generic.List[string]
 $script:steps = New-Object System.Collections.Generic.List[object]
@@ -31,10 +33,21 @@ function Check([bool]$ok, [string]$what, [string]$detail = '') {
   if ($ok) { Passed $what } else { Stop-Release "Failed: $what." $detail }
 }
 
-# --- git and docker -------------------------------------------------------------
+# --- git and other programs ------------------------------------------------------
 
-# Runs a command whose stderr isn't an error (git, gh and docker chat there).
+# Windows PowerShell 5.1 turns a program's redirected stderr into errors,
+# which $ErrorActionPreference = 'Stop' makes fatal even when the program
+# succeeded. Every program is run through one of these, and its exit code
+# ($LASTEXITCODE) says how it went.
+#
+# Quiet: its output is returned, its stderr dropped (git, gh and docker chat there).
 function Quiet([scriptblock]$command) { $ErrorActionPreference = 'Continue'; & $command 2>$null }
+# Invoke-Shown: its output and stderr shown as they come; returns its exit code.
+function Invoke-Shown([scriptblock]$command) {
+  $ErrorActionPreference = 'Continue'
+  & $command 2>&1 | ForEach-Object { Write-Host "$_" }
+  return $LASTEXITCODE
+}
 function Git-Out {
   $a = $args
   $out = Quiet { git -C $repo @a }
@@ -50,49 +63,34 @@ function Free-Port {
   $l.Start(); $port = $l.LocalEndpoint.Port; $l.Stop()
   return $port
 }
+# This PowerShell, to run a script in a process of its own: Windows
+# PowerShell on the release PC, pwsh on GitHub's runners.
+$script:PowerShellExe = if ($PSVersionTable.PSEdition -eq 'Core') { (Get-Process -Id $PID).Path } else { 'powershell.exe' }
+# Runs a PowerShell script in a process of its own; returns its exit code and output.
 # -NonInteractive: any question (Read-Host) fails the run instead of waiting.
 function Run-Script([string]$file, [string[]]$arguments, [switch]$NonInteractive) {
   $ErrorActionPreference = 'Continue'
   $ps = @('-NoProfile', '-ExecutionPolicy', 'Bypass')
   if ($NonInteractive) { $ps += '-NonInteractive' }
-  $out = & powershell.exe @ps -File $file @arguments 2>&1 | ForEach-Object { "$_" }
+  $out = & $script:PowerShellExe @ps -File $file @arguments 2>&1 | ForEach-Object { "$_" }
   return [pscustomobject]@{ Code = $LASTEXITCODE; Text = ($out -join "`n") }
 }
 
-# --- the build PC's lock (tools\ci\pc-lock.mjs) ----------------------------------
-
-# One heavy Docker run at a time on this PC (e2e, media, CI's local runs and
-# this command). Held only while this command uses Docker heavily: given
-# back while it waits for GitHub. Waits up to an hour for another holder.
-$script:lockOwner = ''
-function Take-Lock([string]$why) {
-  if ($env:E2E_LOCK_HELD -eq '1') { Say 'The caller holds the build PC''s lock (E2E_LOCK_HELD=1).'; return }
-  if ($script:lockOwner) { return }
-  $owner = "tools\release.ps1 $Version, $why (pid $PID)"
-  & node (Join-Path $repo 'tools\ci\pc-lock.mjs') take --owner $owner --parent-pid $PID --wait-min 60
-  if ($LASTEXITCODE -ne 0) { Stop-Release 'The build PC''s lock stayed taken for an hour.' 'Another heavy run is using this PC. Run this again when it has finished.' }
-  $script:lockOwner = $owner
-  Passed "Took the build PC's lock ($why)"
-}
-function Drop-Lock {
-  if (-not $script:lockOwner) { return }
-  & node (Join-Path $repo 'tools\ci\pc-lock.mjs') give --if-owner $script:lockOwner | Out-Null
-  $script:lockOwner = ''
-}
-
-# --- the private folder -----------------------------------------------------------
+# --- the private folder (the release PC) -------------------------------------------
 
 # The folder that holds the release's private files, which no repo holds:
 #   .dev\cosign.key, .dev\cosign.password.dpapi   the signing key and its
 #                                                 password (tools\signing-setup.ps1)
 #   secrets.txt, .dev\tmdb.key                    keys the secret scan looks for
+#   .dev\owner-details.txt                        the privacy check's details
+#                                                 (or in the main checkout)
 # Named by -PrivateDir, else the environment variable STAYARR_PRIVATE_DIR,
 # else the first line of .dev\private-dir.txt in the main checkout (git-ignored).
 function Resolve-PrivateDir([string]$given, [string]$mainRoot) {
   $from = '-PrivateDir'
   $dir = $given
   if (-not $dir -and $env:STAYARR_PRIVATE_DIR) { $dir = $env:STAYARR_PRIVATE_DIR; $from = 'STAYARR_PRIVATE_DIR' }
-  $note = Join-Path $mainRoot '.dev\private-dir.txt'
+  $note = Join-Path $mainRoot '.dev/private-dir.txt'
   if (-not $dir -and (Test-Path -LiteralPath $note)) {
     $dir = "$(@(Get-Content -LiteralPath $note | Where-Object { $_.Trim() -and -not $_.TrimStart().StartsWith('#') })[0])".Trim()
     $from = '.dev\private-dir.txt'
@@ -105,47 +103,13 @@ function Resolve-PrivateDir([string]$given, [string]$mainRoot) {
   return (Resolve-Path -LiteralPath $dir).Path
 }
 
-# --- a test install's API ------------------------------------------------------------
-
-# A throwaway password for the test installs' owner account. It exists only
-# in this process and in containers this command removes.
-$script:testPassword = 'release test ' + [guid]::NewGuid().ToString('N')
-function New-Api([int]$port) {
-  return [pscustomobject]@{ Base = "http://127.0.0.1:$port"; Session = (New-Object Microsoft.PowerShell.Commands.WebRequestSession) }
-}
-function Invoke-Api($api, [string]$method, [string]$path, $body = $null) {
-  $p = @{ Method = $method; Uri = ($api.Base + $path); WebSession = $api.Session; UseBasicParsing = $true; TimeoutSec = 60
-    Headers = @{ Origin = $api.Base } }
-  if ($null -ne $body) { $p.Body = ($body | ConvertTo-Json -Depth 6); $p.ContentType = 'application/json' }
-  return Invoke-RestMethod @p
-}
-function New-Owner($api) {
-  $null = Invoke-Api $api 'POST' '/api/v1/setup/owner' @{ displayName = 'Release Test'; username = 'releasetest'; email = 'release@test.invalid'; password = $script:testPassword }
-}
-function Enter-Owner($api) {
-  $null = Invoke-Api $api 'POST' '/api/v1/auth/login' @{ username = 'releasetest'; password = $script:testPassword }
-}
-function Wait-Healthy([string]$container, [int]$seconds = 150) {
-  $status = ''
-  for ($i = 0; $i -lt ($seconds / 3); $i++) {
-    $status = Quiet { docker inspect -f '{{.State.Health.Status}}' $container }
-    if ($status -eq 'healthy' -or $status -eq 'unhealthy') { break }
-    Start-Sleep -Seconds 3
-  }
-  return "$status"
-}
-function Error-Lines([string]$container) {
-  $logs = Quiet { docker logs $container 2>&1 }
-  return @($logs | Where-Object { "$_" -match '"level":"ERROR"|level=ERROR' }).Count
-}
-
-# --- the secret scan ---------------------------------------------------------------
+# --- the secret scan (the release PC) -----------------------------------------------
 
 # The keys in the private folder's secrets files, as search strings. Never
 # printed, logged or passed on a command line.
 function Get-SecretStrings([string]$root) {
   $found = New-Object System.Collections.Generic.List[object]
-  foreach ($rel in @('secrets.txt', '.dev\tmdb.key')) {
+  foreach ($rel in @('secrets.txt', '.dev/tmdb.key')) {
     $file = Join-Path $root $rel
     if (-not (Test-Path $file)) { continue }
     $n = 0

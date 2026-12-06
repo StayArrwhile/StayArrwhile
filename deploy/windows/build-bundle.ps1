@@ -17,6 +17,9 @@
     stayarrwhile-<version>-windows-<arch>-offline.zip  the same with the image file
   Both carry the digest (bundle.json and image-digest.txt).
 
+  A release's zips are made on GitHub's runners, under pwsh on Linux, by the
+  Release workflow (tools/release/build.ps1); this runs on Windows as well.
+
 .EXAMPLE
   powershell -ExecutionPolicy Bypass -File deploy\windows\build-bundle.ps1
 .EXAMPLE
@@ -34,14 +37,16 @@ param(
   # list's, as images.yml published it. Empty: the image built here, in the zip.
   [string]$ImageRef,
   # Where install.cmd downloads that digest from, in order. The release's
-  # registries; a rehearsal (tools\release.ps1 -Rehearse) names its
-  # throwaway registry instead. Comma-separated as well: powershell -File
+  # registries; a rehearsal (the Release workflow's) names its throwaway
+  # registry instead. Comma-separated as well: powershell -File
   # passes a list as one argument.
   [string[]]$Registries = @('docker.io/stayarrwhile/stayarrwhile', 'ghcr.io/stayarrwhile/stayarrwhile')
 )
 
 $ErrorActionPreference = 'Stop'
-$repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
+# Forward slashes: Windows takes them, and the release's runs on GitHub's
+# Linux runners build the zips with this script under pwsh.
+$repo = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 if (-not $OutDir) { $OutDir = Join-Path $repo 'dist' }
 
 function Step([string]$text) { Write-Host ''; Write-Host "==> $text" -ForegroundColor Cyan }
@@ -147,7 +152,7 @@ try {
     foreach ($f in 'install.ps1', 'compose-settings.ps1', 'image-source.ps1', 'install.cmd', 'docker-compose.yml', 'README.md') {
       Copy-Item (Join-Path $PSScriptRoot $f) $dir
     }
-    $notes = Join-Path $repo ("docs\release-notes-" + ($Version -replace '^v', '' -replace '-.*$', '') + '.md')
+    $notes = Join-Path $repo ("docs/release-notes-" + ($Version -replace '^v', '' -replace '-.*$', '') + '.md')
     if (Test-Path $notes) {
       # The notes link other notes in the repo ("[v0.4.1](release-notes-0.4.1.md)"),
       # which the zip doesn't hold: such a link keeps its words and loses the

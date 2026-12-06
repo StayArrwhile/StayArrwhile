@@ -1,17 +1,26 @@
 # Making a release
 
-A release is one pull request, one command, and the owner's check of the draft. The command runs on the release PC: Windows with Docker Desktop, PowerShell, Node, Go, and `gh` signed in as a maintainer of this repo.
+A release is one pull request, one command, and the owner's check of the draft. Everything a release builds and tests runs on GitHub's runners: the images, the Windows zips, the test installs, the security checks and "By the numbers". The release PC builds and runs nothing: it starts and waits for the runs, downloads what they made, checks it, signs the checksums offline and makes the draft.
 
 | | Who | What |
 |---|---|---|
 | 1 | a maintainer | The release's pull request: the notes, then `tools\release.ps1 -Version vX.Y.Z -Prepare` writes the version and opens it. It merges like any pull request. |
-| 2 | the release PC | `tools\release.ps1 -Version vX.Y.Z`: CI's verdicts, a candidate tested before anything is public, the tag, the published image, the Windows zips tested from that exact image, the signed checksums, a draft release. |
+| 2 | the release PC | `tools\release.ps1 -Version vX.Y.Z`: CI's verdicts, the candidate tested on GitHub's runners before anything is public, the tag, the published image, the zips built and tested from that exact image on GitHub's runners, the files checked and the checksums signed here, a draft release. |
 | 3 | the owner | Checks the draft on GitHub and publishes it. Then the after-release pull request. |
+
+## Where each part runs
+
+| Where | What |
+|---|---|
+| GitHub's runners: [`release.yml`](../.github/workflows/release.yml) (the work is [`tools/release/build.ps1`](../tools/release/build.ps1)) | The **candidate**, on main at the release commit, before the tag: an amd64 image built from the commit, its smoke test, a Windows bundle, a fresh install and an upgrade from the previous release (the bundle's own `install.ps1`, under PowerShell, with the runner's Docker), and the security checks (gitleaks, Trivy, Syft, ZAP, the egress test, judged by `tools/secreport` with the Nightly's code scans). The **assets**, on the tag, after Images published it: the image read from both registries as anyone would read it, its revision and keyless signature checked, both zips built from its exact digest and each installed fresh and as an upgrade, the security checks again, and "By the numbers". It reads no secret and its token only reads: nothing it does can publish. |
+| GitHub's runners: [`images.yml`](../.github/workflows/images.yml) | The image, published when the tag is pushed (Docker Hub and ghcr.io, amd64 and arm64, signed keyless) as `vX.Y.Z` and `X.Y.Z`; `X.Y` and `latest` when the owner publishes the release. |
+| The release PC: [`tools/release.ps1`](../tools/release.ps1) | Light git (the checks, the secret scan, the tag), `gh` (CI's verdicts, starting and waiting for the runs, downloading their files, the draft), reading the registries over HTTPS, the privacy check (the owner's details are known only here) and the signing step: `cosign` with the project's key, offline, in a container with no network. |
 
 ## What the release PC needs
 
-- **A checkout of this repo.** The zips go to its `dist\` folder (git-ignored).
-- **`gh` signed in** (`gh auth login`) as someone who can push tags here.
+- **A checkout of this repo.** The release's files go to its `dist\` folder (git-ignored).
+- **`gh` signed in** (`gh auth login`) as someone who can push tags here and start workflows.
+- **Docker Desktop, running, for the signing step only.** `cosign` signs the checksums in a container with no network (`tools\security\signing.ps1`). Nothing is built or run in it.
 - **The private folder**: a folder outside any repo that holds what no repo may:
 
   | File | What it's for |
@@ -21,7 +30,7 @@ A release is one pull request, one command, and the owner's check of the draft. 
 
   Tell the command where it is in one of three ways: `-PrivateDir <folder>`, the environment variable `STAYARR_PRIVATE_DIR`, or the folder on the first line of `.dev\private-dir.txt` in the checkout. Without one, it stops and says so.
 - **`.dev\owner-details.txt`** in the checkout: the privacy check's list, one per line, of the details this PC can't learn by itself (a NAS share's name, a server's address). The check adds the Windows user name, the e-mails in the history and this PC's home-network addresses itself. The release stops if the file is missing.
-- **Docker Hub and GitHub's registry** are set up once (the `PUBLISH_IMAGES` variable, and the `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` secrets). The first release that publishes an image needs one web-only step after the image exists: the package on GitHub (Packages, stayarrwhile, Package settings) set to public. The command checks that anyone can read it and says so if not.
+- **Docker Hub and GitHub's registry** are set up once (the `PUBLISH_IMAGES` variable, and the `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` secrets). The first release that publishes an image needs one web-only step after the image exists: the package on GitHub (Packages, stayarrwhile, Package settings) set to public. The assets run checks that anyone can read it and says so if not.
 
 ## 1. The release's pull request
 
@@ -41,23 +50,21 @@ On main, pulled, once the merge's own CI run on main has passed:
 powershell -ExecutionPolicy Bypass -File tools\release.ps1 -Version vX.Y.Z -Summary "a few words for the tag"
 ```
 
-It takes about an hour or two, most of it waiting for GitHub. Each step prints `==>`, and each check `ok` or why it stopped.
+It takes about two hours, almost all of it waiting for GitHub. Each step prints `==>`, and each check `ok` or why it stopped.
 
-| Step | What it does | It stops when |
-|---|---|---|
-| 1. Checks | Docker runs; `gh` is signed in; nothing is uncommitted; HEAD is main and equals the remote; the version is in the Makefile, the Dockerfile and the API description; both notes exist; the tag is new; the previous release; the private folder. | Any of them isn't so. |
-| 2. Secret scan | Looks for each key from the private folder in every commit since the previous release, and learns the owner's details for the privacy check. | A key is found (it names the file, which key by number and the commit, never the key). |
-| 3. CI on GitHub | CI's run on this exact commit as a push to main (Quick, and Full with its base image and every part: a documentation-only Full, which skips them, never counts; nor does a work branch pushed at the same commit) and the Nightly (everything, and the stress run) must both have passed. If no Nightly has run on it, it starts one and waits. It downloads the Nightly's code scans for the security report. There is no way round this step. | Either failed, or isn't there. |
-| 4. The candidate | Builds the image (amd64) here from a clean checkout of the commit, then: the smoke test (version, tools, healthy, not root, the web app, setup, the schema, a restart, no ERROR lines), a fresh install from its bundle, an upgrade from the previous release's bundle (as the owner runs it: it must ask nothing), the security checks (gitleaks, Trivy, the SBOMs, ZAP, the egress test, judged by `tools/secreport`) and the privacy check. Nothing is public yet: the tag can't be moved once pushed, so whatever can fail, fails here. | Any check fails. |
-| 5. The tag | Pushes the annotated tag (only the tag). That starts Actions → Images, which builds linux/amd64 and linux/arm64, runs each, signs them keyless and publishes them to Docker Hub and ghcr.io as `vX.Y.Z` and `X.Y.Z` only: `X.Y` and `latest` wait for the owner to publish the release (section 3). The command waits for it, reads the digest from both registries (the same, and readable by anyone), checks the image says this commit, and checks its signature was made by `images.yml` at this tag. | Images fails, or a check doesn't hold. |
-| 6. The zips | `deploy\windows\build-bundle.ps1 -ImageRef` from that exact digest: `stayarrwhile-vX.Y.Z-windows-amd64.zip`, whose `install.cmd` downloads the image by its digest (Docker Hub, then ghcr.io), and `…-offline.zip`, which holds it. | The bundle doesn't name this tag, commit and digest. |
-| 7. The image released is the image tested | The smoke test on the published image; a fresh install from each zip (the small one must download the image by its digest, the offline one must load its own file); the upgrade from the previous release; the security checks and the privacy check on everything that ships. "By the numbers" is measured on the same image. | Any check fails. |
-| 8. Signing | `SHA256SUMS` of everything that ships, signed with the project's key, offline, on this PC. | The key is missing, or the signature doesn't check with `deploy\cosign.pub`. |
-| 9. The draft | A draft pre-release on GitHub, "StayArrwhile vX.Y.Z - [Alpha]", with `release/vX.Y.Z/notes.md` and every file. Nothing anyone pulls by name has moved yet: `latest` and `X.Y` still name the previous release. | |
+| Step | Where | What it does | It stops when |
+|---|---|---|---|
+| 1. Checks | here | `gh` is signed in; Docker runs (for the signing); nothing is uncommitted; HEAD is main and equals the remote; the version is in the Makefile, the Dockerfile and the API description; both notes exist; the tag is new (or an earlier run's, below); the previous release; the private folder. | Any of them isn't so. |
+| 2. Secret scan | here | Looks for each key from the private folder in every commit since the previous release, and learns the owner's details for the privacy check. | A key is found (it names the file, which key by number and the commit, never the key). |
+| 3. CI on GitHub | GitHub | CI's run on this exact commit as a push to main (Quick, and Full with its base image and every part: a documentation-only Full, which skips them, never counts; nor does a work branch pushed at the same commit) and the Nightly (everything, and the stress run) must both have passed. If no Nightly has run on it, it starts one and waits. There is no way round this step. | Either failed, or isn't there. |
+| 4. The candidate | GitHub's runners, then here | Starts the Release workflow's **candidate** on main (or uses one that already passed on this commit) and waits for it: the image built from the commit, the smoke test (version, tools, healthy, not root, the web app, setup, the schema, a restart, no ERROR lines), a fresh install from its bundle, an upgrade from the previous release's bundle (downloaded from its GitHub release and checked against its signed checksums; installed as the owner runs it, so it must ask nothing), and the security checks with the Nightly's code scans. Then, here, the privacy check on the candidate's files and the image's binary and config. Nothing is public yet: the tag can't be moved once pushed, so whatever can fail, fails here. | The run fails (its link is printed), or the privacy check finds something. |
+| 5. The tag | here, then GitHub | Pushes the annotated tag (only the tag). Whether it landed is the remote's answer (`git ls-remote`), not `git push`'s. That starts Actions → Images, which builds linux/amd64 and linux/arm64, runs each, signs them keyless and publishes them to Docker Hub and ghcr.io as `vX.Y.Z` and `X.Y.Z` only: `X.Y` and `latest` wait for the owner to publish the release (section 3). The command waits for it. | Images fails. |
+| 6. The assets | GitHub's runners | Starts the Release workflow's **assets** on the tag and waits for it: the digest read from both registries as anyone would (the same in each), the image says this commit, its keyless signature was made by `images.yml` at this tag; `deploy/windows/build-bundle.ps1 -ImageRef` from that exact digest makes `stayarrwhile-vX.Y.Z-windows-amd64.zip`, whose `install.cmd` downloads the image by its digest (Docker Hub, then ghcr.io), and `…-offline.zip`, which holds it; the smoke test on the published image, a fresh install from each zip (the small one must download the image by its digest, the offline one must load its own file), the upgrade, the security checks and their report (inside both zips and beside them, with the SBOMs), and "By the numbers". The files go into the run's `release-vX.Y.Z` artifact with `release.json`: the digest, each file's SHA-256 and size, the numbers and the checks that passed. | The run fails. |
+| 7. The files | here | Downloads them into `dist\`; each must have the SHA-256 the run recorded, with nothing missing or extra; both zips' `bundle.json` and the digest file must name the digest that both registries hold for the tag, read here over HTTPS without signing in; and the privacy check on every file (zips opened) and the image's binary and config. | Any of them doesn't hold. |
+| 8. Signing | here | `SHA256SUMS` of everything that ships, signed with the project's key, offline. | The key is missing, or the signature doesn't check with `deploy\cosign.pub`. |
+| 9. The draft | GitHub | A draft pre-release, "StayArrwhile vX.Y.Z - [Alpha]", with `release/vX.Y.Z/notes.md` and every file, then checked to hold them all. Nothing anyone pulls by name has moved yet: `latest` and `X.Y` still name the previous release. | `gh` fails (run it again, below). |
 
-The summary lists every file with its size and SHA-256 (for `assets.txt`), the measurements for the README, every check that passed, and the time each step took.
-
-The heavy Docker steps take the build PC's lock (`tools\ci\pc-lock.mjs`), so they never run beside another e2e or media run; it is given back while the command waits for GitHub.
+The summary lists every file with its size and SHA-256 (for `assets.txt`), the measurements for the README, the runs' links, every check that passed, and the time each step took. Each run's page on GitHub has its own summary too.
 
 ### Rehearsing
 
@@ -65,14 +72,18 @@ The heavy Docker steps take the build PC's lock (`tools\ci\pc-lock.mjs`), so the
 powershell -ExecutionPolicy Bypass -File tools\release.ps1 -Version vX.Y.Z -Rehearse
 ```
 
-From any branch whose version and notes are in place (a local commit is enough: nothing is pushed). It runs every step under `vX.Y.Z-rehearsal`, but publishes nothing: no tag, the image (both platforms, arm64 under emulation, as Images builds it) goes to a throwaway registry on this PC instead of Docker Hub and ghcr.io, where `X.Y` and `latest` are then moved as a published release moves them; `Actions → Images → Run workflow` with "Dry run" rehearses the publishing itself on GitHub's runners, CI's verdicts are reported rather than required, and the draft release's command is printed rather than run. `-SkipSigning` leaves the checksums unsigned. Everything it made is removed at the end.
+From any branch whose version and notes are in place, pushed (the runners build what GitHub has). It starts two runs on that branch and publishes nothing: the Release workflow's **rehearsal** under `vX.Y.Z-rehearsal` (the candidate, then the assets with the candidate standing in for the published image, from a throwaway registry inside the runner), and Images' **dry run** (both platforms, arm64 under emulation, pushed to a throwaway registry and signed with a throwaway key, published again with the same digest, and `X.Y` and `latest` moved as a published release moves them). Here it checks the files and their privacy as a release does; CI's verdicts are reported rather than required, and the draft release's command is printed rather than run. `-SkipSigning` leaves the checksums unsigned (and needs no Docker). Nothing is kept here.
+
+Either run can be started by hand too: Actions → Release → Run workflow (stage "rehearsal", a version ending in `-rehearsal`), and Actions → Images → Run workflow with "Dry run" ticked.
 
 ### If it stops
 
-- **Before the tag is pushed:** nothing was published. The tag, images and zips it made are removed. Fix the cause and run it again.
-- **After the tag is pushed:** the tag stays (release tags can't be moved or deleted). Run the same command again: it sees the tag on this commit with no release yet and picks up from step 5 (the candidate already passed). Images never rebuilds a release that is already published; running it again only copies the image to a registry that lacks it.
-- **If Images failed on the tag:** open that run (the command prints its link) and use **Re-run failed jobs** (Re-run all jobs if its publish job was skipped). It has to be that same run: its signature names `images.yml` at the tag, which step 5 checks, while Run workflow by hand is main's and won't pass. When the re-run has passed, run the release command again: it reads the run's latest attempt and carries on. If the cause is in the tagged code itself, a re-run can't fix it: release the next patch.
-- **If the published image itself is wrong:** release the next patch. Until the draft is published, `latest` and `X.Y` still name the previous release, so nobody pulling by name gets it: delete the draft rather than publish it. If it was published, point them back at the previous release meanwhile: Actions → Images → Run workflow, on main, with the previous tag and "latest" ticked.
+- **Before the tag is pushed:** nothing was published. Fix the cause and run it again. A candidate run that failed for a passing reason (GitHub, a registry, the network): use **Re-run failed jobs** on it, then run the command again; it reads the run's latest attempt. A cause in the code needs a fix in a pull request: the release is the commit after it.
+- **After the tag is pushed:** the tag stays (release tags can't be moved or deleted), and so do the files already in `dist\`. Run the same command again: it sees the tag on this commit with no published release and picks up after step 4, using again the runs that passed.
+- **If Images failed on the tag:** open that run (the command prints its link) and use **Re-run failed jobs** (Re-run all jobs if its publish job was skipped). It has to be that same run: its signature names `images.yml` at the tag, which the assets run checks, while Run workflow by hand is main's and won't pass. When the re-run has passed, run the release command again. If the cause is in the tagged code itself, a re-run can't fix it: release the next patch. Images never rebuilds a release that is already published: running it again only copies the image to a registry that lacks it, and a registry it can't read stops it rather than counting as "not published".
+- **If the assets run failed:** **Re-run failed jobs** on it for a passing cause, then run the command again. A cause in the tagged code: release the next patch.
+- **If making the draft failed:** run the command again. A draft that was made is finished, not made twice: its title and notes are set again and every file is uploaded again (`--clobber`).
+- **If the published image itself is wrong:** release the next patch. Until the draft is published, `latest` and `X.Y` still name the previous release, so nobody pulling by name gets it: delete the draft rather than publish it. If it was published, point them back at the previous release meanwhile: Actions → Images → Run workflow, on main, with the previous tag and "latest" ticked. That run publishes nothing; main's own `tools/ci/publish-images.mjs` checks the signature and moves the two tags (an older tag's copy of it may lack `--follow`).
 
 ## 3. After publishing
 
@@ -88,7 +99,7 @@ From any branch whose version and notes are in place (a local commit is enough: 
 
 ## What it never touches
 
-The real install (the container and volumes named `stayarrwhile`, port 6262, `C:\StayArrwhile`), the media share and the old \*arr apps. Its test installs are named `stayarr-rel-…`, on free ports on 127.0.0.1, with an empty Docker volume in place of the share, and their owner account has a random password that exists only while the command runs.
+The real install (the container and volumes named `stayarrwhile`, port 6262, `C:\StayArrwhile`), the media share and the old \*arr apps: nothing is installed on the release PC at all. The runners' test installs are named `stayarr-rel-…`, on free ports on 127.0.0.1, with an empty Docker volume in place of the share, and their owner account has a random password that exists only while the run lasts.
 
 ## Checking a release
 
