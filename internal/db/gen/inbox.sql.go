@@ -54,19 +54,6 @@ func (q *Queries) ClaimInboxUndo(ctx context.Context, arg ClaimInboxUndoParams) 
 	return result.RowsAffected()
 }
 
-const countAlbumRecordedFiles = `-- name: CountAlbumRecordedFiles :one
-SELECT count(*) FROM media_files WHERE kind = 'track' AND item_id = ?1
-`
-
-// The track files recorded against an album, joined to its tracks or not
-// yet (an artist's refresh joins a filing's files to their tracks later).
-func (q *Queries) CountAlbumRecordedFiles(ctx context.Context, albumID int64) (int64, error) {
-	row := q.db.QueryRowContext(ctx, countAlbumRecordedFiles, albumID)
-	var count int64
-	err := row.Scan(&count)
-	return count, err
-}
-
 const deleteInboxNotSeen = `-- name: DeleteInboxNotSeen :execrows
 DELETE FROM music_inbox
 WHERE root_folder_id = ?1 AND seen_at < ?2 AND state NOT IN ('filing', 'filed', 'undoing', 'failed')

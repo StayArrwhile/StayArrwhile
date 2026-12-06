@@ -71,6 +71,7 @@ type Service struct {
 	mu       sync.Mutex
 	closed   bool           // stopping: no new filing or Undo
 	inflight sync.WaitGroup // filings and Undos under way (Close waits)
+	active   map[int64]bool // units this server is filing or undoing now (working)
 }
 
 // Item is one unit as the API shows it.
@@ -142,7 +143,9 @@ func (s *Service) InboxOf(rootPath string) string {
 // failed filing or Undo couldn't (putRightFailed), each in its album's
 // turn, so a share that came back isn't waited on until the next start.
 func (s *Service) Look(ctx context.Context, progress func(done, total int, name string)) (Summary, error) {
-	s.putRightFailed(ctx, s.Disk.orDefaults(), "at this look")
+	d := s.Disk.orDefaults()
+	s.putRightStale(ctx, d)
+	s.putRightFailed(ctx, d, "at this look")
 	var sum Summary
 	roots, err := s.DB.Q.ListRootFolders(ctx)
 	if err != nil {
@@ -298,23 +301,6 @@ func (s *Service) owned(ctx context.Context, groupMBID string) (bool, string) {
 		return false, ""
 	}
 	return s.albumHas(ctx, al.ID)
-}
-
-// albumHas says whether the library has files of an album: its tracks
-// joined to files, or files recorded against it that its artist's refresh
-// hasn't joined to tracks yet (a filing just now).
-func (s *Service) albumHas(ctx context.Context, albumID int64) (bool, string) {
-	n := 0
-	if files, err := s.DB.Q.ListAlbumTrackFiles(ctx, albumID); err == nil {
-		n = len(files)
-	}
-	if rec, err := s.DB.Q.CountAlbumRecordedFiles(ctx, albumID); err == nil && int(rec) > n {
-		n = int(rec)
-	}
-	if n == 0 {
-		return false, ""
-	}
-	return true, fmt.Sprintf("%d %s", n, plural(n, "track", "tracks"))
 }
 
 // artistPath finds a library artist's folder by MusicBrainz id.

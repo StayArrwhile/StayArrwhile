@@ -72,7 +72,7 @@ func (s *Service) ensureAlbum(ctx context.Context, ar dbgen.Artist, g Guess) (db
 			return al, nil
 		}
 	}
-	return dbgen.Album{}, &Problem{409, "Not among the artist's albums", fmt.Sprintf("%s isn't among %s's albums in the library; the metadata profile may leave its kind out.", g.Album, ar.Name),
+	return dbgen.Album{}, &Problem{409, "Not among the artist's albums", fmt.Sprintf("%s is not among the albums of %s in the library; the metadata profile may leave its kind out.", g.Album, ar.Name),
 		"Check the artist's metadata profile, then file it again."}
 }
 
@@ -85,4 +85,21 @@ func (s *Service) turn(ctx context.Context, albumID int64) (func(), bool) {
 		wait = TurnWait
 	}
 	return s.Items.LockWithin(ctx, "album", albumID, wait)
+}
+
+// albumHas says whether the library has files of an album: its tracks
+// joined to files, or files recorded against it not joined to tracks (yet:
+// an artist without track lists, an import before its refresh).
+func (s *Service) albumHas(ctx context.Context, albumID int64) (bool, string) {
+	n := 0
+	if files, err := s.DB.Q.ListAlbumTrackFiles(ctx, albumID); err == nil {
+		n = len(files)
+	}
+	if recs, err := s.DB.Q.ListTrackFilesForAlbum(ctx, albumID); err == nil && len(recs) > n {
+		n = len(recs)
+	}
+	if n == 0 {
+		return false, ""
+	}
+	return true, fmt.Sprintf("%d %s", n, plural(n, "track", "tracks"))
 }

@@ -181,6 +181,12 @@ func (s *Service) File(ctx context.Context, id int64, pick Pick) (Filed, error) 
 	default:
 		return Filed{}, &Problem{409, "Can't be filed", fmt.Sprintf("It is %s: %s", row.State, row.Note), cantFileFix(row.State)}
 	}
+	// Marked as this server's before the claim: a unit "filing" that isn't is one a
+	// failed write left so, which a look puts right (putRightStale).
+	if !s.working(row.ID, true) {
+		return Filed{}, &Problem{409, "Being filed", "It is being filed right now.", "Wait a moment."}
+	}
+	defer s.working(row.ID, false)
 	n, err := s.DB.Q.ClaimInboxFiling(ctx, dbgen.ClaimInboxFilingParams{ID: row.ID, Stamp: row.Stamp, Note: "Being filed"})
 	if err != nil {
 		return Filed{}, fmt.Errorf("claim it for filing: %w", err)
@@ -305,10 +311,17 @@ func (s *Service) file(ctx context.Context, root dbgen.RootFolder, row dbgen.Mus
 		return Filed{}, later(&Problem{409, "Busy right now", al.Title + "'s files are being imported or moved right now.", "File it again once that has finished."})
 	}
 	defer unlock()
-	// In the turn: the library may have been given this album meanwhile (a
-	// second copy of it in the inbox, filed just before).
+	// Read again in the turn: an import or a move may have finished while
+	// this waited for it (the album's files, the artist's folder, the
+	// album's monitoring).
+	if ar, err = s.DB.Q.GetArtist(ctx, ar.ID); err == nil {
+		al, err = s.DB.Q.GetAlbum(ctx, al.ID)
+	}
+	if err != nil {
+		return refuse(&Problem{409, "Changed meanwhile", "The artist or the album left the library while this waited for its turn.", "Look at the artist in Music, then file it again."})
+	}
 	if had, what := s.albumHas(ctx, al.ID); had {
-		note := fmt.Sprintf("The library has %s's %s already (%s), so it isn't filed over. Ignore it, or delete it yourself.", ar.Name, al.Title, what)
+		note := fmt.Sprintf("The library has %s by %s already (%s), so it isn't filed over. Ignore it, or delete it yourself.", al.Title, ar.Name, what)
 		s.unclaim(ctx, row, StateHad, note+stays)
 		return Filed{}, &Problem{409, "In the library already", note + stays, "Ignore it, or delete it yourself."}
 	}
@@ -316,6 +329,7 @@ func (s *Service) file(ctx context.Context, root dbgen.RootFolder, row dbgen.Mus
 	// wherever that is) and the album's turn is held.
 	lib.ArtistPath = func(string) (string, bool) { return ar.Path, ar.Path != "" }
 	plan := PlanFor(lib, g, af)
+	plan.Problems = append(plan.Problems, s.recordedAt(ctx, plan)...)
 	if len(plan.Problems) > 0 {
 		return refuse(&Problem{409, "Can't be filed as planned", strings.Join(plan.Problems, " "), "Move what's in the way, then try again."})
 	}
@@ -328,7 +342,7 @@ func (s *Service) file(ctx context.Context, root dbgen.RootFolder, row dbgen.Mus
 		return Filed{}, err
 	}
 	d := s.Disk.orDefaults()
-	if err := s.place(ctx, d, row.ID, &j, af); err != nil {
+	if err := s.place(ctx, d, row.ID, lib.Root, &j, af); err != nil {
 		if j.PreviousState == StateSure {
 			j.PreviousState = StateUnsure // it needs the owner: Automatic doesn't try it again at every look
 		}
@@ -342,14 +356,17 @@ func (s *Service) file(ctx context.Context, root dbgen.RootFolder, row dbgen.Mus
 	j.FiledAt = s.Clock.Now().UnixMilli()
 	summary := s.summary(j, g)
 	if err := s.record(ctx, row, &j, summary); err != nil {
-		if left := s.putBackOrKeep(ctx, d, row, &j, "It couldn't be recorded ("+err.Error()+")", "It couldn't be recorded, so its files were put back: "+err.Error()+".", stays); len(left) > 0 {
-			return Filed{}, notAllBack("It couldn't be recorded: "+err.Error()+".", left, stays)
+		// The database's own words go to the log, not to the owner.
+		s.Log.Error("music inbox: record a filing", "name", row.Name, "err", err)
+		const why = "It couldn't be recorded in the library's database (the log says why)"
+		if left := s.putBackOrKeep(ctx, d, row, &j, why, why+", so its files were put back.", stays); len(left) > 0 {
+			return Filed{}, notAllBack(why+".", left, stays)
 		}
-		return Filed{}, fmt.Errorf("record the filing: %w", err)
+		return Filed{}, &Problem{500, "Not filed", why + ", so its files were put back." + stays, "Try again; if it keeps failing, the log says more."}
 	}
 	s.removeOriginals(ctx, d, row, &j, summary)
 	if s.RefreshArtist != nil {
-		s.RefreshArtist(ctx, ar.ID) // joins the files to their tracks
+		s.RefreshArtist(ctx, ar.ID) // the artist's track lists, and any file not joined to its track yet
 	}
 	s.Log.Info("music inbox: filed", "name", row.Name, "artist", ar.Name, "album", al.Title, "files", len(j.Placed), "complete", j.Complete)
 	s.changed()
@@ -368,7 +385,7 @@ func (s *Service) journal(ctx context.Context, id int64, state, note string, j J
 // place puts each file at its new name, never over anything, keeping the
 // original until the filing is recorded, and checks each one. Each file is
 // in the journal before it is touched.
-func (s *Service) place(ctx context.Context, d Disk, id int64, j *Journal, af infos) error {
+func (s *Service) place(ctx context.Context, d Disk, id int64, root string, j *Journal, af infos) error {
 	linkless := false // a link here couldn't be told from a copy: the rest are moved
 	for _, m := range j.Moves {
 		src, err := d.Lstat(m.From)
@@ -378,7 +395,7 @@ func (s *Service) place(ctx context.Context, d Disk, id int64, j *Journal, af in
 		if !src.Mode().IsRegular() {
 			return fmt.Errorf("%s isn't an ordinary file (a link, perhaps); only files themselves are filed", filepath.Base(m.From))
 		}
-		if err := s.makeFolders(filepath.Dir(m.To), j); err != nil {
+		if err := s.makeFolders(root, filepath.Dir(m.To), j); err != nil {
 			return fmt.Errorf("couldn't make the folder for %s: %w", filepath.Base(m.To), err)
 		}
 		j.Placed = append(j.Placed, Placed{From: m.From, To: m.To, Size: src.Size(), ModTime: src.ModTime().UnixNano()})
@@ -530,11 +547,16 @@ func (s *Service) verify(d Disk, p Placed, af infos) error {
 
 // makeFolders makes the folders a file's new name needs, noting the ones
 // it made (not one something else made meanwhile), so a filing put back
-// takes them away again.
-func (s *Service) makeFolders(dir string, j *Journal) error {
+// takes them away again. Only ever inside the music root (the plan checks
+// that too; this holds it where the folders are made).
+func (s *Service) makeFolders(root, dir string, j *Journal) error {
+	root, dir = filepath.Clean(root), filepath.Clean(dir)
+	if !strings.HasPrefix(dir, root+string(filepath.Separator)) {
+		return fmt.Errorf("%s is outside the music folder %s", dir, root)
+	}
 	var missing []string
-	for p := dir; ; p = filepath.Dir(p) {
-		if _, err := os.Stat(p); err == nil || filepath.Dir(p) == p {
+	for p := dir; strings.HasPrefix(p, root+string(filepath.Separator)); p = filepath.Dir(p) {
+		if _, err := os.Stat(p); err == nil {
 			break
 		}
 		missing = append(missing, p)
@@ -573,6 +595,18 @@ func (s *Service) record(ctx context.Context, row dbgen.MusicInbox, j *Journal, 
 	data, _ := json.Marshal(map[string]any{"what": "inbox", "unit": row.ID, "moves": moves, "complete": j.Complete, "monitored": j.Monitored,
 		"artistAdded": j.ArtistAdded, "release": j.Release, "label": summary})
 	now := j.FiledAt
+	// The album's tracks, to join each file to in the same transaction, by
+	// disc and number, as the artist's refresh would: the album is never
+	// "wanted" (monitored, its tracks without files) with its files here.
+	// With no track lists yet, the refresh joins them.
+	var tracks []dbgen.Track
+	if al, err := s.DB.Q.GetAlbum(ctx, j.AlbumID); err == nil && al.SelectedReleaseID != nil {
+		tracks, _ = s.DB.Q.ListReleaseTracks(ctx, *al.SelectedReleaseID)
+	}
+	planned := map[string]Move{}
+	for _, m := range j.Moves {
+		planned[m.From] = m
+	}
 	return s.DB.Tx(ctx, func(q *dbgen.Queries) error {
 		for i, p := range j.Placed {
 			mf, err := q.CreateMediaFile(ctx, dbgen.CreateMediaFileParams{Kind: "track", ItemID: j.AlbumID, Path: filepath.ToSlash(p.To), Size: read[i].size,
@@ -581,6 +615,12 @@ func (s *Service) record(ctx context.Context, row dbgen.MusicInbox, j *Journal, 
 				return fmt.Errorf("record %s: %w", filepath.Base(p.To), err)
 			}
 			j.Placed[i].MediaFileID = mf.ID
+			if t := trackFor(tracks, planned[p.From]); t != nil {
+				if err := q.SetTrackFile(ctx, dbgen.SetTrackFileParams{ID: t.ID, FileID: &mf.ID}); err != nil {
+					return err
+				}
+				t.FileID = &mf.ID
+			}
 		}
 		if err := q.SetAlbumMonitored(ctx, dbgen.SetAlbumMonitoredParams{ID: j.AlbumID, Monitored: b2i(j.Monitored)}); err != nil {
 			return err
@@ -598,6 +638,34 @@ func (s *Service) record(ctx context.Context, row dbgen.MusicInbox, j *Journal, 
 		}
 		return q.SetInboxJournal(ctx, dbgen.SetInboxJournalParams{ID: row.ID, State: StateFiled, Note: summary, PlanJson: string(b)})
 	})
+}
+
+// trackFor finds the release track a file was planned for, by disc and
+// number (the disc aside when the release has one), not joined to a file.
+func trackFor(tracks []dbgen.Track, m Move) *dbgen.Track {
+	discs := map[int64]bool{}
+	for _, t := range tracks {
+		discs[t.Disc] = true
+	}
+	for i := range tracks {
+		t := &tracks[i]
+		if m.Track > 0 && t.FileID == nil && t.Number == int64(m.Track) && (t.Disc == int64(m.Disc) || len(discs) == 1) {
+			return t
+		}
+	}
+	return nil
+}
+
+// recordedAt says which new names the library already has a record of (a
+// file deleted by hand leaves its record): nothing is filed over a record.
+func (s *Service) recordedAt(ctx context.Context, p Plan) []string {
+	var out []string
+	for _, m := range p.Moves {
+		if _, err := s.DB.Q.GetMediaFileByPath(ctx, filepath.ToSlash(m.To)); err == nil {
+			out = append(out, fmt.Sprintf("The library has a record of a file at %s, though none is there; nothing is filed over a record.", m.To))
+		}
+	}
+	return out
 }
 
 // filedKey is a filed unit's key: never a path, so never a unit's.
@@ -637,8 +705,12 @@ func (s *Service) summary(j Journal, g Guess) string {
 // A name that can't be removed now is tried again at the next start.
 func (s *Service) removeOriginals(ctx context.Context, d Disk, row dbgen.MusicInbox, j *Journal, summary string) {
 	all := true
+	// Only while the music folder and the inbox are there, asked at each
+	// file: a share that went away reads as "not there", and a name read
+	// so is never marked removed (it is tried again at the next start).
+	here := s.rootsCheck(ctx, row)
 	for i := range j.Placed {
-		if p := &j.Placed[i]; !p.Removed && !s.removeOriginal(d, p) {
+		if p := &j.Placed[i]; !p.Removed && (!here() || !s.removeOriginal(d, p, here)) {
 			all = false
 		}
 	}
@@ -681,13 +753,13 @@ func (s *Service) removeOriginals(ctx context.Context, d Disk, row dbgen.MusicIn
 // removeOriginal deals with one file's inbox name; false when it is to be
 // tried again. Only while both names are the file that was filed (its size
 // and time, and fsx.Same) does the inbox name go.
-func (s *Service) removeOriginal(d Disk, p *Placed) bool {
+func (s *Service) removeOriginal(d Disk, p *Placed, here func() bool) bool {
 	if p.How != "link" {
 		p.Removed = true // a move left no inbox name
 		return true
 	}
 	a, errA := d.Lstat(p.From)
-	if errors.Is(errA, fs.ErrNotExist) {
+	if errors.Is(errA, fs.ErrNotExist) && here() { // gone, with the share there
 		p.Removed = true
 		return true
 	}
@@ -695,7 +767,7 @@ func (s *Service) removeOriginal(d Disk, p *Placed) bool {
 	switch {
 	case errA != nil:
 		return false // the share didn't answer: next time
-	case errors.Is(errB, fs.ErrNotExist), errB == nil && (!p.is(a) || !fsx.Same(a, b)):
+	case errors.Is(errB, fs.ErrNotExist) && here(), errB == nil && (!p.is(a) || !fsx.Same(a, b)):
 		p.Removed = true // not the filed file any more: left alone
 		return true
 	case errB != nil:

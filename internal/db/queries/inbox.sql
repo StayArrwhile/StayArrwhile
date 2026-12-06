@@ -78,10 +78,6 @@ UPDATE music_inbox SET unit_key = @unit_key
 WHERE music_inbox.id = @id
     AND NOT EXISTS (SELECT 1 FROM music_inbox AS o WHERE o.unit_key = @unit_key AND o.id <> @id);
 
--- name: CountAlbumRecordedFiles :one
--- The track files recorded against an album, joined to its tracks or not
--- yet (an artist's refresh joins a filing's files to their tracks later).
-SELECT count(*) FROM media_files WHERE kind = 'track' AND item_id = @album_id;
 
 -- name: SetInboxSeen :exec
 -- A unit leaving filing, filed or undoing counts as seen now, so a look
