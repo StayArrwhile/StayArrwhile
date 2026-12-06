@@ -130,6 +130,11 @@ func TestParseSize(t *testing.T) {
 	for in, want := range map[string]int64{
 		"1.5 GB": 1610612736, "700 MiB": 734003200, "1,234.5 MB": 1294467072, "1,5 GB": 1610612736,
 		"2.1 Go": 2254857830, "512": 512, "12 KB": 12288, "1.2T": 1319413953331, "n/a": 0,
+		// A cell with more in it after the unit: 1337x's seeders, in a span.
+		"1.5 GB29": 1610612736, "1.5 GB 29": 1610612736, "700 MiB1137": 734003200,
+		// A no-break space (or another kind of space) before the unit.
+		"1.5 GB": 1610612736, "700 MiB": 734003200, "1.5 GB29": 1610612736,
+		"1.5 GBytes": 1610612736, "2 bytes": 2,
 	} {
 		if got := ParseSize(in); got != want {
 			t.Errorf("ParseSize(%q) = %d, want %d", in, got, want)
