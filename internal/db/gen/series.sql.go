@@ -1638,7 +1638,7 @@ type MarkRenumberedFileParams struct {
 }
 
 // An episode file whose episode TMDB renumbered: its name still says the
-// old number until it's renamed (migration 00039).
+// old number until it's renamed (migration 00043).
 func (q *Queries) MarkRenumberedFile(ctx context.Context, arg MarkRenumberedFileParams) error {
 	_, err := q.db.ExecContext(ctx, markRenumberedFile, arg.MediaFileID, arg.Now)
 	return err
