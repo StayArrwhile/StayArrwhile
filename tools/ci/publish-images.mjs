@@ -435,7 +435,8 @@ export function publish(opts) {
     }
     for (const repo of [source, ...repos.filter((r) => r !== source)]) {
       if (repo !== source && !tagged(repo)) run('docker', tagArgs({ repo: viaHost(repo), tags, source: viaHost(`${source}@${digest}`) }), { quiet: true })
-      if (alreadySigned(() => verify(repo))) {
+      const signedBefore = alreadySigned(() => verify(repo))
+      if (signedBefore) {
         say(`${repo}: its signature and ${plats.length} SBOM attestations already check: not signed again`)
       } else {
         tool(COSIGN_IMAGE, cosignArgs('sign', { sign, ref: `${repo}@${digest}`, insecure }), t)
@@ -448,7 +449,7 @@ export function publish(opts) {
         const at = JSON.parse(run('docker', ['buildx', 'imagetools', 'inspect', '--format', '{{json .Manifest}}', viaHost(`${repo}:${tag}`)], { quiet: true }))
         if (at.digest !== digest) throw new Error(`${repo}:${tag} is ${at.digest}, not ${digest}`)
       }
-      say(`${repo}: signed (${sign.startsWith('key=') ? 'key' : 'keyless'}), ${plats.length} SBOM attestations, verified; ${tags.join(', ')} → ${digest.slice(0, 19)}…`)
+      say(`${repo}: ${signedBefore ? 'signed before' : 'signed'} (${sign.startsWith('key=') ? 'key' : 'keyless'}), ${plats.length} SBOM attestations, verified; ${tags.join(', ')} → ${digest.slice(0, 19)}…`)
     }
     return { refs, digest, tags, platforms: plats }
   } finally {

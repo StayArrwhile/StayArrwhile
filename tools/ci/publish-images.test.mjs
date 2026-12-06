@@ -292,7 +292,7 @@ test('a release already published is copied, never built again, and signed only 
   assert.ok(refuse > 0 && refuse < publish.indexOf('buildArgs('), 'it refuses before the build')
   assert.match(publish.slice(refuse, publish.indexOf('buildArgs(')), /throw new Error\(/)
   // Signing is skipped where the signature and the SBOMs already verify.
-  assert.match(publish, /if \(alreadySigned\(\(\) => verify\(repo\)\)\) \{[\s\S]*?\} else \{\s*tool\(COSIGN_IMAGE, cosignArgs\('sign'/)
+  assert.match(publish, /const signedBefore = alreadySigned\(\(\) => verify\(repo\)\)\s*if \(signedBefore\) \{[\s\S]*?\} else \{\s*tool\(COSIGN_IMAGE, cosignArgs\('sign'/)
   assert.equal(alreadySigned(() => {}), true)
   assert.equal(
     alreadySigned(() => {
