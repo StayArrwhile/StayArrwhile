@@ -30,3 +30,17 @@ func notUpgradeDetail(have string, e *decision.ExistingFile, q parser.QualityRes
 	}
 	return s
 }
+
+// fileQuality is the quality an import records for a file: the file name's
+// when it names one, else the grabbed release's (parser.FileQuality); and
+// the grabbed release's revision when that is newer. A repack's video is
+// often named as the first release was, without REPACK: read off the name
+// it was version 1, so the import turned down the repack the grab took as
+// "not an upgrade any more".
+func fileQuality(own parser.QualityResult, grabbed decision.Decision) parser.QualityResult {
+	q := parser.FileQuality(own, grabbedQuality(grabbed))
+	if grabbed.Candidate.Title != "" && grabbed.Revision.Compare(q.Revision) > 0 {
+		q.Revision = grabbed.Revision
+	}
+	return q
+}

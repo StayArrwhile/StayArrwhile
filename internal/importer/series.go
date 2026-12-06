@@ -204,7 +204,7 @@ func (im *Importer) importSeries(ctx context.Context, d dbgen.Download, o Option
 		if fromFile := parser.ParseEpisodeQuality(filepath.Base(v.Name)); fromFile.Named() {
 			ef.quality = fromFile
 		}
-		ef.quality = parser.FileQuality(ef.quality, grabbedQuality(grabbed)) // audit R1-4, Q-2
+		ef.quality = fileQuality(ef.quality, grabbed) // audit R1-4, Q-2
 		ef.score = int(d.CfScore)
 		if grabbed.Candidate.Title == "" {
 			_, ef.score = decision.ScoreFormats(dctx.Formats, dctx.Profile, decision.FormatInput{Title: d.Title, Parsed: p,

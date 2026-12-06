@@ -469,7 +469,7 @@ func (im *Importer) importFilm(ctx context.Context, d dbgen.Download, o Options)
 	if fromFile := parser.ParseQuality(filepath.Base(video.Name)); fromFile.Named() {
 		q = fromFile
 	}
-	q = parser.FileQuality(q, grabbedQuality(grabbed))
+	q = fileQuality(q, grabbed)
 	dctx, err := im.Profiles.ItemContext(ctx, film.ProfileID, "film", film.ID, "auto")
 	if err != nil {
 		return err

@@ -195,3 +195,42 @@ func TestARepackWhoseVideoNamesNoGroupIsImported(t *testing.T) {
 		t.Fatalf("the repack's file is recorded with group %q, want GRP", group)
 	}
 }
+
+// TestARepackWhoseVideoDoesNotSayRepackIsImported: GRP's REPACK is
+// grabbed over GRP's file, but the video inside is named as the first
+// release was, without REPACK. The grab counted it as a repack; the import
+// read version 1 off the file's name and held it, "not an upgrade any
+// more". The revision now comes from the grab when it is newer.
+func TestARepackWhoseVideoDoesNotSayRepackIsImported(t *testing.T) {
+	t.Parallel()
+	rels := []testfakes.Release{
+		{Title: "Northlight.2024.1080p.WEB-DL.DDP5.1.H.264-GRP", Size: 6 << 30, Age: 72 * time.Hour, Seeders: 90, TMDbID: 812001},
+		{Title: "Northlight.2024.REPACK.1080p.WEB-DL.DDP5.1.H.264-GRP", Size: 6 << 30, Age: 24 * time.Hour, Seeders: 40, TMDbID: 812001,
+			Files: []testfakes.TorrentFile{{Path: "Northlight.2024.1080p.WEB-DL.DDP5.1.H.264-GRP.mkv", Size: 2 << 20}}},
+	}
+	w := newFilmWorld(t, rels, nil)
+	w.torznab.Hide(map[int]bool{1: true})
+	var film map[string]any
+	expect(t, w.c.do("POST", "/api/v1/films", map[string]any{"tmdbId": 812001, "profileId": w.profiles["Any"], "monitored": true, "search": true}, &film), http.StatusCreated)
+	id := jsonNum(film["id"].(float64))
+	waitFor(t, "GRP's release on disk", 15*time.Second, func() bool {
+		w.c.do("GET", "/api/v1/films/"+id, nil, &film)
+		return film["state"] == "ondisk"
+	})
+	w.torznab.Hide(nil)
+	var res groupDecisions
+	expect(t, w.c.do("GET", "/api/v1/films/"+id+"/releases", nil, &res), http.StatusOK)
+	var item map[string]any
+	expect(t, w.c.do("POST", "/api/v1/films/"+id+"/releases/grab", map[string]any{"guid": w.torznab.URL + "/details/1"}, &item), http.StatusCreated)
+	var status, note string
+	waitFor(t, "the repack imported or blocked", 15*time.Second, func() bool {
+		_ = w.h.app.DB.SQL.QueryRow(`SELECT status, coalesce(blocked_json, '') FROM downloads WHERE title LIKE '%REPACK%'`).Scan(&status, &note)
+		return status == "imported" || status == "blocked"
+	})
+	if status != "imported" {
+		if len(note) > 300 {
+			note = note[:300]
+		}
+		t.Errorf("GRP's repack, accepted by the grab, ended %q at the import: %s", status, strings.TrimSpace(note))
+	}
+}
