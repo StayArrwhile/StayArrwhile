@@ -33,18 +33,8 @@ func (im *Importer) takeStep(ctx context.Context, sr dbgen.Series, mm settings.M
 	if !exists(st.src) {
 		return fmt.Errorf("it isn't there any more. Run a disk scan from System, then refresh the series")
 	}
-	if other, err := im.DB.Q.GetMediaFileByPath(ctx, filepath.ToSlash(st.dst)); err == nil && other.ID != p.mf.ID {
-		who := "another file's"
-		if eps, err := im.DB.Q.ListEpisodesByFile(ctx, &other.ID); err == nil && len(eps) > 0 {
-			who = episodesLabel(eps) + "'s file's"
-		}
-		return fmt.Errorf("its new name, %s, is still %s. It's renamed once that one has moved on: refresh the series later", filepath.Base(st.dst), who)
-	}
-	if taken := namedAfter(st.dst, st.src); taken != "" {
-		if strings.EqualFold(taken, filepath.Base(st.dst)) {
-			return fmt.Errorf("its new name, %s, is taken by a file StayArrwhile doesn't know. Move or delete that file, then refresh the series", taken)
-		}
-		return fmt.Errorf("%s is already there, named after its new name. Move or delete it, then refresh the series", taken)
+	if err := im.inTheWay(ctx, p, st.src, st.dst); err != nil {
+		return err
 	}
 	dir := filepath.Dir(st.dst)
 	_, err := os.Stat(dir)
@@ -173,29 +163,63 @@ func sidecarsOf(video string) []string {
 	return out
 }
 
-// namedAfter names the first thing in dst's folder named after dst (dst
-// itself, "<name>.en.srt", "<name>-thumb.jpg", ...) other than src, or "".
-// A file taking a name must find nothing named after it there: a subtitle
-// left from another file would show as its own.
-func namedAfter(dst, src string) string {
+// inTheWay says what keeps a file from taking the name dst, in plain words
+// with what to do, or nil. A file takes a name only when nothing is named
+// after it in its folder (dst itself, "<name>.mkv" for a "<name>.mp4",
+// "<name>.en.srt", ...): a subtitle left from another file would show as
+// its own. A library file on record there is another episode's video: the
+// owner is told whose, and never to delete it.
+func (im *Importer) inTheWay(ctx context.Context, p *renumberedRename, src, dst string) error {
+	dir := filepath.Dir(dst)
+	names := namedAfter(dst, src)
+	for _, n := range append([]string{filepath.Base(dst)}, names...) {
+		other, err := im.DB.Q.GetMediaFileByPath(ctx, filepath.ToSlash(filepath.Join(dir, n)))
+		if err != nil || other.ID == p.mf.ID {
+			continue
+		}
+		whose := "a library file on record"
+		if eps, err := im.DB.Q.ListEpisodesByFile(ctx, &other.ID); err == nil && len(eps) > 0 {
+			whose = episodesLabel(eps) + "'s file"
+		}
+		if _, err := im.DB.Q.GetRenumberedFile(ctx, other.ID); err == nil {
+			return fmt.Errorf("%s, %s, still has the name it needs, and is to be renamed too. It goes once that one has moved on (see its own line); "+
+				"nothing to do but refresh the series later", whose, n)
+		}
+		return fmt.Errorf("%s, %s, has the name it needs and isn't being renamed, so the two would share a name. "+
+			"Look at the series' files (one may be a duplicate), then refresh the series", whose, n)
+	}
+	if len(names) == 0 {
+		return nil
+	}
+	n := names[0]
+	switch {
+	case strings.EqualFold(n, filepath.Base(dst)):
+		return fmt.Errorf("its new name, %s, is taken by a file StayArrwhile doesn't know. Move or delete that file, then refresh the series", n)
+	case parser.IsVideoExtension(filepath.Ext(n)):
+		return fmt.Errorf("%s, a video StayArrwhile doesn't know, has its new name. Move or delete that file, then refresh the series", n)
+	}
+	return fmt.Errorf("%s is already there, named after its new name. Move or delete it, then refresh the series", n)
+}
+
+// namedAfter lists what is in dst's folder named after dst (dst itself,
+// "<name>.mkv", "<name>.en.srt", "<name>-thumb.jpg", ...) other than src.
+func namedAfter(dst, src string) []string {
 	dir := filepath.Dir(dst)
 	entries, err := os.ReadDir(dir)
 	if err != nil {
-		return ""
+		return nil
 	}
+	var out []string
 	for _, de := range entries {
 		name := de.Name()
 		if strings.EqualFold(filepath.Join(dir, name), src) || ours(name) {
 			continue
 		}
-		if strings.EqualFold(name, filepath.Base(dst)) {
-			return name
-		}
-		if _, ok := namedAfterSuffix(name, stemOf(dst)); ok {
-			return name
+		if _, ok := namedAfterSuffix(name, stemOf(dst)); ok || strings.EqualFold(name, filepath.Base(dst)) {
+			out = append(out, name)
 		}
 	}
-	return ""
+	return out
 }
 
 // namedAfterSuffix: whether a name is named after a video's stem (its name

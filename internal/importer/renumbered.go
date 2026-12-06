@@ -91,15 +91,24 @@ func (im *Importer) RenameRenumbered(ctx context.Context, seriesID int64) (int, 
 		return 0, nil
 	}
 	if !mm.RenameEpisodes {
-		im.Log.Info("episode files TMDB renumbered keep their names: Rename imported episodes is off", "series_id", seriesID, "files", len(plans))
-		for _, p := range plans { // the owner's choice now, not a problem
-			if p.problem != "" {
+		// A file a loop left under a temporary name still takes its name:
+		// that name is ours, not one the owner chose to keep.
+		var aside []*renumberedRename
+		for _, p := range plans {
+			if renumberTempName(p.from) {
+				aside = append(aside, p)
+				continue
+			}
+			if p.problem != "" { // the owner's choice now, not a problem
 				if err := im.DB.Q.SetRenumberedProblem(ctx, dbgen.SetRenumberedProblemParams{MediaFileID: p.mf.ID}); err != nil {
 					return 0, fmt.Errorf("clear why a renumbered file keeps its name: %w", err)
 				}
 			}
 		}
-		return 0, nil
+		im.Log.Info("episode files TMDB renumbered keep their names: Rename imported episodes is off", "series_id", seriesID, "files", len(plans)-len(aside))
+		if plans = aside; len(plans) == 0 {
+			return 0, nil
+		}
 	}
 	chains, clashes := orderRenames(plans)
 	for _, p := range clashes {
@@ -173,6 +182,13 @@ func (im *Importer) planRenumbered(ctx context.Context, sr dbgen.Series, mm sett
 			im.clearRenumbered(ctx, id)
 			continue
 		}
+		if renumberTempName(p.from) {
+			// A loop left it under a temporary name: its mark stays until it
+			// has a real name again, whatever TMDB did since, and it goes
+			// now, without waiting for the change to hold.
+			plans = append(plans, p)
+			continue
+		}
 		var named []library.Numbered
 		_ = json.Unmarshal([]byte(m.NamedJson), &named)
 		if slices.Equal(named, library.NumbersOf(p.eps)) {
@@ -212,13 +228,16 @@ func (im *Importer) resumeRenumbered(ctx context.Context, sr dbgen.Series, p *re
 		return true
 	}
 	var at string
-	for _, c := range []string{m.RenamingTo, filepath.ToSlash(p.to)} {
+	for i, c := range []string{m.RenamingTo, filepath.ToSlash(p.to)} {
 		if c == "" {
 			continue
 		}
 		c = filepath.FromSlash(c)
 		st, err := os.Lstat(c)
-		if err != nil || !st.Mode().IsRegular() || st.Size() != p.mf.Size {
+		// Where it was recorded as going is trusted whatever its size (the
+		// size on record can be older than the file); a name worked out now
+		// must be the same size as the record too.
+		if err != nil || !st.Mode().IsRegular() || (i > 0 && st.Size() != p.mf.Size) {
 			continue
 		}
 		if other, err := im.DB.Q.GetMediaFileByPath(ctx, filepath.ToSlash(c)); err == nil && other.ID != p.mf.ID {
@@ -331,9 +350,14 @@ type renameStep struct {
 // episodes swapped, or one moved earlier and the rest up one) start with
 // one stepping aside under a temporary name; the others follow round, and
 // it takes its new name last. Two files wanting one name are left out
-// (clashes).
+// (clashes). A name here is a name without its extension, in its folder,
+// as a file takes a name only when nothing is named after it there:
+// "S01E03.mkv" is in the way of "S01E03.mp4" (and of its subtitles), so
+// the .mp4 comes after the .mkv has moved on.
 func orderRenames(plans []*renumberedRename) (chains [][]renameStep, clashes []*renumberedRename) {
-	key := func(p string) string { return strings.ToLower(filepath.Clean(p)) }
+	key := func(p string) string {
+		return strings.ToLower(filepath.Join(filepath.Dir(filepath.Clean(p)), stemOf(p)))
+	}
 	byTo := map[string]int{}
 	for _, p := range plans {
 		byTo[key(p.to)]++
@@ -404,8 +428,10 @@ func (im *Importer) runRenames(ctx context.Context, sr dbgen.Series, mm settings
 		if first := chain[0]; !first.final && i > 0 {
 			back := renameStep{p: first.p, src: first.dst, dst: first.src}
 			if err := im.takeStep(ctx, sr, mm, back); err != nil {
-				im.renumberProblem(ctx, first.p, fmt.Errorf("it waits under a temporary name, %s, for the files it swaps names with: %w",
-					filepath.Base(first.dst), err))
+				// Its old name went to the file that moved round into it.
+				im.Log.Info("a renumbered file waits under a temporary name", "file", filepath.Base(first.dst), "why", err)
+				im.renumberProblem(ctx, first.p, fmt.Errorf("%s%s's file under a temporary name, %s, as the files it swaps names with "+
+					"couldn't all move round; it takes its new name at the next refresh that can", renumberWaits, episodesLabel(st.p.eps), filepath.Base(first.dst)))
 			}
 		}
 		break
@@ -416,12 +442,18 @@ func (im *Importer) runRenames(ctx context.Context, sr dbgen.Series, mm settings
 // renumberTemp is the temporary name a file steps aside to on a loop:
 // beside it, named so nothing else is named after it.
 func renumberTemp(p *renumberedRename) string {
-	name := fmt.Sprintf("stayarr-renumbering-%d-%s", p.mf.ID, filepath.Base(p.from))
+	name := fmt.Sprintf("%s%d-%s", renumberTempMark, p.mf.ID, filepath.Base(p.from))
 	if len(name) > 200 {
-		name = fmt.Sprintf("stayarr-renumbering-%d%s", p.mf.ID, strings.ToLower(filepath.Ext(p.from)))
+		name = fmt.Sprintf("%s%d%s", renumberTempMark, p.mf.ID, strings.ToLower(filepath.Ext(p.from)))
 	}
 	return filepath.Join(filepath.Dir(p.from), name)
 }
+
+// renumberTempMark begins a loop's temporary names.
+const renumberTempMark = "stayarr-renumbering-"
+
+// renumberTempName: a loop's temporary name.
+func renumberTempName(p string) bool { return strings.HasPrefix(filepath.Base(p), renumberTempMark) }
 
 // renumberWaits begins the problem of a file that only waits on another
 // file's rename (whose own problem says why).
