@@ -93,11 +93,8 @@ func (s *Service) judgeSize(ctx context.Context, mode string, d dbgen.Download, 
 	// The real size, formats and score go with the release whatever comes
 	// next: the queue and the import go by them, and this size is judged
 	// once.
-	rel, err := json.Marshal(rs.Release)
-	if err != nil {
-		return
-	}
-	n, err := s.DB.Q.SetDownloadRelease(ctx, dbgen.SetDownloadReleaseParams{ID: d.ID, ReleaseJson: string(rel),
+	rel := downloads.Release{Decision: rs.Release, OwnerChose: downloads.ReleaseOf(d).OwnerChose}.JSON()
+	n, err := s.DB.Q.SetDownloadRelease(ctx, dbgen.SetDownloadReleaseParams{ID: d.ID, ReleaseJson: rel,
 		CfScore: int64(rs.Release.Score), Now: s.Clock.Now().UnixMilli()})
 	if err != nil || n == 0 {
 		return // finished or removed meanwhile: the import guard has it
@@ -117,7 +114,9 @@ func (s *Service) judgeSize(ctx context.Context, mode string, d dbgen.Download, 
 		switch n := s.refusedLately(ctx, d); {
 		case rs.TakenByHand:
 			mode = Ask
-			rs.Note = "You took it over a refusal yourself, so it waits for you rather than being removed."
+			rs.Note = "You chose it yourself, so it waits for you rather than being removed."
+		case s.asking(ctx, d):
+			mode = Ask // a card asks about it already: the owner decides
 		case s.grabbedBefore(ctx, d):
 			mode = Ask
 			rs.Note = "It was grabbed before sizes were checked as they download, so it waits for you rather than being removed."
@@ -135,6 +134,12 @@ func (s *Service) judgeSize(ctx context.Context, mode string, d dbgen.Download, 
 	case Auto:
 		s.refuseSize(ctx, d, title, realSizeWords(size, rs.Was), refusedWords(rs), false)
 	}
+}
+
+// asking reports whether a size card about the download is open.
+func (s *Service) asking(ctx context.Context, d dbgen.Download) bool {
+	_, err := s.DB.Q.GetAutopilotCardByKey(ctx, sizeKey(d.ID))
+	return err == nil
 }
 
 // sizeSinceKey keeps when the size check first ran on this install.
@@ -161,7 +166,9 @@ func (s *Service) StartSizeCheck(ctx context.Context) {
 		return
 	}
 	since.At = s.Clock.Now().UnixMilli()
-	if n, err := s.DB.Q.MaxDownloadID(ctx); err == nil {
+	if n, err := s.DB.Q.MaxDownloadID(ctx); err != nil {
+		s.Log.Warn("read the newest download for the size check; downloads grabbed before it are told by their time only", "err", err)
+	} else {
 		since.MaxID = n
 	}
 	if err := s.Settings.SaveJSON(ctx, sizeSinceKey, since); err != nil {
@@ -364,11 +371,8 @@ func (s *Service) keepSize(ctx context.Context, d dbgen.Download) error {
 	if !ok {
 		return nil
 	}
-	rel, err := json.Marshal(kept)
-	if err != nil {
-		return fmt.Errorf("record that you're keeping it: %w", err)
-	}
-	if _, err := s.DB.Q.SetDownloadRelease(ctx, dbgen.SetDownloadReleaseParams{ID: d.ID, ReleaseJson: string(rel),
+	rel := downloads.Release{Decision: kept, OwnerChose: true}.JSON()
+	if _, err := s.DB.Q.SetDownloadRelease(ctx, dbgen.SetDownloadReleaseParams{ID: d.ID, ReleaseJson: rel,
 		CfScore: int64(kept.Score), Now: s.Clock.Now().UnixMilli()}); err != nil {
 		return fmt.Errorf("record that you're keeping it: %w", err)
 	}

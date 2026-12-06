@@ -378,7 +378,7 @@ func TestAFormatRefusalTakenByHandIsAskedAbout(t *testing.T) {
 	expect(t, w.c.do("POST", "/api/v1/films", map[string]any{"tmdbId": 812001, "profileId": w.profiles["HD Space Saver"], "monitored": true, "search": false}, &film), http.StatusCreated)
 	grab(t, w, jsonNum(film["id"].(float64)), 0)
 	card := waitSizeCard(t, w)
-	if len(removedWithData(w.qbit)) != 0 || !strings.Contains(card.Detail, "You took it over a refusal yourself") {
+	if len(removedWithData(w.qbit)) != 0 || !strings.Contains(card.Detail, "You chose it yourself") {
 		t.Fatalf("removed %v, card %+v", removedWithData(w.qbit), card)
 	}
 }
@@ -403,7 +403,7 @@ func TestASizeTakenByHandDeselectedThenSelectedAgainIsAskedAbout(t *testing.T) {
 	waitFor(t, "three more polls", 15*time.Second, func() bool { return w.qbit.InfoCalls() >= calls+3 })
 	w.qbit.SetSize(title, 50<<30)
 	card := waitSizeCard(t, w)
-	if len(removedWithData(w.qbit)) != 0 || !strings.Contains(card.Detail, "You took it over a refusal yourself") {
+	if len(removedWithData(w.qbit)) != 0 || !strings.Contains(card.Detail, "You chose it yourself") {
 		t.Fatalf("removed %v, card %+v", removedWithData(w.qbit), card)
 	}
 }
@@ -425,5 +425,152 @@ func TestADownloadAtOrUnderTheWatermarkIsAskedAbout(t *testing.T) {
 	card := waitSizeCard(t, w)
 	if len(removedWithData(w.qbit)) != 0 || !strings.Contains(card.Detail, "grabbed before sizes were checked") {
 		t.Fatalf("removed %v, card %+v", removedWithData(w.qbit), card)
+	}
+}
+
+const chosenTitle = "Northlight.2024.1080p.BluRay.x264-GRP"
+
+// chosenWorld: the owner grabs by hand a 50 GiB release HD Space Saver
+// refuses for its size (the page honest). It stays downloading; step sets
+// the size its client reports and waits for it to be judged.
+func chosenWorld(t *testing.T) (*filmWorld, func(size int64)) {
+	t.Helper()
+	w := newFilmWorld(t, []testfakes.Release{{Title: chosenTitle, Size: 50 << 30, Age: 72 * time.Hour, Seeders: 90, TMDbID: 812001,
+		Files: []testfakes.TorrentFile{{Path: chosenTitle + ".mkv", Size: 50 << 30}}}}, nil)
+	w.qbit.Stick(chosenTitle, testfakes.Stuck{State: "downloading", Seeds: 12, Speed: 1 << 20})
+	var film map[string]any
+	expect(t, w.c.do("POST", "/api/v1/films", map[string]any{"tmdbId": 812001, "profileId": w.profiles["HD Space Saver"], "monitored": true, "search": false}, &film), http.StatusCreated)
+	grab(t, w, jsonNum(film["id"].(float64)), 0)
+	waitFor(t, "the grab", 15*time.Second, func() bool { return len(w.qbit.Added()) == 1 })
+	step := func(size int64) {
+		t.Helper()
+		w.qbit.SetSize(chosenTitle, size)
+		calls := w.qbit.InfoCalls()
+		// Judged: three more polls, or removed (then nothing is left to poll).
+		waitFor(t, "three more polls, or the removal", 15*time.Second, func() bool {
+			return w.qbit.InfoCalls() >= calls+3 || len(removedWithData(w.qbit)) != 0
+		})
+	}
+	return w, step
+}
+
+// notRemoved checks a download the owner chose is still there, still marked
+// as chosen, and asked about.
+func notRemoved(t *testing.T, w *filmWorld, what string) {
+	t.Helper()
+	var log sizeLog
+	expect(t, w.c.do("GET", "/api/v1/autopilot/log?area=size", nil, &log), http.StatusOK)
+	var rel string
+	_ = w.h.app.DB.SQL.QueryRow(`SELECT release_json FROM downloads WHERE title = ?`, chosenTitle).Scan(&rel)
+	if removed := removedWithData(w.qbit); len(removed) != 0 {
+		t.Fatalf("%s: taken by hand over a refusal, removed with its data by Automatic: %v\n  size log: %+v", what, removed, log.Entries)
+	}
+	if !strings.Contains(rel, `"ownerChose":true`) {
+		t.Fatalf("%s: the stored release lost the owner's choice: %s", what, rel)
+	}
+	var cs sizeCards
+	expect(t, w.c.do("GET", "/api/v1/autopilot/cards", nil, &cs), http.StatusOK)
+	if len(cs.Cards) != 1 {
+		t.Fatalf("%s: cards %+v, want the one asking", what, cs.Cards)
+	}
+}
+
+// TestTakenByHandDeselectedAndSelectedAgainTwice: 50 -> 45 -> 50 (asked),
+// then the same once more while the card waits. The refusals the owner
+// took were dropped at the first judgement, and the release then counted as
+// grabbed by StayArrwhile: removed with its data.
+func TestTakenByHandDeselectedAndSelectedAgainTwice(t *testing.T) {
+	t.Parallel()
+	w, step := chosenWorld(t)
+	step(45 << 30)
+	w.qbit.SetSize(chosenTitle, 50<<30)
+	card := waitSizeCard(t, w)
+	if len(removedWithData(w.qbit)) != 0 || !strings.Contains(card.Detail, "You chose it yourself") {
+		t.Fatalf("first time round: removed %v, card %+v", removedWithData(w.qbit), card)
+	}
+	step(45 << 30)
+	step(50 << 30)
+	notRemoved(t, w, "50 -> 45 -> 50 (asked) -> 45 -> 50")
+}
+
+// TestTakenByHandGrowsTwice: two sizes each more than 5% over the one
+// before, 50 (taken) -> 55 (asked) -> 60: removed with its data.
+func TestTakenByHandGrowsTwice(t *testing.T) {
+	t.Parallel()
+	w, step := chosenWorld(t)
+	w.qbit.SetSize(chosenTitle, 55<<30)
+	card := waitSizeCard(t, w)
+	if len(removedWithData(w.qbit)) != 0 || !strings.Contains(card.Detail, "You chose it yourself") {
+		t.Fatalf("first size: removed %v, card %+v", removedWithData(w.qbit), card)
+	}
+	step(60 << 30)
+	notRemoved(t, w, "50 -> 55 (asked) -> 60")
+}
+
+// TestKeptThenGrowsThenDeselectedAndSelectedAgain: "Keep downloading" at
+// 55, then 60 (asked again), then a file deselected and selected again:
+// removed with its data.
+func TestKeptThenGrowsThenDeselectedAndSelectedAgain(t *testing.T) {
+	t.Parallel()
+	w, step := chosenWorld(t)
+	w.qbit.SetSize(chosenTitle, 55<<30)
+	card := waitSizeCard(t, w)
+	expect(t, w.c.do("POST", fmt.Sprintf("/api/v1/autopilot/cards/%d/resolve", card.ID), map[string]string{"action": "keep"}, nil), http.StatusAccepted)
+	w.qbit.SetSize(chosenTitle, 60<<30)
+	card = waitSizeCard(t, w)
+	if len(removedWithData(w.qbit)) != 0 || !strings.Contains(card.Detail, "You chose it yourself") {
+		t.Fatalf("kept at 55, now 60: removed %v, card %+v", removedWithData(w.qbit), card)
+	}
+	step(55 << 30)
+	step(60 << 30)
+	notRemoved(t, w, "kept at 55 -> 60 (asked) -> 55 -> 60")
+}
+
+// TestAPlainGrabByHandIsAskedAbout: a release the owner grabbed by hand
+// with no refusal at all, whose real size its profile refuses (7.5% over the
+// page's, across "over 10 GB"), is asked about, not removed: Automatic
+// removes only what StayArrwhile grabbed by itself.
+func TestAPlainGrabByHandIsAskedAbout(t *testing.T) {
+	t.Parallel()
+	const title = "Northlight.2024.1080p.BluRay.x264-GRP"
+	w := newFilmWorld(t, []testfakes.Release{{Title: title, Size: 9_600_000_000, Age: 72 * time.Hour, Seeders: 90, TMDbID: 812001,
+		Files: []testfakes.TorrentFile{{Path: title + ".mkv", Size: 11_600_000_000}}}}, nil)
+	var film map[string]any
+	expect(t, w.c.do("POST", "/api/v1/films", map[string]any{"tmdbId": 812001, "profileId": w.profiles["HD Space Saver"], "monitored": true, "search": false}, &film), http.StatusCreated)
+	id := jsonNum(film["id"].(float64))
+	var res struct {
+		Decisions []struct{ Rejections []struct{ Code string } }
+	}
+	expect(t, w.c.do("GET", "/api/v1/films/"+id+"/releases", nil, &res), http.StatusOK)
+	if len(res.Decisions) != 1 || len(res.Decisions[0].Rejections) != 0 {
+		t.Fatalf("decisions = %+v, want the release taken as it is", res.Decisions)
+	}
+	expect(t, w.c.do("POST", "/api/v1/films/"+id+"/releases/grab", map[string]any{"guid": w.torznab.URL + "/details/0"}, nil), http.StatusCreated)
+	card := waitSizeCard(t, w)
+	if len(removedWithData(w.qbit)) != 0 || !strings.Contains(card.Detail, "You chose it yourself") {
+		t.Fatalf("removed %v, card %+v", removedWithData(w.qbit), card)
+	}
+}
+
+// TestNothingIsRemovedWhileItsCardWaits: a card asks about a download (Ask
+// me); the owner then switches to Automatic, and the download reports a
+// bigger size still. It isn't removed while the card waits for them.
+func TestNothingIsRemovedWhileItsCardWaits(t *testing.T) {
+	t.Parallel()
+	w := newFilmWorld(t, []testfakes.Release{sizeLiar}, nil)
+	setSizeMode(t, w, "ask")
+	addSpaceSaverFilm(t, w)
+	waitSizeCard(t, w)
+	var st map[string]any
+	expect(t, w.c.do("GET", "/api/v1/autopilot/settings", nil, &st), http.StatusOK)
+	st["size"] = map[string]any{"mode": "auto"}
+	expect(t, w.c.do("PUT", "/api/v1/autopilot/settings", st, nil), http.StatusOK)
+	w.qbit.SetSize(sizeLiar.Title, 60_000_000_000)
+	calls := w.qbit.InfoCalls()
+	waitFor(t, "three more polls", 15*time.Second, func() bool { return w.qbit.InfoCalls() >= calls+3 })
+	var cs sizeCards
+	expect(t, w.c.do("GET", "/api/v1/autopilot/cards", nil, &cs), http.StatusOK)
+	if len(removedWithData(w.qbit)) != 0 || len(cs.Cards) != 1 || !strings.Contains(cs.Cards[0].Title, "60.0 GB") {
+		t.Fatalf("removed %v, cards %+v", removedWithData(w.qbit), cs.Cards)
 	}
 }

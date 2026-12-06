@@ -7,6 +7,7 @@ import (
 
 	dbgen "github.com/stayarrwhile/stayarrwhile/internal/db/gen"
 	"github.com/stayarrwhile/stayarrwhile/internal/decision"
+	"github.com/stayarrwhile/stayarrwhile/internal/downloads"
 	"github.com/stayarrwhile/stayarrwhile/internal/library"
 )
 
@@ -33,9 +34,11 @@ type RealSize struct {
 	// Fits says the release fits its profile at the real size: every misfit
 	// there is one the owner took.
 	Fits bool
-	// TakenByHand says the owner took the release over a refusal (a grab by
-	// hand over the engine's objection, or Keep downloading): the autopilot
-	// never removes one of those by itself.
+	// TakenByHand says the owner chose the release: grabbed it by hand (over
+	// a refusal or not) or kept it downloading. It is read from the stored
+	// release's marker (downloads.Release.OwnerChose), which nothing clears,
+	// and from refusals taken by hand on releases grabbed before the marker.
+	// The autopilot never removes one of those by itself.
 	TakenByHand bool
 }
 
@@ -103,7 +106,8 @@ func (s *Service) AtRealSize(ctx context.Context, d dbgen.Download, size int64) 
 	if !ok || err != nil || size <= 0 {
 		return RealSize{}, false, err
 	}
-	rs = RealSize{Was: j.grabbed.Candidate.Size, Profile: j.dctx.Profile.Name, TakenByHand: len(j.grabbed.Rejections) > 0}
+	rs = RealSize{Was: j.grabbed.Candidate.Size, Profile: j.dctx.Profile.Name,
+		TakenByHand: downloads.ReleaseOf(d).OwnerChose || len(j.grabbed.Rejections) > 0}
 	rs.Misfits, rs.Release, rs.Fits = judge(j.dctx, j.item, j.grabbed, size)
 	return rs, true, nil
 }
@@ -127,7 +131,7 @@ func judge(dctx *decision.Context, item decision.Item, grabbed decision.Decision
 	misfits = newMisfits(grabbed, then, atGrab, atReal, size, kind.Score, kind.Formats)
 	release = grabbed
 	release.Candidate, release.Formats, release.Score = c, now.Formats, now.Score
-	release.Rejections = stillTaken(grabbed, size, now.Score, now.Formats)
+	release.Rejections = stillTaken(grabbed, size, kind.Score, kind.Formats)
 	fits = true
 	for _, m := range atReal {
 		fits = fits && release.Has(m.Code)

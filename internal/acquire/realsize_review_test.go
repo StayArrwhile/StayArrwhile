@@ -236,3 +236,31 @@ func TestASizeFormatBoundStraddledWithinTheMargin(t *testing.T) {
 		t.Errorf("a profile edited since, a size 4%% over the page's, the same fit-check words at both sizes: misfits %+v (Automatic removes it)", ms)
 	}
 }
+
+// TestARefusalTakenByHandIsKeptAcrossASizeFormatWithinTheMargin: what the
+// stored release keeps of the refusals the owner took is judged at the
+// kindest size within 5%, as worse() and the fit check are. Taken by hand
+// over a "-100 for x264" format at 9.9 GiB; really 10.3 GiB (4% over,
+// across HD Space Saver's "over 10 GB" bound): it was dropped.
+func TestARefusalTakenByHandIsKeptAcrossASizeFormatWithinTheMargin(t *testing.T) {
+	ctx := sizeCtx(t, decision.ProfileHDSpaceSaver, decision.DefaultDefinitions())
+	ctx.Formats = append(ctx.Formats, decision.CustomFormat{ID: 99, Name: "No x264",
+		Specs: []decision.FormatSpec{{Name: "x264", Implementation: decision.SpecReleaseTitle, Value: `\bx264\b`}}})
+	ctx.Profile.FormatScores[99] = -100
+	film := decision.Item{Kind: "film", Title: "Northlight", Year: 2024, RuntimeMin: 112, OriginalLanguage: "english"}
+	c := decision.Candidate{Title: "Northlight.2024.1080p.BluRay.x264-GRP", Size: 99 * (1 << 30) / 10}
+	grabbed := decision.Score(ctx, film, c)
+	t.Logf("as grabbed: score %d, refusals %+v", grabbed.Score, grabbed.Rejections)
+	if !grabbed.Has(decision.CodeScoreBelowMin) {
+		t.Fatalf("not refused for its score")
+	}
+	real := int64(103 * (1 << 30) / 10)
+	ms, stored, fits := judge(ctx, film, grabbed, real)
+	t.Logf("judged at 10.3 GiB: misfits %+v, fits %v, stored score %d, stored refusals %+v", ms, fits, stored.Score, stored.Rejections)
+	if len(ms) != 0 {
+		t.Errorf("4%% over: misfits %+v", ms)
+	}
+	if !stored.Has(decision.CodeScoreBelowMin) {
+		t.Errorf("the refusal the owner took is dropped from the stored release at a size within the margin (TakenByHand is lost; the import holds it): %+v", stored.Rejections)
+	}
+}

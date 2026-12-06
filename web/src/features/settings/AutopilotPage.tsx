@@ -213,8 +213,8 @@ function Groups({ initial }: { initial: AutopilotSettings }) {
             its profile again, and one the profile refuses is stopped before it downloads. Automatic removes
             it with its data, blocklists the release and searches again: it's your own profile refusing it.
             After three of one title in 30 days, for a private tracker's torrent when Stuck downloads leaves
-            those alone, or for one you grabbed by hand over a refusal, it asks instead. Ask me pauses it and
-            asks in Needs you. Off leaves it to the import, which checks every file.
+            those alone, or for one you grabbed by hand, it asks instead. Ask me pauses it and asks in Needs
+            you. Off leaves it to the import, which checks every file.
           </>
         }
         actions={actions('size')}

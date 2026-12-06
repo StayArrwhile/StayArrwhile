@@ -244,7 +244,7 @@ func (s *Service) Grab(ctx context.Context, g GrabRequest) (dbgen.Download, erro
 		s.publishClientStatus(cfg, err)
 		return dbgen.Download{}, fmt.Errorf("%s didn't accept the release: %w", cfg.Name, err)
 	}
-	rel, _ := json.Marshal(g.Decision)
+	rel := Release{Decision: g.Decision, OwnerChose: g.Manual}.JSON()
 	itemIDs := g.ItemIDs
 	if len(itemIDs) == 0 {
 		itemIDs = []int64{g.ItemID}
@@ -261,7 +261,7 @@ func (s *Service) Grab(ctx context.Context, g GrabRequest) (dbgen.Download, erro
 	}
 	params := dbgen.CreateDownloadParams{
 		ClientID: cfg.ID, DownloadID: id, Protocol: string(c.Protocol), ItemKind: g.ItemKind, ItemID: g.ItemID,
-		ItemIdsJson: string(ids), Title: c.Title, Indexer: c.Indexer, IndexerID: int64(c.IndexerID), ReleaseJson: string(rel),
+		ItemIdsJson: string(ids), Title: c.Title, Indexer: c.Indexer, IndexerID: int64(c.IndexerID), ReleaseJson: rel,
 		QualityID: int64(g.Decision.Quality.ID), CfScore: int64(g.Decision.Score), Size: c.Size, Now: s.Clock.Now().UnixMilli(),
 		Private: private,
 	}
