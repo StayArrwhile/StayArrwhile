@@ -1764,6 +1764,48 @@ func (e HouseholdUserAuthSource) Valid() bool {
 	}
 }
 
+// Defines values for InboxItemState.
+const (
+	InboxItemStateFailed  InboxItemState = "failed"
+	InboxItemStateFiled   InboxItemState = "filed"
+	InboxItemStateFiling  InboxItemState = "filing"
+	InboxItemStateHad     InboxItemState = "had"
+	InboxItemStateIgnored InboxItemState = "ignored"
+	InboxItemStateNew     InboxItemState = "new"
+	InboxItemStateSure    InboxItemState = "sure"
+	InboxItemStateUnknown InboxItemState = "unknown"
+	InboxItemStateUnsure  InboxItemState = "unsure"
+	InboxItemStateWaiting InboxItemState = "waiting"
+)
+
+// Valid indicates whether the value is a known member of the InboxItemState enum.
+func (e InboxItemState) Valid() bool {
+	switch e {
+	case InboxItemStateFailed:
+		return true
+	case InboxItemStateFiled:
+		return true
+	case InboxItemStateFiling:
+		return true
+	case InboxItemStateHad:
+		return true
+	case InboxItemStateIgnored:
+		return true
+	case InboxItemStateNew:
+		return true
+	case InboxItemStateSure:
+		return true
+	case InboxItemStateUnknown:
+		return true
+	case InboxItemStateUnsure:
+		return true
+	case InboxItemStateWaiting:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for IndexerAuth.
 const (
 	IndexerAuthApikey IndexerAuth = "apikey"
@@ -6980,6 +7022,107 @@ type ImportProgress struct {
 	Total    int64  `json:"total"`
 }
 
+// InboxGuess defines model for InboxGuess.
+type InboxGuess struct {
+	Album      string `json:"album"`
+	Artist     string `json:"artist"`
+	ArtistMbid string `json:"artistMbid"`
+
+	// Clears An import would go ahead on its own
+	Clears      bool `json:"clears"`
+	Compilation bool `json:"compilation"`
+
+	// Confidence The import's own match, 0–100
+	Confidence int    `json:"confidence"`
+	GroupMbid  string `json:"groupMbid"`
+	Matched    int    `json:"matched"`
+	Release    string `json:"release"`
+
+	// ReleaseMbid The edition the files fit best
+	ReleaseMbid string `json:"releaseMbid"`
+	Tracks      int    `json:"tracks"`
+
+	// Why "10 of 12 tracks match …"
+	Why  string `json:"why"`
+	Year int    `json:"year"`
+}
+
+// InboxItem One album in a music inbox (#93), a folder or the loose tracks of one album, and what a look found
+type InboxItem struct {
+	Album string `json:"album"`
+
+	// Artist What its tags or folder name say
+	Artist  string `json:"artist"`
+	Files   int64  `json:"files"`
+	FoundAt int64  `json:"foundAt"`
+
+	// From tags, folder name, or MusicBrainz ids in the tags
+	From string `json:"from"`
+
+	// Guesses Best first
+	Guesses  []InboxGuess `json:"guesses"`
+	Id       int64        `json:"id"`
+	LookedAt int64        `json:"lookedAt"`
+	Loose    bool         `json:"loose"`
+	Name     string       `json:"name"`
+
+	// Note Why it is in this state
+	Note string `json:"note"`
+
+	// Path The folder (for loose tracks, the folder they sit in)
+	Path string `json:"path"`
+
+	// Plan Where each file would go, as its best guess; nothing is moved by a look
+	Plan         *InboxPlan `json:"plan,omitempty"`
+	RootFolderId int64      `json:"rootFolderId"`
+	Size         int64      `json:"size"`
+
+	// State waiting: still being written, or a download client has it; had: the library has the album's files already
+	State InboxItemState `json:"state"`
+	Year  int64          `json:"year"`
+}
+
+// InboxItemState waiting: still being written, or a download client has it; had: the library has the album's files already
+type InboxItemState string
+
+// InboxList defines model for InboxList.
+type InboxList struct {
+	Items []InboxItem `json:"items"`
+}
+
+// InboxMove defines model for InboxMove.
+type InboxMove struct {
+	Disc  int    `json:"disc"`
+	From  string `json:"from"`
+	Title string `json:"title"`
+	To    string `json:"to"`
+	Track int    `json:"track"`
+}
+
+// InboxPlan Where each file would go, as its best guess; nothing is moved by a look
+type InboxPlan struct {
+	Album        string `json:"album"`
+	Artist       string `json:"artist"`
+	ArtistFolder string `json:"artistFolder"`
+	ArtistMbid   string `json:"artistMbid"`
+
+	// Complete The files cover every track of the edition (only then is the album followed)
+	Complete  bool   `json:"complete"`
+	GroupMbid string `json:"groupMbid"`
+
+	// Left Audio files that match no track; they stay in the inbox
+	Left      []string    `json:"left"`
+	Moves     []InboxMove `json:"moves"`
+	NewArtist bool        `json:"newArtist"`
+
+	// Problems Why it can't be filed as planned
+	Problems    []string `json:"problems"`
+	Release     string   `json:"release"`
+	ReleaseMbid string   `json:"releaseMbid"`
+	Tracks      int      `json:"tracks"`
+	Year        int      `json:"year"`
+}
+
 // Indexer defines model for Indexer.
 type Indexer struct {
 	ApiKeyLast4 string                 `json:"apiKeyLast4"`
@@ -11539,6 +11682,12 @@ type ServerInterface interface {
 	// SearchArtist Search for every wanted album of the artist (Search missing)
 	// (POST /music/artists/{id}/search)
 	SearchArtist(w http.ResponseWriter, r *http.Request, id int64)
+	// ListMusicInbox The music inbox (#93), still being built; 404 unless switched on (STAYARR_MUSIC_INBOX=1)
+	// (GET /music/inbox)
+	ListMusicInbox(w http.ResponseWriter, r *http.Request)
+	// LookInMusicInbox Look now; reads the inboxes and identifies their new albums on MusicBrainz, moving nothing
+	// (POST /music/inbox/look)
+	LookInMusicInbox(w http.ResponseWriter, r *http.Request)
 	// LookupArtists Search MusicBrainz for artists (by name, or "mbid:" plus an id)
 	// (GET /music/lookup)
 	LookupArtists(w http.ResponseWriter, r *http.Request, params LookupArtistsParams)
@@ -15112,6 +15261,34 @@ func (siw *ServerInterfaceWrapper) SearchArtist(w http.ResponseWriter, r *http.R
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.SearchArtist(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListMusicInbox operation middleware
+func (siw *ServerInterfaceWrapper) ListMusicInbox(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListMusicInbox(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// LookInMusicInbox operation middleware
+func (siw *ServerInterfaceWrapper) LookInMusicInbox(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.LookInMusicInbox(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -18922,6 +19099,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/subtitles/syncs/cancel", wrapper.CancelSubtitleSyncs)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/subtitles/files/{id}/resolve", wrapper.ResolveSubtitle)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/music/lookup", wrapper.LookupArtists)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/music/inbox", wrapper.ListMusicInbox)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/music/inbox/look", wrapper.LookInMusicInbox)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/music/artists", wrapper.ListArtists)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/music/artists", wrapper.AddArtist)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/music/artists/{id}", wrapper.DeleteArtist)

@@ -64,6 +64,11 @@ type Config struct {
 	FFprobePath string `yaml:"ffprobe_path"`
 	FFmpegPath  string `yaml:"ffmpeg_path"`
 	AlassPath   string `yaml:"alass_path"`
+	// IndexerDefinitions is the folder of indexer definitions that ships
+	// beside the program, under its own licence (the Docker image sets it).
+	// Empty: indexer-definitions next to the program, else in the working
+	// folder (a checkout, as in development and the tests).
+	IndexerDefinitions string `yaml:"indexer_definitions"`
 
 	// ConfigDir holds config.yaml, the database, secret.key, logs and backups.
 	ConfigDir string `yaml:"-"`
@@ -73,6 +78,9 @@ type Config struct {
 	// until one is saved: the e2e servers start it off, as their fixture
 	// library leaves folders no title owns (v0.4.1, item 97).
 	FoundOnDisk string `yaml:"-"`
+	// MusicInbox (STAYARR_MUSIC_INBOX=1) switches the music inbox on while
+	// it is being built.
+	MusicInbox bool `yaml:"-"`
 	// FakeNow, when set (dev only), starts the clock at this instant.
 	FakeNow time.Time `yaml:"-"`
 	// TimeZone is the IANA name used for schedules and shown in the UI
@@ -147,6 +155,7 @@ func Load(getenv func(string) string) (Config, error) {
 	str("STAYARR_FFPROBE", "ffprobe_path", &c.FFprobePath)
 	str("STAYARR_ALASS", "alass_path", &c.AlassPath)
 	str("STAYARR_FFMPEG", "ffmpeg_path", &c.FFmpegPath)
+	str("STAYARR_INDEXER_DEFINITIONS", "indexer_definitions", &c.IndexerDefinitions)
 	if v := getenv("STAYARR_PORT"); v != "" {
 		p, err := strconv.Atoi(v)
 		if err != nil {
@@ -160,6 +169,9 @@ func Load(getenv func(string) string) (Config, error) {
 		if getenv("STAYARR_LOG_FORMAT") == "" {
 			c.LogFormat = "text"
 		}
+	}
+	if v := getenv("STAYARR_MUSIC_INBOX"); v == "1" || strings.EqualFold(v, "true") {
+		c.MusicInbox = true
 	}
 	if v := getenv("STAYARR_FOUND_ON_DISK"); v != "" {
 		if !c.Dev {

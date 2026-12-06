@@ -6,9 +6,19 @@
 //   node tools/ci/full-part.mjs race "<parts>"   deploy/ci-race.sh's parts (RACE_ONLY): rest, twice, app0 …
 //   node tools/ci/full-part.mjs e2e <i>/<n>      the binary, then the i-th of n shares of the browser specs, in one lane
 //   node tools/ci/full-part.mjs security         the toolchain versions and deploy/ci-security.sh
-//   node tools/ci/full-part.mjs base --save <file.tar.zst>
+// and for the Nightly (.github/workflows/nightly.yml), the rest of the green target and the stress run:
+//   node tools/ci/full-part.mjs tenk             internal/app's 10k-library tests under the race detector
+//   node tools/ci/full-part.mjs lint|fuzz|soak|long|web|budgets
+//                                                deploy/ci-green.sh's parts
+//   node tools/ci/full-part.mjs stress "app <i>/<n>"|rest
+//                                                the stress harness (tools/stress) on a starved CPU, three
+//                                                times: a share of internal/app's tests, or the rest
+//   … --out <dir>                                a folder of this machine's at /out in the container:
+//                                                security's findings, or the stress run's (handed back
+//                                                to this machine's user when the part ends)
+//   node tools/ci/full-part.mjs base --save <file.tar>
 //                                                only the base image, saved to a file for the parts
-//   node tools/ci/full-part.mjs <part> … --load <file.tar.zst>
+//   node tools/ci/full-part.mjs <part> … --load <file.tar>
 //                                                the part, in the base image from that file (not built here)
 //   node tools/ci/full-part.mjs e2e-files <i>/<n>
 //                                                (inside the image) the share's spec files, for E2E_ONLY
@@ -24,6 +34,11 @@
 // times, and one dropped connection in any of them failed the run. On the
 // build PC each part builds it, from the PC's own layer cache.
 //
+// The file is docker save's own tar, not compressed again: Docker's
+// containerd image store saves the layers as it keeps them, compressed. On
+// Docker Desktop zstd took a 73.03 MB save to 72.98 MB; on GitHub's runners
+// its file was the image's size, 3.0 GB.
+//
 // On a self-hosted runner the container gets what a hosted one has (4 CPUs,
 // 16 GB of memory), so the times say whether the part fits there. Either
 // way it measures and reports (stdout and the job's summary): the build (or
@@ -33,14 +48,66 @@ import { execFileSync, spawn, spawnSync } from 'node:child_process'
 import { appendFileSync, mkdirSync, readdirSync, rmSync, statSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { gitContextArgs } from './git-context.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const ROOT = join(here, '..', '..')
 export const HOSTED = { cpus: 4, memory: '16g' } // GitHub's standard Linux runner for public repos
 export const BINARY_LIMIT = 62914560 // 60 MiB, as deploy/ci.Dockerfile's e2e stage
 
-/** The shell script a part runs in the container, and its environment. */
-export function partCommand(part, args = []) {
+// The parts deploy/ci-green.sh runs, as deploy/ci.Dockerfile's green stages do.
+export const GREEN_PARTS = ['lint', 'fuzz', 'soak', 'long', 'web', 'budgets']
+// The stress run's CPU starvation: busy loops beside the tests (tools/stress -load).
+export const STRESS_LOAD = 4
+// Its iterations a shard, as the build PC's stress run (-n 3).
+export const STRESS_ITERATIONS = 3
+
+/**
+ * The stress run's script lines for a shard. "app <i>/<n>": the i-th of n
+ * shares of internal/app's tests (every n-th, as deploy/ci-race.sh shards
+ * them; on a hosted runner the whole package doesn't finish inside go
+ * test's 30 minutes on a starved CPU). "rest": the rest of the suite. Each
+ * three times, each time in another order.
+ */
+export function stressScript(shard, dir) {
+  const s = (shard ?? '').trim()
+  const run = `/tmp/stress -out ${dir} -load ${STRESS_LOAD} -n ${STRESS_ITERATIONS}`
+  const app = /^app (\d+)\/(\d+)$/.exec(s)
+  if (app && Number(app[1]) >= 1 && Number(app[1]) <= Number(app[2])) {
+    const [i, n] = [Number(app[1]), Number(app[2])]
+    return [
+      "go test -race -list '.*' ./internal/app | grep -E '^(Test|Example|Fuzz)' > /tmp/app-tests",
+      `awk -v n=${n} -v i=${i % n} 'NR % n == i' /tmp/app-tests > /tmp/share`,
+      'test -s /tmp/share',
+      `echo "stress: internal/app's tests, share ${i} of ${n}: $(wc -l < /tmp/share) of $(wc -l < /tmp/app-tests)"`,
+      `${run} -pkgs ./internal/app -run "^($(paste -sd '|' /tmp/share))\\$"`,
+    ]
+  }
+  if (s === 'rest') return [`${run} -pkgs "$(go list ./... | grep -v '/internal/app$' | paste -sd, -)"`]
+  throw new Error(`stress needs its shard: "app <i>/<n>" (1 to n) or "rest" (got "${s}")`)
+}
+
+/**
+ * A part's script that hands /out back to this machine's user when it ends,
+ * however it ends: the container runs as root, and a file only root can
+ * read (the security report's) can't be uploaded. owner: "uid:gid", or ''.
+ */
+export function handBack(script, owner) {
+  if (!owner) return script
+  return `trap 'chown -R ${owner} /out' EXIT\n${script}`
+}
+
+/** The shell script a part runs in the container, and its environment. out: a folder mounted at /out. */
+export function partCommand(part, args = [], { out = false } = {}) {
+  if (part === 'tenk') return { env: {}, script: 'sh deploy/ci-race.sh tenk' }
+  if (GREEN_PARTS.includes(part)) return { env: {}, script: `sh deploy/ci-green.sh ${part}` }
+  if (part === 'stress') {
+    const dir = out ? '/out' : '/tmp/stress'
+    return {
+      env: {},
+      script: ['set -e', 'go build -o /tmp/stress ./tools/stress', ...stressScript(args[0], dir)].join('\n'),
+    }
+  }
   if (part === 'race') {
     const only = (args[0] ?? '').trim()
     if (!only) throw new Error('race needs its parts, e.g. "rest" or "app0 app1"')
@@ -63,9 +130,9 @@ export function partCommand(part, args = []) {
     }
   }
   if (part === 'security') {
-    return { env: { SEC_OUT: '/tmp/security' }, script: 'set -e\nsh deploy/ci-versions.sh\nsh deploy/ci-security.sh' }
+    return { env: { SEC_OUT: out ? '/out' : '/tmp/security' }, script: 'set -e\nsh deploy/ci-versions.sh\nsh deploy/ci-security.sh' }
   }
-  throw new Error(`unknown part "${part}": race, e2e or security`)
+  throw new Error(`unknown part "${part}": race, e2e, security, tenk, ${GREEN_PARTS.join(', ')} or stress`)
 }
 
 function shardArgs(args) {
@@ -91,9 +158,10 @@ export function shardFiles(lanes, specs, shard, of) {
 }
 
 /** docker run's arguments for a part. */
-export function runArgs({ name, image, env, script, emulate }) {
+export function runArgs({ name, image, env, script, emulate, out = '' }) {
   const args = ['run', '--name', name, '--shm-size', '1g']
   if (emulate) args.push('--cpus', String(HOSTED.cpus), '--memory', HOSTED.memory, '--memory-swap', HOSTED.memory)
+  if (out) args.push('-v', `${out}:/out`)
   for (const [k, v] of Object.entries(env)) args.push('-e', `${k}=${v}`)
   args.push('--entrypoint', 'sh', image, '-c', script)
   return args
@@ -146,15 +214,15 @@ function sample(name) {
  */
 export function parseArgs(argv) {
   const rest = []
-  const files = { save: '', load: '' }
+  const files = { save: '', load: '', out: '' }
   for (let i = 0; i < argv.length; i++) {
-    const flag = /^--(save|load)$/.exec(argv[i])
+    const flag = /^--(save|load|out)$/.exec(argv[i])
     if (!flag) {
       rest.push(argv[i])
       continue
     }
     const file = argv[i + 1] ?? ''
-    if (!file || file.startsWith('--')) throw new Error(`${argv[i]} needs a file`)
+    if (!file || file.startsWith('--')) throw new Error(`${argv[i]} needs a ${flag[1] === 'out' ? 'folder' : 'file'}`)
     files[flag[1]] = file
     i++
   }
@@ -170,60 +238,18 @@ export function baseImage(sha) {
   return `stayarrwhile-ci-base:${sha.toLowerCase()}`
 }
 
-/** The pipes that save the base image to a file and load it back (zstd, on every core). */
-export function savePipe(image, file) {
-  return [
-    ['docker', ['save', image]],
-    ['zstd', ['-T0', '-3', '-q', '-f', '-o', file]],
-  ]
+/** docker's arguments to save the base image to a file, and to load it back. */
+export function saveArgs(image, file) {
+  return ['save', '-o', file, image]
 }
 
-export function loadPipe(file) {
-  return [
-    ['zstd', ['-dc', '-q', file]],
-    ['docker', ['load', '-q']],
-  ]
-}
-
-/**
- * Runs `from | to`: from's exit code if it failed on its own, else to's if
- * that failed, else 0. Neither end is left waiting when the other stops:
- * a writer that can't start ends the reader's input, and a reader that has
- * stopped stops the writer.
- */
-export function pipe([fromCmd, fromArgs], [toCmd, toArgs]) {
-  return new Promise((resolve) => {
-    const code = { from: undefined, to: undefined }
-    let stopped = false // we stopped the writer, because the reader had ended
-    const settle = (end, value) => {
-      if (code[end] !== undefined) return
-      code[end] = typeof value === 'number' ? value : 1
-      if (end === 'from') to.stdin.end()
-      if (end === 'to' && code.from === undefined) {
-        stopped = true
-        from.stdout.resume() // drain what's left, so it isn't stuck writing
-        from.kill()
-      }
-      if (code.from === undefined || code.to === undefined) return
-      resolve(code.from !== 0 && !stopped ? code.from : code.to !== 0 ? code.to : code.from)
-    }
-    const from = spawn(fromCmd, fromArgs, { cwd: ROOT, stdio: ['ignore', 'pipe', 'inherit'] })
-    const to = spawn(toCmd, toArgs, { cwd: ROOT, stdio: ['pipe', 'inherit', 'inherit'] })
-    for (const [end, child, cmd] of [['from', from, fromCmd], ['to', to, toCmd]]) {
-      child.on('error', (err) => {
-        console.error(`✕ full-part: ${cmd}: ${err.message}`)
-        settle(end, 127)
-      })
-      child.on('close', (c) => settle(end, c))
-    }
-    to.stdin.on('error', () => {}) // the reader gave up: its exit code says why
-    from.stdout.pipe(to.stdin)
-  })
+export function loadArgs(file) {
+  return ['load', '-q', '-i', file]
 }
 
 /** Builds deploy/ci.Dockerfile's base stage as `image`; exits if it doesn't build. */
 function buildBase(image) {
-  const build = spawnSync('docker', ['build', '-f', 'deploy/ci.Dockerfile', '--target', 'base', '--progress=plain', '-t', image, '.'], {
+  const build = spawnSync('docker', ['build', ...gitContextArgs(ROOT), '-f', 'deploy/ci.Dockerfile', '--target', 'base', '--progress=plain', '-t', image, '.'], {
     cwd: ROOT,
     stdio: 'inherit',
   })
@@ -245,7 +271,7 @@ async function saveBase(image, file) {
   const buildMs = Date.now() - t0
   mkdirSync(dirname(file), { recursive: true })
   const t1 = Date.now()
-  const code = await pipe(...savePipe(image, file))
+  const code = spawnSync('docker', saveArgs(image, file), { cwd: ROOT, stdio: 'inherit' }).status ?? 1
   const saveMs = Date.now() - t1
   if (code !== 0) {
     console.error(`✕ full-part: the base image didn't save to ${file} (exit ${code})`)
@@ -262,7 +288,7 @@ async function saveBase(image, file) {
   summary([
     '### Full, the base image: ● built',
     '',
-    '| Build | Save (zstd) | Image | File |',
+    '| Build | Save | Image | File |',
     '|---|---|---|---|',
     `| ${row.build} | ${row.save} | ${row.image} | ${row.file} |`,
   ])
@@ -270,7 +296,7 @@ async function saveBase(image, file) {
 
 /** --load: the base image from the file "Full, the base image" saved; exits if it isn't there after. */
 async function loadBase(image, file) {
-  const code = await pipe(...loadPipe(file))
+  const code = spawnSync('docker', loadArgs(file), { cwd: ROOT, stdio: 'inherit' }).status ?? 1
   rmSync(file, { force: true }) // the room is the part's now
   if (code !== 0 || !quiet('docker', ['image', 'inspect', '-f', '{{.Id}}', image])) {
     console.error(`✕ full-part: the base image ${image} didn't load from ${file} (exit ${code})`)
@@ -290,12 +316,14 @@ async function main() {
     return
   }
 
-  const { part, args, save, load } = parseArgs(argv)
+  const { part, args, save, load, out } = parseArgs(argv)
   const sha = process.env.GITHUB_SHA || quiet('git', ['rev-parse', 'HEAD']) || 'local'
   const image = baseImage(sha)
   if (part === 'base') return saveBase(image, save)
 
-  const { env, script } = partCommand(part, args)
+  const { env, script: command } = partCommand(part, args, { out: Boolean(out) })
+  const owner = out && typeof process.getuid === 'function' ? `${process.getuid()}:${process.getgid()}` : ''
+  const script = handBack(command, owner)
   const label = [part, ...args].join(' ')
   const name = `stayarr-full-${process.env.GITHUB_RUN_ID ?? 'local'}-${process.env.GITHUB_JOB ?? part}-${process.pid}`
   const emulate = process.env.RUNNER_ENVIRONMENT !== 'github-hosted'
@@ -318,7 +346,7 @@ async function main() {
     peak.disk = Math.max(peak.disk, usedOn('/'))
   }
   const t1 = Date.now()
-  const child = spawn('docker', runArgs({ name, image, env, script, emulate }), { cwd: ROOT, stdio: 'inherit' })
+  const child = spawn('docker', runArgs({ name, image, env, script, emulate, out }), { cwd: ROOT, stdio: 'inherit' })
   const timer = setInterval(take, 30_000)
   const code = await new Promise((resolve) => child.on('close', (c) => resolve(c ?? 1)))
   clearInterval(timer)

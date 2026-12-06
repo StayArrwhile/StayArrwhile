@@ -165,8 +165,8 @@ type Service struct {
 	Timeout time.Duration
 	// FlareSolverr solves browser challenges for indexers that use it.
 	FlareSolverr *flaresolverr.Solver
-	// DefinitionsDir holds the owner's Cardigann YAML (/config/definitions).
-	DefinitionsDir string
+	// DefinitionsDir holds the owner's Cardigann YAML (/config/definitions); BundledDir, those that ship beside the program.
+	DefinitionsDir, BundledDir string
 	// ProwlarrRoutes says which indexers read through Prowlarr's feed, by id
 	// (the *arr import knows; nil: none).
 	ProwlarrRoutes func(ctx context.Context, list []Indexer) map[int64]ProwlarrRoute
@@ -665,7 +665,7 @@ func (s *Service) newznabClient(ctx context.Context, r dbgen.Indexer) *newznab.C
 func (s *Service) engine(ctx context.Context, r dbgen.Indexer) (*cardigann.Engine, error) {
 	def, ok := s.Definitions().Get(r.DefinitionID)
 	if !ok {
-		return nil, fmt.Errorf("its definition %q isn't loaded (was it removed from %s?)", r.DefinitionID, s.DefinitionsDir)
+		return nil, fmt.Errorf("its definition %q isn't loaded (%s)", r.DefinitionID, s.notLoadedWhy())
 	}
 	stamp := fmt.Sprintf("%d/%d/%s/%p", r.UpdatedAt, r.Flaresolverr, r.Url, def)
 	s.mu.Lock()

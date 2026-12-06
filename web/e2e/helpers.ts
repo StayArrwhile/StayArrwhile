@@ -211,7 +211,7 @@ export async function titleMenu(page: Page, title: string, item: string) {
  * (/title/film/<TMDB id>).
  */
 export async function openTitle(page: Page, kind: 'film' | 'series', title: string) {
-  let id = 0
+  let id: number
   if (kind === 'film') {
     // By exact title: the local 10k seed adds films such as "Kestrel Harbour 2".
     const res = await page.request.get(`/api/v1/films?search=${encodeURIComponent(title)}&limit=50`)

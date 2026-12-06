@@ -9,6 +9,9 @@ StayArrwhile is a self-hosted, all-in-one replacement for the \*arr media stack:
 - **A bug?** Open an issue with the Bug report form. A clear way to make it happen is worth more than a fix.
 - **An idea, or a change bigger than a fix?** Open an issue with the Idea form first, so we can agree on the shape before you build it. The [roadmap](ROADMAP.md) shows what's already planned.
 - **A security problem?** Not an issue: see [SECURITY.md](SECURITY.md).
+- **A barrier using the app** (keyboard, screen reader, zoom, motion)? It's a bug: see [ACCESSIBILITY.md](ACCESSIBILITY.md).
+
+Everyone taking part follows the [code of conduct](CODE_OF_CONDUCT.md).
 
 ## Read first
 
@@ -37,6 +40,7 @@ StayArrwhile is a self-hosted, all-in-one replacement for the \*arr media stack:
 |---|---|
 | [`cmd/stayarrwhile`](cmd/stayarrwhile) | The one binary: `serve`, `seed`, `fakes`, `check-tools`, `reset-owner`, `soak`, `version` and a few more |
 | [`internal/`](internal) | The server, one small package per concern: `api` (handlers and the OpenAPI description), `db` (migrations and `sqlc` queries), `parser` and `decision` (release parsing and grab logic), `acquire`, `downloads`, `importer`, `indexers`, `subtitles`, `metadata`, `requests`, `autopilot`, `compat`, `migrate` (the read-only \*arr importer), `testfakes` (every outside service, faked) and more |
+| [`indexer-definitions/`](indexer-definitions) | The indexer definitions from Prowlarr/Indexers, under their own licence (GPL-2.0, with its own `LICENSE` and `NOTICE.md`), shipped beside the program rather than built into it |
 | [`web/`](web) | The web app (`src/`), its Vitest tests, Storybook stories and the Playwright specs (`e2e/`) |
 | [`deploy/`](deploy) | The Dockerfile, the CI image, the Windows bundle (`windows/`), the soak run and `cosign.pub` |
 | [`testdata/`](testdata) | The parser corpus (`parser/*.jsonl`), the compat and importer fixtures, Cardigann and TMDB samples |
@@ -73,7 +77,7 @@ Dev data lives in `.dev/`, which git ignores. To start the clock on the fixtures
 
 ```sh
 make test         # go test ./..., the web app's tests (Vitest), and the git hooks' and CI scripts' tests
-make lint         # golangci-lint, ESLint, tsc --noEmit, prettier --check
+make lint         # golangci-lint, ESLint, tsc --noEmit, prettier --check, and the docs' links, anchors and alt text
 make gen-check    # fails if generated code is out of date
 make e2e          # the browser tests (Playwright): every page, axe-core, the phone layout
 make preflight    # minutes: gen-check, lint, unit tests and the browser tests for what you changed
@@ -93,7 +97,7 @@ make ci           # the whole CI pipeline, locally, in Docker
 3. Run the checks: `make gen` if you changed `openapi.yaml` or a query (commit what it generates), then `make lint` and `make test`, or `make preflight` for all of it.
 4. Open the pull request, saying what it changes and why, and linking its issue.
 
-CI runs the same checks on GitHub's runners. A first-time contributor's run waits for a maintainer to approve it.
+CI runs the same checks on GitHub's runners: a push runs the quick checks (Quick), and the full ones (Full: the race suite, the browser tests, the security checks) run on the pull request once it is ready for review, so open it as a draft while you work. A change that is only documentation (Markdown, `docs/`, the README's pictures, but not `docs/brand/` or anything else a build or a test reads: [`tools/ci/changes.mjs`](tools/ci/changes.mjs)) skips Full's long tests, and Full's check says so. A first-time contributor's run waits for a maintainer to approve it.
 
 ## The commit standard
 

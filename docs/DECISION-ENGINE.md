@@ -85,6 +85,7 @@ Each spec returns `accept` or `reject(code, message, permanent bool)`.
 **Permanent rejections** (never fixed by waiting):
 - unknown item / couldn't match title
 - can't tell which (`ambiguous_item`): an album name whose year could be this album's or one of the artist's same-titled albums' (Peter Gabriel's four "Peter Gabriel"s). An album's own year is that album's; a reissue or remaster year goes to the album with a MusicBrainz release that year, and when several do, or none, it's never grabbed by itself, but Override still takes it (items 125 R1-6, 158 Q-4)
+  - and a film name with no year, when the library holds another film of that title, TMDB knows one, or TMDB can't be asked (a remake: "Dune.2160p…"). The indexer's TMDB or IMDb id settles it either way. With no TMDB key there is no TMDB to ask, so only the library's films count. Override takes it, and the import then takes it for the film it was grabbed for, without asking again.
 - quality not allowed in profile
 - not an upgrade over the existing file / cutoff already met
 - size outside limits (per runtime)
