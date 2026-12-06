@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { inboxFacts, inboxGroup, inboxLede, inboxTone, shortPath } from './inboxWords'
+import { bestGuess, guessArtist, inboxFacts, inboxGroup, inboxLede, inboxTone, shortPath } from './inboxWords'
 
 describe('Music inbox words', () => {
   it('says every state with a symbol word, never colour alone', () => {
@@ -39,5 +39,28 @@ describe('Music inbox words', () => {
     expect(shortPath('/media/music/The Northern Arc/Glass Weather (2022)/01 - Barometer Falling.flac')).toBe(
       'Glass Weather (2022)/01 - Barometer Falling.flac',
     )
+  })
+})
+
+describe('Music inbox guesses', () => {
+  it('names a guess’s artist with what tells two of one name apart', () => {
+    expect(guessArtist({ artist: 'Saltmarsh', artistType: 'Group', artistCountry: 'GB' })).toBe(
+      'Saltmarsh (Group, GB)',
+    )
+    expect(
+      guessArtist({
+        artist: 'Saltmarsh',
+        artistType: 'Person',
+        artistCountry: 'NZ',
+        artistDisambiguation: 'folk singer',
+      }),
+    ).toBe('Saltmarsh (Person, NZ, folk singer)')
+    expect(guessArtist({ artist: 'Tidewater' })).toBe('Tidewater')
+  })
+  it('files the best guess as shown, by its ids', () => {
+    const g = { groupMbid: 'g1', artistMbid: 'a1' } as never
+    expect(bestGuess({ plan: g, guesses: [] })).toEqual({ groupMbid: 'g1', artistMbid: 'a1' })
+    expect(bestGuess({ plan: undefined, guesses: [g] })).toEqual({ groupMbid: 'g1', artistMbid: 'a1' })
+    expect(bestGuess({ plan: undefined, guesses: [] })).toEqual({})
   })
 })

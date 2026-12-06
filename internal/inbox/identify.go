@@ -48,9 +48,14 @@ const MaxGuesses = 3
 type Guess struct {
 	ArtistMBID string `json:"artistMbid"`
 	Artist     string `json:"artist"`
-	GroupMBID  string `json:"groupMbid"`
-	Album      string `json:"album"`
-	Year       int    `json:"year"`
+	// Who the artist is, as MusicBrainz says (a group, a person; where
+	// from; its note): what tells two artists of one name apart.
+	ArtistType           string `json:"artistType,omitempty"`
+	ArtistCountry        string `json:"artistCountry,omitempty"`
+	ArtistDisambiguation string `json:"artistDisambiguation,omitempty"`
+	GroupMBID            string `json:"groupMbid"`
+	Album                string `json:"album"`
+	Year                 int    `json:"year"`
 	// The edition the files fit best, and how well.
 	ReleaseMBID string `json:"releaseMbid"`
 	Release     string `json:"release"`
@@ -237,7 +242,7 @@ func (id *Identifier) byName(ctx context.Context, af *importer.AlbumFolder, v Ve
 	}
 	if len(artists) > 1 {
 		for i := range out {
-			out[i].Why += fmt.Sprintf(" (one of %d artists called %s)", len(artists), artists[0].Name)
+			out[i].Why += fmt.Sprintf(" (one of %d artists called %s: this one %s)", len(artists), artists[0].Name, out[i].who())
 		}
 		for i := range out {
 			out[i].Clears = false // two artists of one name: the owner picks
@@ -334,7 +339,7 @@ func guessOf(af *importer.AlbumFolder, a musicbrainz.Artist, g musicbrainz.Relea
 	if !ok {
 		return Guess{}, false
 	}
-	gu := Guess{ArtistMBID: a.ID, Artist: a.Name, GroupMBID: g.ID, Album: g.Title, Release: dr.Match.Release,
+	gu := Guess{ArtistMBID: a.ID, Artist: a.Name, ArtistType: a.Type, ArtistCountry: a.Country, ArtistDisambiguation: a.Disambiguation, GroupMBID: g.ID, Album: g.Title, Release: dr.Match.Release,
 		Confidence: dr.Match.Confidence, Matched: dr.Match.Matched, Tracks: dr.Match.Tracks, Clears: dr.WouldImport || filesFit(dr.Match), match: dr}
 	if len(g.FirstReleaseDate) >= 4 {
 		gu.Year, _ = strconv.Atoi(g.FirstReleaseDate[:4])
@@ -388,4 +393,23 @@ func vote(infos []audio.Info, pick func(audio.Tags) string) string {
 		}
 	}
 	return best
+}
+
+// who says which artist a guess is, for telling two of one name apart:
+// "a group from GB", "a person from NZ, the folk singer".
+func (g Guess) who() string {
+	out := "an artist"
+	if t := strings.ToLower(strings.TrimSpace(g.ArtistType)); t != "" {
+		out = "a " + t
+	}
+	if g.ArtistCountry != "" {
+		out += " from " + g.ArtistCountry
+	}
+	if d := strings.TrimSpace(g.ArtistDisambiguation); d != "" {
+		out += ", " + d
+	}
+	if out == "an artist" {
+		out += " MusicBrainz says nothing more of (" + g.ArtistMBID + ")"
+	}
+	return out
 }

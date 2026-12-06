@@ -1,5 +1,5 @@
 import type { Tone } from '@/components/primitives'
-import type { InboxItem, InboxList } from '@/api/inbox'
+import type { InboxGuess, InboxItem, InboxList } from '@/api/inbox'
 
 /** An album's state as a symbol and a word, never colour alone. */
 export function inboxTone(state: InboxItem['state']): { tone: Tone; words: string } {
@@ -75,4 +75,24 @@ export function inboxFacts(
 export function shortPath(p: string): string {
   const parts = p.split(/[\\/]/).filter(Boolean)
   return parts.slice(-2).join('/')
+}
+
+/**
+ * A guess's artist, with what tells two of one name apart:
+ * "Saltmarsh (Group, GB)", "Saltmarsh (Person, NZ, the folk singer)".
+ */
+export function guessArtist(
+  g: Pick<InboxGuess, 'artist' | 'artistType' | 'artistCountry' | 'artistDisambiguation'>,
+): string {
+  const about = [g.artistType, g.artistCountry, g.artistDisambiguation].filter(Boolean).join(', ')
+  return about ? `${g.artist} (${about})` : g.artist
+}
+
+/** The ids of an album's best guess as shown (its plan's, or its first guess's), for File it. */
+export function bestGuess(it: Pick<InboxItem, 'plan' | 'guesses'>): {
+  groupMbid?: string
+  artistMbid?: string
+} {
+  const g = it.plan ?? it.guesses[0]
+  return g ? { groupMbid: g.groupMbid, artistMbid: g.artistMbid } : {}
 }

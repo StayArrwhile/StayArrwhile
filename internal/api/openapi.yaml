@@ -8822,6 +8822,9 @@ components:
       properties:
         artistMbid: { type: string }
         artist: { type: string }
+        artistType: { type: string, description: "As MusicBrainz says: Group, Person…; with the country and the note, what tells two artists of one name apart" }
+        artistCountry: { type: string }
+        artistDisambiguation: { type: string, description: "MusicBrainz's note on the artist" }
         groupMbid: { type: string }
         album: { type: string }
         year: { type: integer }

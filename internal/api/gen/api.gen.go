@@ -7152,9 +7152,16 @@ type ImportProgress struct {
 
 // InboxGuess defines model for InboxGuess.
 type InboxGuess struct {
-	Album      string `json:"album"`
-	Artist     string `json:"artist"`
-	ArtistMbid string `json:"artistMbid"`
+	Album         string  `json:"album"`
+	Artist        string  `json:"artist"`
+	ArtistCountry *string `json:"artistCountry,omitempty"`
+
+	// ArtistDisambiguation MusicBrainz's note on the artist
+	ArtistDisambiguation *string `json:"artistDisambiguation,omitempty"`
+	ArtistMbid           string  `json:"artistMbid"`
+
+	// ArtistType As MusicBrainz says: Group, Person…; with the country and the note, what tells two artists of one name apart
+	ArtistType *string `json:"artistType,omitempty"`
 
 	// Clears An import would go ahead on its own
 	Clears      bool `json:"clears"`

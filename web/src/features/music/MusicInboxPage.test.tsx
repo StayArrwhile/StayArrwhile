@@ -72,6 +72,8 @@ const unsure: InboxItem = {
     {
       artistMbid: 'a301',
       artist: 'Saltmarsh',
+      artistType: 'Group',
+      artistCountry: 'GB',
       groupMbid: 'g301',
       album: 'Salt Songs',
       year: 2019,
@@ -82,11 +84,13 @@ const unsure: InboxItem = {
       tracks: 4,
       clears: false,
       compilation: false,
-      why: '4 of 4 tracks match Salt Songs (2019) by Saltmarsh (Group, GB)',
+      why: '4 of 4 tracks match Salt Songs (2019) by Saltmarsh, 2019 · GB · Digital Media · 4 tracks edition, 100% sure (one of 2 artists called Saltmarsh: this one a group from GB)',
     },
     {
       artistMbid: 'a302',
       artist: 'Saltmarsh',
+      artistType: 'Person',
+      artistCountry: 'NZ',
       groupMbid: 'g302',
       album: 'Salt Songs',
       year: 2019,
@@ -97,7 +101,7 @@ const unsure: InboxItem = {
       tracks: 4,
       clears: false,
       compilation: false,
-      why: '4 of 4 tracks match Salt Songs (2019) by Saltmarsh (Person, NZ)',
+      why: '4 of 4 tracks match Salt Songs (2019) by Saltmarsh, 2019 · GB · Digital Media · 4 tracks edition, 100% sure (one of 2 artists called Saltmarsh: this one a person from NZ)',
     },
   ],
 }
@@ -205,7 +209,8 @@ describe('Music inbox', () => {
     expect(within(row).getByText(/Where the files go \(1\)/)).toBeInTheDocument()
     expect(row).toHaveTextContent('Glass Weather (2022)/01 - Barometer Falling.flac')
     await userEvent.click(within(row).getByRole('button', { name: 'File it (Glass Weather)' }))
-    await waitFor(() => expect(server.files).toEqual([{ id: 1 }]))
+    // The guess shown, by its ids (here its plan's), never left for the server to pick again.
+    await waitFor(() => expect(server.files).toEqual([{ id: 1, groupMbid: 'g1', artistMbid: 'a1' }]))
     await userEvent.click(screen.getByRole('button', { name: 'File all sure (1)' }))
     await waitFor(() => expect(server.sure).toBe(1))
   })
@@ -217,6 +222,9 @@ describe('Music inbox', () => {
     const guesses = within(row).getByRole('list', { name: 'What Saltmarsh - Salt Songs may be' })
     expect(within(guesses).getAllByRole('listitem')).toHaveLength(2)
     const buttons = within(row).getAllByRole('button', { name: /^File as this/ })
+    // Two artists of one name: each button says which.
+    expect(buttons[0]).toHaveAccessibleName(expect.stringContaining('Saltmarsh (Group, GB)'))
+    expect(buttons[1]).toHaveAccessibleName(expect.stringContaining('Saltmarsh (Person, NZ)'))
     await userEvent.click(buttons[1]!)
     // The guess is named by its release group and artist, never its place in the list.
     await waitFor(() => expect(server.files).toEqual([{ id: 2, groupMbid: 'g302', artistMbid: 'a302' }]))

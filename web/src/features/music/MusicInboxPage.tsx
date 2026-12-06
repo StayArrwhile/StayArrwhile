@@ -16,7 +16,16 @@ import { Page, PageHead, Pill, Section, Skeleton } from '@/components/v2'
 import { ErrorPanel, InlineProblem } from '@/features/shell/ErrorPanel'
 import { usePageTitle } from '@/features/shell/usePageTitle'
 import { formatBytes } from '@/lib/format'
-import { inboxFacts, inboxGroup, inboxLede, inboxTone, shortPath, type InboxGroup } from './inboxWords'
+import {
+  bestGuess,
+  guessArtist,
+  inboxFacts,
+  inboxGroup,
+  inboxLede,
+  inboxTone,
+  shortPath,
+  type InboxGroup,
+} from './inboxWords'
 
 const GROUPS: Array<{ group: InboxGroup; title: string }> = [
   { group: 'needs', title: 'Needs you' },
@@ -157,7 +166,9 @@ function InboxRow({
   const t = inboxTone(item.state)
   const plan = item.plan
   const canFile = item.state === 'sure' || item.state === 'unsure'
-  const filingThis = (g?: { groupMbid: string; artistMbid: string }) =>
+  // File it files the best guess as shown (its ids), never one the server picks again.
+  const best = bestGuess(item)
+  const filingThis = (g?: { groupMbid?: string; artistMbid?: string }) =>
     file.isPending &&
     (file.variables?.groupMbid ?? '') === (g?.groupMbid ?? '') &&
     (file.variables?.artistMbid ?? '') === (g?.artistMbid ?? '')
@@ -194,7 +205,7 @@ function InboxRow({
                 >
                   File as this
                   <span className="sr-only">
-                    : {g.album}, {g.artist}
+                    : {g.album}, {guessArtist(g)}
                   </span>
                 </Button>
               ) : null}
@@ -221,9 +232,9 @@ function InboxRow({
         {filing && item.state === 'sure' ? (
           <Button
             variant="primary"
-            busy={filingThis()}
+            busy={filingThis(best)}
             aria-label={`File it (${item.name})`}
-            onClick={() => file.mutate({ id: item.id }, { onSuccess: (j) => onJob(j.id) })}
+            onClick={() => file.mutate({ id: item.id, ...best }, { onSuccess: (j) => onJob(j.id) })}
           >
             File it
           </Button>

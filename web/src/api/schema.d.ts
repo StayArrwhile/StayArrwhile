@@ -8185,6 +8185,11 @@ export interface components {
         InboxGuess: {
             artistMbid: string;
             artist: string;
+            /** @description As MusicBrainz says: Group, Person…; with the country and the note, what tells two artists of one name apart */
+            artistType?: string;
+            artistCountry?: string;
+            /** @description MusicBrainz's note on the artist */
+            artistDisambiguation?: string;
             groupMbid: string;
             album: string;
             year: number;
