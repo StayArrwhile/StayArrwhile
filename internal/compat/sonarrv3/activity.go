@@ -669,14 +669,14 @@ func (h *Handler) listDefinitions(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) getDefinition(w http.ResponseWriter, r *http.Request) {
-	id, _ := pathID(r)
+	id, idOK := pathInt(r)
 	defs, err := h.Profiles.TVDefinitions(r.Context())
 	if err != nil {
 		h.fail(w, r, err)
 		return
 	}
-	d, ok := defs[FromSonarrID(int(id))]
-	if !ok {
+	d, ok := defs[FromSonarrID(id)]
+	if !idOK || !ok {
 		writeErr(w, http.StatusNotFound, "Quality definition not found")
 		return
 	}
