@@ -549,13 +549,20 @@ func (s *Service) verify(d Disk, p Placed, af infos) error {
 // that too; this holds it where the folders are made).
 func (s *Service) makeFolders(root, dir string, j *Journal) error {
 	// Below the root, as the plan's own check reads it (a volume's root as
-	// the music folder, another case of it on Windows).
-	below := func(p string) bool { return inside(root, p) && !inside(p, root) }
-	if !below(dir) {
+	// the music folder, another case of it on Windows): the folder's place
+	// under the root, spelt from the root itself, and each folder made held
+	// to that prefix where it is made.
+	root = filepath.Clean(root)
+	rel, err := filepath.Rel(root, filepath.Clean(dir))
+	if err != nil || !inside(root, dir) || rel == "." {
 		return fmt.Errorf("%s is outside the music folder %s", dir, root)
 	}
+	prefix := root
+	if !strings.HasSuffix(prefix, string(filepath.Separator)) {
+		prefix += string(filepath.Separator)
+	}
 	var missing []string
-	for p := filepath.Clean(dir); below(p); p = filepath.Dir(p) {
+	for p := filepath.Join(root, rel); strings.HasPrefix(p, prefix) && len(p) > len(prefix); p = filepath.Dir(p) {
 		if _, err := os.Stat(p); err == nil {
 			break
 		}
