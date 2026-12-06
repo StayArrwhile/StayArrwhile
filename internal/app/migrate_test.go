@@ -372,7 +372,7 @@ func TestImportLinksFilesInPlace(t *testing.T) {
 	for q, want := range map[string]int{
 		// HD-1080p, UHD-2160p, Kids + StayArrwhile's Any (music profiles are counted below).
 		"SELECT COUNT(*) FROM quality_profiles WHERE kind != 'music'":                                             10, // the nine v0.2.1 defaults and the one imported
-		"SELECT COUNT(*) FROM custom_formats WHERE name NOT IN ('24-bit', '96 kHz and up', 'WEB', 'CD', 'Vinyl')": 26, // + the 5 music formats (phase 8); 3 of the v0.2.1 video formats are new, x265 (HD) is the imported one
+		"SELECT COUNT(*) FROM custom_formats WHERE name NOT IN ('24-bit', '96 kHz and up', 'WEB', 'CD', 'Vinyl')": 27, // + the 5 music formats (phase 8); 3 of the v0.2.1 video formats are new, x265 (HD) is the imported one; of v0.4.5's, Interpolated is new and Upscaled the imported one
 		"SELECT COUNT(*) FROM indexers":                   5,
 		"SELECT COUNT(*) FROM indexers WHERE enabled = 1": 4,
 		"SELECT COUNT(*) FROM download_clients":           2,
@@ -712,7 +712,7 @@ func TestImportResumesAfterKill(t *testing.T) {
 		"SELECT COUNT(*) FROM media_files WHERE kind = 'film'":                                                    409,
 		"SELECT COUNT(DISTINCT path) FROM media_files WHERE kind = 'film'":                                        409,
 		"SELECT COUNT(*) FROM films WHERE file_id IS NOT NULL":                                                    409,
-		"SELECT COUNT(*) FROM custom_formats WHERE name NOT IN ('24-bit', '96 kHz and up', 'WEB', 'CD', 'Vinyl')": 26, // as above
+		"SELECT COUNT(*) FROM custom_formats WHERE name NOT IN ('24-bit', '96 kHz and up', 'WEB', 'CD', 'Vinyl')": 27, // as above
 		"SELECT COUNT(*) FROM indexers":                                                                           5,
 		"SELECT COUNT(*) FROM download_clients":                                                                   2,
 		"SELECT COUNT(*) FROM migrate_items WHERE kind = 'film'":                                                  412,
