@@ -50,6 +50,9 @@ func TestAnImportNeverLandsOnAnotherTitlesFile(t *testing.T) {
 		}
 		w.tmdb.SetSeason(91001, 1, split)
 		w.clock.Advance(7 * time.Hour) // past the metadata cache
+		// The refresh marks S01E03's file, which a refresh renames to match
+		// once the new numbers have held (RenumberSettle): until then it has
+		// its old name, and the import must still not land on it.
 		if _, err := w.h.app.Series.Refresh(t.Context(), sid); err != nil {
 			t.Fatal(err)
 		}
@@ -65,7 +68,7 @@ func TestAnImportNeverLandsOnAnotherTitlesFile(t *testing.T) {
 		w.runJob(t, "missing_search") // grabs S01E02, now "Slipway (Part Two)"
 		b := waitBlockedOrImported(t, w.filmWorld, "series")
 		if b["code"] != "name_taken" || !strings.Contains(b["detail"].(string), "S01E03 ("+eps[1].Title+")") ||
-			!strings.Contains(b["detail"].(string), "{Episode Title}") {
+			!strings.Contains(b["detail"].(string), "Refresh the series then") {
 			t.Fatalf("the import landed on S01E03's file, or said so badly: %v", b)
 		}
 		stillHeld(t, w.filmWorld, old, "the lamp room", fileID)

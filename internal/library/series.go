@@ -41,6 +41,9 @@ type Series struct {
 	// Items is the app's one turn per title (item 157 D-9); a removal
 	// takes it (Removing, item 156 M-3).
 	Items *itemlock.Locks
+	// RenameRenumbered renames the files of episodes TMDB renumbered, once
+	// a refresh has synced them (the importer's; nil leaves them).
+	RenameRenumbered func(ctx context.Context, seriesID int64)
 }
 
 // Series option values.
@@ -382,7 +385,7 @@ type episodeRow struct {
 
 // syncEpisodes brings seasons and episodes in line with TMDB. New seasons
 // follow monitor_new; new episodes in a known season follow that season.
-// Episodes TMDB dropped are kept (they may have files).
+// Episodes TMDB dropped are kept while they hold anything (followRenumbered).
 func (s *Series) syncEpisodes(ctx context.Context, sr dbgen.Series, t *tmdb.TV) error {
 	seasons, err := s.DB.Q.ListSeasons(ctx, sr.ID)
 	if err != nil {
@@ -411,7 +414,7 @@ func (s *Series) syncEpisodes(ctx context.Context, sr dbgen.Series, t *tmdb.TV) 
 		}
 	}
 	s.numberAbsolute(ctx, sr, t, rows)
-	if err := s.followRenumbered(ctx, sr, rows); err != nil {
+	if rows, err = s.followRenumbered(ctx, sr, rows); err != nil {
 		return err
 	}
 	for _, r := range rows {
@@ -438,7 +441,7 @@ func (s *Series) syncEpisodes(ctx context.Context, sr dbgen.Series, t *tmdb.TV) 
 			return fmt.Errorf("save episode S%02dE%02d: %w", r.ep.SeasonNumber, r.ep.EpisodeNumber, err)
 		}
 	}
-	return nil
+	return s.renameRenumbered(ctx, sr)
 }
 
 func lastSeason(t *tmdb.TV) int {
@@ -757,10 +760,7 @@ func (s *Series) Refresh(ctx context.Context, id int64) (dbgen.Series, error) {
 	if sr, err = s.Get(ctx, id); err != nil {
 		return sr, err
 	}
-	if err := s.syncEpisodes(ctx, sr, t); err != nil {
-		return sr, err
-	}
-	return sr, nil
+	return sr, s.syncEpisodes(ctx, sr, t)
 }
 
 // --- matching releases to series and episodes ---
