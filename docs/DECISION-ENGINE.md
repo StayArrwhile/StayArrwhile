@@ -48,7 +48,7 @@ Implementation:
   - its quality ranks higher than the existing file's and the existing file is below cutoff, or
   - its quality is equal and its CF score is at least `existing + minUpgradeFormatScore`, while the existing score is below `cutoffFormatScore`.
   
-  Propers and repacks of the same quality are upgrades unless disabled. Once cutoff (quality + score) is met, stop searching.
+  Propers and repacks of the same quality are upgrades unless disabled, as in Radarr. A repack is a group's fix of its own release, so it counts only when it is by the file's own release group (compared ignoring case; with either group unknown, it doesn't). A proper fixes another group's release, so any group's counts. Neither counts with a lower CF score than the file's (v0.4.5): a proper by a group the profile scores down mustn't replace a file that scores better. One that doesn't count can still be an upgrade on its score, as any release of the same quality can; the rejection says why it didn't count. The queue check judges a release beside a queued one the same way, with the queued release's group. Corpus: `testdata/decision/propers.jsonl`. Once cutoff (quality + score) is met, stop searching.
 
 ### Quality fallback over time (F16, v0.4.3)
 A profile has a **fallback**: what it settles for once a title has had no file for a while.

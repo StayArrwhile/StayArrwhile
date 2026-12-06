@@ -44,6 +44,14 @@ type corpusCase struct {
 		SpokenLanguages  []string `json:"spokenLanguages"`
 	} `json:"item"`
 	Existing string `json:"existing"` // the title's file, a quality name
+	// ExistingFile says more of that file: its release group, custom-format
+	// score and revision (a proper or repack, version 2).
+	ExistingFile *struct {
+		Group   string `json:"group"`
+		Score   int    `json:"score"`
+		Version int    `json:"version"`
+		Repack  bool   `json:"repack"`
+	} `json:"existingFile"`
 	// OtherFilms are the years of other films TMDB knows by the title
 	// (item 149); OtherFilmsError makes that lookup fail. SameTitleYears are
 	// the library's other films of the title (audit R1-10).
@@ -182,6 +190,10 @@ func corpusContext(t *testing.T, c corpusCase) (*Context, Item) {
 	}
 	if c.Existing != "" {
 		it.Existing = &ExistingFile{QualityID: qualityID(t, c.Existing), Revision: quality.Revision{Version: 1}, Languages: []string{"english"}}
+		if f := c.ExistingFile; f != nil {
+			it.Existing.ReleaseGroup, it.Existing.CFScore = f.Group, f.Score
+			it.Existing.Revision = quality.Revision{Version: max(f.Version, 1), IsRepack: f.Repack}
+		}
 	}
 	return ctx, it
 }

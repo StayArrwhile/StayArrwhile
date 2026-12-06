@@ -540,7 +540,7 @@ func (f *Films) Item(ctx context.Context, film dbgen.Film) (decision.Item, error
 // ExistingFromRow converts a media file to the engine's view.
 func ExistingFromRow(mf dbgen.MediaFile) decision.ExistingFile {
 	ef := decision.ExistingFile{
-		QualityID: int(mf.QualityID), CFScore: int(mf.CfScore), Size: mf.Size, Edition: mf.Edition,
+		QualityID: int(mf.QualityID), CFScore: int(mf.CfScore), Size: mf.Size, Edition: mf.Edition, ReleaseGroup: mf.ReleaseGroup,
 	}
 	ef.Revision.Version = int(mf.RevisionVersion)
 	ef.Revision.Real = int(mf.RevisionReal)

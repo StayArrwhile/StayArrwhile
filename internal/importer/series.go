@@ -232,7 +232,7 @@ func (im *Importer) importSeries(ctx context.Context, d dbgen.Download, o Option
 		}
 		if existing != nil && !o.Force {
 			rank, _ := dctx.Profile.Rank(ef.quality.Quality.ID)
-			if !decision.IsUpgrade(dctx.Profile, existing, rank, ef.score, ef.quality.Revision, dctx.Settings.PropersAndRepacks) {
+			if !decision.IsUpgrade(dctx.Profile, existing, rank, ef.score, ef.quality.Revision, releaseGroup(grabbed, ef.parsed), dctx.Settings.PropersAndRepacks) {
 				have, _ := quality.ByID(existing.QualityID)
 				ef.note = fmt.Sprintf("you have %s already", have.Name)
 				skipped = append(skipped, fmt.Sprintf("%s (not an upgrade: %s)", filepath.Base(ef.video.Name), ef.note))

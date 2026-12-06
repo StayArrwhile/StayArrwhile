@@ -71,7 +71,9 @@ type Queued struct {
 	QualityID int
 	Score     int
 	Revision  quality.Revision
-	Progress  float64
+	// Group is its release group ("" unknown).
+	Group    string
+	Progress float64
 }
 
 // Blocked is a blocklist entry that matched.
@@ -373,7 +375,8 @@ func checkCutoff(s *evalState) string {
 }
 
 // IsUpgrade applies DECISION-ENGINE §3 to a candidate over an existing file.
-func IsUpgrade(p Profile, e *ExistingFile, candRank, candScore int, candRev quality.Revision, propers string) bool {
+// candGroup is the candidate's release group ("" unknown).
+func IsUpgrade(p Profile, e *ExistingFile, candRank, candScore int, candRev quality.Revision, candGroup, propers string) bool {
 	if e == nil {
 		return true
 	}
@@ -386,13 +389,41 @@ func IsUpgrade(p Profile, e *ExistingFile, candRank, candScore int, candRev qual
 		return false
 	}
 	// Same quality: a proper or repack, or a better custom-format score.
-	if propers != PropersDoNotUpgrade && candRev.Compare(e.Revision) > 0 {
+	if propers != PropersDoNotUpgrade && candRev.Compare(e.Revision) > 0 && revisionWhyNot(e, candRev, candScore, candGroup) == "" {
 		return true
 	}
 	if candRev.Compare(e.Revision) < 0 {
 		return false
 	}
 	return e.CFScore < p.CutoffFormatScore && candScore >= e.CFScore+max(p.MinUpgradeFormatScore, 1)
+}
+
+// revisionWhyNot says why a proper, repack or new version of the file's own
+// quality doesn't replace the file by being one, or "" when it does. As in
+// Radarr, a repack is a group's fix of its own release, so only one by the
+// file's own group counts; a proper fixes another group's release, so any
+// group's does. And neither counts with a lower custom-format score than
+// the file's: a proper by a group the profile scores down replaced a file
+// that scored far better (audit F6). One that doesn't count may still be an
+// upgrade on its score, as any release of the same quality is.
+func revisionWhyNot(e *ExistingFile, rev quality.Revision, score int, group string) string {
+	what := "proper"
+	if rev.IsRepack {
+		what = "repack"
+	}
+	switch {
+	case score < e.CFScore:
+		return fmt.Sprintf("a %s scoring %d, under your file's %d", what, score, e.CFScore)
+	case !rev.IsRepack:
+		return ""
+	case e.ReleaseGroup == "":
+		return "a repack, and your file's release group isn't known"
+	case group == "":
+		return "a repack by a group that isn't named"
+	case !strings.EqualFold(group, e.ReleaseGroup):
+		return fmt.Sprintf("a repack by %s, not by %s, whose release you have", group, e.ReleaseGroup)
+	}
+	return ""
 }
 
 func checkUpgrade(s *evalState) string {
@@ -403,7 +434,7 @@ func checkUpgrade(s *evalState) string {
 	if !s.ctx.Profile.UpgradeAllowed {
 		return fmt.Sprintf("You already have %s and upgrades are off in profile %s", existingName(e), s.ctx.Profile.Name)
 	}
-	if IsUpgrade(s.ctx.Profile, e, s.rank, s.score, s.rev, s.ctx.Settings.PropersAndRepacks) {
+	if IsUpgrade(s.ctx.Profile, e, s.rank, s.score, s.rev, s.parsed.ReleaseGroup, s.ctx.Settings.PropersAndRepacks) {
 		return ""
 	}
 	exRank := existingRank(s)
@@ -414,6 +445,11 @@ func checkUpgrade(s *evalState) string {
 		return fmt.Sprintf("Not an upgrade: your %s already meets the cutoff %s", existingName(e), s.ctx.Profile.CutoffName())
 	}
 	need := e.CFScore + max(s.ctx.Profile.MinUpgradeFormatScore, 1)
+	if s.ctx.Settings.PropersAndRepacks != PropersDoNotUpgrade && s.rev.Compare(e.Revision) > 0 {
+		if why := revisionWhyNot(e, s.rev, s.score, s.parsed.ReleaseGroup); why != "" {
+			return fmt.Sprintf("Not an upgrade: %s, and as %s its score %d doesn't reach %d", why, s.q.Name, s.score, need)
+		}
+	}
 	return fmt.Sprintf("Not an upgrade: same quality (%s) and score %d doesn't reach %d", s.q.Name, s.score, need)
 }
 
@@ -562,8 +598,8 @@ func checkQueue(s *evalState) string {
 	// and the minimum score step, is grabbed beside it. A merely higher rank
 	// or score was let through before, and the importer then turned that
 	// download down as "not an upgrade any more" (audit R1-2).
-	queued := &ExistingFile{QualityID: q.QualityID, CFScore: q.Score, Revision: q.Revision}
-	if s.ctx.Profile.UpgradeAllowed && IsUpgrade(s.ctx.Profile, queued, s.rank, s.score, s.rev, s.ctx.Settings.PropersAndRepacks) {
+	queued := &ExistingFile{QualityID: q.QualityID, CFScore: q.Score, Revision: q.Revision, ReleaseGroup: q.Group}
+	if s.ctx.Profile.UpgradeAllowed && IsUpgrade(s.ctx.Profile, queued, s.rank, s.score, s.rev, s.parsed.ReleaseGroup, s.ctx.Settings.PropersAndRepacks) {
 		return ""
 	}
 	return fmt.Sprintf("Already downloading %s (%d%%)", q.Title, int(q.Progress*100))
@@ -675,7 +711,7 @@ func checkUpgradesPaused(s *evalState) string {
 	if !s.ctx.Disk.PauseUpgrades || e == nil || !s.allowed || !s.ctx.Profile.UpgradeAllowed || CutoffMet(s.ctx.Profile, e) {
 		return ""
 	}
-	if !IsUpgrade(s.ctx.Profile, e, s.rank, s.score, s.rev, s.ctx.Settings.PropersAndRepacks) {
+	if !IsUpgrade(s.ctx.Profile, e, s.rank, s.score, s.rev, s.parsed.ReleaseGroup, s.ctx.Settings.PropersAndRepacks) {
 		return ""
 	}
 	if s.ctx.Disk.Why == "" {
