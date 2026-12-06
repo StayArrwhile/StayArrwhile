@@ -29,6 +29,13 @@ func (s *Service) ensureArtist(ctx context.Context, root dbgen.RootFolder, g Gue
 		return dbgen.Artist{}, false, fromLibrary(err, g)
 	}
 	ar, err := s.Music.Add(ctx, library.AddArtist{MBID: g.ArtistMBID, RootFolderID: root.ID, Monitored: true, Monitor: "none", MonitorNew: "none"})
+	var lp *library.Problem
+	if errors.As(err, &lp) && lp.Status == 409 {
+		// Added meanwhile (another filing, a search): that one is theirs.
+		if again, gerr := s.DB.Q.GetArtistByMBID(ctx, g.ArtistMBID); gerr == nil {
+			return again, false, nil
+		}
+	}
 	return ar, err == nil, fromLibrary(err, g)
 }
 

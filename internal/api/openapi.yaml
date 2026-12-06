@@ -4300,6 +4300,95 @@ paths:
               schema: { $ref: "#/components/schemas/Job" }
         "404": { $ref: "#/components/responses/Problem" }
 
+  /music/inbox/file-sure:
+    post:
+      operationId: fileSureFromMusicInbox
+      x-access: admin
+      summary: File every sure album in the inbox, one at a time (Ask me's "File all sure"), each only while still sure of the same match; 409 while the inbox is off
+      responses:
+        "202":
+          description: Queued
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Job" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+
+  /music/inbox/{id}/file:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+    post:
+      operationId: fileFromMusicInbox
+      x-access: admin
+      summary: File one album as the look's best guess, or the guess picked; it is looked up again first, and refused when that guess isn't a match any more; 409 while the inbox is off
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                groupMbid: { type: string, description: "The picked guess's release group (its groupMbid), with artistMbid; neither: the look's best guess" }
+                artistMbid: { type: string, description: "The picked guess's artist (its artistMbid)" }
+      responses:
+        "202":
+          description: Queued
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Job" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+
+  /music/inbox/{id}/ignore:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+    post:
+      operationId: ignoreInMusicInbox
+      x-access: admin
+      summary: Leave an album in the inbox, never filed or looked up (ignore false brings it back)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ignore]
+              properties:
+                ignore: { type: boolean }
+      responses:
+        "200":
+          description: Saved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/InboxItem" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+
+  /music/inbox/{id}/undo:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+    post:
+      operationId: undoMusicInboxFiling
+      x-access: admin
+      summary: Put a filed album's files back in the inbox, within 30 days, if nothing has changed them
+      responses:
+        "200":
+          description: Undone
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [summary]
+                properties:
+                  summary: { type: string }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "410": { $ref: "#/components/responses/Problem" }
+        "500": { $ref: "#/components/responses/Problem" }
+        "503": { $ref: "#/components/responses/Problem" }
+
   /music/artists:
     get:
       operationId: listArtists
@@ -5600,7 +5689,7 @@ components:
       type: object
       required: [kind, count, title, detail, href, tone]
       properties:
-        kind: { type: string, enum: [blocked, subtitles, storms, system, requests, autopilot, vpn, found], description: "autopilot and vpn: v0.4.0; found: v0.4.1 (Found on disk)" }
+        kind: { type: string, enum: [blocked, subtitles, storms, system, requests, autopilot, vpn, found, inbox], description: "autopilot and vpn: v0.4.0; found: v0.4.1 (Found on disk); inbox: the music inbox" }
         count: { type: integer }
         title: { type: string }
         detail: { type: string }
@@ -6746,6 +6835,13 @@ components:
         episodeDots: { type: boolean }
         musicPattern: { type: string, description: "Track files from the music root: {Artist}/{Album} ({Year})/{track:00} - {Title}" }
         foundOnDisk: { type: string, enum: [off, ask, automatic], description: "Files and folders in a root folder that no title owns (v0.4.1, item 97): off, ask (listed under Found on disk, the default) or automatic (sure matches added; files never moved). Left out keeps it" }
+        musicInbox:
+          type: string
+          enum: [off, ask, automatic]
+          description: >-
+            The music inbox (#93), while it's built only with STAYARR_MUSIC_INBOX=1: off (the default; not read), ask
+            (identified and planned, filed when you say) or automatic (sure albums filed by themselves, the rest in
+            Needs you). Left out keeps it
 
     MediaManagementView:
       type: object
@@ -8731,8 +8827,9 @@ components:
 
     InboxList:
       type: object
-      required: [items]
+      required: [mode, items]
       properties:
+        mode: { type: string, enum: [off, ask, automatic] }
         items: { type: array, items: { $ref: "#/components/schemas/InboxItem" } }
 
     InboxItem:

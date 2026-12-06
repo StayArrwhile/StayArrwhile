@@ -43,7 +43,7 @@ func TestOneFindWithTheFoldersThereLetsNothingGo(t *testing.T) {
 			return nil
 		},
 	}
-	_, err := w.svc().File(ctx, it.ID, 0)
+	_, err := w.svc().File(ctx, it.ID, inbox.Pick{})
 	if mount == nil {
 		t.Fatalf("set-up: the share never went away (filing: %v)", err)
 	}
@@ -113,7 +113,7 @@ func TestALookDuringALiveFilingLeavesItAlone(t *testing.T) {
 				}
 			}
 			w.svc().Disk = d
-			_, err := w.svc().File(ctx, it.ID, 0)
+			_, err := w.svc().File(ctx, it.ID, inbox.Pick{})
 			w.svc().Disk = inbox.Disk{}
 			st, note := unitState(t, w, it.ID)
 			t.Logf("filing: %v; look: %v; unit %s %q; records %d; inbox holds %d of 8", err, lookErr, st, note, len(trackRecords(t, w)), len(contents(t, src)))
