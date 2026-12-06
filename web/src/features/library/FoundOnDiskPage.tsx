@@ -18,6 +18,7 @@ import { Page, PageHead, Pill, SelectBox, Section, Sheet, SwitchLine, TextBox } 
 import { ErrorPanel, InlineProblem } from '@/features/shell/ErrorPanel'
 import { usePageTitle } from '@/features/shell/usePageTitle'
 import { formatBytes } from '@/lib/format'
+import { AddAllBar } from './FoundAddAll'
 import { artistFacts, foundFacts, foundLede, foundMonitorChoices, matchName, matchTone } from './foundWords'
 
 const KINDS: Array<{ kind: FoundItem['kind']; title: string }> = [
@@ -96,6 +97,7 @@ export function FoundOnDiskPage() {
         if (rows.length === 0) return null
         return (
           <Section key={kind} title={title} note={rows.length === 1 ? '1 found' : `${rows.length} found`}>
+            <AddAllBar kind={kind} rows={rows} running={list?.adding?.find((a) => a.kind === kind)} />
             <ul className="m-0 flex list-none flex-col gap-3 p-0">
               {rows.map((it) => (
                 <li key={it.id}>

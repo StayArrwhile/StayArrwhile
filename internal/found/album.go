@@ -208,6 +208,10 @@ func (s *Service) readMusicRow(ctx context.Context, r dbgen.FoundOnDisk, have ma
 		title, year, note = musicbrainz.VariousArtistsName, int64(af.year), af.compilationNote()
 	case ok:
 		title, year, note = af.artist, int64(af.year), af.note()
+	case strings.HasPrefix(r.Note, notSure):
+		// An artist folder Add all looked up and MusicBrainz couldn't
+		// settle: it says why until the owner adds or matches it.
+		note = r.Note
 	}
 	if title == r.Title && year == r.Year && note == r.Note {
 		return
