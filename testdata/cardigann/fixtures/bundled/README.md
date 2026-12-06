@@ -7,3 +7,11 @@ with httptest and never contact a tracker.
 (`internal/indexers/cardigann/own/ext-to.yml`), in the structure the site
 published itself on GitHub (see `own/NOTICE.md`), with the demo library's
 titles and made-up hashes. Nothing was recorded from ext.to.
+
+`rutracker/` holds synthetic pages for StayArrwhile's own RuTracker
+definition (`internal/indexers/cardigann/own/rutracker.yml`), in the
+structure of TorrentPier, the forum software the site runs: the sign-in
+form, its captcha answer, the signed-in index and the tracker search
+results. Every name, topic, user and number is invented, and nothing was
+recorded from the site; the tests serve them in windows-1251, as the site
+does.
