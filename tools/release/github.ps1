@@ -149,7 +149,8 @@ function Get-NightlyVerdict([string]$sha, [switch]$Dispatch, [switch]$NoWait) {
 function Wait-ImagesRun([string]$sha, [string]$tag) {
   $found = $null
   for ($i = 0; $i -lt 40 -and -not $found; $i++) {
-    $found = @(Get-Runs 'images.yml' $sha 'push') | Select-Object -First 1
+    # The run of this tag's push: another tag pushed at the same commit has its own.
+    $found = @(Get-Runs 'images.yml' $sha 'push' $tag) | Select-Object -First 1
     if (-not $found) { Start-Sleep -Seconds 15 }
   }
   if (-not $found) { Stop-Release "The tag $tag was pushed, but no Images run started for it in 10 minutes." 'Check Actions, Images on GitHub: is the workflow enabled, and is PUBLISH_IMAGES true? A tag push that started no run can''t be started again: release the next patch.' }
@@ -168,23 +169,39 @@ function Wait-ImagesRun([string]$sha, [string]$tag) {
 
 # --- the Release workflow (.github/workflows/release.yml) ----------------------------
 
-# A stage's run of the Release workflow on this commit and ref, newest first.
-function Get-ReleaseRuns([string]$sha, [string]$ref, [string]$version, [string]$stage) {
-  $title = "Release $version, $stage"
-  return @(Get-Runs 'release.yml' $sha 'workflow_dispatch' | Where-Object { $_.displayTitle -eq $title -and $_.headBranch -eq $ref })
+# A Release run's name, as release.yml's run-name writes it: the version, the
+# stage and the inputs it ran with, so a run started with other inputs (by
+# hand, by mistake) is never taken for this one.
+function Get-ReleaseRunTitle([string]$version, [string]$stage, [hashtable]$inputs = @{}) {
+  $nightly = if ($inputs.nightly_run) { $inputs.nightly_run } else { 'none' }
+  $previous = if ($inputs.previous) { $inputs.previous } else { 'default' }
+  return "Release $version, $stage (nightly $nightly, previous $previous)"
+}
+
+# A stage's runs of the Release workflow on this commit and ref, newest first:
+# those named $title, or with none given, any run of the version's stage.
+function Get-ReleaseRuns([string]$sha, [string]$ref, [string]$version, [string]$stage, [string]$title = '') {
+  $prefix = "Release $version, $stage ("
+  return @(Get-Runs 'release.yml' $sha 'workflow_dispatch' | Where-Object {
+      $_.headBranch -eq $ref -and $(if ($title) { $_.displayTitle -eq $title } else { "$($_.displayTitle)".StartsWith($prefix) })
+    })
 }
 
 # The Release workflow's $stage for $version on this commit, run on $ref
 # (main for the candidate, the tag for the assets, a branch for a
 # rehearsal): a run that passed is used again; one that is running is waited
-# for; with none, one is started (gh workflow run) and waited for. A failed
-# run stops the release with its link: its latest attempt counts, so after
-# "Re-run failed jobs" on it, running the release again picks the re-run up
-# (a cancelled run is started afresh). $failFix: what to do about a failure
-# in the code, for the stop message. Returns the run's id.
+# for; with none, one is started (gh workflow run) and waited for. Only a
+# run with these inputs counts (its name says them): one started by hand
+# with others is never used. A failed one stops the release with its link:
+# its latest attempt counts, so after "Re-run failed jobs" on it, running
+# the release again picks the re-run up; a cancelled one is started afresh
+# (cancel a failed run to have the next release command start a new one).
+# $failFix: what to do about a failure in the code, for the stop message.
+# Returns the run's id.
 function Invoke-ReleaseRun([string]$sha, [string]$ref, [string]$version, [string]$stage, [hashtable]$inputs = @{}, [string]$failFix = '') {
   $job = if ($stage -eq 'rehearsal') { $script:ReleaseJobs.assets } else { $script:ReleaseJobs[$stage] }
-  $run = @(Get-ReleaseRuns $sha $ref $version $stage) | Select-Object -First 1
+  $title = Get-ReleaseRunTitle $version $stage $inputs
+  $run = @(Get-ReleaseRuns $sha $ref $version $stage $title) | Select-Object -First 1
   if ($run -and $run.status -eq 'completed' -and $run.conclusion -eq 'cancelled') { $run = $null }
   if (-not $run) {
     $a = @('workflow', 'run', 'release.yml', '-R', $script:GhRepo, '--ref', $ref, '-f', "version=$version", '-f', "stage=$stage")
@@ -194,7 +211,7 @@ function Invoke-ReleaseRun([string]$sha, [string]$ref, [string]$version, [string
     Say "Started the Release workflow's $stage on $ref."
     for ($i = 0; $i -lt 40 -and -not $run; $i++) {
       Start-Sleep -Seconds 15
-      $run = @(Get-ReleaseRuns $sha $ref $version $stage | Where-Object { $_.status -ne 'completed' }) | Select-Object -First 1
+      $run = @(Get-ReleaseRuns $sha $ref $version $stage $title | Where-Object { $_.status -ne 'completed' }) | Select-Object -First 1
     }
     if (-not $run) { Stop-Release "The Release workflow's $stage was started on $ref, but its run never showed up on $($sha.Substring(0,7))." "Look in Actions, Release: if $ref has moved past $($sha.Substring(0,7)), the run built another commit." }
   }
@@ -211,8 +228,8 @@ function Invoke-ReleaseRun([string]$sha, [string]$ref, [string]$version, [string
 }
 
 # A run of the Release workflow's $stage for $version on this commit and ref
-# that passed, its stage's job included: its id, or 0 when there is none.
-# Nothing is started.
+# that passed, its stage's job included, whatever inputs it ran with: its
+# id, or 0 when there is none. Nothing is started.
 function Get-PassedReleaseRun([string]$sha, [string]$ref, [string]$version, [string]$stage) {
   $job = if ($stage -eq 'rehearsal') { $script:ReleaseJobs.assets } else { $script:ReleaseJobs[$stage] }
   foreach ($r in @(Get-ReleaseRuns $sha $ref $version $stage | Where-Object { $_.status -eq 'completed' -and $_.conclusion -eq 'success' })) {
@@ -235,22 +252,29 @@ function Save-RunArtifact([long]$runId, [string]$name, [string]$dir) {
 
 # --- the tag, and the published image -------------------------------------------------
 
-# Whether $Remote has the tag on this commit: 'yes', 'no', 'other' (on another
-# commit), or 'unknown' when it can't be asked (three tries).
-function Get-RemoteTagState([string]$tag, [string]$sha) {
+# The tag on $Remote: @{ State = 'yes' (Commit: the commit it names), 'no',
+# or 'unknown' when it can't be asked (three tries) }.
+function Get-RemoteTag([string]$tag) {
   for ($i = 0; $i -lt 3; $i++) {
     if ($i) { Start-Sleep -Seconds 5 }
     $out = Quiet { git -C $repo ls-remote --tags $Remote "refs/tags/$tag" "refs/tags/$tag^{}" }
     if ($LASTEXITCODE -ne 0) { continue }
     $refs = @{}
     foreach ($l in @($out | Where-Object { "$_".Trim() })) { $p = "$l".Trim() -split '\s+'; $refs[$p[1]] = $p[0] }
-    if (-not $refs.Count) { return 'no' }
+    if (-not $refs.Count) { return [pscustomobject]@{ State = 'no'; Commit = '' } }
     # An annotated tag's commit is its peeled line (^{}); a lightweight one names the commit itself.
     $commit = if ($refs.ContainsKey("refs/tags/$tag^{}")) { $refs["refs/tags/$tag^{}"] } else { $refs["refs/tags/$tag"] }
-    if ($commit -eq $sha) { return 'yes' }
-    return 'other'
+    return [pscustomobject]@{ State = 'yes'; Commit = $commit }
   }
-  return 'unknown'
+  return [pscustomobject]@{ State = 'unknown'; Commit = '' }
+}
+# Whether $Remote has the tag on this commit: 'yes', 'no', 'other' (on
+# another commit), or 'unknown' when it can't be asked.
+function Get-RemoteTagState([string]$tag, [string]$sha) {
+  $t = Get-RemoteTag $tag
+  if ($t.State -ne 'yes') { return $t.State }
+  if ($t.Commit -eq $sha) { return 'yes' }
+  return 'other'
 }
 
 # How a registry is read without signing in: its address, the repository's
@@ -328,6 +352,22 @@ function Get-PreviousBundle([string]$previous, [string]$dir) {
   $line = @([IO.File]::ReadAllLines((Join-Path $dir $sums)) | Where-Object { $_ -match "^$hash\s+$([regex]::Escape($zip))$" })
   Check ($line.Count -eq 1) "The downloaded $zip matches its signed checksum"
   return (Join-Path $dir $zip)
+}
+
+# The release before $tag: the newest v* tag $commit contains, other than
+# $tag, that has a published GitHub release. A version given up after its
+# tag was pushed has none, and is passed over (its image stays published,
+# but nobody upgrades from it). '' when there is none.
+function Get-PreviousRelease([string]$tag, [string]$commit = 'HEAD') {
+  $skip = @($tag)
+  for ($i = 0; $i -lt 20; $i++) {
+    $describe = @('describe', '--tags', '--abbrev=0', '--match', 'v[0-9]*') + @($skip | ForEach-Object { '--exclude'; $_ }) + @($commit)
+    $t = Git-Out @describe
+    if (-not $t) { return '' }
+    if ((Get-ReleaseState $t) -eq 'published') { return $t }
+    $skip += $t
+  }
+  return ''
 }
 
 # --- the draft ------------------------------------------------------------------------

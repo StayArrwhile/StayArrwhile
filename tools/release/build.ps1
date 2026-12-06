@@ -68,11 +68,26 @@ $script:RegistryImage = 'registry:2@sha256:a3d8aaa63ed8681a604f1dea0aa03f100d589
 $created = [ordered]@{ Temp = (Join-Path ([IO.Path]::GetTempPath()) "stayarr-release-$stamp"); Installs = @(); Containers = @(); Volumes = @(); Images = @() }
 New-Item -ItemType Directory -Force -Path $created.Temp, $Out | Out-Null
 
-# Checks an image's keyless signature: made by images.yml, at this tag.
-function Test-KeylessImage([string]$refAtDigest, [string]$tag) {
-  $identity = '^https://github\.com/StayArrwhile/StayArrwhile/\.github/workflows/images\.yml@refs/tags/' + [regex]::Escape($tag) + '$'
+# Checks an image's keyless signature: made by images.yml at $ref (refs/tags/<tag>, or refs/heads/main).
+function Test-KeylessImage([string]$refAtDigest, [string]$ref) {
+  $identity = '^https://github\.com/StayArrwhile/StayArrwhile/\.github/workflows/images\.yml@' + [regex]::Escape($ref) + '$'
   $code = Invoke-Shown { docker run --rm $script:CosignImage verify $refAtDigest --certificate-identity-regexp $identity --certificate-oidc-issuer https://token.actions.githubusercontent.com }
   return ($code -eq 0)
+}
+
+# The published image's keyless signatures. The tag's own run (images.yml at
+# the tag) must have signed the digest in at least one registry. A registry
+# it couldn't reach then may hold the same digest copied there by a manual
+# run (Run workflow on main, the tag: --republish-only), which signs it with
+# main's identity: accepted there, since the digest, the same in both, is the
+# one the tag's run signed. Returns the registries signed at the tag.
+function Test-PublishedSignatures([string[]]$registries, [string]$digest, [string]$tag) {
+  $atTag = @($registries | Where-Object { Test-KeylessImage "$_@$digest" "refs/tags/$tag" })
+  Check ($atTag.Count -ge 1) "Signed keyless by images.yml at $tag ($($atTag -join ', '))" 'cosign verify failed in every registry: the tag''s own run never signed this digest, or its transparency log entry is missing.'
+  foreach ($r in @($registries | Where-Object { $atTag -notcontains $_ })) {
+    Check (Test-KeylessImage "$r@$digest" 'refs/heads/main') "${r}: the same digest, copied there and signed by images.yml on main (a manual run)" "cosign verify failed for ${r}: neither the tag's run nor main's signed it there."
+  }
+  return $atTag
 }
 
 # Takes an image off this runner by every name it has, so an installer must fetch it.
@@ -108,7 +123,8 @@ try {
   $short = $head.Substring(0, 7)
   $tag = $Version
   Step "Release $tag, the $Stage$(if ($Rehearsal) { ' (a rehearsal: nothing is published)' }), on $short"
-  if (-not $Previous) { $Previous = Get-PreviousTag $tag }
+  # The newest earlier version with a published release (one given up after its tag is passed over).
+  if (-not $Previous) { $Previous = Get-PreviousRelease $tag $head }
   Check ([bool]$Previous -and $Previous -ne $tag) "The previous release is $Previous"
   $schema = [int]((Get-ChildItem (Join-Path $repo 'internal/db/migrations/*.sql') | Sort-Object Name | Select-Object -Last 1).Name.Substring(0, 5))
   $prevZip = Get-PreviousBundle $Previous (Join-Path $created.Temp 'previous')
@@ -176,7 +192,7 @@ try {
       $ghcrDigest = Get-RegistryDigest $registries[1] $tag
       Check ($ghcrDigest -eq $digest) 'ghcr.io has the same image, and anyone can read it' "ghcr.io says '$ghcrDigest' to a read without a sign-in. If it's empty, make the package public: https://github.com/orgs/StayArrwhile/packages/container/package/stayarrwhile, Package settings, Change visibility. Then run the assets again."
       Check ((Get-RegistryRevision $registries[0] $digest) -eq $head) "The image says it was built from $short"
-      foreach ($r in $registries) { Check (Test-KeylessImage "$r@$digest" $tag) "${r}: signed keyless by images.yml at $tag" 'cosign verify failed: the signature or its transparency log entry is missing.' }
+      $null = Test-PublishedSignatures $registries $digest $tag
     }
 
     Step "The Windows zips, from $($registries[0])@$($digest.Substring(0, 19))..."

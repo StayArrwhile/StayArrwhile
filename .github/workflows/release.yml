@@ -30,7 +30,7 @@
 # signs in nowhere and its token only reads: nothing it does can publish.
 # The work itself is tools/release/build.ps1.
 name: Release
-run-name: Release ${{ inputs.version }}, ${{ inputs.stage }}
+run-name: Release ${{ inputs.version }}, ${{ inputs.stage }} (nightly ${{ inputs.nightly_run || 'none' }}, previous ${{ inputs.previous || 'default' }})
 
 on:
   workflow_dispatch:

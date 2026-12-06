@@ -15,6 +15,7 @@ $Remote = 'origin'
 . (Join-Path $here 'github.ps1')
 . (Join-Path $here 'assets.ps1')
 . (Join-Path $here 'prepare.ps1')
+. (Join-Path $here 'before-tag.ps1')
 
 $script:failures = 0
 function Expect([bool]$ok, [string]$what) {
@@ -98,8 +99,20 @@ try {
     }
     if ($a[0] -eq 'workflow' -and $a[1] -eq 'run') { if ($script:onDispatch) { & $script:onDispatch }; return '' }
     if ($a[0] -eq 'release' -and $a[1] -eq 'view') {
-      if ($null -eq $script:ghRelease) { $global:LASTEXITCODE = 1; return 'release not found' }
-      return ($script:ghRelease | ConvertTo-Json -Depth 5 -Compress)
+      # One release per tag when $script:ghReleases names it, else the one release.
+      $r = if ($script:ghReleases -and $script:ghReleases.ContainsKey("$($a[2])")) { $script:ghReleases["$($a[2])"] } else { $script:ghRelease }
+      if ($null -eq $r) { $global:LASTEXITCODE = 1; return 'release not found' }
+      return ($r | ConvertTo-Json -Depth 5 -Compress)
+    }
+    if ($a[0] -eq 'variable' -and $a[1] -eq 'get') {
+      if ($null -eq $script:ghVariable) { $global:LASTEXITCODE = 1; return "variable $($a[2]) was not found" }
+      return $script:ghVariable
+    }
+    if ($a[0] -eq 'api') {
+      $r = $script:ghApi["$($a[1])"]
+      if ($null -eq $r) { $global:LASTEXITCODE = 1; return 'gh: Not Found (HTTP 404)' }
+      $global:LASTEXITCODE = $r.Code
+      return $r.Text
     }
     if ($a[0] -eq 'release' -and $a[1] -in @('create', 'edit', 'upload')) {
       $names = @($a | Where-Object { "$_" -like '*.zip' -or "$_" -like '*.txt' } | ForEach-Object { Split-Path $_ -Leaf })
@@ -179,11 +192,11 @@ try {
   Expect (-not ($script:ghCalls | Where-Object { $_ -like 'workflow run*' })) 'nothing was started'
 
   Write-Host 'Images: the tag''s own run, and a re-run of it'
-  $script:ghRuns['images.yml'] = @([pscustomobject]@{ databaseId = 20; status = 'completed'; conclusion = 'failure'; event = 'push'; url = 'i20' })
+  $script:ghRuns['images.yml'] = @([pscustomobject]@{ databaseId = 20; status = 'completed'; conclusion = 'failure'; event = 'push'; url = 'i20'; headBranch = 'v9.9.9' })
   $script:ghRun['20'] = [pscustomobject]@{ status = 'completed'; conclusion = 'failure'; url = 'i20'; attempt = 1; jobs = @((& $newJob 'Images' 'failure')) }
   Expect-Throw { Wait-ImagesRun $sha 'v9.9.9' } 'Re-run failed jobs[\s\S]*keeps the tag''s identity[\s\S]*run this command again' 'a failed run: re-run its failed jobs (the same run, the tag''s identity), then the release again'
   # The owner re-ran its failed jobs: the same run, a later attempt, first still running, then passed.
-  $script:ghRuns['images.yml'] = @([pscustomobject]@{ databaseId = 20; status = 'in_progress'; conclusion = ''; event = 'push'; url = 'i20' })
+  $script:ghRuns['images.yml'] = @([pscustomobject]@{ databaseId = 20; status = 'in_progress'; conclusion = ''; event = 'push'; url = 'i20'; headBranch = 'v9.9.9' })
   $script:views = 0
   $script:ghRun['20'] = { $script:views++; if ($script:views -lt 3) { [pscustomobject]@{ status = 'in_progress'; conclusion = ''; url = 'i20'; attempt = 2; jobs = @() } } else { [pscustomobject]@{ status = 'completed'; conclusion = 'success'; url = 'i20'; attempt = 2; jobs = @((& $newJob 'Images' 'success')) } } }
   $script:passed.Clear()
@@ -193,17 +206,18 @@ try {
   Expect (@($script:ghCalls | Where-Object { $_ -like 'run list*--workflow images.yml*--event push*' }).Count -ge 1) 'it reads the tag push''s run only'
 
   Write-Host 'The Release workflow: its runs, started, waited for, or used again'
+  $T = { param($v, $s, $n, $p) Get-ReleaseRunTitle $v $s @{ nightly_run = $n; previous = $p } }
   $rel = { param($id, $status, $conclusion, $title, $branch) [pscustomobject]@{ databaseId = $id; status = $status; conclusion = $conclusion; event = 'workflow_dispatch'; url = "r$id"; headBranch = $branch; displayTitle = $title } }
   $passedCandidate = [pscustomobject]@{ status = 'completed'; conclusion = 'success'; url = 'r30'; attempt = 1; headSha = $sha; jobs = @((& $newJob 'Candidate' 'success'), (& $newJob 'Assets' 'skipped')) }
   # One that passed on this commit is used again: nothing is started.
-  $script:ghRuns['release.yml'] = @((& $rel 31 'completed' 'success' 'Release v9.9.9, assets' 'v9.9.9'), (& $rel 30 'completed' 'success' 'Release v9.9.9, candidate' 'main'))
+  $script:ghRuns['release.yml'] = @((& $rel 31 'completed' 'success' (& $T 'v9.9.9' 'assets' '10' '') 'v9.9.9'), (& $rel 30 'completed' 'success' (& $T 'v9.9.9' 'candidate' '10' '') 'main'))
   $script:ghRun['30'] = $passedCandidate
   $script:ghCalls.Clear()
   Expect ((Invoke-ReleaseRun $sha 'main' 'v9.9.9' 'candidate' @{ nightly_run = '10' }) -eq 30) 'a candidate that passed on this commit is used again (its title and branch, not the assets run)'
   Expect (-not ($script:ghCalls | Where-Object { $_ -like 'workflow run*' })) 'and nothing is started'
   # None: it is started with the stage's inputs, found, and waited for.
   $script:ghRuns['release.yml'] = @()
-  $script:onDispatch = { $script:ghRuns['release.yml'] = @(& $rel 32 'queued' '' 'Release v9.9.9, candidate' 'main') }
+  $script:onDispatch = { $script:ghRuns['release.yml'] = @(& $rel 32 'queued' '' (& $T 'v9.9.9' 'candidate' '10' 'v9.9.8') 'main') }
   $script:views = 0
   $script:ghRun['32'] = { $script:views++; if ($script:views -lt 2) { [pscustomobject]@{ status = 'in_progress'; conclusion = ''; url = 'r32'; attempt = 1; headSha = $sha; jobs = @() } } else { [pscustomobject]@{ status = 'completed'; conclusion = 'success'; url = 'r32'; attempt = 1; headSha = $sha; jobs = @((& $newJob 'Candidate' 'success')) } } }
   $script:ghCalls.Clear()
@@ -211,7 +225,7 @@ try {
   Expect (@($script:ghCalls | Where-Object { $_ -eq 'workflow run release.yml -R StayArrwhile/StayArrwhile --ref main -f version=v9.9.9 -f stage=candidate -f nightly_run=10 -f previous=v9.9.8' }).Count -eq 1) 'started on main, with the version, the stage, the Nightly and the previous release'
   $script:onDispatch = $null
   # A failed one stops the release with its link and what to do; it isn't started over.
-  $script:ghRuns['release.yml'] = @(& $rel 33 'completed' 'failure' 'Release v9.9.9, assets' 'v9.9.9')
+  $script:ghRuns['release.yml'] = @(& $rel 33 'completed' 'failure' (& $T 'v9.9.9' 'assets' '' '') 'v9.9.9')
   $script:ghRun['33'] = [pscustomobject]@{ status = 'completed'; conclusion = 'failure'; url = 'r33'; attempt = 1; headSha = $sha; jobs = @((& $newJob 'Assets' 'failure')) }
   $script:ghCalls.Clear()
   Expect-Throw { Invoke-ReleaseRun $sha 'v9.9.9' 'v9.9.9' 'assets' @{} 'release the next patch' } 'r33[\s\S]*release the next patch[\s\S]*Re-run failed jobs' 'a failed run: its link, the fix, and Re-run failed jobs'
@@ -224,23 +238,36 @@ try {
 
   Write-Host 'Picking up after the tag: the candidate that passed before it, never a new one'
   $script:ghCalls.Clear()
-  $script:ghRuns['release.yml'] = @((& $rel 41 'completed' 'failure' 'Release v9.9.9, candidate' 'main'), (& $rel 40 'completed' 'success' 'Release v9.9.9, candidate' 'main'))
+  $script:ghRuns['release.yml'] = @((& $rel 41 'completed' 'failure' (& $T 'v9.9.9' 'candidate' '11' 'v9.9.8') 'main'), (& $rel 40 'completed' 'success' (& $T 'v9.9.9' 'candidate' '10' 'v9.9.8') 'main'))
   $script:ghRun['41'] = [pscustomobject]@{ status = 'completed'; conclusion = 'failure'; url = 'r41'; attempt = 1; headSha = $sha; jobs = @((& $newJob 'Candidate' 'failure')) }
   $script:ghRun['40'] = [pscustomobject]@{ status = 'completed'; conclusion = 'success'; url = 'r40'; attempt = 1; headSha = $sha; jobs = @((& $newJob 'Candidate' 'success')) }
   Expect ((Get-PassedReleaseRun $sha 'main' 'v9.9.9' 'candidate') -eq 40) 'the candidate that passed on this commit is found, past a later one that failed'
   Expect (-not ($script:ghCalls | Where-Object { $_ -like 'workflow run*' })) 'and nothing is started'
   foreach ($case in @(
       @{ What = 'none at all'; Runs = @(); Run = $null },
-      @{ What = 'only a failed one'; Runs = @(& $rel 41 'completed' 'failure' 'Release v9.9.9, candidate' 'main'); Run = $null },
-      @{ What = 'one still running'; Runs = @(& $rel 42 'in_progress' '' 'Release v9.9.9, candidate' 'main'); Run = $null },
-      @{ What = 'one on a work branch'; Runs = @(& $rel 43 'completed' 'success' 'Release v9.9.9, candidate' 'work/x'); Run = $null },
-      @{ What = 'another version''s'; Runs = @(& $rel 44 'completed' 'success' 'Release v9.9.8, candidate' 'main'); Run = $null },
-      @{ What = 'one whose Candidate job was skipped'; Runs = @(& $rel 45 'completed' 'success' 'Release v9.9.9, candidate' 'main'); Run = [pscustomobject]@{ status = 'completed'; conclusion = 'success'; url = 'r45'; attempt = 1; headSha = $sha; jobs = @((& $newJob 'Candidate' 'skipped')) } },
-      @{ What = 'one that built another commit'; Runs = @(& $rel 46 'completed' 'success' 'Release v9.9.9, candidate' 'main'); Run = [pscustomobject]@{ status = 'completed'; conclusion = 'success'; url = 'r46'; attempt = 1; headSha = ('b' * 40); jobs = @((& $newJob 'Candidate' 'success')) } })) {
+      @{ What = 'only a failed one'; Runs = @(& $rel 41 'completed' 'failure' (& $T 'v9.9.9' 'candidate' '10' 'v9.9.8') 'main'); Run = $null },
+      @{ What = 'one still running'; Runs = @(& $rel 42 'in_progress' '' (& $T 'v9.9.9' 'candidate' '10' 'v9.9.8') 'main'); Run = $null },
+      @{ What = 'one on a work branch'; Runs = @(& $rel 43 'completed' 'success' (& $T 'v9.9.9' 'candidate' '10' 'v9.9.8') 'work/x'); Run = $null },
+      @{ What = 'another version''s'; Runs = @(& $rel 44 'completed' 'success' (& $T 'v9.9.8' 'candidate' '10' 'v9.9.7') 'main'); Run = $null },
+      @{ What = 'one whose Candidate job was skipped'; Runs = @(& $rel 45 'completed' 'success' (& $T 'v9.9.9' 'candidate' '10' 'v9.9.8') 'main'); Run = [pscustomobject]@{ status = 'completed'; conclusion = 'success'; url = 'r45'; attempt = 1; headSha = $sha; jobs = @((& $newJob 'Candidate' 'skipped')) } },
+      @{ What = 'one that built another commit'; Runs = @(& $rel 46 'completed' 'success' (& $T 'v9.9.9' 'candidate' '10' 'v9.9.8') 'main'); Run = [pscustomobject]@{ status = 'completed'; conclusion = 'success'; url = 'r46'; attempt = 1; headSha = ('b' * 40); jobs = @((& $newJob 'Candidate' 'success')) } })) {
     $script:ghRuns['release.yml'] = $case.Runs
     if ($case.Run) { $script:ghRun["$($case.Runs[0].databaseId)"] = $case.Run }
     Expect ((Get-PassedReleaseRun $sha 'main' 'v9.9.9' 'candidate') -eq 0) "$($case.What): none passed (the release stops)"
   }
+
+  Write-Host 'A run started with other inputs is never taken for this one'
+  Expect ((Get-ReleaseRunTitle 'v9.9.9' 'candidate' @{ nightly_run = '10'; previous = 'v9.9.8' }) -eq 'Release v9.9.9, candidate (nightly 10, previous v9.9.8)') 'its name says its inputs, as release.yml''s run-name writes them'
+  Expect ((Get-ReleaseRunTitle 'v9.9.9-rehearsal' 'rehearsal' @{}) -eq 'Release v9.9.9-rehearsal, rehearsal (nightly none, previous default)') 'and says when it had none'
+  # A failed run started by hand with another Nightly: not this release's, so it doesn't stop it; one is started.
+  $script:ghRuns['release.yml'] = @(& $rel 50 'completed' 'failure' (& $T 'v9.9.9' 'candidate' '9' 'v9.9.8') 'main')
+  $script:ghRun['50'] = [pscustomobject]@{ status = 'completed'; conclusion = 'failure'; url = 'r50'; attempt = 1; headSha = $sha; jobs = @((& $newJob 'Candidate' 'failure')) }
+  $script:onDispatch = { $script:ghRuns['release.yml'] = @((& $rel 51 'queued' '' (& $T 'v9.9.9' 'candidate' '10' 'v9.9.8') 'main'), (& $rel 50 'completed' 'failure' (& $T 'v9.9.9' 'candidate' '9' 'v9.9.8') 'main')) }
+  $script:ghRun['51'] = [pscustomobject]@{ status = 'completed'; conclusion = 'success'; url = 'r51'; attempt = 1; headSha = $sha; jobs = @((& $newJob 'Candidate' 'success')) }
+  $script:ghCalls.Clear()
+  Expect ((Invoke-ReleaseRun $sha 'main' 'v9.9.9' 'candidate' @{ nightly_run = '10'; previous = 'v9.9.8' }) -eq 51) 'a failed run with other inputs: a new one is started and used'
+  Expect (@($script:ghCalls | Where-Object { $_ -like 'workflow run release.yml*' }).Count -eq 1) 'started once'
+  $script:onDispatch = $null
 
   Write-Host 'The previous release, also when the tag is already on HEAD'
   $git = Join-Path $tmp 'git'
@@ -255,6 +282,30 @@ try {
     $null = Quiet { git -C $git tag v9.9.9 }
     Expect ((Get-PreviousTag 'v9.9.9') -eq 'v9.9.8') 'picking up after the tag was pushed: still the one before, not the tag itself'
   } finally { $repo = $savedRepo }
+
+  Write-Host 'The previous release: the newest with a published release, passing over one given up'
+  $git2 = Join-Path $tmp 'git2'
+  New-Item -ItemType Directory -Path $git2 | Out-Null
+  $savedRepo = $repo
+  try {
+    $repo = $git2
+    $null = Quiet { git -C $git2 init -q }
+    $commits = @{}
+    foreach ($t in @('v1.0.0', 'v1.0.1', 'v1.0.2', 'v1.0.3')) {
+      $null = Quiet { git -C $git2 -c user.name=t -c user.email=t@test.invalid commit -q --allow-empty -m $t }
+      $null = Quiet { git -C $git2 tag $t }
+      $commits[$t] = Git-Out rev-parse HEAD
+    }
+    $null = Quiet { git -C $git2 -c user.name=t -c user.email=t@test.invalid commit -q --allow-empty -m next }
+    $published = [pscustomobject]@{ isDraft = $false; assets = @() }
+    $script:ghReleases = @{ 'v1.0.0' = $published; 'v1.0.1' = $published; 'v1.0.2' = $null; 'v1.0.3' = [pscustomobject]@{ isDraft = $true; assets = @() } }
+    Expect ((Get-PreviousRelease 'v1.0.4') -eq 'v1.0.1') 'v1.0.3 (a draft) and v1.0.2 (no release: given up after its tag) are passed over'
+    Expect ((Get-PreviousRelease 'v1.0.3' $commits['v1.0.3']) -eq 'v1.0.1') 'from the release commit itself, not HEAD (picking up after main moved on)'
+    $script:ghReleases['v1.0.2'] = $published
+    Expect ((Get-PreviousRelease 'v1.0.4') -eq 'v1.0.2') 'published after all: it counts'
+    $script:ghReleases = @{ 'v1.0.0' = $null; 'v1.0.1' = $null; 'v1.0.2' = $null; 'v1.0.3' = $null }
+    Expect ((Get-PreviousRelease 'v1.0.4') -eq '') 'none published: none (the release says to pass -Previous)'
+  } finally { $repo = $savedRepo; $script:ghReleases = $null }
 
   Write-Host 'Did the tag land? The remote says, not git push'
   $bare = Join-Path $tmp 'remote.git'
@@ -272,6 +323,9 @@ try {
     Expect ((Get-RemoteTagState 'v9.9.7' $head) -eq 'yes') 'an annotated tag on this commit: yes (its peeled commit)'
     $null = Quiet { git -C $git push -q test-remote refs/tags/v9.9.8 }
     Expect ((Get-RemoteTagState 'v9.9.8' $head) -eq 'other') 'on another commit: other'
+    $t8 = Get-RemoteTag 'v9.9.8'
+    Expect ($t8.State -eq 'yes' -and $t8.Commit -eq (Git-Out rev-parse 'v9.9.8^{commit}')) 'and which commit it names (picking up after main moved on reads it)'
+    Expect ((Get-RemoteTag 'v9.9.5').State -eq 'no') 'a tag not there: no'
     $Remote = 'nowhere'
     $null = Quiet { git -C $git remote add nowhere (Join-Path $tmp 'missing.git') }
     Expect ((Get-RemoteTagState 'v9.9.7' $head) -eq 'unknown') 'a remote that can''t be asked: unknown (kept as maybe pushed)'
@@ -298,6 +352,67 @@ try {
     Expect ((Get-RegistryDigest 'ghcr.io/stayarrwhile/stayarrwhile' 'missing') -eq '') 'a tag it can''t read: empty (the release says what to check)'
   } finally {
     Remove-Item Function:\Invoke-RestMethod, Function:\Invoke-WebRequest
+  }
+
+  Write-Host 'Before the tag: Images will publish it, and anyone can read both registries'
+  $script:ghVariable = 'true'
+  Expect ((Get-PublishImagesWhy) -eq '') 'PUBLISH_IMAGES true: nothing to say'
+  $script:ghVariable = 'false'
+  Expect ((Get-PublishImagesWhy) -match "is 'false', not true") 'false: it says so'
+  $script:ghVariable = $null
+  Expect ((Get-PublishImagesWhy) -match "couldn't read the repo variable") 'unreadable: it says so'
+  # The registries, from stand-ins: the token, the tag's manifest, Docker Hub's API (an error's message is its status here).
+  $script:http = @{}
+  function Get-HttpStatus($err) { return [int]"$($err.Exception.Message)" }
+  function Invoke-RestMethod { param($Uri, [switch]$UseBasicParsing, $TimeoutSec) $c = $script:http['token']; if ($c -and $c -ne 200) { throw "$c" }; return [pscustomobject]@{ token = 't' } }
+  function Invoke-WebRequest {
+    param($Uri, $Method, $Headers, [switch]$UseBasicParsing, $TimeoutSec)
+    $c = if ($Uri -like 'https://hub.docker.com/*') { $script:http['hubapi'] } else { $script:http['head'] }
+    if ($c -ne 200) { throw "$c" }
+    return [pscustomobject]@{ StatusCode = 200 }
+  }
+  try {
+    $hubRepo = 'docker.io/stayarrwhile/stayarrwhile'
+    $ghcrRepo = 'ghcr.io/stayarrwhile/stayarrwhile'
+    foreach ($case in @(
+        @{ Http = @{ head = 404 }; Repo = $hubRepo; Want = 'missing'; What = 'the repository answers anyone, no such tag yet' },
+        @{ Http = @{ head = 200 }; Repo = $hubRepo; Want = 'present'; What = 'the tag is there already' },
+        @{ Http = @{ head = 401; hubapi = 404 }; Repo = $hubRepo; Want = 'absent'; What = 'Docker Hub refuses (401), and its API has no such repository: the first publish' },
+        @{ Http = @{ head = 401; hubapi = 200 }; Repo = $hubRepo; Want = 'unreadable'; Why = 'make it public'; What = 'Docker Hub refuses, and its API has the repository: private' },
+        @{ Http = @{ head = 500 }; Repo = $hubRepo; Want = 'unreadable'; Why = 'answered 500'; What = 'a registry that errs' })) {
+      $script:http = $case.Http
+      $s = Get-RegistryReadState $case.Repo 'v9.9.9'
+      Expect ($s.State -eq $case.Want -and (-not $case.Why -or $s.Why -match $case.Why)) "$($case.What): $($s.State) $($s.Why)"
+    }
+    $script:http = @{ token = 403 }
+    $script:ghApi = @{ 'orgs/stayarrwhile' = @{ Code = 0; Text = '{}' } }
+    Expect ((Get-RegistryReadState $ghcrRepo 'v9.9.9').State -eq 'absent') 'ghcr.io refuses (403), and GitHub has no such package: the first publish'
+    $script:ghApi['orgs/stayarrwhile/packages/container/stayarrwhile'] = @{ Code = 0; Text = '{}' }
+    Expect ((Get-RegistryReadState $ghcrRepo 'v9.9.9').Why -match 'make it public') 'the package is there, but private: unreadable, make it public'
+    $script:ghApi['orgs/stayarrwhile/packages/container/stayarrwhile'] = @{ Code = 1; Text = 'gh: You need at least read:packages scope to list packages. (HTTP 403)' }
+    Expect ((Get-RegistryReadState $ghcrRepo 'v9.9.9').Why -match 'gh auth refresh -h github.com -s read:packages') 'gh may not read packages: unreadable, and how to let it'
+    $script:ghApi = @{}
+    Expect ((Get-RegistryReadState $ghcrRepo 'v9.9.9').State -eq 'unreadable') 'no organisation to ask about: unreadable (never taken for absent)'
+    # The whole check: plain-words stops before the tag; a rehearsal only says so.
+    $script:ghVariable = 'false'
+    $script:http = @{ head = 404 }
+    Expect-Throw { Test-PublishReady 'v9.9.9' } "PUBLISH_IMAGES is 'false'" 'PUBLISH_IMAGES false: the release stops before the tag'
+    $script:ghVariable = 'true'
+    $script:http = @{ head = 200 }
+    Expect-Throw { Test-PublishReady 'v9.9.9' } 'already has v9\.9\.9' 'a registry already has the version: it stops'
+    $script:http = @{ head = 500 }
+    Expect-Throw { Test-PublishReady 'v9.9.9' } "can't be read as anyone would read it" 'a registry that can''t be read: it stops'
+    $script:http = @{ head = 404 }
+    $script:passed.Clear()
+    Test-PublishReady 'v9.9.9'
+    Expect ($script:passed.Count -eq 3) 'PUBLISH_IMAGES true and both registries readable: three checks pass'
+    $script:ghVariable = 'false'
+    Test-PublishReady 'v9.9.9' -Report
+    Expect $true 'a rehearsal reports, and goes on'
+  } finally {
+    Remove-Item Function:\Invoke-RestMethod, Function:\Invoke-WebRequest, Function:\Get-HttpStatus
+    $script:ghVariable = $null
+    $script:ghApi = @{}
   }
 
   Write-Host 'The image check people are shown'

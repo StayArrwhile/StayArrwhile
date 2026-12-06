@@ -17,8 +17,10 @@
   The release, in order (docs\releasing.md has the detail):
 
     1. Checks: gh, Docker (for the signing), a clean tree, main equal to the
-       remote, the version and notes, a new tag, the previous release, the
-       private folder.
+       remote, the version and notes, a new tag, the previous release (the
+       newest with a published release), the private folder; and before a
+       new tag, the repo variable PUBLISH_IMAGES true and both registries
+       readable by anyone (or, their own APIs say, not there yet).
     2. The secret scan of the commits since the previous release, and the
        owner's details for the privacy check.
     3. CI on GitHub for exactly this commit: CI's own run (Quick and Full)
@@ -50,7 +52,8 @@
   If anything fails before the tag is pushed, nothing was published: fix the
   cause and run it again. After the push the tag stays (tags can't be moved
   or deleted), and so do the files in dist\: run the same command again and
-  it picks up from the tag, reusing the runs that passed and finishing a
+  it picks up from the tag (at the tag's own commit, if main has moved on
+  past it), using the candidate that passed before the tag and finishing a
   draft an earlier run left half made.
 
 .PARAMETER Version
@@ -107,6 +110,7 @@ $started = Get-Date
 . (Join-Path $PSScriptRoot 'security/bundle-pii.ps1')
 . (Join-Path $PSScriptRoot 'release/github.ps1')
 . (Join-Path $PSScriptRoot 'release/assets.ps1')
+. (Join-Path $PSScriptRoot 'release/before-tag.ps1')
 . (Join-Path $PSScriptRoot 'release/prepare.ps1')
 
 # What this run creates, for the clean-up. Nothing is built here: a temp
@@ -149,11 +153,14 @@ try {
 
   # 1. Checks.
   Step '1. Checks'
-  $null = Quiet { gh auth status }
-  Check ($LASTEXITCODE -eq 0) 'gh is signed in to GitHub' 'Run gh auth login, then this again.'
+  # Each program asked for first: one that isn't installed leaves $LASTEXITCODE as an older command left it.
+  $ok = Test-Program 'gh'
+  if ($ok) { $null = Quiet { gh auth status }; $ok = ($LASTEXITCODE -eq 0) }
+  Check $ok 'gh is signed in to GitHub' 'Install gh (https://cli.github.com) and run gh auth login, then this again.'
   if (-not $SkipSigning) {
-    $null = Quiet { docker info }
-    Check ($LASTEXITCODE -eq 0) 'Docker is running, for the signing step (cosign, in a container with no network)' 'Start Docker Desktop and run this again. Nothing is built here; only the signing uses it.'
+    $ok = Test-Program 'docker'
+    if ($ok) { $null = Quiet { docker info }; $ok = ($LASTEXITCODE -eq 0) }
+    Check $ok 'Docker is running, for the signing step (cosign, in a container with no network)' 'Start Docker Desktop and run this again. Nothing is built here; only the signing uses it.'
   }
   $dirty = Git-Out status --porcelain
   Check (-not $dirty) 'The working tree is clean' "Commit or remove these first:`n$dirty"
@@ -170,10 +177,18 @@ try {
     Check ($branch -eq 'main') 'HEAD is on main' 'Switch to main, after the release''s pull request merged (tools\release.ps1 -Prepare).'
     $remoteHead = Git-Out rev-parse "$Remote/main"
     Check ($head -eq $remoteHead) "main matches $Remote/main" "Local main is $short, $Remote/main is $($remoteHead.Substring(0,7)). Pull first."
-    $tagState = Get-RemoteTagState $tag $head
-    if ($tagState -eq 'unknown') { Stop-Release "Couldn't ask $Remote whether the tag $tag is there." 'Check the network and gh auth status, then run this again.' }
-    if ($tagState -eq 'other') { Stop-Release "The tag $tag is already on $Remote, on another commit." 'A version is released once. Release the next patch instead.' }
-    if ($tagState -eq 'yes') {
+    $remoteTag = Get-RemoteTag $tag
+    if ($remoteTag.State -eq 'unknown') { Stop-Release "Couldn't ask $Remote whether the tag $tag is there." 'Check the network and gh auth status, then run this again.' }
+    if ($remoteTag.State -eq 'yes') {
+      if ($remoteTag.Commit -ne $head) {
+        # main has moved on since the tag was pushed: picked up at the tag's
+        # own commit, as long as main holds it. Everything below reads that commit.
+        $null = Quiet { git -C $repo merge-base --is-ancestor $remoteTag.Commit "$Remote/main" }
+        if ($LASTEXITCODE -ne 0) { Stop-Release "The tag $tag is already on $Remote, on $($remoteTag.Commit.Substring(0,7)), which main doesn't hold." 'A version is released once. Release the next patch instead.' }
+        $head = $remoteTag.Commit
+        $short = $head.Substring(0, 7)
+        Say "main has moved on since the tag was pushed: picking up at the tag's commit, $short (main holds it)."
+      }
       $releaseState = Get-ReleaseState $tag
       if ($releaseState -eq 'published') { Stop-Release "$tag is already released." 'A version is released once. Release the next patch instead.' }
       if ($releaseState -eq 'unknown') { Stop-Release "Couldn't ask GitHub whether $tag has a release." 'Check gh auth status, then run this again.' }
@@ -187,13 +202,23 @@ try {
     $null = Quiet { git -C $repo rev-parse -q --verify "refs/tags/$tag" }
     Check ($LASTEXITCODE -ne 0) "The tag $tag is new here" "It already exists. Remove a leftover with: git tag -d $tag"
   }
-  Check ((Get-Content (Join-Path $repo 'Makefile') -Raw) -match "(?m)^RELEASE\s*:=\s*$([regex]::Escape($Version))\s*$") "Makefile says RELEASE := $Version" 'Run -Prepare: the version goes in through the release''s pull request.'
-  Check ((Get-Content (Join-Path $repo 'deploy/Dockerfile') -Raw) -notmatch ('ARG VERSION=(?!' + [regex]::Escape($Version) + '\s)')) "deploy\Dockerfile's VERSION defaults say $Version"
-  Check ([bool]((Get-Content (Join-Path $repo 'internal/api/openapi.yaml') -TotalCount 12) -match "^\s*version:\s*`"?$([regex]::Escape($plain))`"?\s*$")) "The API description says version $plain"
-  $notes = Join-Path $repo "release/$Version/notes.md"
-  foreach ($n in @("docs/release-notes-$plain.md", "release/$Version/notes.md")) { Check (Test-Path (Join-Path $repo $n)) "$n exists" }
-  if (-not $Previous) { $Previous = Get-PreviousTag $tag }
-  Check ([bool]$Previous -and $Previous -ne $tag) "The previous release is $Previous"
+  # The release commit's own files: main may have moved on past it (picking up after the tag).
+  $at = { param($path) (@(Quiet { git -C $repo show "${head}:$path" }) -join "`n") }
+  Check ((& $at 'Makefile') -match "(?m)^RELEASE\s*:=\s*$([regex]::Escape($Version))\s*$") "Makefile says RELEASE := $Version" 'Run -Prepare: the version goes in through the release''s pull request.'
+  Check ((& $at 'deploy/Dockerfile') -notmatch ('ARG VERSION=(?!' + [regex]::Escape($Version) + '\s)')) "deploy\Dockerfile's VERSION defaults say $Version"
+  Check ([bool](@((& $at 'internal/api/openapi.yaml') -split "`n" | Select-Object -First 12) -match "^\s*version:\s*`"?$([regex]::Escape($plain))`"?\s*$")) "The API description says version $plain"
+  foreach ($n in @("docs/release-notes-$plain.md", "release/$Version/notes.md")) {
+    $null = Quiet { git -C $repo cat-file -e "${head}:$n" }
+    Check ($LASTEXITCODE -eq 0) "$n exists"
+  }
+  if (-not $Previous) { $Previous = Get-PreviousRelease $tag $head }
+  Check ([bool]$Previous -and $Previous -ne $tag) "The previous release is $Previous (the newest with a published release)" 'No earlier version has a published release here: pass -Previous.'
+  if (-not $Rehearse -and -not $resume) {
+    # Before the tag, which can't be taken back: Images will publish it, where anyone can read it.
+    Test-PublishReady $tag
+  } elseif ($Rehearse) {
+    Test-PublishReady $Version -Report
+  }
   $mainRoot = Main-Checkout
   $private = Resolve-PrivateDir $PrivateDir $mainRoot
   Passed "The private folder is $private"
@@ -201,6 +226,9 @@ try {
   New-Item -ItemType Directory -Force -Path $created.Temp | Out-Null
   $outDir = if ($Rehearse) { Join-Path $created.Temp 'dist' } else { Join-Path $mainRoot 'dist' }
   New-Item -ItemType Directory -Force -Path $outDir | Out-Null
+  # The release's notes as its commit has them, for the draft.
+  $notes = Join-Path $created.Temp 'notes.md'
+  [IO.File]::WriteAllText($notes, (& $at "release/$Version/notes.md") + "`n", (New-Object Text.UTF8Encoding $false))
 
   # 2. Secrets and the owner's details (before anything is tagged).
   Step "2. The secret scan of the commits since $Previous"
@@ -209,7 +237,7 @@ try {
     if (-not $Rehearse) { Stop-Release 'No keys were found to scan for.' "Expected secrets.txt or .dev\tmdb.key in $private. If there are none, create an empty secrets.txt there to say so." }
     Say 'No secrets.txt or .dev\tmdb.key in the private folder: nothing to scan for.'
   } else {
-    $hits = Find-SecretsInCommits "$Previous..HEAD" $secrets $created.Temp
+    $hits = Find-SecretsInCommits "$Previous..$head" $secrets $created.Temp
     if ($hits.Count -gt 0) { Stop-Release "A key from the secrets files is in the new commits: $($hits -join '; ')." 'Do not push. Remove it from history and change that key.' }
     Passed "None of the $($secrets.Count) keys is in the $($script:scannedCommits) commits since $Previous"
   }

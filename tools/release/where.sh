@@ -20,8 +20,24 @@ fail() {
   exit 1
 }
 
-echo "$VERSION" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z][0-9A-Za-z.-]*)?$' ||
+# The whole value, not a line of it: grep reads lines, so one with a newline
+# in it could pass on its first line alone.
+nl='
+'
+case "$VERSION" in
+  *"$nl"*) fail "The version is one line, like v0.4.5." ;;
+esac
+printf '%s\n' "$VERSION" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z][0-9A-Za-z.-]*)?$' ||
   fail "\"$VERSION\" isn't a version like v0.4.5."
+previous=${PREVIOUS:-}
+case "$previous" in
+  '') ;;
+  *"$nl"*) fail "previous is one line, like v0.4.4." ;;
+  *)
+    printf '%s\n' "$previous" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z][0-9A-Za-z.-]*)?$' ||
+      fail "previous is a release's tag, like v0.4.4, not \"$previous\"."
+    ;;
+esac
 case "$NIGHTLY_RUN" in
   '') ;;
   *[!0-9]*) fail "nightly_run is a run's number (Actions, Nightly, the run's link), not \"$NIGHTLY_RUN\"." ;;

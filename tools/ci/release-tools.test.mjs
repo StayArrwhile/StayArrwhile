@@ -18,7 +18,7 @@ const read = (p) => readFileSync(file(p), 'utf8').replaceAll('\r\n', '\n')
 const shell = ['pwsh', 'powershell'].find((s) => spawnSync(s, ['-NoProfile', '-Command', '$PSVersionTable.PSVersion.Major'], { encoding: 'utf8' }).status === 0)
 
 // The release command and what it dot-sources: everything that runs on the release PC.
-const LOCAL = ['tools/release.ps1', 'tools/release/common.ps1', 'tools/release/github.ps1', 'tools/release/assets.ps1', 'tools/release/prepare.ps1']
+const LOCAL = ['tools/release.ps1', 'tools/release/common.ps1', 'tools/release/github.ps1', 'tools/release/assets.ps1', 'tools/release/before-tag.ps1', 'tools/release/prepare.ps1']
 // What runs on GitHub's runners.
 const RUNNER = ['tools/release/build.ps1', 'tools/release/checks.ps1']
 
@@ -82,9 +82,10 @@ test('release.yml: the runners do the work, read no secret, write nothing; the P
   assert.match(yml, /run: sh tools\/release\/where\.sh candidate/)
   assert.match(yml, /run: sh tools\/release\/where\.sh assets/)
   // The names release.ps1 looks for: the run's title, its jobs, its artifacts.
-  assert.match(yml, /^run-name: Release \$\{\{ inputs\.version \}\}, \$\{\{ inputs\.stage \}\}$/m)
+  // Its name says its inputs too, so a run started with others is never taken for the release's.
+  assert.match(yml, /^run-name: Release \$\{\{ inputs\.version \}\}, \$\{\{ inputs\.stage \}\} \(nightly \$\{\{ inputs\.nightly_run \|\| 'none' \}\}, previous \$\{\{ inputs\.previous \|\| 'default' \}\}\)$/m)
   const github = read('tools/release/github.ps1')
-  assert.match(github, /\$title = "Release \$version, \$stage"/)
+  assert.match(github, /return "Release \$version, \$stage \(nightly \$nightly, previous \$previous\)"/)
   assert.match(github, /\$script:ReleaseJobs = @\{ candidate = 'Candidate'; assets = 'Assets' \}/)
   assert.match(yml, /^ {2}candidate:\n {4}name: Candidate$/m)
   assert.match(yml, /^ {2}assets:\n {4}name: Assets$/m)
@@ -208,4 +209,36 @@ test('where.sh lets each stage run only where it belongs', { skip: spawnSync('sh
   no({ VERSION: 'v0.4.5-rehearsal', STAGE: 'candidate', REF: 'refs/heads/main', NIGHTLY_RUN: '123' }, 'candidate', /a rehearsal's version/)
   no({ VERSION: 'v0.4.5', STAGE: 'assets', REF: 'refs/tags/v0.4.5', NIGHTLY_RUN: '12; rm' }, 'assets', /a run's number/)
   no({ VERSION: '0.4.5', STAGE: 'rehearsal', REF: 'refs/heads/x' }, 'assets', /isn't a version/)
+  // The whole value: a second line can't ride on a good first one.
+  no({ VERSION: 'v0.4.5-rehearsal\nx', STAGE: 'rehearsal', REF: 'refs/heads/x' }, 'assets', /one line/)
+  ok({ VERSION: 'v0.4.5-rehearsal', STAGE: 'rehearsal', REF: 'refs/heads/x', PREVIOUS: 'v0.4.4' }, 'assets')
+  no({ VERSION: 'v0.4.5-rehearsal', STAGE: 'rehearsal', REF: 'refs/heads/x', PREVIOUS: 'v0.4.4\nx' }, 'assets', /one line/)
+  no({ VERSION: 'v0.4.5-rehearsal', STAGE: 'rehearsal', REF: 'refs/heads/x', PREVIOUS: '$(id)' }, 'assets', /a release's tag/)
+})
+
+test("before the tag, which can't be taken back: Images will publish it, where anyone can read it", () => {
+  const release = read('tools/release.ps1')
+  const push = release.indexOf('git -C $repo push $Remote')
+  const ready = release.indexOf('    Test-PublishReady $tag\n')
+  assert.ok(ready > 0 && ready < push, 'Test-PublishReady runs before the push')
+  assert.match(release.slice(release.lastIndexOf('if (', ready), ready), /if \(-not \$Rehearse -and -not \$resume\) \{/)
+  assert.match(read('tools/release/before-tag.ps1'), /gh variable get PUBLISH_IMAGES/)
+  // Picking up after main moved on: at the tag's own commit, if main holds it; its files read from that commit.
+  assert.match(release, /merge-base --is-ancestor \$remoteTag\.Commit "\$Remote\/main"/)
+  assert.match(release, /\$head = \$remoteTag\.Commit/)
+  assert.match(release, /git -C \$repo show "\$\{head\}:\$path"/)
+  assert.doesNotMatch(release, /\$Previous\.\.HEAD|Get-Content \(Join-Path \$repo 'Makefile'\)/)
+})
+
+test("Windows PowerShell 5.1 runs the installer's, the release's and the privacy check's tests in CI", () => {
+  const ci = read('.github/workflows/ci.yml')
+  const job = ci.slice(ci.indexOf('\n  full-windows:'), ci.indexOf('\n  full-part:'))
+  assert.match(job, /runs-on: windows-latest/)
+  assert.ok(job.includes('shell: powershell\n        run: .\\tools\\ci\\windows-powershell.ps1'), 'Windows PowerShell 5.1 (shell: powershell) runs tools/ci/windows-powershell.ps1')
+  assert.match(ci, /needs: \[quick, quick-pc, changes, full-base, full-part, full-windows\]/)
+  const script = read('tools/ci/windows-powershell.ps1')
+  for (const t of ['deploy/windows/image-source.test.ps1', 'deploy/windows/compose-settings.test.ps1', 'tools/release/release.test.ps1', 'tools/security/bundle-pii.test.ps1']) {
+    assert.ok(script.includes(`'${t}'`), t)
+  }
+  assert.match(script, /Parser\]::ParseFile/)
 })
