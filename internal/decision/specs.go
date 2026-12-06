@@ -14,8 +14,9 @@ import (
 // Rejection codes. Permanent ones first (DECISION-ENGINE §5).
 const (
 	CodeUnknownItem = "unknown_item"
-	// CodeAmbiguousItem: it may be this title, or another of the same name;
-	// never taken by itself, but the owner may Override (item 158 Q-4).
+	// CodeAmbiguousItem: it may be this title, or another of the same name
+	// (an album's year that fits two, item 158 Q-4; a film name with no
+	// year); never taken by itself, but the owner may Override.
 	CodeAmbiguousItem     = "ambiguous_item"
 	CodeQualityNotAllowed = "quality_not_allowed"
 	CodeNotUpgrade        = "not_upgrade"
@@ -185,7 +186,7 @@ type spec struct {
 // specs run in this order; every one runs.
 var specs = []spec{
 	{CodeUnknownItem, true, checkIdentity},
-	{CodeAmbiguousItem, true, checkAlbumAmbiguity},
+	{CodeAmbiguousItem, true, checkAmbiguity},
 	{CodeQualityNotAllowed, true, checkQualityAllowed},
 	{CodeCutoffMet, true, checkCutoff},
 	{CodeNotUpgrade, true, checkUpgrade},
@@ -269,10 +270,33 @@ func checkIdentity(s *evalState) string {
 	if s.parsed.Year != 0 && it.Year != 0 && s.parsed.Year != it.Year {
 		return fmt.Sprintf("Wrong year: %d, the film is %s", s.parsed.Year, name)
 	}
-	// A name with no year can't tell same-titled films apart. An indexer's
-	// TMDB or IMDb id, checked above, settles it either way.
-	if s.parsed.Year == 0 {
-		return YearlessAmbiguity(it, s.parsed.Title)
+	return ""
+}
+
+// checkAmbiguity refuses a release that may be this title or another of
+// the same name: an album's year that fits two (checkAlbumAmbiguity), or a
+// film name with no year when the library or TMDB knows another film of
+// that title, or TMDB can't be asked. It's never taken by itself, but the
+// owner knows which it is, so Override takes it, as for an album. (It was
+// unknown_item, which nothing can override, even with TMDB down.)
+func checkAmbiguity(s *evalState) string {
+	if s.item.IsAlbum() {
+		return checkAlbumAmbiguity(s)
+	}
+	return checkFilmAmbiguity(s)
+}
+
+// checkFilmAmbiguity: a film name with no year can't tell same-titled films
+// apart. An indexer's TMDB or IMDb id settles it either way (checkIdentity),
+// and a name that isn't this film's is unknown_item, not this.
+func checkFilmAmbiguity(s *evalState) string {
+	it := s.item
+	if it.IsEpisode() || s.parsed.Year != 0 ||
+		(s.cand.TMDbID != 0 && it.TMDbID != 0) || (s.cand.IMDbID != "" && it.IMDbID != "") || checkIdentity(s) != "" {
+		return ""
+	}
+	if why := YearlessAmbiguity(it, s.parsed.Title); why != "" {
+		return why + ". Override takes it for this one"
 	}
 	return ""
 }

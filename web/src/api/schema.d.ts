@@ -3746,6 +3746,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/music/inbox": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The music inbox (#93), still being built; 404 unless switched on (STAYARR_MUSIC_INBOX=1) */
+        get: operations["listMusicInbox"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/music/inbox/look": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Look now; reads the inboxes and identifies their new albums on MusicBrainz, moving nothing */
+        post: operations["lookInMusicInbox"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/music/artists": {
         parameters: {
             query?: never;
@@ -8025,6 +8059,91 @@ export interface components {
              * @description Set when the artist is already in the library
              */
             artistId?: number;
+        };
+        InboxList: {
+            items: components["schemas"]["InboxItem"][];
+        };
+        /** @description One album in a music inbox (#93), a folder or the loose tracks of one album, and what a look found */
+        InboxItem: {
+            /** Format: int64 */
+            id: number;
+            /** Format: int64 */
+            rootFolderId: number;
+            /** @description The folder (for loose tracks, the folder they sit in) */
+            path: string;
+            name: string;
+            loose: boolean;
+            /** Format: int64 */
+            files: number;
+            /** Format: int64 */
+            size: number;
+            /**
+             * @description waiting: still being written, or a download client has it; had: the library has the album's files already
+             * @enum {string}
+             */
+            state: "new" | "waiting" | "sure" | "unsure" | "unknown" | "had" | "filing" | "filed" | "failed" | "ignored";
+            /** @description Why it is in this state */
+            note: string;
+            /** @description What its tags or folder name say */
+            artist: string;
+            album: string;
+            /** Format: int64 */
+            year: number;
+            /** @description tags, folder name, or MusicBrainz ids in the tags */
+            from: string;
+            /** @description Best first */
+            guesses: components["schemas"]["InboxGuess"][];
+            plan?: components["schemas"]["InboxPlan"];
+            /** Format: int64 */
+            foundAt: number;
+            /** Format: int64 */
+            lookedAt: number;
+        };
+        InboxGuess: {
+            artistMbid: string;
+            artist: string;
+            groupMbid: string;
+            album: string;
+            year: number;
+            /** @description The edition the files fit best */
+            releaseMbid: string;
+            release: string;
+            /** @description The import's own match, 0–100 */
+            confidence: number;
+            matched: number;
+            tracks: number;
+            /** @description An import would go ahead on its own */
+            clears: boolean;
+            compilation: boolean;
+            /** @description "10 of 12 tracks match …" */
+            why: string;
+        };
+        /** @description Where each file would go, as its best guess; nothing is moved by a look */
+        InboxPlan: {
+            artistMbid: string;
+            artist: string;
+            artistFolder: string;
+            newArtist: boolean;
+            groupMbid: string;
+            album: string;
+            year: number;
+            releaseMbid: string;
+            release: string;
+            moves: components["schemas"]["InboxMove"][];
+            /** @description Audio files that match no track; they stay in the inbox */
+            left: string[];
+            tracks: number;
+            /** @description The files cover every track of the edition (only then is the album followed) */
+            complete: boolean;
+            /** @description Why it can't be filed as planned */
+            problems: string[];
+        };
+        InboxMove: {
+            from: string;
+            to: string;
+            disc: number;
+            track: number;
+            title: string;
         };
         ArtistRow: {
             /** Format: int64 */
@@ -14701,6 +14820,48 @@ export interface operations {
                 };
             };
             502: components["responses"]["Problem"];
+        };
+    };
+    listMusicInbox: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Every album found in the music root folders' inboxes, with what a look found */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InboxList"];
+                };
+            };
+            404: components["responses"]["Problem"];
+        };
+    };
+    lookInMusicInbox: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Queued */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Job"];
+                };
+            };
+            404: components["responses"]["Problem"];
         };
     };
     listArtists: {

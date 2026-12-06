@@ -28,6 +28,7 @@ import (
 	"github.com/stayarrwhile/stayarrwhile/internal/decision"
 	"github.com/stayarrwhile/stayarrwhile/internal/downloads"
 	"github.com/stayarrwhile/stayarrwhile/internal/events"
+	"github.com/stayarrwhile/stayarrwhile/internal/fsx"
 	"github.com/stayarrwhile/stayarrwhile/internal/itemlock"
 	"github.com/stayarrwhile/stayarrwhile/internal/library"
 	"github.com/stayarrwhile/stayarrwhile/internal/mediainfo"
@@ -102,7 +103,8 @@ type Importer struct {
 
 	// Link hardlinks (tests replace it to simulate cross-device errors).
 	Link func(oldname, newname string) error
-	// Rename moves within a filesystem.
+	// Rename moves within a filesystem, never replacing what is at the
+	// destination (fsx.RenameNoReplace; tests replace it).
 	Rename func(oldpath, newpath string) error
 	// Copy copies and verifies a file, reporting the bytes written so far.
 	Copy func(src, dst string, progress func(int64)) error
@@ -167,7 +169,7 @@ func (im *Importer) defaults() {
 		im.Link = os.Link
 	}
 	if im.Rename == nil {
-		im.Rename = os.Rename
+		im.Rename = fsx.RenameNoReplace
 	}
 	if im.Copy == nil {
 		im.Copy = copyVerified
@@ -448,9 +450,9 @@ func (im *Importer) importFilm(ctx context.Context, d dbgen.Download, o Options)
 				Choices: []Choice{{Action: "import_anyway", Label: "Import anyway", Primary: true}, {Action: "blocklist_search", Label: "Block and search again"},
 					{Action: "inspect", Label: "Inspect files"}}}
 		}
-		// Neither the file nor the release names a year: the same question
-		// a grab asks, for one grabbed before it was asked (item 149).
-		if parsed.Year == 0 && parser.ParseFilm(d.Title).Year == 0 {
+		// Neither names a year: a grab's question, for one grabbed before it was asked (item 149);
+		// one grabbed with Override despite it (ambiguous_item) was answered by the owner.
+		if parsed.Year == 0 && parser.ParseFilm(d.Title).Year == 0 && !grabbed.Has(decision.CodeAmbiguousItem) {
 			if why := decision.YearlessAmbiguity(item, parsed.Title); why != "" {
 				return &Blocked{Code: "name_mismatch", Title: "Import blocked: can't tell which film this is",
 					Detail: fmt.Sprintf("%s. If it's %s (%d), import it anyway.", why, film.Title, film.Year),
@@ -1062,36 +1064,6 @@ func (c *countingWriter) Write(p []byte) (int, error) {
 	c.n += int64(n)
 	c.report(c.n)
 	return n, err
-}
-
-// recycle moves p into the recycle bin, keeping the film folder name, and
-// returns where it went. Names never collide: a timestamp is added.
-func (im *Importer) recycle(mm settings.MediaManagement, folder, p string) (string, error) {
-	bin := filepath.FromSlash(mm.RecycleBin)
-	if bin == "" {
-		return "", errors.New("no recycle bin is set in Media management")
-	}
-	dir := filepath.Join(bin, filepath.Base(folder))
-	if err := os.MkdirAll(dir, 0o750); err != nil {
-		return "", err
-	}
-	to := filepath.Join(dir, filepath.Base(p))
-	if _, err := os.Lstat(to); err == nil {
-		ext := filepath.Ext(to)
-		to = strings.TrimSuffix(to, ext) + "." + im.Clock.Now().Format("20060102-150405") + ext
-	}
-	if err := im.Rename(p, to); err != nil {
-		// Recycle bin on another filesystem: copy, verify, then delete.
-		if cerr := copyVerified(p, to, nil); cerr != nil {
-			return "", cerr
-		}
-		if err := os.Remove(p); err != nil {
-			return "", err
-		}
-	}
-	now := im.Clock.Now()
-	_ = os.Chtimes(to, now, now) // retention counts from recycling
-	return filepath.ToSlash(to), nil
 }
 
 func (im *Importer) importExtras(srcRoot, video, dest, protocol string, mm settings.MediaManagement) int {

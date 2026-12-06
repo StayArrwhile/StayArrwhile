@@ -17,6 +17,7 @@ import (
 
 	"github.com/stayarrwhile/stayarrwhile/internal/clock"
 	"github.com/stayarrwhile/stayarrwhile/internal/db"
+	"github.com/stayarrwhile/stayarrwhile/internal/fsx"
 	"github.com/stayarrwhile/stayarrwhile/internal/jobs"
 )
 
@@ -341,7 +342,7 @@ func (s *Service) Upload(ctx context.Context, r io.Reader, max int64) (Info, err
 		return Info{}, err
 	}
 	name := s.freeName(FileName(s.Clock.Now(), KindUploaded))
-	if err := os.Rename(tmpName, filepath.Join(s.Dir, name)); err != nil {
+	if err := fsx.RenameNoReplace(tmpName, filepath.Join(s.Dir, name)); err != nil {
 		return Info{}, fmt.Errorf("save the upload: %w", err)
 	}
 	removed, _ := s.prune(ctx, KindUploaded)

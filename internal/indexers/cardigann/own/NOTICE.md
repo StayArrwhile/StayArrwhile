@@ -2,10 +2,10 @@
 
 The `.yml` files in this folder are written and maintained by StayArrwhile,
 for sites that neither Prowlarr/Indexers nor Jackett has a definition for.
-They are built in beside the bundled snapshot in `../definitions` (558
-Prowlarr/Indexers definitions, see that folder's NOTICE.md), making 559 in
-all. A definition in `/config/definitions` with the same id replaces one
-of these.
+They are built into the program, and load beside the 558 Prowlarr/Indexers
+definitions that ship as their own files in `indexer-definitions` (see that
+folder's NOTICE.md), making 559 in all. A definition in
+`/config/definitions` with the same id replaces one of these.
 
 ## ext-to.yml: EXT (https://ext.to/)
 
