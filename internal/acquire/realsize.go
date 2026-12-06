@@ -99,8 +99,24 @@ func (s *Service) AtRealSize(ctx context.Context, d dbgen.Download, size int64) 
 	c.Size = size
 	now := decision.Score(j.dctx, j.item, c)
 	rs.Release.Candidate, rs.Release.Formats, rs.Release.Score = c, now.Formats, now.Score
+	rs.Release.Rejections = stillTaken(j.grabbed, size, now.Score)
 	rs.Misfits = newMisfits(j.dctx, j.item, j.grabbed, size, now.Score)
 	return rs, true, nil
+}
+
+// stillTaken are the grab's refusals the owner took it with that still hold
+// at the real size and score. Kept with the real size, a refusal taken at a
+// smaller size or a better score would cover what the owner never saw (a
+// grab by hand over a 50 GB size refusal that is 60 GB): those go, so the
+// import asks about them.
+func stillTaken(grabbed decision.Decision, size int64, score int) []decision.Rejection {
+	out := make([]decision.Rejection, 0, len(grabbed.Rejections))
+	for _, r := range grabbed.Rejections {
+		if decision.OwnerAccepted(grabbed, decision.Misfit{Code: r.Code}, size, score) {
+			out = append(out, r)
+		}
+	}
+	return out
 }
 
 // KeepAtRealSize is the owner's "Keep downloading" on the size check's card:

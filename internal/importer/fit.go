@@ -23,8 +23,9 @@ const CodeDoesntFit = "doesnt_fit"
 // read, or whose file isn't what its name said, can't slip a file that
 // doesn't fit into the library that way: it is held, with why, to be
 // blocked (it isn't grabbed again) or imported anyway. A file a person
-// chose knowingly (Import anyway, or a release grabbed by hand despite the
-// same reasons) goes in, and is kept as it is: never offered for a replace.
+// chose knowingly (Import anyway, a release grabbed by hand despite the
+// same reasons, or one kept downloading at its real size) goes in, and is
+// kept as it is: never offered for a replace.
 
 // fitVerdict checks a file an import would place. It returns the reasons a
 // file that goes in anyway is kept for (nil: it fits), and whether the
@@ -34,20 +35,22 @@ func fitVerdict(dctx *decision.Context, item decision.Item, f decision.FileFacts
 	if len(ms) == 0 {
 		return nil, false
 	}
-	if o.Force || chosenDespite(grabbed, ms) {
+	if o.Force || chosenDespite(dctx, item, f, grabbed, ms) {
 		return ms, false
 	}
 	return ms, true
 }
 
-// chosenDespite reports whether a person grabbed the release over the
-// engine's own objection for every way the file doesn't fit: they saw it.
-func chosenDespite(grabbed decision.Decision, ms []decision.Misfit) bool {
-	if len(grabbed.Rejections) == 0 {
-		return false
-	}
+// chosenDespite reports whether a person took the release over every way
+// the file doesn't fit, and saw it at this size and score: a grab by hand
+// over the engine's own objection, or "Keep downloading" on the size
+// check's card at the real size (decision.OwnerAccepted). A file bigger
+// than they saw (past FitMargin), or scoring lower, is held all the same: a
+// grab by hand over a 50 GB size refusal that turns out 60 GB.
+func chosenDespite(dctx *decision.Context, item decision.Item, f decision.FileFacts, grabbed decision.Decision, ms []decision.Misfit) bool {
+	_, score, _ := decision.FileScore(dctx, item, f)
 	for _, m := range ms {
-		if !grabbed.Has(m.Code) {
+		if !decision.OwnerAccepted(grabbed, m, f.Size, score) {
 			return false
 		}
 	}

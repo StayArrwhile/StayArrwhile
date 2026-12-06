@@ -200,23 +200,79 @@ func TestKeepDownloadingResumesIt(t *testing.T) {
 		!decision.OwnerAccepted(kept, decision.Misfit{Code: decision.CodeScoreBelowMin}, 44_400_000_000, -10000) {
 		t.Fatalf("kept release: size %d, score %d, rejections %+v", kept.Candidate.Size, kept.Score, kept.Rejections)
 	}
+	// Its import goes by the choice: in, not held as a copy that doesn't fit.
+	if st, blocked := downloadOutcome(t, w, sizeLiar.Title); st != "imported" {
+		t.Fatalf("kept, then the import was %s: %s", st, blocked)
+	}
 }
 
-// TestOffLeavesItToTheImport: Off stops nothing.
+// downloadOutcome waits for a download to be imported, held or failed, and
+// says which, with what held it.
+func downloadOutcome(t *testing.T, w *filmWorld, title string) (status, blocked string) {
+	t.Helper()
+	waitFor(t, "the download's outcome", 30*time.Second, func() bool {
+		_ = w.h.app.DB.SQL.QueryRow(`SELECT status, blocked_json FROM downloads WHERE title = ?`, title).Scan(&status, &blocked)
+		return status == "imported" || status == "blocked" || status == "failed"
+	})
+	return status, blocked
+}
+
+// TestOffLeavesItToTheImport: Off stops nothing while it downloads; the
+// import guard holds it.
 func TestOffLeavesItToTheImport(t *testing.T) {
 	t.Parallel()
 	w := newFilmWorld(t, []testfakes.Release{sizeLiar}, nil)
 	setSizeMode(t, w, "off")
 	addSpaceSaverFilm(t, w)
-	waitFor(t, "the download to finish", 20*time.Second, func() bool {
-		var st string
-		_ = w.h.app.DB.SQL.QueryRow(`SELECT status FROM downloads`).Scan(&st)
-		return st != "queued" && st != "downloading"
-	})
+	if st, blocked := downloadOutcome(t, w, sizeLiar.Title); st != "blocked" || !strings.Contains(blocked, `"code":"doesnt_fit"`) {
+		t.Fatalf("with the size check off, the import was %s: %s", st, blocked)
+	}
 	var cs sizeCards
 	expect(t, w.c.do("GET", "/api/v1/autopilot/cards", nil, &cs), http.StatusOK)
 	if len(cs.Cards) != 0 || len(w.qbit.Paused()) != 0 || len(removedWithData(w.qbit)) != 0 {
 		t.Fatalf("Off stopped it: cards %+v, paused %v, removed %v", cs.Cards, w.qbit.Paused(), removedWithData(w.qbit))
+	}
+}
+
+// TestAGrabByHandOverASizeRefusalCoversThatSize: the owner grabs by hand a
+// release the engine turned down at 50 GB, over Bluray-1080p's 47.0 GB for
+// the film. As big as the page said (within 5%), it goes in, as they chose.
+// One that turns out 60 GB is more than they chose: it is stopped while it
+// downloads, and with the size check off the import holds it.
+func TestAGrabByHandOverASizeRefusalCoversThatSize(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		name, mode, want string
+		real             int64
+	}{
+		{"as big as the page said", "auto", "imported", 51_000_000_000},
+		{"bigger: stopped while it downloads", "auto", "failed", 60_000_000_000},
+		{"bigger, with the size check off: held at the import", "off", "blocked", 60_000_000_000},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			title := "Northlight.2024.1080p.BluRay.x264-HUGE"
+			w := newFilmWorld(t, []testfakes.Release{{Title: title, Size: 50_000_000_000, Age: 72 * time.Hour, Seeders: 90, TMDbID: 812001,
+				Files: []testfakes.TorrentFile{{Path: title + ".mkv", Size: tc.real}}}}, nil)
+			if tc.mode != "auto" {
+				setSizeMode(t, w, tc.mode)
+			}
+			var film map[string]any
+			expect(t, w.c.do("POST", "/api/v1/films", map[string]any{"tmdbId": 812001, "profileId": w.profiles["Any"], "monitored": true, "search": false}, &film), http.StatusCreated)
+			id := jsonNum(film["id"].(float64))
+			var res struct {
+				Decisions []struct{ Rejections []struct{ Code string } }
+			}
+			expect(t, w.c.do("GET", "/api/v1/films/"+id+"/releases", nil, &res), http.StatusOK)
+			if len(res.Decisions) != 1 || len(res.Decisions[0].Rejections) != 1 || res.Decisions[0].Rejections[0].Code != "size_too_large" {
+				t.Fatalf("decisions = %+v, want the release refused as too large", res.Decisions)
+			}
+			expect(t, w.c.do("POST", "/api/v1/films/"+id+"/releases/grab", map[string]any{"guid": w.torznab.URL + "/details/0"}, nil), http.StatusCreated)
+			st, blocked := downloadOutcome(t, w, title)
+			if st != tc.want || (st == "blocked" && !strings.Contains(blocked, `"code":"doesnt_fit"`)) {
+				t.Fatalf("%s: the download was %s (%s), want %s", tc.name, st, blocked, tc.want)
+			}
+		})
 	}
 }
 

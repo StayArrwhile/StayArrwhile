@@ -1,6 +1,7 @@
 package acquire
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/stayarrwhile/stayarrwhile/internal/decision"
@@ -139,6 +140,33 @@ func TestASeriesReleaseIsJudgedPerEpisode(t *testing.T) {
 		got := codesOf(atReal(ctx, tc.item, tc.grab, tc.real))
 		if got[decision.CodeSizeTooLarge] != tc.large || len(got) > 1 {
 			t.Errorf("%s: misfits %v, want too large: %v", tc.name, got, tc.large)
+		}
+	}
+}
+
+// TestARefusalTakenAtTheGrabIsKeptOnlyWhileItHolds: the real size is kept
+// with the release, and with it only the refusals the owner took that still
+// cover it: a grab by hand over a 50 GB size refusal keeps it at 51 GB, not
+// at 60 GB, so the import asks about the 60 GB one.
+func TestARefusalTakenAtTheGrabIsKeptOnlyWhileItHolds(t *testing.T) {
+	grabbed := decision.Decision{Candidate: decision.Candidate{Size: 50_000_000_000}, Score: -100,
+		Rejections: []decision.Rejection{{Code: decision.CodeSizeTooLarge}, {Code: decision.CodeScoreBelowMin}, {Code: decision.CodeQualityNotAllowed}}}
+	for _, c := range []struct {
+		name  string
+		size  int64
+		score int
+		want  []string
+	}{
+		{"as big, scoring the same", 51_000_000_000, -100, []string{decision.CodeSizeTooLarge, decision.CodeScoreBelowMin, decision.CodeQualityNotAllowed}},
+		{"bigger", 60_000_000_000, -100, []string{decision.CodeScoreBelowMin, decision.CodeQualityNotAllowed}},
+		{"scoring lower", 50_000_000_000, -10100, []string{decision.CodeSizeTooLarge, decision.CodeQualityNotAllowed}},
+	} {
+		var got []string
+		for _, r := range stillTaken(grabbed, c.size, c.score) {
+			got = append(got, r.Code)
+		}
+		if strings.Join(got, ",") != strings.Join(c.want, ",") {
+			t.Errorf("%s: kept %v, want %v", c.name, got, c.want)
 		}
 	}
 }
