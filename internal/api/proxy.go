@@ -23,13 +23,25 @@ func (s *Server) trustedProxies(ctx context.Context) (proxytrust.List, bool) {
 	if _, ok := s.cfg.FromEnv["trusted_proxies"]; ok {
 		entries = s.cfg.TrustedProxies
 	}
+	key := strings.Join(entries, "\n")
+	if c := s.proxyList.Load(); c != nil && c.from == key {
+		return c.list, true
+	}
 	l, err := proxytrust.Parse(entries)
 	if err != nil {
 		// Both are checked before they are kept; were one to stop
 		// reading, loopback alone is still trusted.
-		return nil, true
+		l = nil
 	}
+	s.proxyList.Store(&parsedProxies{from: key, list: l})
 	return l, true
+}
+
+// parsedProxies is the trusted proxies list as parsed, kept until the
+// entries it was read from change.
+type parsedProxies struct {
+	from string
+	list proxytrust.List
 }
 
 // fromTrustedProxy reports whether r came straight from a proxy whose

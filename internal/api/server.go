@@ -17,6 +17,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/stayarrwhile/stayarrwhile/internal/bulk"
@@ -156,7 +157,8 @@ type Server struct {
 
 	streamsDone chan struct{}
 	closeOnce   sync.Once
-	access      accessSignal // someone's access changed: open streams check theirs
+	access      accessSignal                  // someone's access changed: open streams check theirs
+	proxyList   atomic.Pointer[parsedProxies] // the trusted proxies as last read (proxy.go)
 }
 
 var _ apigen.ServerInterface = (*Server)(nil)
@@ -423,7 +425,7 @@ func (s *Server) csrf(next http.Handler) http.Handler {
 		if origin == "" || !s.sameOrigin(r, origin) {
 			s.log.Warn("blocked cross-site request", "origin", origin, "path", r.URL.Path, "ip", s.clientIP(r))
 			problem(w, http.StatusForbidden, "Request blocked", "This change came from another site, so it was refused.",
-				"Make the change from StayArrwhile itself. Scripts should use an API key.")
+				"Make the change from StayArrwhile itself. Scripts should use an API key. Behind a reverse proxy? Set the Public URL, or list the proxy in Trusted proxies (Settings · General).")
 			return
 		}
 		next.ServeHTTP(w, r)

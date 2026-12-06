@@ -78,6 +78,12 @@ func TestForwardedHeaders(t *testing.T) {
 			peer: "172.18.0.5:5000", xff: "203.0.113.9", proto: "https", client: "203.0.113.9", https: true},
 		{name: "the saved list doesn't count while the variable is set", trust: true, list: []string{"192.0.2.10"}, env: []string{docker},
 			peer: "192.0.2.10:5000", xff: "203.0.113.9", proto: "https", client: "192.0.2.10"},
+		// What the docs warn of: a listed Docker network holds its gateway,
+		// which Docker forwards some clients from, after what they sent.
+		{name: "a listed network trusts its gateway: a forwarded client names itself", trust: true, list: []string{docker},
+			peer: "172.18.0.2:40000", xff: "192.0.2.10, 172.18.0.1", client: "192.0.2.10"},
+		{name: "the proxy's own address listed: that client is the gateway", trust: true, list: []string{"172.18.0.2"},
+			peer: "172.18.0.2:40000", xff: "192.0.2.10, 172.18.0.1", client: "172.18.0.1"},
 		{name: "IPv4 written as IPv6 by a dual-stack listener", trust: true, list: []string{docker}, peer: "[::ffff:172.18.0.5]:5000",
 			xff: "203.0.113.9", proto: "https", client: "203.0.113.9", https: true},
 	} {
@@ -123,5 +129,53 @@ func TestHTTPSWithoutAProxy(t *testing.T) {
 	r.Header.Set("X-Forwarded-Proto", "http")
 	if !s.isHTTPS(r) {
 		t.Fatal("a TLS connection isn't HTTPS")
+	}
+}
+
+// TestTrustedProxiesCached: the list is parsed once, and again only when
+// the saved entries change.
+func TestTrustedProxiesCached(t *testing.T) {
+	t.Parallel()
+	s := proxyServer(t, true, []string{"172.18.0.0/16"}, nil)
+	r := httptest.NewRequest(http.MethodGet, "/api/v1/system/status", nil)
+	r.RemoteAddr = "172.18.0.5:5000"
+	if _, ok := s.fromTrustedProxy(r); !ok {
+		t.Fatal("a listed proxy isn't trusted")
+	}
+	first := s.proxyList.Load()
+	if _, ok := s.fromTrustedProxy(r); !ok || s.proxyList.Load() != first {
+		t.Fatal("the list was parsed again though nothing changed")
+	}
+	g, err := s.Settings.General(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	g.Security.TrustedProxies = []string{"172.18.0.2"}
+	if err := s.Settings.SaveGeneral(context.Background(), g); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := s.fromTrustedProxy(r); ok || s.proxyList.Load() == first {
+		t.Fatal("the old list was still used after it changed")
+	}
+}
+
+// TestCalendarLinkBehindAProxy: the calendar feed's link says https when
+// the request came through a trusted proxy over HTTPS, as baseURL does.
+func TestCalendarLinkBehindAProxy(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		trust bool
+		want  string
+	}{
+		{true, "https://stayarr.example.test"},
+		{false, "http://stayarr.example.test"},
+	} {
+		s := proxyServer(t, tc.trust, nil, nil)
+		r := httptest.NewRequest(http.MethodGet, "http://stayarr.example.test/api/v1/forecast/calendar-link", nil)
+		r.RemoteAddr = "127.0.0.1:5000"
+		r.Header.Set("X-Forwarded-Proto", "https")
+		if got := s.publicBase(r); got != tc.want {
+			t.Errorf("trust %v: publicBase = %s, want %s", tc.trust, got, tc.want)
+		}
 	}
 }
