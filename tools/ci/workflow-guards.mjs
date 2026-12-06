@@ -21,6 +21,11 @@
 //   - an upload whose path has a folder or file starting with a dot (.stress/)
 //     sets include-hidden-files: true: upload-artifact skips them by default,
 //     and the upload only warns "No files were found";
+//   - work started in the background with its output under $RUNNER_TEMP
+//     (vitest beside the Go tests) runs under timeout(1), stopped before
+//     the step that waits for it times out; a subshell that records its
+//     exit code turns errexit off first (set +e); and a later step prints
+//     the output in a trap on EXIT (tools/ci/background-steps.mjs);
 //   - a job that runs a dry run (--dry-run) reads no secret, signs in
 //     nowhere and is granted no write and no identity token, so a rehearsal
 //     can't publish even by mistake;
@@ -47,7 +52,10 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { auditBackground } from './background-steps.mjs'
 import { REQUIRED_CHECKS } from './go-public.mjs'
+
+export { auditBackground }
 
 const here = dirname(fileURLToPath(import.meta.url))
 export const ROOT = join(here, '..', '..')
@@ -304,7 +312,7 @@ export function requiredCheckCount(workflows, required = REQUIRED_CHECKS) {
 /** The problems with one workflow file's text, as sentences. */
 export function auditWorkflow(text) {
   const lines = text.split(/\r?\n/)
-  const problems = [...auditUses(text), ...auditUploads(text), ...auditRequiredNames(text)]
+  const problems = [...auditUses(text), ...auditUploads(text), ...auditBackground(text), ...auditRequiredNames(text)]
 
   const onStart = lines.findIndex((l) => /^(on|"on"|'on'):/.test(l))
   const onBlock = []
@@ -422,7 +430,7 @@ export function auditRepo(root = ROOT) {
       } catch {
         continue
       }
-      out.push({ file: `.github/actions/${d.name}/${name}`, problems: [...auditUses(text), ...auditUploads(text)] })
+      out.push({ file: `.github/actions/${d.name}/${name}`, problems: [...auditUses(text), ...auditUploads(text), ...auditBackground(text)] })
     }
   }
   return out
