@@ -32,6 +32,7 @@ const (
 	StateHad     = "had" // the library has the album's files already
 	StateFiling  = "filing"
 	StateFiled   = "filed"
+	StateUndoing = "undoing" // an Undo is putting its files back
 	StateFailed  = "failed"
 	StateIgnored = "ignored"
 )

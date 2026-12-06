@@ -488,6 +488,9 @@ func (a *App) StartWork(ctx context.Context) error {
 	} else if n > 0 {
 		a.Log.Info("resumed interrupted imports", "count", n)
 	}
+	// A music inbox filing or Undo a stop left part-way is put right
+	// before anything else runs, whether the inbox is switched on or not.
+	a.recoverInbox(ctx)
 	if err := a.Jobs.Start(ctx); err != nil {
 		return err
 	}
@@ -528,8 +531,12 @@ func (a *App) StartWork(ctx context.Context) error {
 // WaitWork blocks until job workers have stopped.
 func (a *App) WaitWork() { a.Jobs.Wait() }
 
-// Close releases the database and log file.
+// Close releases the database and log file, once any music inbox filing
+// under way has finished.
 func (a *App) Close() {
+	if a.Inbox != nil {
+		a.Inbox.Close()
+	}
 	if a.DB != nil {
 		_ = a.DB.Close()
 	}
