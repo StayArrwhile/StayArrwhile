@@ -379,7 +379,7 @@ func Build(ctx context.Context, cfg config.Config, o Options) (*App, error) {
 	a.Forecast = &forecast.Service{DB: a.DB, Clock: a.Clock, Series: a.Series, Films: a.Films, Profiles: a.Profiles,
 		Indexers: a.Indexers, Bus: a.Bus, Log: a.Log, Zone: o.Zone, Settings: a.Settings, FreeSpace: freeSpace}
 	a.Forecast.Register(a.Jobs)
-	(&acquire.Jobs{S: a.Acquire, Importer: a.Importer, Settings: a.Settings, Bus: a.Bus, AfterRefresh: a.evaluateStorms,
+	(&acquire.Jobs{S: a.Acquire, Importer: a.Importer, Settings: a.Settings, Bus: a.Bus, AfterRefresh: a.evaluateStorms, Refreshed: a.refreshed,
 		FoundOnDisk: a.foundScan}).Register(a.Jobs)
 	a.Migrate = &migrate.Service{DB: a.DB, Secrets: a.Secrets, Settings: a.Settings, Profiles: a.Profiles, Jobs: a.Jobs,
 		Bus: a.Bus, Clock: a.Clock, Log: a.Log, Client: migrate.NewClient(30*time.Second, !o.UnguardedHTTP),
@@ -504,6 +504,7 @@ func (a *App) StartWork(ctx context.Context) error {
 		a.Log.Warn("queue the first health checks", "err", err)
 	}
 	go a.stormsOnChange(ctx)
+	go a.fitOnChange(ctx)
 	// Series an earlier import carried (before phase 4) come in now.
 	a.Migrate.QueueSeries(ctx)
 	// Artists it carried come in now (phase 8); their track lists follow

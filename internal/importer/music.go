@@ -501,7 +501,7 @@ func (im *Importer) importAlbum(ctx context.Context, d dbgen.Download, o Options
 				newRank = r
 			}
 		}
-		if !decision.IsUpgrade(prof, existing, newRank, int(d.CfScore), grabbed.Revision, library.EngineSettings(mm).PropersAndRepacks) {
+		if !decision.IsUpgrade(prof, existing, newRank, int(d.CfScore), grabbed.Revision, grabbed.Parsed.ReleaseGroup, false, library.EngineSettings(mm).PropersAndRepacks) {
 			have, _ := quality.ByID(existing.QualityID)
 			return &Blocked{Code: "not_upgrade", Title: "Import blocked: not an upgrade any more",
 				Detail: fmt.Sprintf("You already have %s as %s.", al.Title, have.Name), Files: all,
