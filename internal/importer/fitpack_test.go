@@ -82,7 +82,7 @@ func handGrabbedPackUnder(t *testing.T, maxMiB float64, sizes []float64, listed 
 // the person took.
 func TestFitGuardKeepsAPackThatAddsUpAndHoldsAFileOverItsLimit(t *testing.T) {
 	if _, out := handGrabbedPack(t, []float64{12.5, 13, 14, 14.5, 15, 15, 15.5, 16, 17, 17.5}, 150, 10, nil); len(out) > 0 {
-		t.Errorf("the e2381ec pack: left out %v", out)
+		t.Errorf("a pack of ten that adds up: left out %v", out)
 	}
 	if _, out := handGrabbedPack(t, []float64{30, 15, 15, 15, 15, 15, 15, 15, 15, 15}, 165, 10, map[int]bool{0: true}); len(out) > 0 {
 		t.Errorf("a double-length opener at exactly twice the others: left out %v", out)
