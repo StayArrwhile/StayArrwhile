@@ -109,6 +109,10 @@ func TestOnlyKnownCausesHeal(t *testing.T) {
 			Choices: []importer.Choice{{Action: "blocklist_search", Label: "Block and search again"}}}, Auto},
 		{"film removed (no Try again)", &importer.Blocked{Code: "path_missing", Title: "Film no longer in the library",
 			Choices: []importer.Choice{{Action: "remove", Label: "Remove download"}}}, Auto},
+		// A copy that doesn't fit its profile is a person's to block or keep.
+		{"doesn't fit", &importer.Blocked{Code: importer.CodeDoesntFit, Title: "Import blocked: this copy doesn't fit HD-1080p",
+			Choices: []importer.Choice{{Action: "blocklist_search", Label: "Block and search again"}, {Action: "import_anyway", Label: "Import anyway"},
+				{Action: "retry", Label: "Try again"}}}, Auto},
 		{"ask me", folderMissing, Ask},
 		{"off", folderMissing, Off},
 	} {

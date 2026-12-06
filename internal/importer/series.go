@@ -50,6 +50,8 @@ type episodeFile struct {
 	note    string // why it was skipped
 	// read is what the audio check read from it (item 174), kept for it.
 	read *mediainfo.Facts
+	// keep: it doesn't fit its profile, and goes in on a person's say.
+	keep []decision.Misfit
 }
 
 // SeriesPattern picks the naming pattern for a series type.
@@ -223,8 +225,10 @@ func (im *Importer) importSeries(ctx context.Context, d dbgen.Download, o Option
 				{Action: "inspect", Label: "Inspect files"}}}
 	}
 
-	// Upgrade check per file, against what's on disk now.
+	// Upgrade check per file, against what's on disk now; then whether it
+	// fits the profile (fit.go).
 	var todo []*episodeFile
+	var unfit []string
 	for _, ef := range mapped {
 		existing, err := im.Series.ExistingFor(ctx, dctx.Profile, ef.eps)
 		if err != nil {
@@ -239,7 +243,21 @@ func (im *Importer) importSeries(ctx context.Context, d dbgen.Download, o Option
 				continue
 			}
 		}
+		item := decision.Item{Kind: "episode", ID: sr.ID, RuntimeMin: library.EpisodesRuntime(sr.Runtime, ef.eps),
+			OriginalLanguage: sr.OriginalLanguage, EpisodeIDs: episodeIDs(ef.eps)}
+		keep, hold := fitVerdict(dctx, item, decision.FileFacts{Title: d.Title, QualityID: ef.quality.Quality.ID, Size: ef.video.Size,
+			Languages: ef.parsed.Languages}, grabbed, o)
+		if hold {
+			ef.note = misfitWords(keep)
+			skipped = append(skipped, fmt.Sprintf("%s (doesn't fit %s: %s)", filepath.Base(ef.video.Name), dctx.Profile.Name, ef.note))
+			unfit = append(unfit, fmt.Sprintf("%s: %s", filepath.Base(ef.video.Name), ef.note))
+			continue
+		}
+		ef.keep = keep
 		todo = append(todo, ef)
+	}
+	if len(todo) == 0 && len(unfit) > 0 {
+		return doesntFit(dctx.Profile.Name, unfit, files)
 	}
 	if len(todo) == 0 {
 		return &Blocked{Code: "not_upgrade", Title: "Import blocked: not an upgrade any more",
@@ -463,6 +481,9 @@ func (im *Importer) importSeries(ctx context.Context, d dbgen.Download, o Option
 				return fmt.Errorf("record imported file: %w", err)
 			}
 			newFiles = append(newFiles, mf.ID)
+			if err := keepMisfit(ctx, qtx, mf.ID, p.ef.keep, now); err != nil {
+				return err
+			}
 			if p.ef.read != nil {
 				known[mf.ID] = p.ef.read
 			}

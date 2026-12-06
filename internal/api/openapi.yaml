@@ -412,6 +412,7 @@ paths:
         - { name: profileId, in: query, schema: { type: integer, format: int64 } }
         - { name: qualityId, in: query, schema: { type: integer, format: int64 }, description: "The file's quality (phase 9)" }
         - { name: genre, in: query, schema: { type: string }, description: "A TMDB genre (phase 9)" }
+        - { name: fit, in: query, schema: { type: string, enum: [misfit] }, description: "misfit: only films whose file doesn't fit its profile" }
         - { name: sort, in: query, schema: { type: string, enum: [title, added, year, rating, size, status, quality, profile], default: title } }
         - { name: dir, in: query, schema: { type: string, enum: [asc, desc] }, description: "Sort direction; left out, each column starts in its own (v0.1.4)" }
         - { name: offset, in: query, schema: { type: integer, minimum: 0, default: 0 } }
@@ -4645,7 +4646,7 @@ components:
 
     SeriesRow:
       type: object
-      required: [id, tmdbId, title, year, posterPath, status, seriesType, network, monitored, profileId, episodes, onDisk, missing, unaired, seasons, nextAir, sizeOnDisk, downloading, progress, state, lastSearchAt]
+      required: [id, tmdbId, title, year, posterPath, status, seriesType, network, monitored, profileId, episodes, onDisk, missing, unaired, seasons, nextAir, sizeOnDisk, downloading, progress, state, lastSearchAt, misfitEpisodes]
       properties:
         id: { type: integer, format: int64 }
         tmdbId: { type: integer, format: int64 }
@@ -4668,10 +4669,11 @@ components:
         progress: { type: number }
         state: { type: string, enum: [ondisk, downloading, wanted, upcoming, unmonitored] }
         lastSearchAt: { type: integer, format: int64, description: "When a missing episode was last searched for (0 = never; v0.1.4)" }
+        misfitEpisodes: { type: integer, description: "Episodes whose file doesn't fit the profile as it stands today" }
 
     SeriesList:
       type: object
-      required: [items, counts, nextSearchAt]
+      required: [items, counts, misfits, nextSearchAt]
       properties:
         items:
           type: array
@@ -4679,6 +4681,7 @@ components:
         counts:
           type: object
           additionalProperties: { type: integer }
+        misfits: { type: integer, description: "How many series have an episode whose file doesn't fit their profile (the Doesn't fit filter's count)" }
         nextSearchAt: { type: integer, format: int64, description: "When the scheduled missing search runs next (0 = it is off; v0.1.4)" }
 
     SeasonSummary:
@@ -4705,6 +4708,10 @@ components:
         quality: { type: string }
         score: { type: integer, format: int64 }
         cutoffMet: { type: boolean }
+        fit:
+          allOf: [{ $ref: "#/components/schemas/FileFit" }]
+          nullable: true
+          description: Why the file doesn't fit the series' profile; null when it fits
 
     Episode:
       type: object
@@ -4734,7 +4741,7 @@ components:
 
     SeriesDetail:
       type: object
-      required: [id, tmdbId, tvdbId, imdbId, title, originalTitle, year, overview, status, tmdbStatus, network, certification, genres, altTitles, originalLanguage, posterPath, backdropPath, rating, runtime, seriesType, monitored, monitorNew, profileId, profileName, path, seasonFolder, airTime, timezone, seasonPack, episodesThenPack, includeSpecials, tags, addedAt, lastSearchAt, seasons, episodes, onDisk, missing, unaired, sizeOnDisk, files, queue]
+      required: [id, tmdbId, tvdbId, imdbId, title, originalTitle, year, overview, status, tmdbStatus, network, certification, genres, altTitles, originalLanguage, posterPath, backdropPath, rating, runtime, seriesType, monitored, monitorNew, profileId, profileName, path, seasonFolder, airTime, timezone, seasonPack, episodesThenPack, includeSpecials, tags, addedAt, lastSearchAt, seasons, episodes, onDisk, missing, unaired, sizeOnDisk, files, queue, misfitEpisodes]
       properties:
         id: { type: integer, format: int64 }
         tmdbId: { type: integer, format: int64 }
@@ -4788,6 +4795,7 @@ components:
         unaired: { type: integer }
         sizeOnDisk: { type: integer, format: int64 }
         files: { type: integer }
+        misfitEpisodes: { type: integer, description: "Episodes whose file doesn't fit the profile as it stands today" }
         next: { $ref: "#/components/schemas/Episode" }
         queue:
           type: array
@@ -5867,7 +5875,7 @@ components:
 
     FilmRow:
       type: object
-      required: [id, tmdbId, title, year, posterPath, monitored, profileId, hasFile, addedAt, runtime, rating, availableAt, digitalRelease, certification, fileQualityId, fileSize, fileScore, progress, downloadStatus, state, lastSearchAt]
+      required: [id, tmdbId, title, year, posterPath, monitored, profileId, hasFile, addedAt, runtime, rating, availableAt, digitalRelease, certification, fileQualityId, fileSize, fileScore, progress, downloadStatus, state, lastSearchAt, misfit]
       properties:
         id: { type: integer, format: int64 }
         tmdbId: { type: integer, format: int64 }
@@ -5890,6 +5898,7 @@ components:
         downloadStatus: { type: string }
         state: { $ref: "#/components/schemas/FilmState" }
         lastSearchAt: { type: integer, format: int64, description: "When StayArrwhile last searched for it (0 = never; v0.1.4)" }
+        misfit: { type: boolean, description: "Its file doesn't fit its profile as the profile stands today (FileFit says why)" }
 
     BulkInput:
       type: object
@@ -5908,6 +5917,7 @@ components:
             profileId: { type: integer, format: int64 }
             qualityId: { type: integer, format: int64 }
             genre: { type: string }
+            fit: { type: string, enum: [misfit], description: "misfit: only films whose file doesn't fit its profile" }
         change: { $ref: "#/components/schemas/BulkChange" }
         dryRun: { type: boolean, description: Plan only, for the confirm dialog }
         confirm: { type: string, description: What the owner typed when the plan asks (typeToConfirm) }
@@ -6038,7 +6048,7 @@ components:
 
     FilmPage:
       type: object
-      required: [items, total, counts, nextSearchAt]
+      required: [items, total, counts, misfits, nextSearchAt]
       properties:
         items:
           type: array
@@ -6047,6 +6057,7 @@ components:
         counts:
           type: object
           additionalProperties: { type: integer }
+        misfits: { type: integer, description: "How many films' files don't fit their profile (the Doesn't fit filter's count)" }
         nextSearchAt: { type: integer, format: int64, description: "When the scheduled missing search runs next (0 = it is off; v0.1.4)" }
 
     AddFilmInput:
@@ -6105,6 +6116,30 @@ components:
           type: array
           items: { type: string }
         dateAdded: { type: integer, format: int64 }
+        fit:
+          allOf: [{ $ref: "#/components/schemas/FileFit" }]
+          nullable: true
+          description: Why the file doesn't fit its title's profile; null when it fits
+
+    FileFit:
+      type: object
+      description: A file that doesn't fit its title's profile as the profile stands today, and what has been done about it
+      required: [reasons, checkedAt, kept, searchedAt, searchNote]
+      properties:
+        reasons:
+          type: array
+          items: { $ref: "#/components/schemas/Misfit" }
+        checkedAt: { type: integer, format: int64, description: When the check last found it so }
+        kept: { type: boolean, description: The owner keeps this file as it is (it is never offered for a replace) }
+        searchedAt: { type: integer, format: int64, description: When a search for a copy that fits last ran (0 = never) }
+        searchNote: { type: string, description: "Why that search took nothing (empty when none ran or it took one)" }
+
+    Misfit:
+      type: object
+      required: [code, text]
+      properties:
+        code: { type: string, enum: [quality_not_allowed, size_too_large, cf_score_below_min] }
+        text: { type: string, description: "The reason in plain words: 42.4 GB, which your “Size: over 10 GB” format scores -10000" }
 
     FilmDetail:
       type: object

@@ -4121,12 +4121,16 @@ export interface components {
              * @description When a missing episode was last searched for (0 = never; v0.1.4)
              */
             lastSearchAt: number;
+            /** @description Episodes whose file doesn't fit the profile as it stands today */
+            misfitEpisodes: number;
         };
         SeriesList: {
             items: components["schemas"]["SeriesRow"][];
             counts: {
                 [key: string]: number;
             };
+            /** @description How many series have an episode whose file doesn't fit their profile (the Doesn't fit filter's count) */
+            misfits: number;
             /**
              * Format: int64
              * @description When the scheduled missing search runs next (0 = it is off; v0.1.4)
@@ -4157,6 +4161,8 @@ export interface components {
             /** Format: int64 */
             score: number;
             cutoffMet: boolean;
+            /** @description Why the file doesn't fit the series' profile; null when it fits */
+            fit?: components["schemas"]["FileFit"] | null;
         };
         Episode: {
             /** Format: int64 */
@@ -4251,6 +4257,8 @@ export interface components {
             /** Format: int64 */
             sizeOnDisk: number;
             files: number;
+            /** @description Episodes whose file doesn't fit the profile as it stands today */
+            misfitEpisodes: number;
             next?: components["schemas"]["Episode"];
             queue: components["schemas"]["QueueItem"][];
             /** @description A temporary profile override in force */
@@ -5358,6 +5366,8 @@ export interface components {
              * @description When StayArrwhile last searched for it (0 = never; v0.1.4)
              */
             lastSearchAt: number;
+            /** @description Its file doesn't fit its profile as the profile stands today (FileFit says why) */
+            misfit: boolean;
         };
         BulkInput: {
             ids?: number[];
@@ -5370,6 +5380,11 @@ export interface components {
                 /** Format: int64 */
                 qualityId?: number;
                 genre?: string;
+                /**
+                 * @description misfit: only films whose file doesn't fit its profile
+                 * @enum {string}
+                 */
+                fit?: "misfit";
             };
             change: components["schemas"]["BulkChange"];
             /** @description Plan only */
@@ -5527,6 +5542,8 @@ export interface components {
             counts: {
                 [key: string]: number;
             };
+            /** @description How many films' files don't fit their profile (the Doesn't fit filter's count) */
+            misfits: number;
             /**
              * Format: int64
              * @description When the scheduled missing search runs next (0 = it is off; v0.1.4)
@@ -5581,6 +5598,32 @@ export interface components {
             languages: string[];
             /** Format: int64 */
             dateAdded: number;
+            /** @description Why the file doesn't fit its title's profile; null when it fits */
+            fit?: components["schemas"]["FileFit"] | null;
+        };
+        /** @description A file that doesn't fit its title's profile as the profile stands today, and what has been done about it */
+        FileFit: {
+            reasons: components["schemas"]["Misfit"][];
+            /**
+             * Format: int64
+             * @description When the check last found it so
+             */
+            checkedAt: number;
+            /** @description The owner keeps this file as it is (it is never offered for a replace) */
+            kept: boolean;
+            /**
+             * Format: int64
+             * @description When a search for a copy that fits last ran (0 = never)
+             */
+            searchedAt: number;
+            /** @description Why that search took nothing (empty when none ran or it took one) */
+            searchNote: string;
+        };
+        Misfit: {
+            /** @enum {string} */
+            code: "quality_not_allowed" | "size_too_large" | "cf_score_below_min";
+            /** @description The reason in plain words: 42.4 GB, which your “Size: over 10 GB” format scores -10000 */
+            text: string;
         };
         FilmDetail: {
             /** Format: int64 */
@@ -9003,6 +9046,8 @@ export interface operations {
                 qualityId?: number;
                 /** @description A TMDB genre (phase 9) */
                 genre?: string;
+                /** @description misfit: only films whose file doesn't fit its profile */
+                fit?: "misfit";
                 sort?: "title" | "added" | "year" | "rating" | "size" | "status" | "quality" | "profile";
                 /** @description Sort direction; left out, each column starts in its own (v0.1.4) */
                 dir?: "asc" | "desc";
