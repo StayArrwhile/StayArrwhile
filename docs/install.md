@@ -97,6 +97,7 @@ Environment variables override `/config/config.yaml`:
 | `STAYARR_PORT` | `6262` | Web app and APIs |
 | `STAYARR_BIND` | `0.0.0.0` | `127.0.0.1` behind a reverse proxy on the same host |
 | `STAYARR_URL_BASE` | *(empty)* | e.g. `/stayarr` when served under a sub-path |
+| `STAYARR_TRUSTED_PROXIES` | *(empty)* | A reverse proxy in another container or on another machine, whose forwarded headers are believed once **Trust reverse-proxy headers** is on: addresses or ranges separated by commas, e.g. `172.18.0.0/16`. Empty: 127.0.0.1 only ([Behind a reverse proxy](reverse-proxy.md)) |
 | `STAYARR_CONFIG` | `/config` | Database, key, logs, backups |
 | `STAYARR_MEDIA` | `/media` | The disk meter's folder; parent of the default root folders |
 | `STAYARR_MEDIA_SOURCE` | *(empty)* | The media folder by the names other machines use, `\|`-separated, e.g. `//nas/share/Media\|P:/Media`. Paths from the old *arr apps and the download client that start with one turn into `STAYARR_MEDIA` paths by themselves (v0.1.3) |
@@ -104,7 +105,7 @@ Environment variables override `/config/config.yaml`:
 | `STAYARR_LOG_LEVEL` | `info` | `debug`, `info`, `warn`, `error` |
 | `TZ` | `UTC` | Schedules and times (IANA name, e.g. `Europe/London`) |
 
-Port and bind can also be changed on Settings · General; an environment variable wins.
+Port, bind and the trusted proxies can also be changed on Settings · General; an environment variable wins.
 
 ## What leaves the box
 

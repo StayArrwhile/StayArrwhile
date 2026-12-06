@@ -8,10 +8,10 @@ StayArrwhile serves everything on one port: the web app, `/api/v1`, the live-upd
 Then, in Settings · General:
 
 - set **Public URL** to the address people use (it goes into links such as the iCal feed);
-- turn on **Trust reverse-proxy headers** only when the proxy runs on the same host (StayArrwhile then reads `X-Forwarded-For` and `X-Forwarded-Proto`, from 127.0.0.1 only), so sign-in limits apply per real client and cookies are marked Secure over HTTPS;
+- turn on **Trust reverse-proxy headers**, so sign-in limits apply per real client and cookies are marked Secure over HTTPS. StayArrwhile then reads `X-Forwarded-For`, `X-Forwarded-Proto` and `X-Forwarded-Host` from 127.0.0.1, and from a proxy in another container or on another machine once it's in **Trusted proxies** ([see below](#a-proxy-in-another-container-or-on-another-machine)). Anyone else's are ignored;
 - bind to `127.0.0.1` (`STAYARR_BIND`) if the proxy is on the same host, so the plain port isn't reachable from the network.
 
-State-changing requests must come from the same origin (CSRF check on `Origin`). A proxy that rewrites the `Host` header must pass the original through (`proxy_set_header Host $host` in nginx).
+State-changing requests must come from the same origin (CSRF check on `Origin`). A proxy that rewrites the `Host` header must pass the original through (`proxy_set_header Host $host` in nginx), or send it as `X-Forwarded-Host` from a trusted proxy.
 
 ## nginx
 
@@ -95,7 +95,28 @@ services:
 
 Traefik streams Server-Sent Events without buffering by default. If you add a buffering middleware, keep it off `/api/v1/events`.
 
-A proxy in another container reaches StayArrwhile from its container address, not from 127.0.0.1, so the forwarded headers aren't trusted even with the setting on: sign-in limits then count per proxy rather than per client, and the session cookie isn't marked Secure (it stays HttpOnly and SameSite=Lax). Run the proxy on the host network, or accept that trade-off on a home LAN.
+Traefik runs in its own container, so it needs listing in **Trusted proxies** (next section).
+
+## A proxy in another container or on another machine
+
+Such a proxy reaches StayArrwhile from its own address, not from 127.0.0.1, so its forwarded headers are ignored until you list it. Until then, every visitor looks like the proxy: sign-in limits count per proxy, so a stranger guessing passwords locks everyone out, yourself included, and the session cookie isn't marked Secure (it stays HttpOnly and SameSite=Lax).
+
+List it in Settings · General · Security · **Trusted proxies**, with **Trust reverse-proxy headers** on: its address (`192.0.2.10`), or the range of the Docker network it shares with StayArrwhile (`172.18.0.0/16`). Separate several with commas. To find the range of a Docker network (here one called `proxy`):
+
+```sh
+docker network inspect proxy --format '{{range .IPAM.Config}}{{.Subnet}}{{end}}'
+```
+
+Or set it where StayArrwhile is started; the variable then wins over the page:
+
+```yaml
+services:
+  stayarrwhile:
+    environment:
+      - STAYARR_TRUSTED_PROXIES=172.18.0.0/16
+```
+
+List only proxies. Anything listed can say who the client is, so `0.0.0.0/0` and `::/0` (every address) are refused. With a chain of proxies (a CDN in front of Traefik, say), list each one: StayArrwhile reads `X-Forwarded-For` from the right and takes the first address that isn't a trusted proxy.
 
 ## Checking it
 
