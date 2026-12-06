@@ -60,18 +60,27 @@ type entry struct {
 // and times, and the tags of loose tracks (read) to group them. A missing
 // inbox has none.
 func Units(ctx context.Context, inbox string, read audio.Reader) ([]Unit, error) {
+	units, _, err := UnitsRead(ctx, inbox, read)
+	return units, err
+}
+
+// UnitsRead is Units, and says whether every folder and file under the
+// inbox could be read (complete): what a listing that missed some lacks
+// may still be there.
+func UnitsRead(ctx context.Context, inbox string, read audio.Reader) (units []Unit, complete bool, err error) {
 	entries, err := os.ReadDir(inbox)
 	if err != nil {
 		if os.IsNotExist(err) {
-			return nil, nil
+			return nil, true, nil
 		}
-		return nil, fmt.Errorf("read the inbox %s: %w", inbox, err)
+		return nil, false, fmt.Errorf("read the inbox %s: %w", inbox, err)
 	}
+	l := &listing{}
 	var out []Unit
 	var loose []entry
 	for _, e := range entries {
 		if ctx.Err() != nil {
-			return nil, ctx.Err()
+			return nil, false, ctx.Err()
 		}
 		p := filepath.Join(inbox, e.Name())
 		if skip(e.Name()) {
@@ -81,25 +90,32 @@ func Units(ctx context.Context, inbox string, read audio.Reader) ([]Unit, error)
 			if parser.IsAudioExtension(filepath.Ext(e.Name())) {
 				if info, err := e.Info(); err == nil {
 					loose = append(loose, entry{p, info})
+				} else {
+					l.missed = true
 				}
 			}
 			continue
 		}
-		if hasAudio(p) { // a folder of scans or notes isn't an album
-			out = append(out, folderUnits(ctx, p, read, 0)...)
+		if l.hasAudio(p) { // a folder of scans or notes isn't an album
+			out = append(out, l.folderUnits(ctx, p, read, 0)...)
 		}
 	}
 	out = append(out, looseUnits(ctx, inbox, loose, read)...)
 	sort.Slice(out, func(i, j int) bool { return strings.ToLower(out[i].Key) < strings.ToLower(out[j].Key) })
-	return out, nil
+	return out, !l.missed, nil
 }
+
+// listing reads an inbox's folders; missed: a folder or a file under it
+// couldn't be read.
+type listing struct{ missed bool }
 
 // folderUnits reads one folder: an album when its tracks sit in it or in
 // disc folders, else each album folder inside it (two levels at most:
 // Artist/Album), with any loose tracks beside them grouped by their tags.
-func folderUnits(ctx context.Context, dir string, read audio.Reader, depth int) []Unit {
+func (l *listing) folderUnits(ctx context.Context, dir string, read audio.Reader, depth int) []Unit {
 	entries, err := os.ReadDir(dir)
 	if err != nil {
+		l.missed = true
 		return nil
 	}
 	var direct []entry
@@ -110,7 +126,7 @@ func folderUnits(ctx context.Context, dir string, read audio.Reader, depth int) 
 		}
 		p := filepath.Join(dir, e.Name())
 		if e.IsDir() {
-			if !hasAudio(p) {
+			if !l.hasAudio(p) {
 				continue
 			}
 			if discDir.MatchString(e.Name()) {
@@ -123,29 +139,35 @@ func folderUnits(ctx context.Context, dir string, read audio.Reader, depth int) 
 		if parser.IsAudioExtension(filepath.Ext(e.Name())) {
 			if info, err := e.Info(); err == nil {
 				direct = append(direct, entry{p, info})
+			} else {
+				l.missed = true
 			}
 		}
 	}
 	if len(others) == 0 || depth >= 1 {
 		// One album: its tracks, its disc folders' tracks, and (past the
 		// second level) everything under it.
-		return []Unit{folderUnit(dir)}
+		return []Unit{l.folderUnit(dir)}
 	}
 	var out []Unit
 	for _, o := range others {
-		out = append(out, folderUnits(ctx, o, read, depth+1)...)
+		out = append(out, l.folderUnits(ctx, o, read, depth+1)...)
 	}
 	for _, d := range discs {
-		out = append(out, folderUnit(d)) // a disc folder beside album folders: its own
+		out = append(out, l.folderUnit(d)) // a disc folder beside album folders: its own
 	}
 	return append(out, looseUnits(ctx, dir, direct, read)...)
 }
 
 // hasAudio says whether a folder holds an audio file at any depth.
-func hasAudio(dir string) bool {
+func (l *listing) hasAudio(dir string) bool {
 	found := false
 	_ = filepath.WalkDir(dir, func(p string, d fs.DirEntry, err error) error {
-		if err != nil || found {
+		if err != nil {
+			l.missed = true
+			return filepath.SkipDir
+		}
+		if found {
 			return filepath.SkipDir
 		}
 		if d.IsDir() && p != dir && skip(d.Name()) {
@@ -161,11 +183,12 @@ func hasAudio(dir string) bool {
 }
 
 // folderUnit is a folder as one album: every audio file under it.
-func folderUnit(dir string) Unit {
+func (l *listing) folderUnit(dir string) Unit {
 	var es []entry
 	_ = filepath.WalkDir(dir, func(p string, d fs.DirEntry, err error) error {
 		if err != nil {
-			return nil //nolint:nilerr // a folder we can't read is skipped
+			l.missed = true
+			return nil //nolint:nilerr // a folder we can't read is skipped, and noted
 		}
 		if d.IsDir() {
 			if p != dir && skip(d.Name()) {
@@ -176,6 +199,8 @@ func folderUnit(dir string) Unit {
 		if parser.IsAudioExtension(filepath.Ext(d.Name())) {
 			if info, err := d.Info(); err == nil {
 				es = append(es, entry{p, info})
+			} else {
+				l.missed = true
 			}
 		}
 		return nil

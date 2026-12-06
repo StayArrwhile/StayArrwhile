@@ -8,7 +8,6 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -157,24 +156,28 @@ func (p *Problem) Error() string { return p.Title + ": " + p.Detail }
 
 var errStopping = &Problem{503, "Stopping", "StayArrwhile is stopping, so nothing new is filed or undone.", "Try again once it has started."}
 
-// File files a unit as its guess number pick (0, the best). It claims the
-// unit first, then looks it up again, so it files what is there now, as
-// MusicBrainz says now.
-func (s *Service) File(ctx context.Context, id int64, pick int) (Filed, error) {
+// File files a unit as the match picked (Pick), refusing while the inbox
+// is off. It claims the unit first, then looks it up again, so it files
+// what is there now, as MusicBrainz says now, and only as the match the
+// owner saw.
+func (s *Service) File(ctx context.Context, id int64, pick Pick) (Filed, error) {
 	if !s.begin() {
 		return Filed{}, errStopping
 	}
 	defer s.inflight.Done()
+	if s.Mode(ctx) == Off {
+		return Filed{}, OffProblem()
+	}
 	row, err := s.DB.Q.GetInboxUnit(ctx, id)
 	if err != nil {
-		return Filed{}, &Problem{404, "Not in the inbox", "That album isn't in the music inbox (any more).", "Look again."}
+		return Filed{}, &Problem{404, "Not in the inbox", "That album isn't in the music inbox (any more).", "Reload the music inbox."}
 	}
 	switch row.State {
 	case StateSure, StateUnsure:
 	case StateFiling:
 		return Filed{}, &Problem{409, "Being filed", "It is being filed right now.", "Wait a moment."}
 	default:
-		return Filed{}, &Problem{409, "Can't be filed", fmt.Sprintf("It is %s: %s", row.State, row.Note), "Look again, or pick a match."}
+		return Filed{}, &Problem{409, "Can't be filed", fmt.Sprintf("It is %s: %s", row.State, row.Note), cantFileFix(row.State)}
 	}
 	// Marked as this server's before the claim: a unit "filing" that isn't is one a
 	// failed write left so, which a look puts right (putRightStale).
@@ -187,7 +190,7 @@ func (s *Service) File(ctx context.Context, id int64, pick int) (Filed, error) {
 		return Filed{}, fmt.Errorf("claim it for filing: %w", err)
 	}
 	if n == 0 {
-		return Filed{}, &Problem{409, "Being filed, or changed", "It is being filed right now, or it changed since it was read.", "Look again in a moment."}
+		return Filed{}, &Problem{409, "Being filed, or changed", "It is being filed right now, or it changed since it was read.", "Try again in a moment."}
 	}
 	return s.fileClaimed(ctx, row, pick)
 }
@@ -198,11 +201,12 @@ func (s *Service) unclaim(ctx context.Context, row dbgen.MusicInbox, state, note
 	if _, err := s.DB.Q.SetInboxStateIf(context.WithoutCancel(ctx), dbgen.SetInboxStateIfParams{ID: row.ID, State: state, Note: note, Was: StateFiling}); err != nil {
 		s.Log.Warn("music inbox: let a unit go after a filing that didn't start", "name", row.Name, "err", err)
 	}
+	s.seen(ctx, row.ID)
 	s.changed()
 }
 
 // fileClaimed checks the claimed unit again, then files it.
-func (s *Service) fileClaimed(ctx context.Context, row dbgen.MusicInbox, pick int) (Filed, error) {
+func (s *Service) fileClaimed(ctx context.Context, row dbgen.MusicInbox, pick Pick) (Filed, error) {
 	asWas := func() { s.unclaim(ctx, row, row.State, row.Note) }
 	root, err := s.DB.Q.GetRootFolder(ctx, row.RootFolderID)
 	if err != nil {
@@ -229,19 +233,17 @@ func (s *Service) fileClaimed(ctx context.Context, row dbgen.MusicInbox, pick in
 		asWas()
 		return Filed{}, &Problem{502, "MusicBrainz didn't answer", err.Error(), "Try again in a minute."}
 	}
-	if pick < 0 || pick >= len(v.Guesses) {
-		asWas()
-		return Filed{}, &Problem{422, "No such match", fmt.Sprintf("It has %d %s now.", len(v.Guesses), plural(len(v.Guesses), "match", "matches")), "Look again."}
-	}
 	if v.State == StateHad {
 		s.unclaim(ctx, row, StateNew, v.Note)
 		return Filed{}, &Problem{409, "In the library already", v.Note, "Ignore it."}
 	}
-	g := v.Guesses[pick]
+	g, p := picked(row, pick, v)
+	if p != nil {
+		return s.needsYou(ctx, row, p)
+	}
 	lib := Library{Root: filepath.FromSlash(root.Path), Inbox: s.InboxOf(root.Path), MM: mm, ArtistPath: s.artistPath(ctx)}
 	if plan := PlanFor(lib, g, af); len(plan.Problems) > 0 {
-		asWas()
-		return Filed{}, &Problem{409, "Can't be filed as planned", strings.Join(plan.Problems, " "), "Move what's in the way, then try again."}
+		return s.needsYou(ctx, row, &Problem{409, "Can't be filed as planned", strings.Join(plan.Problems, " "), "Move what's in the way, then try again."})
 	}
 	return s.file(ctx, root, row, g, lib, af)
 }
@@ -265,34 +267,46 @@ func (s *Service) unitNow(ctx context.Context, root dbgen.RootFolder, row dbgen.
 // turn, the plan again, the journal, the files, the check, the records,
 // then the originals.
 func (s *Service) file(ctx context.Context, root dbgen.RootFolder, row dbgen.MusicInbox, g Guess, lib Library, af *importer.AlbumFolder) (Filed, error) {
-	ar, added, err := s.ensureArtist(ctx, root, g)
-	if err != nil {
-		s.unclaim(ctx, row, row.State, row.Note)
-		return Filed{}, err
-	}
 	// An artist added for the filing stays when it fails (as after an
 	// Undo), following nothing: it is said.
 	stays := ""
+	// refuse: only the owner can settle it; later: it can be tried again.
+	refuse := func(p *Problem) (Filed, error) {
+		p.Detail += stays
+		return s.needsYou(ctx, row, p)
+	}
+	later := func(p *Problem) error {
+		p.Detail += stays
+		s.unclaim(ctx, row, row.State, strings.TrimSpace(row.Note+stays))
+		return p
+	}
+	// What the library refused: a 4xx is the owner's to settle (an artist
+	// MusicBrainz no longer has, a folder that clashes), a 5xx can be tried
+	// again.
+	libraryRefused := func(err error) (Filed, error) {
+		var p *Problem
+		if !errors.As(err, &p) {
+			p = &Problem{500, "Couldn't be added to the library", err.Error(), "Try again in a moment."}
+		}
+		if p.Status >= 500 {
+			return Filed{}, later(p)
+		}
+		return refuse(p)
+	}
+	ar, added, err := s.ensureArtist(ctx, root, g)
+	if err != nil {
+		return libraryRefused(err)
+	}
 	if added {
 		stays = fmt.Sprintf(" The artist it added, %s, stays in the library, following nothing.", ar.Name)
 	}
-	refuse := func(p *Problem) (Filed, error) {
-		p.Detail += stays
-		s.unclaim(ctx, row, row.State, strings.TrimSpace(row.Note+stays))
-		return Filed{}, p
-	}
 	al, err := s.ensureAlbum(ctx, ar, g)
 	if err != nil {
-		var p *Problem
-		if errors.As(err, &p) {
-			return refuse(p)
-		}
-		s.unclaim(ctx, row, row.State, strings.TrimSpace(row.Note+stays))
-		return Filed{}, err
+		return libraryRefused(err)
 	}
 	unlock, ok := s.turn(ctx, al.ID)
 	if !ok {
-		return refuse(&Problem{409, "Busy right now", al.Title + "'s files are being imported or moved right now.", "File it again once that has finished."})
+		return Filed{}, later(&Problem{409, "Busy right now", al.Title + "'s files are being imported or moved right now.", "File it again once that has finished."})
 	}
 	defer unlock()
 	// Read again in the turn: an import or a move may have finished while
@@ -327,6 +341,9 @@ func (s *Service) file(ctx context.Context, root dbgen.RootFolder, row dbgen.Mus
 	}
 	d := s.Disk.orDefaults()
 	if err := s.place(ctx, d, row.ID, lib.Root, &j, af); err != nil {
+		if j.PreviousState == StateSure {
+			j.PreviousState = StateUnsure // it needs the owner: Automatic doesn't try it again at every look
+		}
 		if left := s.putBackOrKeep(ctx, d, row, &j, "It couldn't be filed ("+err.Error()+")", "It couldn't be filed, and nothing was: "+err.Error()+".", stays); len(left) > 0 {
 			return Filed{}, notAllBack(err.Error()+".", left, stays)
 		}
@@ -687,103 +704,4 @@ func (s *Service) summary(j Journal, g Guess) string {
 		out += fmt.Sprintf("; %d %s matching no track stay in the inbox", len(j.Left), plural(len(j.Left), "file", "files"))
 	}
 	return out
-}
-
-// removeOriginals takes the inbox names of linked files away, now the
-// filing is recorded, then the folders that held the unit's files and are
-// now empty, deepest first: only inside the inbox, never the inbox itself.
-// A name that can't be removed now is tried again at the next start.
-func (s *Service) removeOriginals(ctx context.Context, d Disk, row dbgen.MusicInbox, j *Journal, summary string) {
-	all := true
-	// Only while the music folder and the inbox are there, asked at each
-	// file: a share that went away reads as "not there", and a name read
-	// so is never marked removed (it is tried again at the next start).
-	here := s.rootsCheck(ctx, row)
-	for i := range j.Placed {
-		if p := &j.Placed[i]; !p.Removed && (!here() || !s.removeOriginal(d, p, here)) {
-			all = false
-		}
-	}
-	if all {
-		root := s.inboxRootOf(row)
-		dirs := map[string]bool{}
-		for _, p := range j.Placed {
-			for dir := filepath.Dir(p.From); inside(root, dir) && filepath.Clean(dir) != filepath.Clean(root); dir = filepath.Dir(dir) {
-				dirs[dir] = true
-			}
-		}
-		list := make([]string, 0, len(dirs))
-		for dir := range dirs {
-			list = append(list, dir)
-		}
-		sort.Slice(list, func(a, b int) bool { return len(list[a]) > len(list[b]) }) // deepest first
-		for _, dir := range list {
-			_ = os.Remove(dir) // only an empty folder goes: anything in it, hidden files included, keeps it
-		}
-	}
-	j.OriginalsRemoved = all
-	if n := filesUnder(filepath.FromSlash(row.Path)); n > 0 && row.Loose == 0 && all {
-		summary += fmt.Sprintf("; %d other %s (covers, notes) stay in its inbox folder", n, plural(n, "file", "files"))
-	}
-	// Only while it is still filed: an Undo that finished meanwhile is never
-	// turned back into "filed".
-	b, err := json.Marshal(j)
-	if err == nil {
-		_, err = s.DB.Q.SetInboxJournalIf(ctx, dbgen.SetInboxJournalIfParams{ID: row.ID, State: StateFiled, Note: summary, PlanJson: string(b), Was: StateFiled})
-	}
-	if err != nil {
-		s.Log.Warn("music inbox: note the originals removed", "name", row.Name, "err", err)
-	}
-}
-
-// removeOriginal deals with one file's inbox name; false when it is to be
-// tried again. Only while both names are the file that was filed (its size
-// and time, and fsx.Same) does the inbox name go.
-func (s *Service) removeOriginal(d Disk, p *Placed, here func() bool) bool {
-	if p.How != "link" {
-		p.Removed = true // a move left no inbox name
-		return true
-	}
-	a, errA := d.Lstat(p.From)
-	if errors.Is(errA, fs.ErrNotExist) && here() { // gone, with the share there
-		p.Removed = true
-		return true
-	}
-	b, errB := d.Lstat(p.To)
-	switch {
-	case errA != nil:
-		return false // the share didn't answer: next time
-	case errors.Is(errB, fs.ErrNotExist) && here(), errB == nil && (!p.is(a) || !fsx.Same(a, b)):
-		p.Removed = true // not the filed file any more: left alone
-		return true
-	case errB != nil:
-		return false
-	}
-	if err := d.Remove(p.From); err != nil {
-		s.Log.Warn("music inbox: a filed file's inbox name couldn't be removed; it is tried again at the next start", "file", p.From, "err", err)
-		return false
-	}
-	p.Removed = true
-	return true
-}
-
-// filesUnder counts the files left under a folder (0 when it's gone).
-func filesUnder(dir string) int {
-	n := 0
-	_ = filepath.WalkDir(dir, func(_ string, d fs.DirEntry, err error) error {
-		if err == nil && !d.IsDir() {
-			n++
-		}
-		return nil
-	})
-	return n
-}
-
-// inboxRootOf is the inbox a unit is in.
-func (s *Service) inboxRootOf(row dbgen.MusicInbox) string {
-	root, err := s.DB.Q.GetRootFolder(context.Background(), row.RootFolderID)
-	if err != nil {
-		return filepath.FromSlash(row.Path)
-	}
-	return s.InboxOf(root.Path)
 }

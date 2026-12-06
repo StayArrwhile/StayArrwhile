@@ -63,7 +63,7 @@ func TestAShareThatGoesAwayMidFilingIsNotNothingMoved(t *testing.T) {
 				}
 			}
 			w.svc().Disk = d
-			_, err := w.svc().File(context.Background(), it.ID, 0)
+			_, err := w.svc().File(context.Background(), it.ID, inbox.Pick{})
 			if mount == nil {
 				t.Fatalf("set-up: the share never went away (filing: %v)", err)
 			}
@@ -119,7 +119,7 @@ func TestAShareAwayAfterRecordingKeepsTheRemovalsToDo(t *testing.T) {
 		}
 		return os.Remove(p)
 	}}
-	if _, err := w.svc().File(ctx, it.ID, 0); err != nil {
+	if _, err := w.svc().File(ctx, it.ID, inbox.Pick{}); err != nil {
 		t.Fatalf("set-up: %v", err)
 	}
 	if mount == nil {
@@ -159,7 +159,7 @@ func heldAlbum(t *testing.T, w *inboxWorld, it inboxItem) (albumID, artistID int
 	unlock := w.h.app.Items.Lock("album", albumID)
 	done := make(chan error, 1)
 	go func() {
-		_, err := w.svc().File(context.Background(), it.ID, 0)
+		_, err := w.svc().File(context.Background(), it.ID, inbox.Pick{})
 		done <- err
 	}()
 	waitFor(t, "the filing in line for the album's turn", 90*time.Second, func() bool { return w.h.app.Items.Waiting("album", albumID) == 1 })
@@ -250,7 +250,7 @@ func TestAnAlbumJustFiledIsNotWanted(t *testing.T) {
 		t.Fatalf("set-up: %v, wanted %v", al["monitored"], isWanted(t, w, "Glass Weather"))
 	}
 	w.svc().RefreshArtist = func(context.Context, int64) {} // queued behind others, or MusicBrainz doesn't answer it
-	if _, err := w.svc().File(context.Background(), it.ID, 0); err != nil {
+	if _, err := w.svc().File(context.Background(), it.ID, inbox.Pick{}); err != nil {
 		t.Fatal(err)
 	}
 	var linked int
@@ -285,10 +285,10 @@ func TestTheSameAlbumInAnotherFormatIsNotFiledToo(t *testing.T) {
 	t.Logf("the look: %s / %s %q", a.State, b.State, b.Note)
 	w.svc().RefreshArtist = func(context.Context, int64) {} // queued behind others, or MusicBrainz doesn't answer it
 	ctx := context.Background()
-	if _, err := w.svc().File(ctx, a.ID, 0); err != nil {
+	if _, err := w.svc().File(ctx, a.ID, inbox.Pick{}); err != nil {
 		t.Fatal(err)
 	}
-	_, err = w.svc().File(ctx, b.ID, 0)
+	_, err = w.svc().File(ctx, b.ID, inbox.Pick{})
 	recs := trackRecords(t, w)
 	st, note := unitState(t, w, b.ID)
 	t.Logf("the second filing: %v; unit %s %q; records %d", err, st, note, len(recs))
@@ -308,7 +308,7 @@ func TestARecordOfAFileThatIsGoneIsSaidPlainly(t *testing.T) {
 		VALUES ('track', 999999, ?, 17, 3, '[]', '{}', 1)`, filepath.ToSlash(it.Plan.Moves[0].To)); err != nil {
 		t.Fatal(err)
 	}
-	_, err := w.svc().File(context.Background(), it.ID, 0)
+	_, err := w.svc().File(context.Background(), it.ID, inbox.Pick{})
 	st, note := unitState(t, w, it.ID)
 	t.Logf("filing: %v; unit %s %q; inbox holds %d of 8", err, st, note, len(contents(t, src)))
 	if err != nil && (strings.Contains(err.Error(), "UNIQUE constraint") || strings.Contains(note, "UNIQUE constraint")) {

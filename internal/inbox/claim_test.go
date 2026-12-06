@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"testing"
 
+	"github.com/stayarrwhile/stayarrwhile/internal/clock"
 	"github.com/stayarrwhile/stayarrwhile/internal/db/dbtest"
 	dbgen "github.com/stayarrwhile/stayarrwhile/internal/db/gen"
 )
@@ -58,7 +59,7 @@ func TestOneFilingOrUndoOfAUnitAtATime(t *testing.T) {
 	if claim("s1") != 0 {
 		t.Error("claimed twice")
 	}
-	s := &Service{DB: d, Log: slog.New(slog.NewTextHandler(io.Discard, nil))}
+	s := &Service{DB: d, Clock: clock.Real{}, Log: slog.New(slog.NewTextHandler(io.Discard, nil))}
 	if err := d.Q.SetInboxState(ctx, dbgen.SetInboxStateParams{ID: row.ID, State: StateFiled, Note: "Filed"}); err != nil {
 		t.Fatal(err)
 	}

@@ -171,7 +171,7 @@ func TestAnUndoStoppedPartWayIsPutRightAtTheNextStart(t *testing.T) {
 	w.drop(t, "Glass Weather", glassWeather())
 	it := w.look(t, "Glass Weather")
 	ctx := context.Background()
-	if _, err := w.svc().File(ctx, it.ID, 0); err != nil {
+	if _, err := w.svc().File(ctx, it.ID, inbox.Pick{}); err != nil {
 		t.Fatal(err)
 	}
 	album := filepath.Join(w.music, "The Northern Arc", "Glass Weather (2022)")
@@ -244,7 +244,7 @@ func TestALinkedTrackIsNeverFiled(t *testing.T) {
 	}
 	settle(t, src, w.clock.Now().Add(-2*time.Hour))
 	it := w.look(t, "Glass Weather")
-	if _, err := w.svc().File(context.Background(), it.ID, 0); err == nil || !strings.Contains(err.Error(), "only ordinary files are filed") {
+	if _, err := w.svc().File(context.Background(), it.ID, inbox.Pick{}); err == nil || !strings.Contains(err.Error(), "only ordinary files are filed") {
 		t.Fatalf("filing: %v", err)
 	}
 	if lib := contents(t, filepath.Join(w.music, "The Northern Arc")); len(lib) != 0 {
@@ -267,7 +267,7 @@ func TestOriginalsThatCouldntBeRemovedGoAtTheNextStart(t *testing.T) {
 		}
 		return os.Remove(p)
 	}}
-	if _, err := w.svc().File(context.Background(), it.ID, 0); err != nil {
+	if _, err := w.svc().File(context.Background(), it.ID, inbox.Pick{}); err != nil {
 		t.Fatal(err)
 	}
 	if left := contents(t, src); len(left) != 8 {
@@ -295,7 +295,7 @@ func TestAnAlbumDroppedAgainAfterItsFilingIsANewUnit(t *testing.T) {
 	w := newInboxWorld(t)
 	w.drop(t, "Glass Weather", glassWeather())
 	it := w.look(t, "Glass Weather")
-	if _, err := w.svc().File(context.Background(), it.ID, 0); err != nil {
+	if _, err := w.svc().File(context.Background(), it.ID, inbox.Pick{}); err != nil {
 		t.Fatal(err)
 	}
 	w.drop(t, "Glass Weather", glassWeather())
@@ -329,7 +329,7 @@ func TestUndoRefusesWhenAFilesRecordWasReplaced(t *testing.T) {
 	w := newInboxWorld(t)
 	w.drop(t, "Glass Weather", glassWeather())
 	it := w.look(t, "Glass Weather")
-	if _, err := w.svc().File(context.Background(), it.ID, 0); err != nil {
+	if _, err := w.svc().File(context.Background(), it.ID, inbox.Pick{}); err != nil {
 		t.Fatal(err)
 	}
 	album := filepath.Join(w.music, "The Northern Arc", "Glass Weather (2022)")
@@ -381,7 +381,7 @@ func TestStoppingWaitsForAFilingUnderWay(t *testing.T) {
 	<-held
 	filed := make(chan error, 1)
 	go func() {
-		_, err := w.svc().File(context.Background(), it.ID, 0)
+		_, err := w.svc().File(context.Background(), it.ID, inbox.Pick{})
 		filed <- err
 	}()
 	for deadline := time.Now().Add(10 * time.Second); ; time.Sleep(10 * time.Millisecond) {
@@ -411,7 +411,7 @@ func TestStoppingWaitsForAFilingUnderWay(t *testing.T) {
 	case <-time.After(10 * time.Second):
 		t.Fatal("stopping never finished")
 	}
-	if _, err := w.svc().File(context.Background(), it.ID, 0); err == nil || !strings.Contains(err.Error(), "stopping") {
+	if _, err := w.svc().File(context.Background(), it.ID, inbox.Pick{}); err == nil || !strings.Contains(err.Error(), "stopping") {
 		t.Errorf("a filing after the stop: %v", err)
 	}
 }
@@ -433,7 +433,7 @@ func TestAnExactCopyThatArrivesIsNeverTakenBack(t *testing.T) {
 		}
 		return os.Link(from, to)
 	}}
-	if _, err := w.svc().File(context.Background(), it.ID, 0); err == nil || !strings.Contains(err.Error(), "a file arrived") {
+	if _, err := w.svc().File(context.Background(), it.ID, inbox.Pick{}); err == nil || !strings.Contains(err.Error(), "a file arrived") {
 		t.Fatalf("filing: %v", err)
 	}
 	if lib := contents(t, album); len(lib) != 1 || lib["05 - Fair by Morning.flac"] == "" {
@@ -449,7 +449,7 @@ func TestAPlaceholderAStoppedUndoLeftGoes(t *testing.T) {
 	w.drop(t, "Glass Weather", glassWeather())
 	it := w.look(t, "Glass Weather")
 	ctx := context.Background()
-	if _, err := w.svc().File(ctx, it.ID, 0); err != nil {
+	if _, err := w.svc().File(ctx, it.ID, inbox.Pick{}); err != nil {
 		t.Fatal(err)
 	}
 	mark := time.Date(2001, time.January, 1, 0, 0, 0, 0, time.UTC) // fsx's placeholder mark

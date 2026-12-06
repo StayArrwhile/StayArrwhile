@@ -58,6 +58,16 @@ func inboxItems(t *testing.T, c *client) map[string]inboxItem {
 	return out
 }
 
+// setInboxMode sets the music inbox's mode (off, ask, automatic).
+func setInboxMode(t *testing.T, c *client, mode string) {
+	t.Helper()
+	var mm map[string]any
+	expect(t, c.do("GET", "/api/v1/settings/media-management", nil, &mm), http.StatusOK)
+	st := mm["settings"].(map[string]any)
+	st["musicInbox"] = mode
+	expect(t, c.do("PUT", "/api/v1/settings/media-management", st, nil), http.StatusOK)
+}
+
 // lookInInbox runs a look and waits for it: MusicBrainz's one request a
 // second sets its pace.
 func lookInInbox(t *testing.T, c *client) map[string]any {
@@ -108,6 +118,7 @@ func saltmarshTwice() []testfakes.MBArtist {
 func TestMusicInboxLooksAndPlansWithoutMovingAnything(t *testing.T) {
 	w := newMusicWorldWith(t, nil, func(o *app.Options) { o.MusicInbox = true })
 	w.mb.Catalog = saltmarshTwice()
+	setInboxMode(t, w.c, "ask")
 	music := filepath.Join(w.media, "music")
 	inbox := filepath.Join(music, "_inbox")
 	album := func(dir string, spec testfakes.AlbumSpec) {

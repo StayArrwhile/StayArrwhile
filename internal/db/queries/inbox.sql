@@ -15,10 +15,12 @@ ON CONFLICT (unit_key) DO UPDATE SET
     stamp = CASE WHEN music_inbox.state IN ('filing', 'filed', 'undoing', 'failed') THEN music_inbox.stamp ELSE excluded.stamp END
 RETURNING *;
 
--- name: SetInboxVerdict :exec
+-- name: SetInboxVerdict :execrows
+-- What a look found, only while the unit is still new or waiting: one the
+-- owner ignored (or changed) meanwhile keeps the owner's word.
 UPDATE music_inbox SET state = @state, note = @note, artist = @artist, album = @album, year = @year, found_from = @found_from,
     guesses_json = @guesses_json, plan_json = @plan_json, looked_at = @now
-WHERE id = @id;
+WHERE id = @id AND state IN ('new', 'waiting');
 
 -- name: SetInboxState :exec
 UPDATE music_inbox SET state = @state, note = @note WHERE id = @id;
@@ -75,3 +77,22 @@ WHERE id = @id AND state = 'filed';
 UPDATE music_inbox SET unit_key = @unit_key
 WHERE music_inbox.id = @id
     AND NOT EXISTS (SELECT 1 FROM music_inbox AS o WHERE o.unit_key = @unit_key AND o.id <> @id);
+
+
+-- name: SetInboxSeen :exec
+-- A unit leaving filing, filed or undoing counts as seen now, so a look
+-- under way never forgets it.
+UPDATE music_inbox SET seen_at = @now WHERE id = @id;
+
+-- name: TakeInboxKeyFrom :execrows
+-- An undone unit takes its key back from a unit a look made of what its
+-- filing left in the folder (a file matching no track, one that couldn't
+-- be read): that one goes, as the undone unit is that folder again. Never
+-- from a unit being filed, filed, being undone or failed.
+DELETE FROM music_inbox
+WHERE unit_key = @unit_key AND id <> @id AND state NOT IN ('filing', 'filed', 'undoing', 'failed');
+
+-- name: SetInboxStamp :exec
+-- The unit's files as they are now, so a look doesn't take them for a
+-- change.
+UPDATE music_inbox SET stamp = @stamp WHERE id = @id;
