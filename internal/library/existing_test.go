@@ -38,6 +38,16 @@ func TestExistingSourceGuessed(t *testing.T) {
 			QualityID: q(quality.Remux1080p)}, false},
 		{"only a resolution, with a quality from elsewhere", dbgen.MediaFile{Kind: "film", Path: "/films/Northlight (2024)/Northlight.2024.1080p.x264-GRP.mkv",
 			QualityID: q(quality.Bluray1080p)}, false},
+		// Renamed by the app: the new name carries the guessed quality, so
+		// the release name alone decides.
+		{"renamed, the release name gives no source", dbgen.MediaFile{Kind: "film", Path: "/films/Northlight (2024)/Northlight (2024) [HDTV-2160p].mkv",
+			SceneName: "Northlight.2024.2160p.x265-GRP", QualityID: q(quality.HDTV2160p)}, true},
+		{"renamed, grabbed as a .mkv name", dbgen.MediaFile{Kind: "film", Path: "/films/Northlight (2024)/Northlight (2024) [WEBDL-2160p].mkv",
+			SceneName: "Northlight.2024.2160p.x265-GRP.mkv", QualityID: q(quality.WEBDL2160p)}, true},
+		{"renamed, the quality came from the downloaded file's own name", dbgen.MediaFile{Kind: "film", Path: "/films/Northlight (2024)/Northlight (2024) [WEBDL-2160p].mkv",
+			SceneName: "Northlight.2024.2160p.x265-GRP", QualityID: q(quality.WEBDL2160p)}, false},
+		{"renamed, no release name (an *arr import)", dbgen.MediaFile{Kind: "film", Path: "/films/Northlight (2024)/Northlight (2024) [HDTV-2160p].mkv",
+			QualityID: q(quality.HDTV2160p)}, false},
 	} {
 		if got := ExistingFromRow(c.mf).SourceGuessed; got != c.guessed {
 			t.Errorf("%s: source guessed %v, want %v", c.name, got, c.guessed)
@@ -57,10 +67,18 @@ func TestGuessedFileBelowCutoff(t *testing.T) {
 			anyProfile = p
 		}
 	}
-	guessed := dbgen.MediaFile{Kind: "film", Path: "/films/Northlight (2024)/Northlight.2024.2160p.x265-GRP.mkv",
-		SceneName: "Northlight.2024.2160p.x265-GRP", QualityID: int64(quality.HDTV2160p.ID)}
-	if decision.CutoffMet(anyProfile, Existing(guessed)) {
-		t.Error("a guessed 2160p file meets Any's Bluray-1080p cutoff")
+	for _, path := range []string{"Northlight.2024.2160p.x265-GRP.mkv", "Northlight (2024) [HDTV-2160p].mkv"} {
+		guessed := dbgen.MediaFile{Kind: "film", Path: "/films/Northlight (2024)/" + path,
+			SceneName: "Northlight.2024.2160p.x265-GRP", QualityID: int64(quality.HDTV2160p.ID)}
+		if decision.CutoffMet(anyProfile, Existing(guessed)) {
+			t.Errorf("a guessed 2160p file, %s, meets Any's Bluray-1080p cutoff", path)
+		}
+		if !CutoffSourceGuessed("film", guessed.SceneName, guessed.Path, guessed.QualityID) {
+			t.Errorf("the cutoff check doesn't see %s as a guess", path)
+		}
+	}
+	if CutoffSourceGuessed("film", "Northlight.2024.1080p.x264-GRP", "/films/Northlight.2024.1080p.x264-GRP.mkv", int64(quality.HDTV1080p.ID)) {
+		t.Error("the cutoff check reads a 1080p file's name")
 	}
 	named := dbgen.MediaFile{Kind: "film", Path: "/films/Northlight (2024)/Northlight (2024) [WEBDL-2160p].mkv",
 		SceneName: "Northlight.2024.2160p.WEB-DL.DDP5.1.H.265-FLUX", QualityID: int64(quality.WEBDL2160p.ID)}

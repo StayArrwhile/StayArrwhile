@@ -731,7 +731,7 @@ func (s *Server) pressure(ctx context.Context, now time.Time) apigen.Pressure {
 		for _, f := range withFiles {
 			pr, ok := prof(f.ProfileID)
 			if ok && pr.UpgradeAllowed && !decision.CutoffMet(pr, &decision.ExistingFile{QualityID: int(f.FileQualityID), CFScore: int(f.FileCfScore),
-				SourceGuessed: library.FileSourceGuessed("film", f.FileSceneName, f.FilePath, f.FileQualityID)}) {
+				SourceGuessed: library.CutoffSourceGuessed("film", f.FileSceneName, f.FilePath, f.FileQualityID)}) {
 				p.CutoffUnmet++
 			}
 		}

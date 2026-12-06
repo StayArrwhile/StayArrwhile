@@ -161,7 +161,7 @@ func (j *Jobs) upgradeSearch(ctx context.Context, r *jobs.Run) error {
 			continue
 		}
 		if !decision.CutoffMet(p, &decision.ExistingFile{QualityID: int(f.FileQualityID), CFScore: int(f.FileCfScore),
-			SourceGuessed: library.FileSourceGuessed("film", f.FileSceneName, f.FilePath, f.FileQualityID)}) {
+			SourceGuessed: library.CutoffSourceGuessed("film", f.FileSceneName, f.FilePath, f.FileQualityID)}) {
 			below = append(below, f)
 		}
 	}
