@@ -200,9 +200,10 @@ RUN --mount=type=cache,id=stayarr-ci-gobuild,target=/root/.cache/go-build \
  && touch /passed
 
 # vitest alone (the web stage also builds Storybook), stopped at 8 minutes
-# if it hangs, as in Quick (it takes about one).
+# if it hangs, as in Quick (it takes about one); timeout's own child, so it
+# is waited for.
 FROM base AS vitest
-RUN timeout -k 30s 8m make test-web \
+RUN cd web && timeout -k 30s 8m ./node_modules/.bin/vitest run \
  && touch /passed
 
 # Quick, on the build PC: when GitHub's hosted runners can't take it

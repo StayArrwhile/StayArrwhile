@@ -148,29 +148,52 @@ test('an upload of a hidden folder or file must include hidden files', () => {
   assert.match(auditUploads(upload('.stress/').replace(/^ {6}/gm, '    ')).join(), /include-hidden-files/)
 })
 
-test('work started in the background runs under a time limit, and its log is always printed', () => {
-  const steps = ({ start = 'timeout -k 30s 8m make test-web', trap = true, minutes = 10 } = {}) =>
-    [
-      `      - run: ( ${start} > "$RUNNER_TEMP/vitest.log" 2>&1; echo $? > "$RUNNER_TEMP/vitest.code" ) &`,
-      '      - run: sh deploy/ci-unit.sh',
-      '      - name: Web unit tests (vitest)',
-      `        timeout-minutes: ${minutes}`,
-      '        run: |',
-      trap ? `          trap 'cat "$RUNNER_TEMP/vitest.log"' EXIT` : '',
-      '          while [ ! -f "$RUNNER_TEMP/vitest.code" ]; do sleep 1; done',
-      '          exit "$(cat "$RUNNER_TEMP/vitest.code")"',
-    ]
-      .filter(Boolean)
-      .join('\n')
-  assert.deepEqual(problems(workflow(job({ steps: steps() }))), [])
-  has(workflow(job({ steps: steps({ start: 'make test-web' }) })), /runs without timeout\(1\)/)
-  has(workflow(job({ steps: steps({ trap: false }) })), /in a trap on EXIT/)
-  // Stopped no sooner than the step that waits for it gives up: the step dies first, silent.
-  has(workflow(job({ steps: steps({ minutes: 8 }) })), /no sooner than its step's timeout-minutes \(8\)/)
-  has(workflow(job({ steps: steps({ start: 'timeout 600 make test-web' }) })), /no sooner than/)
-  assert.deepEqual(problems(workflow(job({ steps: steps({ start: 'timeout 300 make test-web' }) }))), [])
-  // Background work that writes no log a step reads (the disk clean-up) is left alone.
-  assert.deepEqual(problems(workflow(job({ steps: '      - run: ( sudo rm -rf /opt/ghc; touch "$RUNNER_TEMP/room-cleared" ) > /dev/null 2>&1 &' }))), [])
+test('work started in the background runs under a time limit, records its exit code, and its output is always printed', () => {
+  const start = (work = 'timeout -k 30s 8m ./node_modules/.bin/vitest run', errexit = 'set +e; ') =>
+    `      - run: ( ${errexit}cd web && ${work} > "$RUNNER_TEMP/vitest.log" 2>&1; echo $? > "$RUNNER_TEMP/vitest.code" ) &`
+  const wait = ({ minutes = 10, trap = `trap 'cat "$RUNNER_TEMP/vitest.log"' EXIT`, minutesLast = false } = {}) => [
+    '      - run: sh deploy/ci-unit.sh',
+    '      - name: Web unit tests (vitest)',
+    ...(minutesLast ? [] : [`        timeout-minutes: ${minutes}`]),
+    '        run: |',
+    `          ${trap}`,
+    '          while [ ! -f "$RUNNER_TEMP/vitest.code" ]; do sleep 1; done',
+    '          exit "$(cat "$RUNNER_TEMP/vitest.code")"',
+    ...(minutesLast ? [`        timeout-minutes: ${minutes}`] : []),
+  ]
+  const wf = (...lines) => workflow(job({ steps: lines.flat().join('\n') }))
+  const untimed = '( set +e; make test-web'
+  // The step as ci.yml has it.
+  assert.deepEqual(problems(wf(start(), wait())), [])
+  // GitHub runs a step as bash -e and the subshell inherits it: a failing
+  // vitest left before its exit code was written (#178's push run).
+  has(wf(start(undefined, ''), wait()), /without set \+e first/)
+  // No time limit, however the step is written.
+  has(wf(start('./node_modules/.bin/vitest run'), wait()), /runs without timeout\(1\)/)
+  const shapes = [
+    ['      - run: |', `          ${untimed} > "$RUNNER_TEMP/vitest.log" 2>&1`, '            echo $? > "$RUNNER_TEMP/vitest.code" ) &'],
+    [`      - run: ${untimed} > "$RUNNER_TEMP/vitest.log" 2>&1; echo $? > "$RUNNER_TEMP/vitest.code" ) & # beside the Go tests`],
+    [`      - run: ${untimed} >> "$RUNNER_TEMP/vitest.log" 2>&1; echo $? > "$RUNNER_TEMP/vitest.code" ) &`],
+    [`      - run: ${untimed} &> "$RUNNER_TEMP/vitest.log"; echo $? > "$RUNNER_TEMP/vitest.code" ) &`],
+    [`      - run: ${untimed} > "$RUNNER_TEMP/vitest.txt" 2>&1; echo $? > "$RUNNER_TEMP/vitest.code" ) &`],
+    [`      - run: ( set +e; npm test -- --connect-timeout 5 > "$RUNNER_TEMP/vitest.log" 2>&1; echo $? > "$RUNNER_TEMP/vitest.code" ) &`],
+  ]
+  for (const shape of shapes) has(wf(shape, wait()), /runs without timeout\(1\)/)
+  // Stopped no sooner than the waiting step gives up: that step dies first, silent.
+  has(wf(start(), wait({ minutes: 8 })), /no sooner than the waiting step's timeout-minutes \(8\)/)
+  has(wf(start('timeout 600 make test-web'), wait()), /no sooner than/)
+  has(wf(start('timeout --kill-after 30s 15m make test-web'), wait()), /no sooner than/)
+  has(wf(start('timeout 15m make test-web'), wait({ minutesLast: true })), /no sooner than/)
+  assert.deepEqual(problems(wf(start('timeout 300 make test-web'), wait())), [])
+  assert.deepEqual(problems(wf(start('timeout -v --kill-after=30s 8m make test-web'), wait())), [])
+  // The output is printed in a trap on EXIT: one in a comment doesn't count.
+  has(wf(start(), wait({ trap: 'echo waiting' })), /in a trap on EXIT/)
+  has(wf(start(), wait({ trap: `# trap 'cat "$RUNNER_TEMP/vitest.log"' EXIT` })), /in a trap on EXIT/)
+  // Background work that writes nothing under $RUNNER_TEMP (the disk clean-up) is left alone.
+  assert.deepEqual(
+    problems(wf('      - run: |', '          ( sudo rm -rf /opt/ghc', '            touch "$RUNNER_TEMP/room-cleared" ) > /dev/null 2>&1 &')),
+    [],
+  )
 })
 
 test('a checkout must not keep its credentials', () => {

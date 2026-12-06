@@ -19,11 +19,11 @@
 //   - an upload whose path has a folder or file starting with a dot (.stress/)
 //     sets include-hidden-files: true: upload-artifact skips them by default,
 //     and the upload only warns "No files were found";
-//   - work started in the background with its output in a log under
-//     $RUNNER_TEMP (vitest beside the Go tests) runs under timeout(1),
-//     stopped before the step that waits for it times out, and that log is
-//     printed in a trap on EXIT: a vitest that hung ran out its step's time
-//     and left nothing to read;
+//   - work started in the background with its output under $RUNNER_TEMP
+//     (vitest beside the Go tests) runs under timeout(1), stopped before
+//     the step that waits for it times out; a subshell that records its
+//     exit code turns errexit off first (set +e); and a later step prints
+//     the output in a trap on EXIT (tools/ci/background-steps.mjs);
 //   - a job that runs a dry run (--dry-run) reads no secret, signs in
 //     nowhere and is granted no write and no identity token, so a rehearsal
 //     can't publish even by mistake;
@@ -50,7 +50,10 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { auditBackground } from './background-steps.mjs'
 import { REQUIRED_CHECKS } from './go-public.mjs'
+
+export { auditBackground }
 
 const here = dirname(fileURLToPath(import.meta.url))
 export const ROOT = join(here, '..', '..')
@@ -192,46 +195,6 @@ export function auditUploads(text) {
       problems.push(
         `line ${i + 1}: the upload of ${(w.path ?? '').split('\n')[0]} names a hidden folder or file, which upload-artifact leaves out: add include-hidden-files: true`,
       )
-    }
-  })
-  return problems
-}
-
-/** A timeout(1) duration (8m, 90s, 1h, 300) in minutes, or NaN. */
-function limitMinutes(command) {
-  const m = /\btimeout\s+(?:(?:-[ks]\s+\S+|--\S+)\s+)*(\d+(?:\.\d+)?)([smhd]?)(?=\s)/.exec(command)
-  if (!m) return NaN
-  return Number(m[1]) * { '': 1 / 60, s: 1 / 60, m: 1, h: 60, d: 1440 }[m[2]]
-}
-
-/**
- * Problems with work a step starts in the background for a later step to
- * wait for, writing its output to a log under $RUNNER_TEMP (vitest beside
- * the Go tests): it runs under timeout(1), stopped before the waiting
- * step's timeout-minutes, and a later step prints the log in a trap on
- * EXIT, so it is shown however that step ends. A vitest that hung once ran
- * out its step's time and left nothing to read.
- */
-export function auditBackground(text) {
-  const lines = text.split(/\r?\n/)
-  const problems = []
-  lines.forEach((line, i) => {
-    const log = /[^&]&\s*$/.test(line) && /\s>\s*"?(\$RUNNER_TEMP\/[\w.-]+\.log)"?/.exec(line)?.[1]
-    if (!log) return
-    if (!/\btimeout\s/.test(line)) {
-      problems.push(`line ${i + 1}: the work started in the background (its output in ${log}) runs without timeout(1): a hang lasts until the step waiting for it is killed`)
-    }
-    const at = lines.findIndex((l, j) => j > i && /\btrap\s+'[^']*'\s+EXIT\b/.test(l) && l.includes(`cat "${log}"`))
-    if (at < 0) {
-      problems.push(`line ${i + 1}: no later step prints ${log} in a trap on EXIT (trap 'cat "${log}"' EXIT), so a step that fails or runs out of time shows nothing`)
-      return
-    }
-    // The waiting step's timeout-minutes, from its own lines.
-    let step = at
-    while (step > 0 && !/^\s*-\s/.test(lines[step])) step--
-    const minutes = Number(lines.slice(step, at).find((l) => /^\s*timeout-minutes:/.test(l))?.replace(/^\s*timeout-minutes:\s*/, '') ?? NaN)
-    if (minutes && !(limitMinutes(line) < minutes)) {
-      problems.push(`line ${i + 1}: timeout(1) stops the work in ${log} no sooner than its step's timeout-minutes (${minutes}): stop it sooner, so the step lives to print it`)
     }
   })
   return problems

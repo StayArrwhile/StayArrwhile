@@ -26,7 +26,9 @@
 # four-CPU runner, beside the soak, the fuzz ran past go test's default 10
 # minutes. vitest takes about a minute; timeout(1) stops a run that hangs
 # at 8, and vitest then names what was still running (web/src/test/
-# stillRunning.ts), as in Quick.
+# stillRunning.ts), as in Quick. vitest is timeout's own child, so it is
+# waited for (and killed 30 s later if it can't stop): under make, make's
+# shell died on the signal and vitest was left running.
 set -u
 
 case "${1:-}" in
@@ -52,7 +54,7 @@ case "${1:-}" in
     test "$f" = 0 && test "$s" = 0
     ;;
   web)
-    timeout -k 30s 8m make test-web && npm --prefix web run build-storybook -- -o storybook-static --quiet
+    (cd web && timeout -k 30s 8m ./node_modules/.bin/vitest run) && npm --prefix web run build-storybook -- -o storybook-static --quiet
     ;;
   budgets)
     STAYARR_BUDGETS=1 go test -count=1 -run 'TestTenThousand|TestBulkTenThousand' -v ./internal/app
