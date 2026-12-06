@@ -277,39 +277,46 @@ func (s *Service) unitNow(ctx context.Context, root dbgen.RootFolder, row dbgen.
 // turn, the plan again, the journal, the files, the check, the records,
 // then the originals.
 func (s *Service) file(ctx context.Context, root dbgen.RootFolder, row dbgen.MusicInbox, g Guess, lib Library, af *importer.AlbumFolder) (Filed, error) {
-	ar, added, err := s.ensureArtist(ctx, root, g)
-	if err != nil {
-		s.unclaim(ctx, row, row.State, row.Note)
-		return Filed{}, err
-	}
 	// An artist added for the filing stays when it fails (as after an
 	// Undo), following nothing: it is said.
 	stays := ""
-	if added {
-		stays = fmt.Sprintf(" The artist it added, %s, stays in the library, following nothing.", ar.Name)
-	}
 	// refuse: only the owner can settle it; later: it can be tried again.
 	refuse := func(p *Problem) (Filed, error) {
 		p.Detail += stays
 		return s.needsYou(ctx, row, p)
 	}
-	later := func(p *Problem) (Filed, error) {
+	later := func(p *Problem) error {
 		p.Detail += stays
 		s.unclaim(ctx, row, row.State, strings.TrimSpace(row.Note+stays))
-		return Filed{}, p
+		return p
+	}
+	// What the library refused: a 4xx is the owner's to settle (an artist
+	// MusicBrainz no longer has, a folder that clashes), a 5xx can be tried
+	// again.
+	libraryRefused := func(err error) (Filed, error) {
+		var p *Problem
+		if !errors.As(err, &p) {
+			p = &Problem{500, "Couldn't be added to the library", err.Error(), "Try again in a moment."}
+		}
+		if p.Status >= 500 {
+			return Filed{}, later(p)
+		}
+		return refuse(p)
+	}
+	ar, added, err := s.ensureArtist(ctx, root, g)
+	if err != nil {
+		return libraryRefused(err)
+	}
+	if added {
+		stays = fmt.Sprintf(" The artist it added, %s, stays in the library, following nothing.", ar.Name)
 	}
 	al, err := s.ensureAlbum(ctx, ar, g)
 	if err != nil {
-		var p *Problem
-		if errors.As(err, &p) {
-			return refuse(p)
-		}
-		s.unclaim(ctx, row, row.State, strings.TrimSpace(row.Note+stays))
-		return Filed{}, err
+		return libraryRefused(err)
 	}
 	unlock, ok := s.turn(ctx, al.ID)
 	if !ok {
-		return later(&Problem{409, "Busy right now", al.Title + "'s files are being imported or moved right now.", "File it again once that has finished."})
+		return Filed{}, later(&Problem{409, "Busy right now", al.Title + "'s files are being imported or moved right now.", "File it again once that has finished."})
 	}
 	defer unlock()
 	// The plan again, now the artist is in the library (its own folder,
@@ -357,30 +364,49 @@ func (s *Service) file(ctx context.Context, root dbgen.RootFolder, row dbgen.Mus
 }
 
 // ensureArtist finds the guess's artist in the library, or adds them
-// following nothing, so nothing downloads but the album filed.
+// following nothing, so nothing downloads but the album filed. What the
+// library refuses comes back as the inbox's own refusal (fromLibrary).
 func (s *Service) ensureArtist(ctx context.Context, root dbgen.RootFolder, g Guess) (dbgen.Artist, bool, error) {
 	if g.Compilation || musicbrainz.IsVariousArtists(g.ArtistMBID, "") {
 		va, err := s.Music.EnsureVariousArtists(ctx, root.ID, 0)
-		return va, false, err
+		return va, false, fromLibrary(err, g)
 	}
 	if ar, err := s.DB.Q.GetArtistByMBID(ctx, g.ArtistMBID); err == nil {
 		return ar, false, nil
 	} else if !errors.Is(err, sql.ErrNoRows) {
-		return dbgen.Artist{}, false, err
+		return dbgen.Artist{}, false, fromLibrary(err, g)
 	}
 	ar, err := s.Music.Add(ctx, library.AddArtist{MBID: g.ArtistMBID, RootFolderID: root.ID, Monitored: true, Monitor: "none", MonitorNew: "none"})
-	return ar, err == nil, err
+	return ar, err == nil, fromLibrary(err, g)
+}
+
+// fromLibrary is what the library said, as an inbox refusal in plain words
+// with its status (4xx: the owner settles it; 5xx: it can be tried again).
+func fromLibrary(err error, g Guess) error {
+	var p *Problem
+	var lp *library.Problem
+	switch {
+	case err == nil, errors.As(err, &p):
+		return err
+	case errors.As(err, &lp) && lp.Status == 404:
+		return &Problem{404, "Not on MusicBrainz any more", fmt.Sprintf("MusicBrainz no longer has the page of %s (merged into another artist, or removed), so they can't be added.", g.Artist),
+			"Pick another match, or file it by hand."}
+	case errors.As(err, &lp):
+		return &Problem{lp.Status, lp.Title, lp.Detail, lp.Fix}
+	default:
+		return &Problem{500, "Couldn't be added to the library", err.Error(), "Try again in a moment; if it keeps failing, the log says more."}
+	}
 }
 
 // ensureAlbum finds the guess's album among the artist's.
 func (s *Service) ensureAlbum(ctx context.Context, ar dbgen.Artist, g Guess) (dbgen.Album, error) {
 	if g.Compilation || musicbrainz.IsVariousArtists(g.ArtistMBID, "") {
 		al, _, err := s.Music.AddCompilation(ctx, ar.ID, musicbrainz.ReleaseGroup{ID: g.GroupMBID, Title: g.Album}, false)
-		return al, err
+		return al, fromLibrary(err, g)
 	}
 	albums, err := s.DB.Q.ListAlbumsForArtist(ctx, ar.ID)
 	if err != nil {
-		return dbgen.Album{}, err
+		return dbgen.Album{}, fromLibrary(err, g)
 	}
 	for _, al := range albums {
 		if strings.EqualFold(al.Mbid, g.GroupMBID) {
@@ -709,7 +735,13 @@ func (s *Service) removeOriginals(ctx context.Context, d Disk, row dbgen.MusicIn
 	if n := filesUnder(filepath.FromSlash(row.Path)); n > 0 && row.Loose == 0 && all {
 		summary += fmt.Sprintf("; %d other %s (covers, notes) stay in its inbox folder", n, plural(n, "file", "files"))
 	}
-	if err := s.journal(ctx, row.ID, StateFiled, summary, *j); err != nil {
+	// Only while it is still filed: an Undo that finished meanwhile is never
+	// turned back into "filed".
+	b, err := json.Marshal(j)
+	if err == nil {
+		_, err = s.DB.Q.SetInboxJournalIf(ctx, dbgen.SetInboxJournalIfParams{ID: row.ID, State: StateFiled, Note: summary, PlanJson: string(b), Was: StateFiled})
+	}
+	if err != nil {
 		s.Log.Warn("music inbox: note the originals removed", "name", row.Name, "err", err)
 	}
 }

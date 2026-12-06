@@ -316,3 +316,48 @@ func (w *inboxWorld) forgetMusicBrainz(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+// In Automatic, one sure album whose artist can't be added (MusicBrainz
+// has removed the artist's page) waits in Needs you, saying why; it never
+// stops the look, nor the other sure albums from being filed.
+func TestOneAlbumThatCantBeAddedDoesntStopTheRest(t *testing.T) {
+	w := newInboxWorld(t)
+	setInboxMode(t, w.c, "automatic")
+	w.drop(t, "Brightwater", testfakes.AlbumSpec{Artist: "Brightwater", Album: "Brightwater", Year: 2026, Tracks: testfakes.BrightwaterTracks})
+	gw := w.drop(t, "Glass Weather", glassWeather())
+	w.mb.Remove(testfakes.ArtistMBID(2))
+	job := lookInInbox(t, w.c) // fails the test unless the look is done
+	if msg := fmt.Sprint(job["message"]); !strings.Contains(msg, "1 filed") {
+		t.Errorf("the look says %q", msg)
+	}
+	if n := len(contents(t, gw)); n != 0 {
+		t.Errorf("Glass Weather, sure, wasn't filed (%d files still in the inbox) because Brightwater's artist couldn't be added", n)
+	}
+	if bw := inboxItems(t, w.c)["Brightwater"]; bw.State != "unsure" || !strings.Contains(bw.Note, "MusicBrainz no longer has") {
+		t.Errorf("Brightwater: %s %q", bw.State, bw.Note)
+	}
+}
+
+// Two Undos at once leave the album undone, unsure, as one Undo does.
+func TestTwoUndosAtOnceLeaveItUnsure(t *testing.T) {
+	w := newInboxWorld(t)
+	w.drop(t, "Glass Weather", glassWeather())
+	it := w.look(t, "Glass Weather")
+	ctx := context.Background()
+	if _, err := w.svc().File(ctx, it.ID, inbox.Pick{}); err != nil {
+		t.Fatal(err)
+	}
+	j := unitJournal(t, w, it.ID)
+	unlock := w.h.app.Items.Lock("album", j.AlbumID)
+	var wg sync.WaitGroup
+	for range 2 {
+		wg.Add(1)
+		go func() { defer wg.Done(); _, _ = w.svc().Undo(ctx, it.ID) }()
+	}
+	waitFor(t, "two Undos in line", 10*time.Second, func() bool { return w.h.app.Items.Waiting("album", j.AlbumID) == 2 })
+	unlock()
+	wg.Wait()
+	if st, note := unitState(t, w, it.ID); st != "unsure" || !strings.Contains(note, "Ignore it to keep it in the inbox for good") {
+		t.Errorf("after two Undos at once: %s %q", st, note)
+	}
+}

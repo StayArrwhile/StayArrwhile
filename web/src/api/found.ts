@@ -93,6 +93,33 @@ export function useIgnoreFound() {
   })
 }
 
+/** A section's "Add all sure matches", queued or running. */
+export type FoundAddAll = Schemas['FoundAddAll']
+
+/**
+ * Starts a section's Add all as one background job (or answers with the one
+ * already under way). Its job's events keep its line current.
+ */
+export function useAddAllFound() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (v: { kind: FoundItem['kind']; monitor?: FoundMonitor }) =>
+      unwrap(api.POST('/library/found/add-all', { body: { kind: v.kind, monitor: v.monitor } })),
+    onSuccess: (started) => {
+      qc.setQueryData(['job', started.job.id], started.job)
+      void qc.invalidateQueries({ queryKey: foundKeys.list })
+    },
+  })
+}
+
+/** Stops a section's Add all once the title in hand is added. */
+export function useStopAddAll() {
+  return useMutation({
+    mutationFn: (jobId: number) =>
+      unwrap(api.POST('/system/jobs/{id}/cancel', { params: { path: { id: jobId } } })),
+  })
+}
+
 /** "Look now": the root folders only. Resolves when the job has finished. */
 export function useLookNow() {
   const done = useInvalidate()
