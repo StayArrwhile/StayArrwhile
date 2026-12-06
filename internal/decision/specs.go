@@ -404,7 +404,7 @@ func IsUpgrade(p Profile, e *ExistingFile, candRank, candScore int, candRev qual
 // file's own group counts; a proper fixes another group's release, so any
 // group's does. And neither counts with a lower custom-format score than
 // the file's: a proper by a group the profile scores down replaced a file
-// that scored far better (audit F6). One that doesn't count may still be an
+// that scored far better. One that doesn't count may still be an
 // upgrade on its score, as any release of the same quality is.
 func revisionWhyNot(e *ExistingFile, rev quality.Revision, score int, group string) string {
 	what := "proper"

@@ -9,7 +9,7 @@ import (
 	"github.com/stayarrwhile/stayarrwhile/internal/testfakes"
 )
 
-// TestARepackReplacesOnlyItsOwnGroupsRelease is audit F6 through the API: a
+// TestARepackReplacesOnlyItsOwnGroupsRelease, through the API: a
 // REPACK, PROPER or v2 of the file's quality was an upgrade whatever its
 // group and score, so another group's repack, or a proper by a group the
 // profile scores down, replaced a better file. As in Radarr, a repack now
