@@ -336,10 +336,14 @@ func TestASeasonPackIsJudgedPerEpisode(t *testing.T) {
 				expect(t, w.c.do("PUT", "/api/v1/episodes/"+jsonNum(e1["id"].(float64)), map[string]any{"monitored": true}, nil), http.StatusOK)
 			}
 			w.runJob(t, "missing_search")
-			waitFor(t, "the refusal", 20*time.Second, func() bool { return len(removedWithData(w.qbit)) == 1 })
+			// The log is written once the client has removed it: wait for the
+			// log line itself, not the removal.
 			var log sizeLog
-			expect(t, w.c.do("GET", "/api/v1/autopilot/log?area=size", nil, &log), http.StatusOK)
-			if len(log.Entries) != 1 || log.Entries[0].Action != "refused" || log.Entries[0].Title != "Undertow" ||
+			waitFor(t, "the refusal in the log", 20*time.Second, func() bool {
+				w.c.do("GET", "/api/v1/autopilot/log?area=size", nil, &log)
+				return len(log.Entries) > 0
+			})
+			if len(removedWithData(w.qbit)) != 1 || len(log.Entries) != 1 || log.Entries[0].Action != "refused" || log.Entries[0].Title != "Undertow" ||
 				!strings.Contains(log.Entries[0].Reason, "over the 8.5 GB limit for Bluray-1080p on") {
 				t.Fatalf("autopilot log = %+v", log.Entries)
 			}
