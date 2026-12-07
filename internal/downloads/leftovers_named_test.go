@@ -55,7 +55,7 @@ func TestReleaseFolderTakesATagAfterTheTitle(t *testing.T) {
 	}
 }
 
-// Item 230's first two shapes: the folder of a download imported from it,
+// A tag after the title (#6): the folder of a download imported from it,
 // named with a tag after the title, many files or one, is the download's
 // own: listed as imported, and removed by Remove all imported (and the
 // autopilot's Automatic).
@@ -92,7 +92,7 @@ func TestATaggedFolderIsTheDownloadsOwn(t *testing.T) {
 	}
 }
 
-// Item 230's other shape: a download's folder with a name of its own is
+// Any other name (#6): a download's folder with a name of its own is
 // listed as unknown, with the download, why it is unknown and what is in
 // it; Remove all imported leaves it, and a person's Remove takes it. When
 // its client can't list every folder it saves into, the folder could be
@@ -243,7 +243,7 @@ func afterImport(t *testing.T, w *leftWorld) {
 	w.cfg = cfg
 }
 
-// Item 216: a one-file torrent its client let go of after its import (its
+// A one-file torrent (#6): one its client let go of after its import (its
 // share limit) had its file deleted and its empty folder left behind. The
 // folder of its own goes with the file, within the look's bounds; otherwise
 // only the file goes, and the folder stays with whatever else is in it.
