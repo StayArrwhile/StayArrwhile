@@ -68,7 +68,7 @@ web/
   src/app/ routes/ features/<area>/ components/primitives/ api/(generated) styles/tokens.css
 testdata/
   parser/*.jsonl  migrate/<app>/<version>/*.json  cardigann/*.yml  ffprobe/*.json (recorded ffprobe output, hand-written; never from real media)
-deploy/ Dockerfile docker-compose.yml
+deploy/ Dockerfile docker-compose.yml docker-compose.dev.yml cosign.pub windows/
 docs/ (this pack)  docs/design/ (reference screens, fixtures)
 ```
 
