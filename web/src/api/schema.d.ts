@@ -5954,6 +5954,8 @@ export interface components {
             indexerId?: number;
             /** @description A copy from the last replace search (searched with replace), to go over the file that doesn't fit */
             replace?: boolean;
+            /** @description With replace: the lower choice of the replace search the copy was picked from (v0.4.5). The server keeps a replace search for each choice, and the grab is judged by this one's. Left out: off */
+            lower?: boolean;
         };
         DownloadFile: {
             name: string;

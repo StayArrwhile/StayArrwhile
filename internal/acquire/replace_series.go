@@ -130,12 +130,7 @@ func (s *Service) ManualSeriesReplace(ctx context.Context, seriesID int64, seaso
 	if err != nil {
 		return SeriesManualResult{}, info, err
 	}
-	s.mu.Lock()
-	if s.rcache == nil {
-		s.rcache = map[int64]cached{}
-	}
-	s.rcache[seriesCacheKey(seriesID)] = cached{at: s.Clock.Now(), decisions: ds, replace: &replaceKey{fileIDs: fileIDs(r), lower: opts.Lower}}
-	s.mu.Unlock()
+	s.keepReplace(replaceSlot{title: seriesCacheKey(seriesID), lower: opts.Lower}, ds, fileIDs(r))
 	if results == nil {
 		results = []indexers.Result{}
 	}
@@ -143,12 +138,12 @@ func (s *Service) ManualSeriesReplace(ctx context.Context, seriesID int64, seaso
 		Indexers: results, SearchedAt: s.Clock.Now()}, info, nil
 }
 
-// GrabSeriesReplace grabs a copy from the series' last replace search, once
-// its episodes' files are checked again under the same lower choice: it
-// must still replace only whole files that don't fit, and ones the search
-// judged.
-func (s *Service) GrabSeriesReplace(ctx context.Context, seriesID int64, guid string, indexerID int) (dbgen.Download, error) {
-	d, key, err := s.cachedReplace(seriesCacheKey(seriesID), guid, indexerID)
+// GrabSeriesReplace grabs a copy from the series' last replace search under
+// the lower choice the copy was picked with (opts), once its episodes'
+// files are checked again under that choice: it must still replace only
+// whole files that don't fit, and ones the search judged.
+func (s *Service) GrabSeriesReplace(ctx context.Context, seriesID int64, guid string, indexerID int, opts ReplaceOptions) (dbgen.Download, error) {
+	d, key, err := s.cachedReplace(replaceSlot{title: seriesCacheKey(seriesID), lower: opts.Lower}, guid, indexerID)
 	if err != nil {
 		return dbgen.Download{}, err
 	}
@@ -161,7 +156,7 @@ func (s *Service) GrabSeriesReplace(ctx context.Context, seriesID int64, guid st
 		return dbgen.Download{}, err
 	}
 	defer unlock()
-	r, _, err := s.seriesReplace(ctx, sr, 0, ReplaceOptions{Lower: key.lower})
+	r, _, err := s.seriesReplace(ctx, sr, 0, opts)
 	if err != nil {
 		return dbgen.Download{}, err
 	}

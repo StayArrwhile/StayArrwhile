@@ -13,7 +13,12 @@ export type ReplaceInfo = Schemas['ReplaceInfo']
 export type ReplaceTarget = { kind: 'film'; id: number } | { kind: 'series'; id: number; episodeId: number }
 
 export const fitKeys = {
-  replace: (t: ReplaceTarget, lower: boolean) => ['fit', 'replace', t, lower] as const,
+  // Under the section's releases: a search the owner asked for, which live
+  // updates and a reconnect leave alone (ownerAsked.ts), as they do the
+  // Releases tab's. Not under that tab's own key, so its Search again
+  // leaves this one alone too.
+  replace: (t: ReplaceTarget, lower: boolean) =>
+    [t.kind === 'film' ? 'films' : 'series', 'releases', 'replace', t, lower] as const,
 }
 
 /** The Replace dialog's search: every release judged as a copy that fits. */
@@ -27,7 +32,7 @@ export const replaceSearchQuery = (t: ReplaceTarget, lower: boolean, enabled: bo
             params: { path: { id: t.id }, query: { replace: true, lower } },
           }),
         )
-        return { decisions: r.decisions, replace: r.replace, label: '' }
+        return { decisions: r.decisions, replace: r.replace, label: '', lower }
       }
       const r = await unwrap(
         api.GET('/series/{id}/releases', {
@@ -37,22 +42,26 @@ export const replaceSearchQuery = (t: ReplaceTarget, lower: boolean, enabled: bo
           },
         }),
       )
-      return { decisions: r.decisions, replace: r.replace, label: r.label }
+      return { decisions: r.decisions, replace: r.replace, label: r.label, lower }
     },
     enabled,
     // Each dialog searches afresh: the server keeps one replace search per
-    // film or series for the grab, so another dialog's results, kept here,
-    // would offer a copy the grab no longer knows.
+    // film or series, and lower choice, for the grab, so another dialog's
+    // results, kept here, would offer a copy the grab no longer knows.
     staleTime: 0,
     gcTime: 0,
     retry: false,
   })
 
-/** Grab a copy from the Replace dialog's search. */
+/**
+ * Grab a copy from the Replace dialog's search. lower is the choice of the
+ * search the copy was picked from (its answer's lower): the grab is judged
+ * by that search, whichever of the dialog's searches ended last.
+ */
 export function useReplaceGrab(t: ReplaceTarget) {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (body: { guid: string; indexerId?: number }) =>
+    mutationFn: (body: { guid: string; indexerId?: number; lower: boolean }) =>
       t.kind === 'film'
         ? unwrap(
             api.POST('/films/{id}/releases/grab', {

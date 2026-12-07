@@ -294,6 +294,16 @@ func TestAnEpisodesReplaceIsHeldToItsOwnFile(t *testing.T) {
 	if bad != "" {
 		t.Fatal(bad)
 	}
+	// Search again with the switch on runs both searches; when the
+	// switch-off one ends last, the 1080p copy shown with the switch on is
+	// still the one the grab takes, judged by the search it came from.
+	guid, idx, title := rs.pick()
+	if title != e1hd {
+		t.Fatalf("setup: with lower on the dialog shows %q", title)
+	}
+	expect(t, w.c.do("GET", url, nil, nil), http.StatusOK)
+	expect(t, w.c.do("POST", fmt.Sprintf("/api/v1/series/%s/releases/grab", jsonNum(id)),
+		map[string]any{"guid": guid, "indexerId": idx, "replace": true, "lower": true}, nil), http.StatusCreated)
 }
 
 // heldCard reads a download's state and, when it is held, its card's code.

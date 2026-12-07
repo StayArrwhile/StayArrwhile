@@ -7215,6 +7215,9 @@ type GrabInput struct {
 	Guid      string `json:"guid"`
 	IndexerId *int   `json:"indexerId,omitempty"`
 
+	// Lower With replace: the lower choice of the replace search the copy was picked from (v0.4.5). The server keeps a replace search for each choice, and the grab is judged by this one's. Left out: off
+	Lower *bool `json:"lower,omitempty"`
+
 	// Replace A copy from the last replace search (searched with replace), to go over the file that doesn't fit
 	Replace *bool `json:"replace,omitempty"`
 }

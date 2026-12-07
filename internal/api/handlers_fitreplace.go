@@ -9,6 +9,7 @@ import (
 
 	"github.com/stayarrwhile/stayarrwhile/internal/acquire"
 	apigen "github.com/stayarrwhile/stayarrwhile/internal/api/gen"
+	dbgen "github.com/stayarrwhile/stayarrwhile/internal/db/gen"
 	"github.com/stayarrwhile/stayarrwhile/internal/decision"
 )
 
@@ -35,6 +36,17 @@ func (s *Server) replaceFilmReleases(w http.ResponseWriter, r *http.Request, id 
 	ri.FileId, ri.Size, ri.Quality, ri.Release, ri.Fit = &info.FileID, &info.Size, &info.Quality, &info.Release, &fit
 	writeJSON(w, http.StatusOK, map[string]any{"filmId": res.FilmID, "decisions": res.Decisions, "indexers": res.Indexers,
 		"searchedAt": res.SearchedAt, "replace": ri})
+}
+
+// replaceGrab is a grab from a replace search, judged by the search with
+// the lower choice its copy was picked from (GrabInput.lower): the server
+// keeps one for each choice, and the dialog's two may end in either order.
+func replaceGrab(grab func(context.Context, int64, string, int, acquire.ReplaceOptions) (dbgen.Download, error),
+	in apigen.GrabInput) func(context.Context, int64, string, int) (dbgen.Download, error) {
+	opts := acquire.ReplaceOptions{Lower: in.Lower != nil && *in.Lower}
+	return func(ctx context.Context, id int64, guid string, indexerID int) (dbgen.Download, error) {
+		return grab(ctx, id, guid, indexerID, opts)
+	}
 }
 
 // replaceInfo says how far a replace search went and where a replaced file

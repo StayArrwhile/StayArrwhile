@@ -6535,6 +6535,7 @@ components:
         guid: { type: string }
         indexerId: { type: integer }
         replace: { type: boolean, description: "A copy from the last replace search (searched with replace), to go over the file that doesn't fit" }
+        lower: { type: boolean, description: "With replace: the lower choice of the replace search the copy was picked from (v0.4.5). The server keeps a replace search for each choice, and the grab is judged by this one's. Left out: off" }
 
     DownloadFile:
       type: object

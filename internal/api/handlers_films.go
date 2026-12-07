@@ -536,7 +536,7 @@ func (s *Server) GrabFilmRelease(w http.ResponseWriter, r *http.Request, id int6
 	}
 	grab := s.Acquire.GrabManual
 	if in.Replace != nil && *in.Replace {
-		grab = s.Acquire.GrabReplace // a copy from the replace search, over a file that doesn't fit
+		grab = replaceGrab(s.Acquire.GrabReplace, in) // a copy from the replace search, over a file that doesn't fit
 	}
 	dl, err := grab(r.Context(), id, in.Guid, idx)
 	if err != nil {

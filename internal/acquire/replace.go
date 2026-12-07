@@ -129,24 +129,20 @@ func (s *Service) ManualReplace(ctx context.Context, filmID int64, opts ReplaceO
 	}
 	dctx.Replace = r
 	ds := decision.Evaluate(dctx, item, dedupe(cands))
-	s.mu.Lock()
-	if s.rcache == nil {
-		s.rcache = map[int64]cached{}
-	}
-	s.rcache[filmID] = cached{at: s.Clock.Now(), decisions: ds, replace: &replaceKey{fileIDs: []int64{info.FileID}, lower: opts.Lower}}
-	s.mu.Unlock()
+	s.keepReplace(replaceSlot{title: filmID, lower: opts.Lower}, ds, []int64{info.FileID})
 	if results == nil {
 		results = []indexers.Result{}
 	}
 	return ManualResult{FilmID: filmID, Decisions: ds, Indexers: results, SearchedAt: s.Clock.Now()}, info, nil
 }
 
-// GrabReplace grabs a copy from the film's last replace search. It must be
-// one the search took as a copy that fits, and the file must be the one the
-// search judged and still not fit, under the same lower choice (the dialog
+// GrabReplace grabs a copy from the film's last replace search under the
+// lower choice the copy was picked with (opts, as that search was asked).
+// It must be one that search took as a copy that fits, and the file must be
+// the one it judged and still not fit, under the same choice (the dialog
 // may have stood open while the profile changed, or a file come in).
-func (s *Service) GrabReplace(ctx context.Context, filmID int64, guid string, indexerID int) (dbgen.Download, error) {
-	d, key, err := s.cachedReplace(filmID, guid, indexerID)
+func (s *Service) GrabReplace(ctx context.Context, filmID int64, guid string, indexerID int, opts ReplaceOptions) (dbgen.Download, error) {
+	d, key, err := s.cachedReplace(replaceSlot{title: filmID, lower: opts.Lower}, guid, indexerID)
 	if err != nil {
 		return dbgen.Download{}, err
 	}
@@ -159,7 +155,7 @@ func (s *Service) GrabReplace(ctx context.Context, filmID int64, guid string, in
 		return dbgen.Download{}, err
 	}
 	defer unlock()
-	r, info, err := s.filmReplace(ctx, film, ReplaceOptions{Lower: key.lower})
+	r, info, err := s.filmReplace(ctx, film, opts)
 	if err != nil {
 		return dbgen.Download{}, err
 	}
@@ -173,18 +169,36 @@ func (s *Service) GrabReplace(ctx context.Context, filmID int64, guid string, in
 }
 
 // replaceKey is what a replace search judged: the files (a film's; a
-// series' that don't fit) and the lower choice. Its grab holds to them.
+// series' that don't fit). Its grab holds to them.
 type replaceKey struct {
 	fileIDs []int64
-	lower   bool
 }
 
-// cachedReplace finds a release in a replace search's results (by the
-// cache key: a film's id, or a series' seriesCacheKey) and checks it is a
-// copy that fits.
-func (s *Service) cachedReplace(key int64, guid string, indexerID int) (decision.Decision, replaceKey, error) {
+// replaceSlot is where a replace search is kept for its grab: one for each
+// title (a film's id, or a series' seriesCacheKey) and lower choice. The
+// dialog can have a search with "Allow one step down" off and one with it
+// on running at once, ending in either order: with one slot a title, the
+// grab read whichever ended last, and refused the copy the person was shown.
+type replaceSlot struct {
+	title int64
+	lower bool
+}
+
+// keepReplace keeps a replace search's verdicts in its slot, for its grab.
+func (s *Service) keepReplace(slot replaceSlot, ds []decision.Decision, fileIDs []int64) {
 	s.mu.Lock()
-	c, ok := s.rcache[key]
+	defer s.mu.Unlock()
+	if s.rcache == nil {
+		s.rcache = map[replaceSlot]cached{}
+	}
+	s.rcache[slot] = cached{at: s.Clock.Now(), decisions: ds, replace: &replaceKey{fileIDs: fileIDs}}
+}
+
+// cachedReplace finds a release in a replace search's results (in its
+// slot) and checks it is a copy that fits.
+func (s *Service) cachedReplace(slot replaceSlot, guid string, indexerID int) (decision.Decision, replaceKey, error) {
+	s.mu.Lock()
+	c, ok := s.rcache[slot]
 	s.mu.Unlock()
 	if !ok || s.Clock.Now().Sub(c.at) > 30*time.Minute || c.replace == nil {
 		return decision.Decision{}, replaceKey{}, ErrNotCached
