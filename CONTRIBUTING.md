@@ -9,7 +9,7 @@ StayArrwhile is a self-hosted, all-in-one replacement for the \*arr media stack:
 - **A bug?** Open an issue with the Bug report form. A clear way to make it happen is worth more than a fix.
 - **An idea, or a change bigger than a fix?** Open an issue with the Idea form first, so we can agree on the shape before you build it. The [roadmap](ROADMAP.md) shows what's already planned.
 - **A security problem?** Not an issue: see [SECURITY.md](.github/SECURITY.md).
-- **A barrier using the app** (keyboard, screen reader, zoom, motion)? It's a bug: see [ACCESSIBILITY.md](ACCESSIBILITY.md).
+- **A barrier using the app** (keyboard, screen reader, zoom, motion)? It's a bug: see [ACCESSIBILITY.md](docs/ACCESSIBILITY.md).
 
 Everyone taking part follows the [code of conduct](.github/CODE_OF_CONDUCT.md).
 

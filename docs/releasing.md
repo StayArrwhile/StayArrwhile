@@ -120,7 +120,7 @@ Either run can be started by hand too: Actions → Release → Run workflow (sta
 2. **The after-release pull request**, `work/after-vX.Y.Z`:
    - `README.md`: the version badge, the install file names and image examples (search for the previous version), "What it doesn't do yet", and "By the numbers" from the summary;
    - `ROADMAP.md`, "⛵ The course ahead": the release's row becomes ✅ Docked, the next queued one ⚓ (or 🔨 when it's being built), with any change of order. Keep the symbol-and-word legend;
-   - `THIRD-PARTY.md`, rebuilt from the release's SBOMs;
+   - `docs/THIRD-PARTY.md`, rebuilt from the release's SBOMs;
    - `release/vX.Y.Z/assets.txt`: the summary's list of files, sizes and SHA-256;
    - the pictures, if they were retaken: copy them to `assets/showcase/`.
    Check every changed file and picture for personal details (192.0.2.x, `//nas/share/Media` and `C:\Users\you` are the examples to use) and that every link and picture resolves on GitHub.

@@ -570,7 +570,7 @@ Bug reports, ideas and pull requests are all welcome. For anything bigger than a
 
 ## Licence
 
-StayArrwhile is free software under the [GNU General Public License v3.0 or later](LICENSE), the same licence as Radarr, Sonarr, Lidarr, Prowlarr and Bazarr. Everything the release bundle ships, with its licence, is in [THIRD-PARTY.md](THIRD-PARTY.md).
+StayArrwhile is free software under the [GNU General Public License v3.0 or later](LICENSE), the same licence as Radarr, Sonarr, Lidarr, Prowlarr and Bazarr. Everything the release bundle ships, with its licence, is in [THIRD-PARTY.md](docs/THIRD-PARTY.md).
 
 <br>
 
@@ -594,7 +594,7 @@ Security problems are different: please don't open an issue. [SECURITY.md](.gith
 <p align="center">
   <img src="assets/hero.png" width="360" alt="StayArrwhile. Drop anchor. Stay a while.">
   <br>
-  <sub>StayArrwhile is <a href="LICENSE">GPL-3.0-or-later</a>. Credits and licences of everything the bundle ships: <a href="THIRD-PARTY.md">THIRD-PARTY.md</a>.</sub>
+  <sub>StayArrwhile is <a href="LICENSE">GPL-3.0-or-later</a>. Credits and licences of everything the bundle ships: <a href="docs/THIRD-PARTY.md">THIRD-PARTY.md</a>.</sub>
   <br>
   <sub>Claude was used to assist in the development process, as an observer and check agent.</sub>
   <br>

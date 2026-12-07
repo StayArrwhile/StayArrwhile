@@ -2,7 +2,7 @@
 
 StayArrwhile is © 2026 GREMLINX and contributors, free software under the GNU General Public License, version 3 or (at your option) any later version. The licence text is in [LICENSE](LICENSE).
 
-StayArrwhile stands on other people's work. This file credits what is in this repository's source. [THIRD-PARTY.md](THIRD-PARTY.md) lists everything a release ships (the Go modules, the web app's packages, the fonts, and the image's Alpine packages, ffmpeg and alass), each with its licence and licence text, built from the release's SBOMs.
+StayArrwhile stands on other people's work. This file credits what is in this repository's source. [THIRD-PARTY.md](docs/THIRD-PARTY.md) lists everything a release ships (the Go modules, the web app's packages, the fonts, and the image's Alpine packages, ffmpeg and alass), each with its licence and licence text, built from the release's SBOMs.
 
 ## Ported from Sonarr, Radarr and Lidarr (GPL-3.0)
 

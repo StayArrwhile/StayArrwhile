@@ -414,7 +414,7 @@ try {
     Say 'Next (docs\releasing.md, "After"):'
     Say '  1. Check the draft on GitHub, then publish it. That moves latest and X.Y to this image: check that'
     Say '     Actions, Images, "Images (latest)" passed on the published release.'
-    Say '  2. The after-release pull request: the README''s version and install text, ROADMAP.md, THIRD-PARTY.md from the SBOMs, release\<version>\assets.txt.'
+    Say '  2. The after-release pull request: the README''s version and install text, ROADMAP.md, docs\THIRD-PARTY.md from the SBOMs, docs\releases\<version>\assets.txt.'
     Say '  3. The update gist, if your installs check one.'
     Say "  Anyone can check the image: $(Get-KeylessVerifyLine "$($script:ImageRepos.hub):$tag")"
   }
