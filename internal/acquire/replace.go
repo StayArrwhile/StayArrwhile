@@ -175,23 +175,36 @@ type replaceKey struct {
 }
 
 // replaceSlot is where a replace search is kept for its grab: one for each
-// title (a film's id, or a series' seriesCacheKey) and lower choice. The
-// dialog can have a search with "Allow one step down" off and one with it
-// on running at once, ending in either order: with one slot a title, the
-// grab read whichever ended last, and refused the copy the person was shown.
+// title (a film's id, or a series' seriesCacheKey), what of a series it
+// searched (ReplaceScope) and lower choice. The dialog can have a search
+// with "Allow one step down" off and one with it on running at once, and
+// a search left running in one episode's dialog can end after the next
+// episode's: with one slot a title, the grab read whichever ended last,
+// and refused the copy the person was shown.
 type replaceSlot struct {
 	title int64
+	scope ReplaceScope
 	lower bool
 }
 
-// keepReplace keeps a replace search's verdicts in its slot, for its grab.
+// replaceKept is how long a replace search is kept for its grab.
+const replaceKept = 30 * time.Minute
+
+// keepReplace keeps a replace search's verdicts in its slot, for its grab,
+// and lets go of those too old to grab from.
 func (s *Service) keepReplace(slot replaceSlot, ds []decision.Decision, fileIDs []int64) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.rcache == nil {
 		s.rcache = map[replaceSlot]cached{}
 	}
-	s.rcache[slot] = cached{at: s.Clock.Now(), decisions: ds, replace: &replaceKey{fileIDs: fileIDs}}
+	now := s.Clock.Now()
+	for k, c := range s.rcache {
+		if now.Sub(c.at) > replaceKept {
+			delete(s.rcache, k)
+		}
+	}
+	s.rcache[slot] = cached{at: now, decisions: ds, replace: &replaceKey{fileIDs: fileIDs}}
 }
 
 // cachedReplace finds a release in a replace search's results (in its
@@ -200,7 +213,7 @@ func (s *Service) cachedReplace(slot replaceSlot, guid string, indexerID int) (d
 	s.mu.Lock()
 	c, ok := s.rcache[slot]
 	s.mu.Unlock()
-	if !ok || s.Clock.Now().Sub(c.at) > 30*time.Minute || c.replace == nil {
+	if !ok || s.Clock.Now().Sub(c.at) > replaceKept || c.replace == nil {
 		return decision.Decision{}, replaceKey{}, ErrNotCached
 	}
 	rk := *c.replace

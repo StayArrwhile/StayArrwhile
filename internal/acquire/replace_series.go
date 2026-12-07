@@ -88,10 +88,22 @@ func fileIDs(r *decision.Replace) []int64 {
 	return out
 }
 
+// ReplaceScope is what of a series a replace search was for: one episode,
+// or a season (EpisodeID 0). Each is kept apart, and a grab names the one
+// its copy was picked from.
+type ReplaceScope struct {
+	EpisodeID int64
+	Season    int
+}
+
 // ManualSeriesReplace is ManualSeries over the series' episode files that
 // don't fit: every candidate for one episode or a season, judged as copies
 // to replace them (the series page's Replace dialog).
 func (s *Service) ManualSeriesReplace(ctx context.Context, seriesID int64, season int, episodeID int64, opts ReplaceOptions) (SeriesManualResult, ReplaceInfo, error) {
+	scope := ReplaceScope{EpisodeID: episodeID}
+	if episodeID == 0 {
+		scope.Season = season
+	}
 	sr, err := s.Series.Get(ctx, seriesID)
 	if err != nil {
 		return SeriesManualResult{}, ReplaceInfo{}, err
@@ -130,7 +142,7 @@ func (s *Service) ManualSeriesReplace(ctx context.Context, seriesID int64, seaso
 	if err != nil {
 		return SeriesManualResult{}, info, err
 	}
-	s.keepReplace(replaceSlot{title: seriesCacheKey(seriesID), lower: opts.Lower}, ds, fileIDs(r))
+	s.keepReplace(replaceSlot{title: seriesCacheKey(seriesID), scope: scope, lower: opts.Lower}, ds, fileIDs(r))
 	if results == nil {
 		results = []indexers.Result{}
 	}
@@ -138,12 +150,13 @@ func (s *Service) ManualSeriesReplace(ctx context.Context, seriesID int64, seaso
 		Indexers: results, SearchedAt: s.Clock.Now()}, info, nil
 }
 
-// GrabSeriesReplace grabs a copy from the series' last replace search under
-// the lower choice the copy was picked with (opts), once its episodes'
-// files are checked again under that choice: it must still replace only
-// whole files that don't fit, and ones the search judged.
-func (s *Service) GrabSeriesReplace(ctx context.Context, seriesID int64, guid string, indexerID int, opts ReplaceOptions) (dbgen.Download, error) {
-	d, key, err := s.cachedReplace(replaceSlot{title: seriesCacheKey(seriesID), lower: opts.Lower}, guid, indexerID)
+// GrabSeriesReplace grabs a copy from the series' last replace search for
+// the episode or season (scope) and lower choice (opts) the copy was picked
+// from, once its episodes' files are checked again under that choice: it
+// must still replace only whole files that don't fit, and ones the search
+// judged.
+func (s *Service) GrabSeriesReplace(ctx context.Context, seriesID int64, guid string, indexerID int, opts ReplaceOptions, scope ReplaceScope) (dbgen.Download, error) {
+	d, key, err := s.cachedReplace(replaceSlot{title: seriesCacheKey(seriesID), scope: scope, lower: opts.Lower}, guid, indexerID)
 	if err != nil {
 		return dbgen.Download{}, err
 	}

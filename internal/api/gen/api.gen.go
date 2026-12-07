@@ -7212,6 +7212,8 @@ type GeneralSettingsResponse struct {
 
 // GrabInput defines model for GrabInput.
 type GrabInput struct {
+	// EpisodeId With replace, for a series: the episode the replace search was for (v0.4.5). Each episode's search is kept apart, and the grab is judged by this one's
+	EpisodeId *int64 `json:"episodeId,omitempty"`
 	Guid      string `json:"guid"`
 	IndexerId *int   `json:"indexerId,omitempty"`
 
@@ -7220,6 +7222,9 @@ type GrabInput struct {
 
 	// Replace A copy from the last replace search (searched with replace), to go over the file that doesn't fit
 	Replace *bool `json:"replace,omitempty"`
+
+	// Season With replace, for a series: the season the replace search was for, when it was for a season rather than an episode (v0.4.5)
+	Season *int `json:"season,omitempty"`
 }
 
 // HealthCheck defines model for HealthCheck.

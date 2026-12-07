@@ -54,9 +54,10 @@ export const replaceSearchQuery = (t: ReplaceTarget, lower: boolean, enabled: bo
   })
 
 /**
- * Grab a copy from the Replace dialog's search. lower is the choice of the
- * search the copy was picked from (its answer's lower): the grab is judged
- * by that search, whichever of the dialog's searches ended last.
+ * Grab a copy from the Replace dialog's search. It names the search the
+ * copy was picked from: lower is that search's choice (its answer's lower),
+ * and a series' grab names the episode. The server keeps each apart and
+ * judges the grab by that one, whichever search ended last.
  */
 export function useReplaceGrab(t: ReplaceTarget) {
   const qc = useQueryClient()
@@ -72,7 +73,7 @@ export function useReplaceGrab(t: ReplaceTarget) {
         : unwrap(
             api.POST('/series/{id}/releases/grab', {
               params: { path: { id: t.id } },
-              body: { ...body, replace: true },
+              body: { ...body, replace: true, episodeId: t.episodeId },
             }),
           ),
     onSuccess: () => {

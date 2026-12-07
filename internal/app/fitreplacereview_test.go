@@ -208,7 +208,8 @@ func TestImportAnywayOnAnotherCardLeavesAKeptEpisode(t *testing.T) {
 	if title != liarPack {
 		t.Fatalf("setup: the season's Replace picks %q: %+v", title, rs.Decisions)
 	}
-	expect(t, w.c.do("POST", fmt.Sprintf("/api/v1/series/%s/releases/grab", jsonNum(id)), map[string]any{"guid": guid, "indexerId": idx, "replace": true}, nil), http.StatusCreated)
+	expect(t, w.c.do("POST", fmt.Sprintf("/api/v1/series/%s/releases/grab", jsonNum(id)),
+		map[string]any{"guid": guid, "indexerId": idx, "replace": true, "season": 1}, nil), http.StatusCreated)
 	e3 := w.episodes(t, id)["S01E03"]
 	expect(t, w.c.do("POST", "/api/v1/fit/keep", map[string]any{"kind": "series", "id": int64(id), "episodeIds": []int64{int64(e3["id"].(float64))}, "kept": true}, nil), http.StatusOK)
 	w.qbit.Unstick(liarPack)
@@ -303,7 +304,7 @@ func TestAnEpisodesReplaceIsHeldToItsOwnFile(t *testing.T) {
 	}
 	expect(t, w.c.do("GET", url, nil, nil), http.StatusOK)
 	expect(t, w.c.do("POST", fmt.Sprintf("/api/v1/series/%s/releases/grab", jsonNum(id)),
-		map[string]any{"guid": guid, "indexerId": idx, "replace": true, "lower": true}, nil), http.StatusCreated)
+		map[string]any{"guid": guid, "indexerId": idx, "replace": true, "lower": true, "episodeId": e1["id"]}, nil), http.StatusCreated)
 }
 
 // heldCard reads a download's state and, when it is held, its card's code.

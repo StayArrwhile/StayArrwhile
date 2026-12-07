@@ -692,7 +692,7 @@ func (s *Server) GrabSeriesRelease(w http.ResponseWriter, r *http.Request, id in
 	}
 	grab := s.Acquire.GrabSeriesManual
 	if in.Replace != nil && *in.Replace {
-		grab = replaceGrab(s.Acquire.GrabSeriesReplace, in) // copies from the replace search, over files that don't fit
+		grab = s.seriesReplaceGrab(in) // copies from the replace search, over files that don't fit
 	}
 	dl, err := grab(r.Context(), id, in.Guid, idx)
 	if err != nil {

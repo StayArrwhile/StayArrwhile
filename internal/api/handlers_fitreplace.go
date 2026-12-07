@@ -38,14 +38,34 @@ func (s *Server) replaceFilmReleases(w http.ResponseWriter, r *http.Request, id 
 		"searchedAt": res.SearchedAt, "replace": ri})
 }
 
-// replaceGrab is a grab from a replace search, judged by the search with
-// the lower choice its copy was picked from (GrabInput.lower): the server
-// keeps one for each choice, and the dialog's two may end in either order.
-func replaceGrab(grab func(context.Context, int64, string, int, acquire.ReplaceOptions) (dbgen.Download, error),
-	in apigen.GrabInput) func(context.Context, int64, string, int) (dbgen.Download, error) {
+// grabFunc grabs a release from a title's search.
+type grabFunc = func(ctx context.Context, id int64, guid string, indexerID int) (dbgen.Download, error)
+
+// filmReplaceGrab is a grab from a film's replace search, judged by the
+// search with the lower choice its copy was picked from (GrabInput.lower):
+// the server keeps one for each choice, and the dialog's two may end in
+// either order.
+func (s *Server) filmReplaceGrab(in apigen.GrabInput) grabFunc {
 	opts := acquire.ReplaceOptions{Lower: in.Lower != nil && *in.Lower}
 	return func(ctx context.Context, id int64, guid string, indexerID int) (dbgen.Download, error) {
-		return grab(ctx, id, guid, indexerID, opts)
+		return s.Acquire.GrabReplace(ctx, id, guid, indexerID, opts)
+	}
+}
+
+// seriesReplaceGrab is the same for a series, whose replace searches are
+// kept for each episode, or season, too (GrabInput.episodeId or season): a
+// search left running in one episode's dialog may end after the next's.
+func (s *Server) seriesReplaceGrab(in apigen.GrabInput) grabFunc {
+	opts := acquire.ReplaceOptions{Lower: in.Lower != nil && *in.Lower}
+	var scope acquire.ReplaceScope
+	switch {
+	case in.EpisodeId != nil:
+		scope.EpisodeID = *in.EpisodeId
+	case in.Season != nil:
+		scope.Season = *in.Season
+	}
+	return func(ctx context.Context, id int64, guid string, indexerID int) (dbgen.Download, error) {
+		return s.Acquire.GrabSeriesReplace(ctx, id, guid, indexerID, opts, scope)
 	}
 }
 

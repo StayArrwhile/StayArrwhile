@@ -5956,6 +5956,13 @@ export interface components {
             replace?: boolean;
             /** @description With replace: the lower choice of the replace search the copy was picked from (v0.4.5). The server keeps a replace search for each choice, and the grab is judged by this one's. Left out: off */
             lower?: boolean;
+            /**
+             * Format: int64
+             * @description With replace, for a series: the episode the replace search was for (v0.4.5). Each episode's search is kept apart, and the grab is judged by this one's
+             */
+            episodeId?: number;
+            /** @description With replace, for a series: the season the replace search was for, when it was for a season rather than an episode (v0.4.5) */
+            season?: number;
         };
         DownloadFile: {
             name: string;
