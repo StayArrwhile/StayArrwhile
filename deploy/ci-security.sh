@@ -29,9 +29,10 @@ ran() { # tool, file: the tool must have written JSON
   fi
 }
 
-# The two scanners that ask an online database are asked again when they
-# can't reach it (deploy/ci-tries.sh), and a run that still fails fails
-# here: its JSON may stop part way and read as clean.
+# The scanners that ask an online database (govulncheck, OSV-Scanner, npm
+# audit) are asked again when they can't reach it (deploy/ci-tries.sh), and
+# a run that still fails fails here: its JSON may stop part way, or be the
+# scanner's error, and read as clean.
 . deploy/ci-tries.sh
 
 echo "--> govulncheck"
@@ -59,8 +60,24 @@ fi
 ran osv-scanner "$out/osv.json"
 
 echo "--> npm audit"
-(cd web && npm audit --omit=dev --json > "$out/npm-audit.json") || true
-(cd web && npm audit --json > "$out/npm-audit-dev.json") || true
+# npm audit exits 1 when it finds something and when it can't reach the
+# registry alike, and prints that error as JSON too ({"message": ...,
+# "error": ...}): a run counts once its file is a report, which names its
+# auditReportVersion. tools/secreport refuses anything else as well.
+npm_audit() { # the file to write, then npm audit's own arguments
+  _file=$1
+  shift
+  (cd web && npm audit "$@" --json > "$_file") || true
+  grep -q '"auditReportVersion"' "$_file"
+}
+if ! tries 0 npm_audit "$out/npm-audit.json" --omit=dev; then
+  echo "✕ npm audit couldn't finish (the npm registry's advisories may not be answering)"
+  fail=1
+fi
+if ! tries 0 npm_audit "$out/npm-audit-dev.json"; then
+  echo "✕ npm audit (every package) couldn't finish (the npm registry's advisories may not be answering)"
+  fail=1
+fi
 ran "npm audit" "$out/npm-audit.json"
 ran "npm audit (all)" "$out/npm-audit-dev.json"
 

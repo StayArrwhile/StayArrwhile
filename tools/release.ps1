@@ -263,7 +263,7 @@ try {
   if ($Rehearse) {
     foreach ($why in @($ciWhy, $nightly.Why) | Where-Object { $_ }) { Say "A real release would stop here: $why" }
   } else {
-    if ($ciWhy) { Stop-Release $ciWhy 'A release needs CI green on its exact commit. Fix the cause in a pull request; the release is the commit after it.' }
+    if ($ciWhy) { Stop-Release $ciWhy 'A release needs CI green on its exact commit, or, when that is documentation only, on the newest commit before it that ran Full (docs/releasing.md, step 3). Fix the cause in a pull request; the release is the commit after it.' }
     if (-not $nightly.RunId) {
       $fix = if ($canStartNightly) { 'A release needs the Nightly green on its exact commit.' } else { "main has moved on past $short, and a Nightly runs only on main's newest commit, so none can be started for it here: the Nightly that passed it before the tag must still be there (Actions, Nightly)." }
       Stop-Release $nightly.Why $fix

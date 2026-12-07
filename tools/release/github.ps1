@@ -70,22 +70,121 @@ function Wait-Run([long]$id, [string]$what) {
 # parts) both passed. Waits while it runs. Returns '' when green, else why
 # not. Only main's run counts: a work branch pushed at the same commit runs
 # Quick alone (Full is "not run here"), and must not make the release refuse.
+# A commit that is documentation only by its own run (Get-DocsOnlyCiVerdict)
+# takes Full's verdict from the newest commit before it that ran Full.
 function Get-CiVerdict([string]$sha, [switch]$NoWait) {
   $runs = @(Get-Runs 'ci.yml' $sha 'push' 'main')
   if (-not $runs.Count) { return "CI hasn't run on $($sha.Substring(0,7)) as a push to main (GitHub runs it when the commit lands on main)." }
-  $run = $runs[0]
-  if ($run.status -ne 'completed') {
-    if ($NoWait) { return "CI is still running on $($sha.Substring(0,7)): $($run.url)" }
-    $null = Wait-Run $run.databaseId 'CI'
+  $got = Get-FinishedCiRun $runs[0] $sha -NoWait:$NoWait
+  if ($got.Why) { return $got.Why }
+  if (Test-CiDocsOnly $got.Run) { return (Get-DocsOnlyCiVerdict $sha $got.Run -NoWait:$NoWait) }
+  $why = Get-CiFullWhy $got.Run $sha
+  if ($why) { return $why }
+  Passed "CI passed $($sha.Substring(0,7)): Quick, and Full with its base image and every part ($($got.Run.url))"
+  return ''
+}
+
+# A push run on main as it ends: waits for it, or with -NoWait says it is
+# still running. Returns @{ Run; Why }.
+function Get-FinishedCiRun($listed, [string]$sha, [switch]$NoWait) {
+  if ($listed.status -ne 'completed') {
+    if ($NoWait) { return [pscustomobject]@{ Run = $null; Why = "CI is still running on $($sha.Substring(0,7)): $($listed.url)" } }
+    $null = Wait-Run $listed.databaseId 'CI'
   }
-  $run = Get-Run $run.databaseId
+  return [pscustomobject]@{ Run = (Get-Run $listed.databaseId); Why = '' }
+}
+
+# Why a finished CI run doesn't stand for a release ('' when it does): Quick,
+# and Full with its base image and every part, all passed.
+function Get-CiFullWhy($run, [string]$sha) {
   $bad = @($script:CiJobs | Where-Object { (Get-JobConclusion $run $_) -ne 'success' })
   $bad += @($run.jobs | Where-Object { "$($_.name)" -like 'Full, *' -and "$($_.conclusion)" -ne 'success' -and $script:CiJobs -notcontains "$($_.name)" } | ForEach-Object { "$($_.name)" })
   if ($run.conclusion -ne 'success' -or $bad.Count) {
     return "CI on $($sha.Substring(0,7)) didn't pass ($($run.conclusion); not passed: $(if ($bad.Count) { $bad -join ', ' } else { 'none' })): $($run.url)"
   }
-  Passed "CI passed $($sha.Substring(0,7)): Quick, and Full with its base image and every part ($($run.url))"
   return ''
+}
+
+# Whether a CI run says its change was documentation only, by CI's own
+# account: Full's verdict (ci.yml's full-split) ran its "Documentation
+# only?" step (which then fails if Quick did, and passes otherwise), so
+# Full's base image and parts were skipped on purpose. For any other change
+# that step is skipped.
+function Test-CiDocsOnly($run) {
+  $full = @($run.jobs | Where-Object { "$($_.name)" -eq 'Full (in parts)' }) | Select-Object -First 1
+  if (-not $full) { return $false }
+  $step = @($full.steps | Where-Object { "$($_.name)" -eq 'Documentation only?' }) | Select-Object -First 1
+  return [bool]($step -and @('success', 'failure') -contains "$($step.conclusion)")
+}
+
+# How many commits back along main the release looks for one whose CI ran Full.
+$script:DocsOnlyWalk = 50
+
+# main's tip is documentation only by its own CI run (a README or ROADMAP
+# merge), which skipped Full's base image and parts: its Quick and Full's
+# verdict must have passed, and Full's is taken from the newest commit
+# before it on main whose push run ran Full, which must have passed with its
+# base image and every part. Everything that differs between that commit and
+# the tip must be documentation, by CI's own classifier. The Nightly and the
+# candidate still run everything on the tip itself.
+function Get-DocsOnlyCiVerdict([string]$sha, $tipRun, [switch]$NoWait) {
+  $short = $sha.Substring(0, 7)
+  $bad = @("Quick (GitHub's runners)", 'Full (in parts)' | Where-Object { (Get-JobConclusion $tipRun $_) -ne 'success' })
+  if ($tipRun.conclusion -ne 'success' -or $bad.Count) {
+    return "CI on $short didn't pass ($($tipRun.conclusion); not passed: $(if ($bad.Count) { $bad -join ', ' } else { 'none' })): $($tipRun.url)"
+  }
+  $what = "main's tip, $short, is documentation only, so its CI ran no Full"
+  $before = @((Git-Out rev-list --first-parent "--max-count=$($script:DocsOnlyWalk)" "$sha~1") -split "`n" | Where-Object { $_ })
+  if (-not $before.Count) { return "${what}, and git names no commit before it here to look for the newest Full in (is main fetched?)." }
+  foreach ($c in $before) {
+    $listed = @(Get-Runs 'ci.yml' $c 'push' 'main') | Select-Object -First 1
+    # gh failing is never taken for "no run" (which would walk past a Full that failed).
+    if ($LASTEXITCODE -ne 0) { return "${what}, and gh couldn't list CI's runs on $($c.Substring(0,7)) to find the newest Full before it. Check gh auth status and the network, then run this again." }
+    # A commit with no push run of its own came in a push with others (a
+    # merge queue's group): the classifier below judges what it changed.
+    if (-not $listed) { continue }
+    $got = Get-FinishedCiRun $listed $c -NoWait:$NoWait
+    if ($got.Why) { return "${what}; $($got.Why)" }
+    # Documentation only by its own run, passed or not: the tip's Quick
+    # checked the documentation as it is now.
+    if (Test-CiDocsOnly $got.Run) { continue }
+    $at = $c.Substring(0, 7)
+    $why = Get-CiFullWhy $got.Run $c
+    if ($why) { return "$what, and the newest commit before it whose CI ran Full didn't pass. $why" }
+    $docs = Get-DocsOnlyRangeWhy $c $sha
+    if ($docs) { return "$what, and not all that changed since $at, the newest commit before it whose CI ran Full, is documentation: $docs" }
+    Passed "CI passed ${short}: documentation only since $at, its own run passed Quick ($($tipRun.url)), and $at's Full passed with its base image and every part ($($got.Run.url))"
+    return ''
+  }
+  return "$what, and none of the $($before.Count) commits before it on main has a CI run that ran Full."
+}
+
+# '' when every file that differs between two commits is documentation by
+# CI's own classifier, tools/ci/changes.mjs as $base holds it (CI too runs
+# the base's copy, so no change judges itself), run with Node; else why not.
+function Get-DocsOnlyRangeWhy([string]$base, [string]$head) {
+  $classifier = Read-GitBlob $base 'tools/ci/changes.mjs'
+  if ($null -eq $classifier) { return "$($base.Substring(0,7)) has no tools/ci/changes.mjs to tell documentation from the rest." }
+  if (-not (Get-Command node -CommandType Application -ErrorAction SilentlyContinue)) { return "this PC has no Node to run CI's classifier (tools/ci/changes.mjs) over it. Install Node, then run this again." }
+  $dir = Join-Path ([IO.Path]::GetTempPath()) ('stayarr-changes-' + [guid]::NewGuid().ToString('N'))
+  New-Item -ItemType Directory -Path $dir | Out-Null
+  $savedOutput = $env:GITHUB_OUTPUT
+  try {
+    $js = Join-Path $dir 'changes.mjs'
+    [IO.File]::WriteAllBytes($js, $classifier)
+    # Its answer goes where a step's outputs go in CI: docs_only=true or false.
+    $env:GITHUB_OUTPUT = Join-Path $dir 'output'
+    Push-Location -LiteralPath $repo
+    try { $said = @(Quiet { node $js --event push --base $base --head $head }) } finally { Pop-Location }
+    $answer = if (Test-Path -LiteralPath $env:GITHUB_OUTPUT) { [IO.File]::ReadAllText($env:GITHUB_OUTPUT) } else { '' }
+    if ($answer -match '(?m)^docs_only=true\s*$') { return '' }
+    $why = @($said | ForEach-Object { "$_" } | Where-Object { $_ -like 'changes: *' -and $_ -notlike 'changes: * changed (git diff *' }) | Select-Object -Last 1
+    if (-not $why) { return "CI's classifier (tools/ci/changes.mjs) gave no answer." }
+    return (($why -replace '^changes:\s*', '') -replace ', so everything runs\s*$', '') + '.'
+  } finally {
+    $env:GITHUB_OUTPUT = $savedOutput
+    Remove-Item -Recurse -Force -LiteralPath $dir -ErrorAction SilentlyContinue
+  }
 }
 
 # Whether a Nightly run's stress shards (nightly.yml's "Stress, ..." jobs)

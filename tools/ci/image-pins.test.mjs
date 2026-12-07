@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { dockerfilePins, fixed, isDockerfile, main, pinsIn, ROOT, trackedFiles, verdict } from './image-pins.mjs'
+import { dockerfilePins, dockerfileUnpinned, fixed, isDockerfile, main, pinsIn, ROOT, trackedFiles, verdict } from './image-pins.mjs'
 
 const A = 'a'.repeat(64)
 const B = 'b'.repeat(64)
@@ -132,6 +132,49 @@ test('an image named by its tag alone, with no digest, is named too', () => {
   }
   // --fix can't choose a digest for it: the check still fails after.
   assert.equal(fixed("'alpine:3.24'", verdict(dockerfiles, {}).want), "'alpine:3.24'")
+})
+
+test('a Dockerfile that pulls an image by its tag alone is named: its frontend, a FROM, a COPY --from, a RUN --mount', () => {
+  const at = (text) => verdict({ 'deploy/x.Dockerfile': text }, {}).problems
+  // The release image's build pulled its frontend by tag: whatever docker/dockerfile:1.7 pointed to that day read the file.
+  const [syntax, ...none] = at(`# syntax=docker/dockerfile:1.7\nFROM alpine:3.24@sha256:${A}\n`)
+  assert.equal(none.length, 0)
+  assert.match(syntax, /deploy\/x\.Dockerfile pulls docker\/dockerfile:1\.7 by its tag alone \(its # syntax= line[^)]*\)[^:]*: pin it by digest \(docker\/dockerfile:1\.7@sha256:…\), or drop the line/)
+  for (const [text, ref] of [
+    ['FROM alpine:3.24\n', 'alpine:3.24'],
+    ['FROM --platform=$BUILDPLATFORM node:26-alpine AS web\n', 'node:26-alpine'],
+    [`FROM alpine:3.24@sha256:${A} AS a\nCOPY --from=busybox:1.36 /bin/sh /sh\n`, 'busybox:1.36'],
+    [`FROM alpine:3.24@sha256:${A}\nRUN --mount=type=bind,from=golang:1.26,source=/usr,target=/u true\n`, 'golang:1.26'],
+    [`FROM alpine:3.24@sha256:${A}\nRUN --mount=type=cache,target=/c \\\n    --mount=from=ghcr.io/x/y:2,target=/y true\n`, 'ghcr.io/x/y:2'],
+    ['#syntax=docker/dockerfile:1\nFROM scratch\n', 'docker/dockerfile:1'],
+  ]) {
+    const found = at(text)
+    assert.equal(found.length, 1, `${text}: ${found.join('; ')}`)
+    assert.ok(found[0].includes(` pulls ${ref} by its tag alone `), found[0])
+  }
+  // Not pulled by tag: a pinned image or frontend, a stage the file built, a
+  // stage's number, scratch, a comment, and a syntax line below the
+  // directives (a plain comment ends them, as BuildKit reads them).
+  assert.deepEqual(
+    dockerfileUnpinned(
+      [
+        `# syntax=docker/dockerfile:1.7@sha256:${B}`,
+        `FROM --platform=$BUILDPLATFORM golang:1.26-bookworm@sha256:${A} AS go`,
+        'FROM go AS nogit',
+        'FROM scratch AS empty',
+        `FROM alpine:3.24@sha256:${B}`,
+        '# FROM old/thing:1 in a comment',
+        '# syntax=docker/dockerfile:1.7 below the top is a comment',
+        'COPY --from=go /out/x /x',
+        'COPY --from=0 /a /a',
+        'RUN --mount=type=cache,id=c,target=/root/.cache true',
+        'RUN --mount=type=bind,from=nogit,source=/x,target=/x true',
+      ].join('\n'),
+    ),
+    [],
+  )
+  // Every Dockerfile here pulls each image by its digest.
+  for (const [path, text] of Object.entries(read(trackedFiles().dockerfiles))) assert.deepEqual(dockerfileUnpinned(text), [], path)
 })
 
 test("a Dependabot bump of a Dockerfile fails the check until --fix brings the scripts along", () => {
