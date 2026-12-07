@@ -19,6 +19,9 @@ const server = vi.hoisted(() => ({
   recycleDays: 7,
   decisions: undefined as unknown[] | undefined,
   grabError: false,
+  // failLower fails every search with the switch on (a network or server
+  // error).
+  failLower: false,
 }))
 
 const bluray = {
@@ -43,6 +46,7 @@ vi.mock('@/api/fit', async () => {
         queryKey: ['fit', 'replace', lower],
         queryFn: () => {
           server.searches.push(lower)
+          if (lower && server.failLower) return Promise.reject(new Error('The indexers didn’t answer'))
           const held = {
             ...bluray,
             recommended: false,
@@ -263,6 +267,30 @@ describe('Replace with a copy that fits: what it offers', () => {
     // A while later, nothing else was searched.
     await new Promise((r) => setTimeout(r, 50))
     expect(server.searches).toEqual([false, true, true])
+  })
+
+  it('keeps the switch, and how far it goes, when the search it started fails', async () => {
+    // The file's quality isn't in the list, so its resolution is the server's.
+    server.failLower = true
+    render(
+      wrap(
+        <ReplaceDialog
+          target={{ kind: 'film', id: 7 }}
+          name="Northlight (2024)"
+          file={{ ...file, quality: 'Remux-2160p' }}
+          onClose={() => {}}
+        />,
+      ),
+    )
+    await userEvent.click(await screen.findByRole('switch', { name: /Allow one step down, to 1080p/ }))
+    expect(await screen.findByText(/The indexers didn’t answer/)).toBeTruthy()
+    const sw = screen.getByRole('switch', { name: /Allow one step down, to 1080p/ })
+    expect(sw.getAttribute('aria-checked')).toBe('true')
+    expect(screen.getByText(/a copy may be 1080p instead of 2160p, never lower/)).toBeTruthy()
+    // Off again, the search at the file's own resolution answers.
+    server.failLower = false
+    await userEvent.click(sw)
+    expect(await screen.findByText(/Nothing that fits was found/)).toBeTruthy()
   })
 
   it('gives a next step when nothing fits and there is no step down', async () => {

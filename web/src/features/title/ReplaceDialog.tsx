@@ -1,6 +1,12 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
-import { replaceSearchQuery, useReplaceGrab, type FileFit, type ReplaceTarget } from '@/api/fit'
+import {
+  replaceSearchQuery,
+  useReplaceGrab,
+  type FileFit,
+  type ReplaceInfo,
+  type ReplaceTarget,
+} from '@/api/fit'
 import { qualitiesQuery } from '@/api/films'
 import { Button } from '@/components/primitives'
 import { Pill, Sheet, Skeleton, SwitchLine } from '@/components/v2'
@@ -41,12 +47,18 @@ export function ReplaceDialog({
   const searching = search.isPending || search.isPlaceholderData
   const grab = useReplaceGrab(target)
   const cancel = useRef<HTMLButtonElement>(null)
+  // How far one step down goes, and the file's resolution, are the same in
+  // every answer: kept from the last good one, so a search that fails
+  // leaves the switch, and what it says, where they were.
+  const [known, setKnown] = useState<ReplaceInfo>()
+  const answer = search.data?.replace
+  if (answer && answer !== known) setKnown(answer)
+  const last = answer ?? known
   // This file's own resolution, from its quality: what "lower" is measured
   // against (the server's, when the quality isn't listed).
   const { data: qualities } = useQuery(qualitiesQuery)
-  const fileRes =
-    qualities?.find((q) => q.name === file.quality)?.resolution ?? search.data?.replace?.resolution ?? 0
-  const lowerTo = search.data?.replace?.lowerTo ?? 0
+  const fileRes = qualities?.find((q) => q.name === file.quality)?.resolution ?? last?.resolution ?? 0
+  const lowerTo = last?.lowerTo ?? 0
   // Only a release the search took as a copy that fits (never an ordinary
   // upgrade it would also recommend): the grab refuses anything else.
   const pick = shown?.decisions.find((d) => d.recommended && d.rejections.length === 0 && d.replace)
@@ -113,7 +125,7 @@ export function ReplaceDialog({
                 : `Off: only copies at your file's own resolution (${resWords(fileRes)}).`
             }
           />
-        ) : search.data && fileRes === 0 ? (
+        ) : last && fileRes === 0 ? (
           <p className="t-small m-0">
             Your file's resolution isn't known, so a copy at any resolution that fits may be offered: check
             its quality below before you replace.
