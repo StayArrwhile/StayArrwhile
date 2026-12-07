@@ -31,7 +31,7 @@ A release is one pull request, one command, and the owner's check of the draft. 
 
   Tell the command where it is in one of three ways: `-PrivateDir <folder>`, the environment variable `STAYARR_PRIVATE_DIR`, or the folder on the first line of `.dev\private-dir.txt` in the checkout. Without one, it stops and says so.
 - **`.dev\owner-details.txt`** in the checkout: the privacy check's list, one per line, of the details this PC can't learn by itself (a NAS share's name, a server's address). The check adds the Windows user name, the e-mails in the history and this PC's home-network addresses itself. The release stops if the file is missing.
-- **Docker Hub and GitHub's registry**: the repo variable `PUBLISH_IMAGES` set to `true` (without it Images publishes nothing, and the release stops before its tag, saying so), and the repo secrets `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` (a Docker Hub access token with Read & Write). Without those two, a release's Images run fails and publishes nothing; only the Nightly then goes to ghcr.io alone.
+- **Docker Hub and GitHub's registry**: the repo variable `PUBLISH_IMAGES` set to `true` (without it Images publishes nothing, and the release stops before its tag, saying so), and the secrets `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` (a Docker Hub access token with Read & Write) in the `registries` Environment, below. Without those two, a release's Images run fails and publishes nothing; only the Nightly then goes to ghcr.io alone.
 
 ### The first publish
 
@@ -42,16 +42,16 @@ The first push creates each repository, which must then be public for anyone (an
 - **ghcr.io** creates the package private. After the tag's Images run: Packages, stayarrwhile, Package settings, Change visibility, Public (web only). Then run the release command again: the assets run checks that anyone can read it, and it picks up from the tag.
 - **Docker Hub** creates it with the account's default visibility. Create `stayarrwhile/stayarrwhile` as a public repository on Docker Hub before the first release, or set it public after the tag's Images run, the same way.
 
-### The `registries` Environment (later)
+### The `registries` Environment
 
-For now the Docker Hub secrets are the repo's own (the owner's decision, while only the maintainers can write here). The two jobs of `images.yml` that publish (Images, and Images (latest)) already name an Environment called `registries`, and `tools/ci/workflow-guards.mjs` fails any other job that reads those secrets; GitHub makes the Environment, with no rules and no secrets, the first time one of the jobs runs, and the repo's secrets still reach the jobs. **When anyone else gets write access**, move the secrets into it, so that only runs on main and on a release's tag can ever read them, whatever a workflow file on another branch says. In the repo's Settings:
+The Docker Hub secrets live only in an Environment called `registries`, so that only runs on main and on a release's tag can ever read them, whatever a workflow file on another branch says. The two jobs of `images.yml` that publish (Images, and Images (latest)) name it, and `tools/ci/workflow-guards.mjs` fails any other job that reads those secrets. A `v*` tag reaches them too, so only an org admin may create one (the repo's rules, `tools/ci/go-public.mjs`). In the repo's Settings, as it is set up:
 
-1. **Environments → `registries`** (New environment, if it isn't there yet).
-2. **Deployment branches and tags → Selected branches and tags**: add the branch rule `main` and the tag rule `v*`. Leave reviewers and the wait timer off: a release's tag push must publish without anyone clicking.
-3. **Environment secrets**: add `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN`.
-4. **Secrets and variables → Actions → Repository secrets**: remove `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` there, so the Environment's are the only ones.
+1. **Environments → `registries`**.
+2. **Deployment branches and tags → Selected branches and tags**: the branch rule `main` and the tag rule `v*`. Reviewers and the wait timer are off: a release's tag push must publish without anyone clicking.
+3. **Environment secrets**: `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN`.
+4. **Secrets and variables → Actions → Repository secrets**: neither of them, so the Environment's are the only ones.
 
-The Nightly's call of `images.yml` runs those same jobs, which then take the Environment's secrets (GitHub gives a called workflow's job the secrets of the Environment it names).
+The Nightly's call of `images.yml` runs those same jobs, which take the Environment's secrets (GitHub gives a called workflow's job the secrets of the Environment it names).
 
 ## 1. The release's pull request
 

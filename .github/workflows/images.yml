@@ -39,21 +39,21 @@
 # (tools/ci/go-public.mjs sets it at the flip), and only in the public repo,
 # on trusted events: a tag push, a manual run or the Nightly's schedule,
 # never a pull request. The jobs' ifs ask that a manual run start from
-# main. Both publishing jobs run in the Environment "registries": while the
-# Docker Hub secrets are the repo's own (the owner's choice for now, with
-# only maintainers able to write), it holds nothing; once they are moved
-# into it, limited to main and v* tags (docs/releasing.md), the Environment
-# is what enforces that no other branch's copy of this file gets them. A
-# dry run works from any branch and gets nothing. It runs on GitHub's
-# runners, so no registry token reaches the build PC.
+# main. Both publishing jobs run in the Environment "registries", which
+# alone holds the Docker Hub secrets and admits only main and v* tags
+# (docs/releasing.md): it is what enforces that no other branch's copy of
+# this file gets them, and only an org admin may create a v* tag (the
+# repo's tag rules, tools/ci/go-public.mjs). A dry run works from any
+# branch and gets nothing. It runs on GitHub's runners, so no registry
+# token reaches the build PC.
 #
 # ghcr.io: this job's GITHUB_TOKEN (packages: write, this job only).
 # Docker Hub: the secrets DOCKERHUB_USERNAME and DOCKERHUB_TOKEN. Without
 # them a release fails, publishing nothing (it goes to both registries or
 # neither); only the Nightly is then published to ghcr.io alone, saying so.
 # Called by the Nightly, these jobs still run in the Environment: GitHub
-# gives an Environment's secrets, once it has them, to a called workflow's
-# job that names it, rather than those the caller passes.
+# gives an Environment's secrets to a called workflow's job that names it,
+# rather than those the caller passes.
 # The first publish: a registry that refuses to read a repository that
 # isn't there yet (Docker Hub answers 401) is asked through its own API
 # whether it exists (tools/ci/registry-read.mjs); only "no such repository"

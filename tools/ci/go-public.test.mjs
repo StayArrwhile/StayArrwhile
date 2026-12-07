@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { ACTIONS_APP_ID, apply, commandLine, main, mainRuleset, plan, PUBLIC_REFUSES, REQUIRED_CHECKS, VARIABLES } from './go-public.mjs'
+import { ACTIONS_APP_ID, apply, commandLine, main, mainRuleset, mergeQueueNotes, ownerSteps, plan, PUBLIC_REFUSES, REQUIRED_CHECKS, tagRuleset, VARIABLES } from './go-public.mjs'
 
 const script = fileURLToPath(new URL('./go-public.mjs', import.meta.url))
 
@@ -65,7 +65,73 @@ test("main's ruleset: pull requests, Quick and Full by name from Actions, no for
   const strict = rs.rules.find((r) => r.type === 'required_status_checks').parameters.strict_required_status_checks_policy
   assert.equal(strict, true, 'a branch must be up to date with main before it merges')
   assert.ok(mainRuleset({ linearHistory: true }).rules.some((r) => r.type === 'required_linear_history'))
-  assert.equal(rs.bypass_actors[0].actor_type, 'OrganizationAdmin')
+  // The owners' bypass is through a pull request only: never a push straight to main.
+  for (const body of [rs, mainRuleset({ mergeQueue: true })]) {
+    assert.deepEqual(body.bypass_actors, [{ actor_id: null, actor_type: 'OrganizationAdmin', bypass_mode: 'pull_request' }])
+  }
+})
+
+test('release tags: only the owners create one, nobody moves or deletes one', () => {
+  const rs = tagRuleset()
+  assert.deepEqual(rs.conditions.ref_name.include, ['refs/tags/v*'])
+  assert.deepEqual(rs.rules.map((r) => r.type).sort(), ['creation', 'deletion', 'non_fast_forward', 'update'])
+  // A tag has no pull request: the owners (who release) bypass always; nobody else is listed.
+  assert.deepEqual(rs.bypass_actors, [{ actor_id: null, actor_type: 'OrganizationAdmin', bypass_mode: 'always' }])
+})
+
+/**
+ * GitHub holding the rulesets as the repo has them (read with gh api on
+ * 7 Dec 2026): a ruleset's PUT replaces the whole of it, as GitHub's does.
+ */
+function liveRulesets() {
+  const live = [
+    {
+      id: 101,
+      name: 'main',
+      bypass_actors: [{ actor_id: null, actor_type: 'OrganizationAdmin', bypass_mode: 'pull_request' }],
+      rules: ['deletion', 'non_fast_forward', 'pull_request', 'required_status_checks', 'merge_queue'].map((type) => ({ type })),
+    },
+    {
+      id: 102,
+      name: 'release tags',
+      bypass_actors: [{ actor_id: null, actor_type: 'OrganizationAdmin', bypass_mode: 'always' }],
+      rules: ['deletion', 'non_fast_forward', 'update', 'creation'].map((type) => ({ type })),
+    },
+  ]
+  const exec = (args, input) => {
+    const path = args.find((a) => a.startsWith('/repos/'))
+    if (args.includes('--jq') && args.at(-1) === '.visibility') return { status: 0, stdout: 'public\n', stderr: '' }
+    if (args.includes('--jq') && /\/rulesets$/.test(path)) {
+      const name = /select\(\.name == "([^"]+)"\)/.exec(args.join(' '))?.[1]
+      return { status: 0, stdout: live.filter((r) => r.name === name).map((r) => `${r.id}\n`).join(''), stderr: '' }
+    }
+    const m = /\/rulesets\/(\d+)$/.exec(path)
+    if (args.includes('PUT') && m) Object.assign(live.find((r) => String(r.id) === m[1]), JSON.parse(input))
+    return { status: 0, stdout: '{}', stderr: '' }
+  }
+  return { exec, live }
+}
+
+test('--apply and --merge-queue --apply leave the live rulesets as they are: the bypass and the tag rule stay', () => {
+  for (const argv of [['--apply'], ['--merge-queue', '--apply']]) {
+    const { exec, live } = liveRulesets()
+    const out = []
+    assert.equal(main(['--repo', 'o/r', ...argv], { exec, log: (s) => out.push(s) }), 0, out.join('\n'))
+    const [branch, tags] = live
+    assert.equal(branch.bypass_actors[0].bypass_mode, 'pull_request', `${argv.join(' ')}: main's bypass`)
+    assert.deepEqual(tags.bypass_actors, [{ actor_id: null, actor_type: 'OrganizationAdmin', bypass_mode: 'always' }])
+    assert.ok(tags.rules.some((r) => r.type === 'creation'), `${argv.join(' ')}: the tags' creation rule`)
+    if (argv.includes('--merge-queue')) assert.ok(branch.rules.some((r) => r.type === 'merge_queue'), 'the queue stays on')
+  }
+})
+
+test("the owner's steps: Docker Hub's sign-in lives in the registries Environment, not the repo's secrets", () => {
+  const steps = ownerSteps('o/r').join('\n')
+  assert.match(steps, /Environments → "registries"/)
+  assert.match(steps, /the branch main and the tag v\*/)
+  assert.match(steps, /Environment secrets: DOCKERHUB_USERNAME and DOCKERHUB_TOKEN/)
+  assert.doesNotMatch(steps, /repo\s+secrets for now/)
+  assert.match(mergeQueueNotes().join('\n'), /never push to main/)
 })
 
 // GitHub as it answers for a public repo: a repo PATCH that carries a field
