@@ -88,6 +88,9 @@ try {
     if ($a[0] -eq 'run' -and $a[1] -eq 'list') {
       $wf = $a[[array]::IndexOf($a, '--workflow') + 1]
       $runs = @($script:ghRuns[$wf] | Where-Object { $_ })
+      # A run that names its commit (headSha) is listed for that commit only, as gh's --commit does.
+      $at = [array]::IndexOf($a, '--commit')
+      if ($at -ge 0) { $runs = @($runs | Where-Object { -not $_.headSha -or $_.headSha -eq $a[$at + 1] }) }
       if (-not $runs.Count) { return '[]' }
       return ('[' + (($runs | ForEach-Object { $_ | ConvertTo-Json -Depth 5 -Compress }) -join ',') + ']')
     }
@@ -163,6 +166,71 @@ try {
   Expect ((Get-CiVerdict $sha) -match 'not passed: Full, the base image') 'nor one with no base image at all'
   $script:ghRun['5'] = [pscustomobject]@{ status = 'completed'; conclusion = 'success'; url = 'u5'; jobs = ($ok | Where-Object { $_.name -ne 'Full, e2e 1/4' }) + @((& $newJob 'Full, e2e 1/4' 'cancelled')) }
   Expect ((Get-CiVerdict $sha) -match 'not passed: Full, e2e 1/4') 'a part that didn''t pass, whatever the verdict says'
+
+  Write-Host "CI's verdicts: main's tip documentation only (a README merge after the release's)"
+  # Full's verdict as ci.yml's full-split reports a documentation-only change: its "Documentation only?" step ran.
+  $step = { param($name, $conclusion) [pscustomobject]@{ name = $name; conclusion = $conclusion } }
+  $docsFull = { param($conclusion) [pscustomobject]@{ name = 'Full (in parts)'; conclusion = $conclusion; steps = @((& $step 'Documentation only?' $conclusion), (& $step 'Every part passed?' 'skipped')) } }
+  $docsJobs = @((& $newJob "Quick (GitHub's runners)" 'success'), (& $docsFull 'success'), (& $newJob 'Full, what changed' 'success'), (& $newJob 'Full, the base image' 'skipped'), (& $newJob 'Full, race rest' 'skipped'), (& $newJob 'Full, Windows PowerShell' 'skipped'))
+  $onMain = { param($id, $commit, $status) [pscustomobject]@{ databaseId = $id; status = $(if ($status) { $status } else { 'completed' }); conclusion = 'success'; event = 'push'; url = "u$id"; headBranch = 'main'; headSha = $commit } }
+  $dgit = Join-Path $tmp 'docs-git'
+  New-Item -ItemType Directory -Path (Join-Path $dgit 'tools/ci') -Force | Out-Null
+  $savedRepo = $repo
+  try {
+    $repo = $dgit
+    $null = Quiet { git -C $dgit init -q }
+    # CI's classifier, as the commits hold it.
+    Copy-Item (Join-Path $savedRepo 'tools/ci/changes.mjs') (Join-Path $dgit 'tools/ci/changes.mjs')
+    $commitFile = {
+      param([string]$path, [string]$text)
+      $to = Join-Path $dgit $path
+      New-Item -ItemType Directory -Force -Path (Split-Path $to) | Out-Null
+      [IO.File]::WriteAllText($to, $text)
+      $null = Quiet { git -C $dgit add -A }
+      $null = Quiet { git -C $dgit -c user.name=t -c user.email=t@test.invalid commit -q -m $path }
+      return (Git-Out rev-parse HEAD)
+    }
+    $c0 = & $commitFile 'main.go' "package main`n"           # code: its run ran Full, and passed
+    $c1 = & $commitFile 'README.md' "# StayArrwhile`n"       # documentation, a push of its own
+    $c2 = & $commitFile 'docs/guide.md' "A guide.`n"         # documentation, in one push with the tip (no run of its own)
+    $c3 = & $commitFile 'ROADMAP.md' "# The course ahead`n"  # main's tip, documentation
+    $script:ghRuns['ci.yml'] = @((& $onMain 63 $c3), (& $onMain 61 $c1), (& $onMain 60 $c0))
+    $script:ghRun['63'] = [pscustomobject]@{ status = 'completed'; conclusion = 'success'; url = 'u63'; jobs = $docsJobs }
+    $script:ghRun['61'] = [pscustomobject]@{ status = 'completed'; conclusion = 'success'; url = 'u61'; jobs = $docsJobs }
+    $script:ghRun['60'] = [pscustomobject]@{ status = 'completed'; conclusion = 'success'; url = 'u60'; jobs = $ok }
+    $script:passed.Clear()
+    Expect ((Get-CiVerdict $c3) -eq '') 'documentation only since the last commit whose Full passed: green'
+    Expect (@($script:passed | Where-Object { $_ -match "documentation only since $($c0.Substring(0,7)).*u63.*u60" }).Count -eq 1) 'and it says so: since which commit, and both runs'
+    # The tip's own Quick failed: it says that, not that Full's base image didn't run.
+    $script:ghRun['63'] = [pscustomobject]@{ status = 'completed'; conclusion = 'failure'; url = 'u63'; jobs = @((& $newJob "Quick (GitHub's runners)" 'failure'), (& $docsFull 'failure')) }
+    $why = Get-CiVerdict $c3
+    Expect ($why -match "didn't pass \(failure; not passed: Quick \(GitHub's runners\), Full \(in parts\)\)" -and $why -notmatch 'base image') "the tip's Quick failed: not green, and only what failed is named ($why)"
+    $script:ghRun['63'] = [pscustomobject]@{ status = 'completed'; conclusion = 'success'; url = 'u63'; jobs = $docsJobs }
+    # A documentation run before it that failed (its Quick) is passed over: the tip's Quick checked the documentation as it is.
+    $script:ghRun['61'] = [pscustomobject]@{ status = 'completed'; conclusion = 'failure'; url = 'u61'; jobs = @((& $newJob "Quick (GitHub's runners)" 'failure'), (& $docsFull 'failure')) }
+    Expect ((Get-CiVerdict $c3) -eq '') 'a documentation run before it whose Quick failed is passed over'
+    $script:ghRun['61'] = [pscustomobject]@{ status = 'completed'; conclusion = 'success'; url = 'u61'; jobs = $docsJobs }
+    # The newest Full before it didn't pass.
+    $script:ghRun['60'] = [pscustomobject]@{ status = 'completed'; conclusion = 'failure'; url = 'u60'; jobs = ($ok | Where-Object { $_.name -ne 'Full, e2e 1/4' }) + @((& $newJob 'Full, e2e 1/4' 'failure')) }
+    $why = Get-CiVerdict $c3
+    Expect ($why -match "documentation only, so its CI ran no Full, and the newest commit before it whose CI ran Full didn't pass\. CI on $($c0.Substring(0,7)) didn't pass .*Full, e2e 1/4") "the Full before it failed: not green ($why)"
+    $script:ghRun['60'] = [pscustomobject]@{ status = 'completed'; conclusion = 'success'; url = 'u60'; jobs = $ok }
+    # The newest Full before it still running: a rehearsal (no waiting) says so.
+    $script:ghRuns['ci.yml'] = @((& $onMain 63 $c3), (& $onMain 61 $c1), (& $onMain 60 $c0 'in_progress'))
+    Expect ((Get-CiVerdict $c3 -NoWait) -match "still running on $($c0.Substring(0,7))") 'the Full before it still running, without waiting: says so'
+    # No run before it ran Full.
+    $script:ghRuns['ci.yml'] = @((& $onMain 63 $c3), (& $onMain 61 $c1))
+    Expect ((Get-CiVerdict $c3) -match 'none of the 3 commits before it on main has a CI run that ran Full') 'no Full before it: not green'
+    # A change that isn't documentation came in between with no run of its own (a push CI never ran): not green.
+    $null = Quiet { git -C $dgit checkout -q $c1 }
+    $c2b = & $commitFile 'tools/x.mjs' "export const x = 1`n"
+    $c3b = & $commitFile 'ROADMAP.md' "# The course ahead, again`n"
+    $script:ghRuns['ci.yml'] = @((& $onMain 73 $c3b), (& $onMain 61 $c1), (& $onMain 60 $c0))
+    $script:ghRun['73'] = [pscustomobject]@{ status = 'completed'; conclusion = 'success'; url = 'u73'; jobs = $docsJobs }
+    $why = Get-CiVerdict $c3b
+    Expect ($why -match "not all that changed since $($c0.Substring(0,7)), the newest commit before it whose CI ran Full, is documentation: tools/x\.mjs isn't documentation\.$") "code with no Full of its own in between: not green, and it names the file ($why)"
+    Expect ($c2b -match '^[0-9a-f]{40}$' -and $c2 -ne $c2b) 'the code commit between is on a line of its own'
+  } finally { $repo = $savedRepo }
 
   Write-Host 'The Nightly'
   $shards = @('app 1/4', 'app 2/4', 'app 3/4', 'app 4/4', 'rest') | ForEach-Object { & $newJob "Stress, $_" 'success' }
