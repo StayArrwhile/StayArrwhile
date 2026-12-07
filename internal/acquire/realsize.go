@@ -215,13 +215,19 @@ func perEpisode(item decision.Item) decision.Item {
 
 // facts is a release of size as the fit check reads it, with its indexer
 // flags as the engine and the import guard score it: a series' release as
-// one of its episode files (its size divided among them).
+// one of its episode files (its size divided among them). It is judged as
+// the release it is, not a file in place: the quality is the one the grab
+// judged, whatever the name says of it (a name that gives it only by its
+// extension, or not at all), and with no runtime known for the title it is
+// held to the size limit the grab used (decision.FileFacts.Release). As a
+// file in place it was held to no size limit then, and a 21.4 GB episode
+// shown at 400 MB downloaded in full.
 func facts(grabbed decision.Decision, item decision.Item, size int64) decision.FileFacts {
 	if n := len(item.EpisodeIDs); item.IsEpisode() && n > 1 {
 		size /= int64(n)
 	}
 	return decision.FileFacts{Title: grabbed.Candidate.Title, QualityID: grabbed.Quality.ID, Size: size, Languages: grabbed.Languages,
-		IndexerFlags: grabbed.Candidate.IndexerFlags}
+		IndexerFlags: grabbed.Candidate.IndexerFlags, QualityStated: true, Release: true}
 }
 
 // newMisfits are the fit check's misfits at the real size (atReal, which

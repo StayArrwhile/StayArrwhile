@@ -482,15 +482,22 @@ func checkUpgrade(s *evalState) string {
 // isn't known yet is judged over the runtimes it likely has
 // (runtimeRange): it once had no size limits at all.
 func sizeLimits(s *evalState) (minB, maxB float64, minOn, maxOn string, ok bool) {
-	if s.item.RuntimeMin > 0 {
-		minB, maxB, ok = SizeLimits(s.ctx, s.item, s.q.ID)
-		return minB, maxB, sizeSubject(s.item), sizeSubject(s.item), ok
+	return releaseSizeLimits(s.ctx, s.item, s.q.ID)
+}
+
+// releaseSizeLimits are sizeLimits for an item and a quality: the ones a
+// release is held to, at its grab and when the size check judges its
+// download (FileFacts.Release).
+func releaseSizeLimits(ctx *Context, item Item, qualityID int) (minB, maxB float64, minOn, maxOn string, ok bool) {
+	if item.RuntimeMin > 0 {
+		minB, maxB, ok = SizeLimits(ctx, item, qualityID)
+		return minB, maxB, sizeSubject(item), sizeSubject(item), ok
 	}
-	def, found := s.ctx.Definitions[s.q.ID]
-	if !found || s.item.IsAlbum() {
+	def, found := ctx.Definitions[qualityID]
+	if !found || item.IsAlbum() {
 		return 0, 0, "", "", false
 	}
-	lo, hi, minOn, maxOn := runtimeRange(s.item)
+	lo, hi, minOn, maxOn := runtimeRange(item)
 	return def.MinSize * lo * (1 << 20), def.MaxSize * hi * (1 << 20), minOn, maxOn, true
 }
 
@@ -498,7 +505,8 @@ func sizeLimits(s *evalState) (minB, maxB float64, minOn, maxOn string, ok bool)
 // limit of 0 is none); ok is false when there are none to judge by. A
 // release and a file in place (the fit check) are held to the same ones
 // while the runtime is known; with none, a release is judged over the
-// runtimes it likely has (sizeLimits) and a file in place isn't judged.
+// runtimes it likely has (releaseSizeLimits) and a file in place isn't
+// judged.
 func SizeLimits(ctx *Context, item Item, qualityID int) (minB, maxB float64, ok bool) {
 	def, found := ctx.Definitions[qualityID]
 	if !found || item.RuntimeMin <= 0 {

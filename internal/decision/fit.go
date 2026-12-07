@@ -33,6 +33,12 @@ type FileFacts struct {
 	// judged it, or the file's own name states it), so the quality and size
 	// rules apply to it.
 	QualityStated bool
+	// Release: these are a release's facts, judged as the engine judges a
+	// release (the size check judging a download at its real size): with no
+	// runtime known for the title, its size limit is the one the grab used,
+	// over the runtimes the title likely has, where a file in place isn't
+	// held to one.
+	Release bool
 }
 
 // Misfit is one way a file breaks its profile, in plain words.
@@ -123,9 +129,9 @@ func CheckFitScore(ctx *Context, item Item, f FileFacts) ([]Misfit, int) {
 		if m, ok := qualityMisfit(ctx.Profile, in.Quality); ok {
 			out = append(out, m)
 		}
-		if _, maxB, ok := SizeLimits(ctx, item, in.Quality.ID); ok && maxB > 0 && f.Size > 0 && float64(f.Size) > maxB*(1+FitMargin) {
+		if maxB, on, ok := fitMaxSize(ctx, item, in.Quality.ID, f.Release); ok && maxB > 0 && f.Size > 0 && float64(f.Size) > maxB*(1+FitMargin) {
 			out = append(out, Misfit{Code: CodeSizeTooLarge, Text: fmt.Sprintf("%s, over the %s limit for %s on %s",
-				ShownBytes(f.Size), ShownBytes(int64(maxB)), in.Quality.Name, sizeSubject(item))})
+				ShownBytes(f.Size), ShownBytes(int64(maxB)), in.Quality.Name, on)})
 		}
 	}
 	return append(out, scoreMisfits(ctx, used, matched, score, f.Size)...), score
@@ -151,6 +157,19 @@ func FitScore(ctx *Context, in FormatInput) ([]FormatMatch, int, FormatInput) {
 		}
 	}
 	return matched, score, used
+}
+
+// fitMaxSize is a quality's size limit for a file, and what it is for: the
+// item's runtime's. A release (FileFacts.Release) is held to the engine's
+// own, over the runtimes the title likely has when its runtime isn't known
+// (releaseSizeLimits); a file in place isn't judged by size then.
+func fitMaxSize(ctx *Context, item Item, qualityID int, release bool) (float64, string, bool) {
+	if release {
+		_, maxB, _, on, ok := releaseSizeLimits(ctx, item, qualityID)
+		return maxB, on, ok
+	}
+	_, maxB, ok := SizeLimits(ctx, item, qualityID)
+	return maxB, sizeSubject(item), ok
 }
 
 // saysQuality reports whether a name gives a quality to judge a file by:
