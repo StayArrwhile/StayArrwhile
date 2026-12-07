@@ -21,9 +21,13 @@ import (
 //   - nothing in, or holding, a folder a client saves into is listed, nor
 //     anything in a folder of a client that couldn't say what it has;
 //   - a download's own entry that also holds other downloads' files (or
-//     other releases' at its path), is a folder a client saves into, or is
-//     a folder not named after the download, isn't listed, and the look
-//     says so; an own entry not named after it is listed only as a file;
+//     other releases' at its path), or is a folder a client saves into,
+//     isn't listed, and the look says so;
+//   - an own entry that is a folder not named after the download (the
+//     release's name, a second copy's number or a tag after it: releaseFolder)
+//     is listed only as unknown, saying what is in it, and only when its
+//     client lists every folder it saves into; otherwise it isn't listed,
+//     and the look says so;
 //   - a leftover is what the newest download whose own entry it is says:
 //     an older one's import doesn't vouch for newer files;
 //   - only a known download's own entry is imported or partial (and only
@@ -58,19 +62,9 @@ func (s *Service) findLeftovers(ctx context.Context) (Leftovers, error) {
 	}
 	// Every download's files, any client's: a folder holding another
 	// download's is never one download's own (ownEntry).
-	rowsOf := map[int64][]dbgen.Download{}
-	var all []entryAt
-	for _, cfg := range clients {
-		rows, err := s.DB.Q.ListDownloadsOfClient(ctx, cfg.ID)
-		if err != nil {
-			return out, fmt.Errorf("read %s's downloads: %w", cfg.Name, err)
-		}
-		rowsOf[cfg.ID] = rows
-		for _, d := range rows {
-			if d.OutputPath != "" {
-				all = append(all, entryAt{d.ID, pathKey(s.LocalPath(ctx, cfg.ID, d.OutputPath)), isActive(d.Status), normName(d.Title)})
-			}
-		}
+	rowsOf, all, err := s.everyDownload(ctx, clients)
+	if err != nil {
+		return out, err
 	}
 	held := holders(all)
 
@@ -138,7 +132,9 @@ func (s *Service) findLeftovers(ctx context.Context) (Leftovers, error) {
 	var folders []folderAt
 	var direct []folderAt // own entries whose folder isn't read: looked at where they are
 	read := map[string]bool{}
+	every := map[int64]bool{} // clients that listed every folder they save into
 	for _, a := range looked {
+		every[a.cfg.ID] = a.guard.folders != nil
 		for _, d := range rowsOf[a.cfg.ID] {
 			if d.OutputPath == "" {
 				continue
@@ -152,11 +148,14 @@ func (s *Service) findLeftovers(ctx context.Context) (Leftovers, error) {
 			paths[pathKey(local)] = append(paths[pathKey(local)], at)
 			parent := filepath.Dir(own)
 			if !namedAfter(filepath.Base(own), d.Title) || filepath.Dir(parent) == parent {
-				// Not named after the download (an uploader's own file name),
-				// so its folder isn't a download folder: the entry is looked
-				// at where it is, but only a file. A folder not named after
-				// its download is never taken whole as its own (consider).
-				if fi, err := os.Lstat(own); err == nil && !fi.IsDir() {
+				// Not named after the download (an uploader's own file name,
+				// an indexer's own name for its folder), so its folder isn't a
+				// download folder: the entry is looked at where it is. A file
+				// is the download's; a folder is never taken whole as its own,
+				// and is listed only as unknown (consider), when its client
+				// listed every folder it saves into and it isn't straight in
+				// a volume's root.
+				if fi, err := os.Lstat(own); err == nil && (!fi.IsDir() || (every[a.cfg.ID] && filepath.Dir(parent) != parent)) {
 					direct = append(direct, folderAt{own, a.cfg.Name})
 				}
 				continue
@@ -214,14 +213,13 @@ func (s *Service) findLeftovers(ctx context.Context) (Leftovers, error) {
 		if known && isActive(o.d.Status) {
 			return // the queue still has it
 		}
-		if known && fi.IsDir() && !releaseFolder(filepath.Base(p), o.d.Title) {
-			// A folder not named after its download (a folder the client
-			// doesn't name now, a season folder jobs are sorted into) is
-			// never taken whole as its own: someone may keep other things
-			// in it.
-			notListed[notNamed] = append(notListed[notNamed], p)
-			return
-		}
+		// A folder not named after its download (a folder the client doesn't
+		// name now, a season folder jobs are sorted into, an indexer's own
+		// name for it) is never taken whole as its own: someone may keep
+		// other things in it. It is listed as unknown, for a person to
+		// remove after a confirm that says what is in it, and only when its
+		// client listed every folder it saves into.
+		named := !known || !fi.IsDir() || releaseFolder(filepath.Base(p), o.d.Title)
 		switch {
 		case saves.clientFolder(p):
 			if known {
@@ -233,6 +231,9 @@ func (s *Service) findLeftovers(ctx context.Context) (Leftovers, error) {
 			return
 		case !known && holds:
 			return // a folder holding downloads' files, not one download's own
+		case !named && !every[o.cfg.ID]:
+			notListed[notNamed] = append(notListed[notNamed], p)
+			return
 		}
 		if s.sharedWith(ctx, o.d, p) != "" {
 			// The same release grabbed again: the new copy writes here,
@@ -249,8 +250,15 @@ func (s *Service) findLeftovers(ctx context.Context) (Leftovers, error) {
 		if known {
 			l.Client = o.cfg.Name
 		}
+		if !named {
+			l.Kind = LeftUnknown // never removed by itself
+			l.Note = "Its name isn't the download's (" + o.d.Title + "), so it may hold more than that download's files: it's never removed by itself. " + l.Note
+		}
 		if l.Kind == LeftUnknown && mayBeTheirs != "" {
 			l.Note += " " + mayBeTheirs // Remove's confirm says it too
+		}
+		if l.Kind == LeftUnknown && fi.IsDir() {
+			l.Note += " " + whatsIn(p) // Remove's confirm says it too
 		}
 		if l.Kind == LeftImported {
 			l.Wait, l.WaitUntil = s.waitFor(changed)
@@ -307,6 +315,38 @@ func (g ownGuard) within(p string) bool {
 		}
 	}
 	return false
+}
+
+// whatsIn names what is in an unknown folder, for its line and Remove's
+// confirm: a person deciding to delete a folder StayArrwhile can't vouch
+// for sees what goes with it. A system's cruft isn't named.
+func whatsIn(dir string) string {
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return "What is in it couldn't be read."
+	}
+	var names []string
+	for _, e := range entries {
+		if cruft(e.Name()) {
+			continue
+		}
+		if e.IsDir() {
+			names = append(names, "the folder "+e.Name())
+		} else {
+			names = append(names, e.Name())
+		}
+	}
+	const shown = 5
+	switch n := len(names); {
+	case n == 0:
+		return "It's empty."
+	case n == 1:
+		return "It holds " + names[0] + "."
+	case n <= shown:
+		return "It holds " + strings.Join(names[:n-1], ", ") + " and " + names[n-1] + "."
+	default:
+		return fmt.Sprintf("It holds %d things: %s and %d more.", n, strings.Join(names[:shown-1], ", "), n-shown+1)
+	}
 }
 
 // emptyDir reports whether p is a folder with nothing in it but the

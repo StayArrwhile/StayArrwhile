@@ -166,7 +166,7 @@ func (s *Service) removeImported(ctx context.Context, cfg dbgen.DownloadClient, 
 		return // tried again on the next poll
 	}
 	if deleteData && d.Protocol == "usenet" {
-		if kept := s.removeOwnFolder(ctx, d, remote); kept != "" {
+		if kept := s.removeOwnFolder(ctx, cfg, d, remote); kept != "" {
 			note = "Removed from " + cfg.Name + "; " + kept
 		}
 	}
@@ -217,7 +217,7 @@ func (s *Service) removeLeftFiles(ctx context.Context, cfg dbgen.DownloadClient,
 	if user != "" {
 		return "its folder " + filepath.ToSlash(local) + " was kept: " + user + " in " + cfg.Name + " still uses it", false
 	}
-	if kept := s.removeOwnFolder(ctx, d, d.OutputPath); kept != "" {
+	if kept := s.removeOwnFolder(ctx, cfg, d, d.OutputPath); kept != "" {
 		return kept, false
 	}
 	return "StayArrwhile deleted the files it left in " + filepath.ToSlash(filepath.Dir(local)), false
@@ -227,16 +227,22 @@ func (s *Service) removeLeftFiles(ctx context.Context, cfg dbgen.DownloadClient,
 // torrent the client removed by itself, item 124).
 // SABnzbd's "delete with files" removes only a job's incomplete folder,
 // never the finished one, so it was left behind (audit C1-4); Sonarr deletes
-// it itself the same way. It deletes only a folder that exists, isn't in
-// (or holding) a library root folder, and is named after the download, as
-// SABnzbd names a job's folder. It returns "" when the folder is gone, or
-// why it was kept, in words for the clean-up note.
-func (s *Service) removeOwnFolder(ctx context.Context, d dbgen.Download, remote string) string {
+// it itself the same way. It deletes only what exists, isn't in (or
+// holding) a library root folder, and is named after the download: a
+// folder by its whole name, as SABnzbd names a job's folder (releaseFolder:
+// with a second copy's number or a tag after the title, never a folder
+// whose name only starts with the title, which may be a category's or
+// someone's), a file by its start. A one-file torrent's file goes with the
+// folder of its own it is in, within the look's bounds (oneFileFolder). It
+// returns "" when it is gone, or why it was kept, in words for the
+// clean-up note.
+func (s *Service) removeOwnFolder(ctx context.Context, cfg dbgen.DownloadClient, d dbgen.Download, remote string) string {
 	if remote == "" {
 		return "it didn't say where the files are, so they were kept"
 	}
 	local := filepath.Clean(filepath.FromSlash(s.LocalPath(ctx, d.ClientID, remote)))
-	if _, err := os.Stat(local); errors.Is(err, os.ErrNotExist) {
+	fi, err := os.Stat(local)
+	if errors.Is(err, os.ErrNotExist) {
 		return ""
 	} else if err != nil {
 		return "its files couldn't be looked at (" + err.Error() + "), so they were kept"
@@ -244,17 +250,24 @@ func (s *Service) removeOwnFolder(ctx context.Context, d dbgen.Download, remote 
 	if root := s.insideLibrary(ctx, local); root != "" {
 		return "its files were kept because they are inside the library folder " + root
 	}
-	if !namedAfter(filepath.Base(local), d.Title) {
+	if fi.IsDir() && !releaseFolder(filepath.Base(local), d.Title) {
 		return "its folder " + filepath.ToSlash(local) + " isn't named after the download, so it was kept"
+	}
+	if !fi.IsDir() && !namedAfter(filepath.Base(local), d.Title) {
+		return "its file " + filepath.ToSlash(local) + " isn't named after the download, so it was kept"
 	}
 	if other := s.sharedWith(ctx, d, local); other != "" {
 		return "its folder " + filepath.ToSlash(local) + " was kept: the download " + other + " uses it now"
 	}
-	if err := os.RemoveAll(local); err != nil {
-		s.Log.Warn("delete a finished download's folder", "download_id", d.ID, "path", filepath.ToSlash(local), "err", err)
-		return "its folder " + filepath.ToSlash(local) + " couldn't be deleted: " + err.Error()
+	own := local
+	if !fi.IsDir() {
+		own = s.oneFileFolder(ctx, cfg, d, local)
 	}
-	s.Log.Info("deleted a finished download's folder", "download_id", d.ID, "path", filepath.ToSlash(local))
+	if err := os.RemoveAll(own); err != nil {
+		s.Log.Warn("delete a finished download's folder", "download_id", d.ID, "path", filepath.ToSlash(own), "err", err)
+		return "its folder " + filepath.ToSlash(own) + " couldn't be deleted: " + err.Error()
+	}
+	s.Log.Info("deleted a finished download's folder", "download_id", d.ID, "path", filepath.ToSlash(own))
 	return ""
 }
 
