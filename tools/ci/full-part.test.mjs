@@ -170,3 +170,21 @@ test("the base image's dependencies come from the cache, and only they go back t
   assert.ok(deps.length > 0 && !/^COPY \. \./m.test(deps), 'deps copies only the files that name dependencies')
   assert.match(df, /^FROM deps AS base\nCOPY \. \.$/m)
 })
+
+test("only main's pushes and manual runs write the dependencies' cache: a pull request or a merge group only reads it", () => {
+  const ci = readFileSync(new URL('../../.github/workflows/ci.yml', import.meta.url), 'utf8').replaceAll('\r\n', '\n')
+  const start = ci.indexOf('\n  full-base:\n')
+  const base = ci.slice(start, ci.indexOf('\n  full-windows:\n'))
+  const trusted = "(github.event_name == 'push' && github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch')"
+  // Every save of the cache, and the build's own --cache-to, under that condition.
+  const saves = [...base.matchAll(/\n {6}- name: [^\n]+\n {8}if: ([^\n]+)\n {8}uses: actions\/cache\/save@/g)].map((m) => m[1])
+  assert.equal(saves.length, 1)
+  for (const cond of saves) assert.ok(cond.includes(trusted), cond)
+  assert.ok(/\n {10}WRITE: \$\{\{ [^\n]*\(github\.event_name == 'push' && github\.ref == 'refs\/heads\/main' \|\| github\.event_name == 'workflow_dispatch'\) && 'true' \|\| '' \}\}\n/.test(base))
+  assert.match(base, /\$\{WRITE:\+--cache-to "\$DEPS-new"\}/)
+  // No other job in ci.yml writes it.
+  const elsewhere = ci.slice(0, start) + ci.slice(start + base.length)
+  assert.doesNotMatch(elsewhere, /ci-deps-|--cache-to/)
+  // A save can't be steered by the event's own text: no pull request or merge group field in either condition.
+  assert.doesNotMatch(saves.join(' '), /pull_request|merge_group|head_ref|github\.event\./)
+})
