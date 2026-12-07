@@ -98,7 +98,7 @@ In a terminal, in the folder with `docker-compose.yml`:
 docker compose up -d
 ```
 
-The first start downloads the image (about 73 MB); with no internet on the host, use the offline bundle as the README's [Docker host steps](../../README.md#on-linux-a-nas-or-another-docker-host) show. Run `docker ps` until it shows `healthy` (about 30 seconds), then open `http://localhost:6262`, or `http://<your-host>:6262` from another machine.
+The first start downloads the image (about 73 MB); with no internet on the host, use the offline bundle: [its steps](../install.md#from-the-release-bundle). Run `docker ps` until it shows `healthy` (about 30 seconds), then open `http://localhost:6262`, or `http://<your-host>:6262` from another machine.
 
 #### Just trying it?
 
