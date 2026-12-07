@@ -191,7 +191,8 @@ SELECT * FROM history WHERE download_id = ? ORDER BY at;
 
 -- name: ListCleanupDownloads :many
 -- Imported downloads to remove from their client once seeding stops
--- ("Remove after import", field notes item 14).
+-- ("Remove after import", field notes item 14), and failed ones their
+-- client didn't remove when they were refused or rescued (owed.go).
 SELECT * FROM downloads WHERE cleanup = 'waiting' ORDER BY finished_at;
 
 -- name: SetDownloadCleanup :exec

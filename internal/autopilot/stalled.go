@@ -42,17 +42,19 @@ func (s *Service) AfterPoll(ctx context.Context, seen []downloads.Seen) {
 	}
 	s.tidyStalled(ctx)
 	s.sizeCheck(ctx, seen)
+	s.tidyUnremoved(ctx)
 }
 
 // tidyStalled closes the stalled cards whose download has left the queue
-// another way (it finished, or a person removed it).
+// another way (it finished, or a person removed it). A card about a
+// removal still owed goes once that is done (tidyUnremoved).
 func (s *Service) tidyStalled(ctx context.Context) {
 	cs, err := s.DB.Q.ListAutopilotCards(ctx)
 	if err != nil {
 		return
 	}
 	for _, c := range cs {
-		if c.Area != AreaStalled || c.DownloadID == nil {
+		if c.Area != AreaStalled || c.DownloadID == nil || strings.HasPrefix(c.CardKey, unremovedPrefix) {
 			continue
 		}
 		d, err := s.DB.Q.GetDownload(ctx, *c.DownloadID)
@@ -174,27 +176,30 @@ func (s *Service) clearStall(ctx context.Context, d dbgen.Download) {
 
 func stallKey(downloadID int64) string { return "stalled:" + strconv.FormatInt(downloadID, 10) }
 
-// rescue removes a stuck download, blocklists it and searches again.
+// rescue removes a stuck download, blocklists it and searches again. One
+// its client didn't remove is still owed a removal, and a card says so
+// (unremoved.go).
 func (s *Service) rescue(ctx context.Context, d dbgen.Download, reason, detail string, byHand bool) {
 	cur, err := s.DB.Q.GetDownload(ctx, d.ID)
 	if err != nil {
 		return
 	}
-	words := "Removed with its data, blocklisted and searched again: " + reason
-	if byHand {
-		words = "Removed by you from Needs you, blocklisted and searched again: " + reason
-	}
-	done, err := s.Downloads.Rescue(ctx, cur, words)
+	done, err := s.Downloads.Rescue(ctx, cur, removedWords(byHand, nil)+": "+reason)
 	if !done {
 		return // it finished or was removed meanwhile
 	}
-	e := Entry{Area: AreaStalled, ItemKind: d.ItemKind, ItemID: d.ItemID, DownloadID: idp(d.ID), Title: s.titleOf(ctx, d),
+	title := s.titleOf(ctx, d)
+	e := Entry{Area: AreaStalled, ItemKind: d.ItemKind, ItemID: d.ItemID, DownloadID: idp(d.ID), Title: title,
 		Action: ActRescued, Reason: reason, Detail: strings.TrimPrefix(d.Title+" · "+detail, " · ")}
 	if err != nil {
 		e.Outcome, e.Detail = Failed, e.Detail+" · "+err.Error()
+		e.Reason += ". " + removedWords(byHand, err)
 	}
 	s.note(ctx, e)
 	s.drop(ctx, stallKey(d.ID))
+	if err != nil {
+		s.unremoved(ctx, AreaStalled, d, title, err)
+	}
 }
 
 // ask raises a card: rescue it, or keep waiting?

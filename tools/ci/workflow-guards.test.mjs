@@ -131,6 +131,38 @@ test("a job that reads the registries' secrets runs in the Environment that hold
   assert.doesNotMatch(dry, /environment:/)
 })
 
+test("a job a pushed tag starts in the registries' Environment first checks that main holds the tag's commit", () => {
+  const tags = { on: "on:\n  push:\n    tags: ['v*']\n  workflow_dispatch:\n" }
+  const cond = `${GUARD} && ${FROM_MAIN}`
+  const env = '    environment: registries'
+  const onMain = [
+    '      - name: Is this commit on main?',
+    '        run: |',
+    '          git fetch --quiet --no-tags origin +refs/heads/main:refs/remotes/origin/main',
+    '          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then exit 1; fi',
+  ].join('\n')
+  const signIn = '      - run: printf x | docker login ghcr.io -u me --password-stdin'
+  const publish = '      - run: node tools/ci/publish-images.mjs --track release'
+  // An owner's stray v* tag on any commit gets the Environment: without the check, refused.
+  has(workflow(job({ cond, extra: env, steps: `${signIn}\n${publish}` }), tags), /publishes from a pushed tag without first checking that main holds its commit/)
+  // The check after the sign-in is too late.
+  has(workflow(job({ cond, extra: env, steps: `${signIn}\n${onMain}\n${publish}` }), tags), /without first checking that main holds its commit/)
+  // Before it: fine.
+  assert.deepEqual(problems(workflow(job({ cond, extra: env, steps: `${onMain}\n${signIn}\n${publish}` }), tags)), [])
+  // Named only in a comment: not a check.
+  has(workflow(job({ cond, extra: env, steps: `      # git merge-base --is-ancestor "$GITHUB_SHA" origin/main\n${signIn}` }), tags), /without first checking/)
+  // Not for a workflow no tag starts, nor a job a push doesn't start (images.yml's follow: a published release, by hand).
+  assert.deepEqual(problems(workflow(job({ cond, extra: env, steps: signIn }), { on: 'on:\n  push:\n    branches: [main]\n' })), [])
+  assert.deepEqual(problems(workflow(job({ cond: cond.replace('"push", ', ''), extra: env, steps: signIn }), tags)), [])
+  // images.yml's publish job checks it before it signs in to ghcr.io, with a plain error and a next step.
+  const images = readFileSync(new URL('../../.github/workflows/images.yml', import.meta.url), 'utf8').replaceAll('\r\n', '\n')
+  const job_ = images.slice(images.indexOf('\n  publish:\n'), images.indexOf('\n  follow:\n'))
+  assert.ok(job_.indexOf('git merge-base --is-ancestor "$GITHUB_SHA" origin/main') < job_.indexOf('docker login'))
+  assert.match(job_, /::error::\$GITHUB_REF_NAME is on \$GITHUB_SHA, which main doesn't hold: nothing was published\..*an owner can delete it/)
+  // The dry run (a rehearsal, from any branch) never runs it.
+  assert.doesNotMatch(images.slice(images.indexOf('\n  dry-run:\n'), images.indexOf('\n  publish:\n')), /merge-base/)
+})
+
 test('actions are pinned to full SHAs, images to digests', () => {
   assert.deepEqual(auditUses(`- uses: actions/cache/restore@${SHA} # v6.1.0\n- uses: ./.github/actions/docker-up`), [])
   assert.match(auditUses('  - uses: actions/checkout@v7').join(), /full commit SHA/)

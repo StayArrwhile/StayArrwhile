@@ -65,7 +65,8 @@ func (s *Service) pausedByGuard(ctx context.Context, d dbgen.Download, asOf uint
 
 // cleanUp looks at imported downloads still waiting to be removed: the
 // ones the client has stopped seeding go, with their files; the ones it no
-// longer lists are done. asOf is resumeCount when the poll began, before
+// longer lists are done. It looks at the failed ones whose removal is
+// still owed too (owed.go). asOf is resumeCount when the poll began, before
 // it asked the client.
 func (s *Service) cleanUp(ctx context.Context, cfg dbgen.DownloadClient, d dbgen.Download, it client.Item, found bool, asOf uint64) {
 	// The import job (AfterImport) may be removing this one right now, and
@@ -84,6 +85,10 @@ func (s *Service) cleanUp(ctx context.Context, cfg dbgen.DownloadClient, d dbgen
 		// doesn't mean the client dropped it, and nothing of it is this
 		// one's to remove (v0.4.3, item 124).
 		s.setCleanup(ctx, d, "", "The same release was grabbed again; that download looks after these files now")
+		return
+	}
+	if RemovalOwed(cur) {
+		_ = s.removeOwed(ctx, cfg, cur, found) // a removal Rescue or Refuse still owes (owed.go)
 		return
 	}
 	if cfg.RemoveCompleted == 0 {

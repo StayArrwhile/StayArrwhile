@@ -73,13 +73,38 @@ func parse(tool string, data []byte) ([]Finding, error) {
 	return nil, fmt.Errorf("unknown tool %q", tool)
 }
 
-// govulncheck -json: a stream of messages. A finding whose trace starts at
-// a function is in code this program calls; one without is only in a
-// module or package it imports (a note).
+// reportKey refuses a JSON object that isn't the scanner's report: one
+// without the key every report of its kind carries. A scanner that couldn't
+// reach its database may still print JSON (npm audit prints its error as
+// {"message": ..., "error": ...} and exits 1, as it does for a finding),
+// and an object with none of the report's keys would read as a clean run.
+func reportKey(tool string, data []byte, key string) error {
+	var doc map[string]json.RawMessage
+	if err := json.Unmarshal(data, &doc); err != nil {
+		return fmt.Errorf("%s: %w", tool, err)
+	}
+	if _, ok := doc[key]; ok {
+		return nil
+	}
+	said := ""
+	var msg string
+	if json.Unmarshal(doc["message"], &msg) == nil && strings.TrimSpace(msg) != "" {
+		if len(msg) > 200 {
+			msg = msg[:200] + "..."
+		}
+		said = "; it said: " + msg
+	}
+	return fmt.Errorf("%s: not a report (no %q in it), so the scan didn't run to the end%s", tool, key, said)
+}
+
+// govulncheck -json: a stream of messages, the first its config. A finding
+// whose trace starts at a function is in code this program calls; one
+// without is only in a module or package it imports (a note).
 func parseGovulncheck(data []byte) ([]Finding, error) {
 	type frame struct{ Module, Version, Package, Function string }
 	type msg struct {
-		OSV *struct {
+		Config json.RawMessage `json:"config"`
+		OSV    *struct {
 			ID      string `json:"id"`
 			Summary string `json:"summary"`
 		} `json:"osv"`
@@ -92,11 +117,15 @@ func parseGovulncheck(data []byte) ([]Finding, error) {
 	summaries := map[string]string{}
 	byID := map[string]*Finding{}
 	var order []string
+	configured := false
 	dec := json.NewDecoder(bytes.NewReader(data))
 	for dec.More() {
 		var m msg
 		if err := dec.Decode(&m); err != nil {
 			return nil, fmt.Errorf("govulncheck: %w", err)
+		}
+		if m.Config != nil {
+			configured = true
 		}
 		if m.OSV != nil {
 			summaries[m.OSV.ID] = m.OSV.Summary
@@ -123,6 +152,9 @@ func parseGovulncheck(data []byte) ([]Finding, error) {
 			f.Level += ", fixed in " + m.Finding.FixedVersion
 		}
 	}
+	if !configured {
+		return nil, fmt.Errorf("govulncheck: not a report (no %q message in it), so the scan didn't run to the end", "config")
+	}
 	out := make([]Finding, 0, len(order))
 	for _, id := range order {
 		f := byID[id]
@@ -148,6 +180,9 @@ func parseOSV(data []byte) ([]Finding, error) {
 				} `json:"groups"`
 			} `json:"packages"`
 		} `json:"results"`
+	}
+	if err := reportKey("osv", data, "results"); err != nil {
+		return nil, err
 	}
 	if err := json.Unmarshal(data, &doc); err != nil {
 		return nil, fmt.Errorf("osv: %w", err)
@@ -181,7 +216,8 @@ func parseOSV(data []byte) ([]Finding, error) {
 
 // npm audit --json (report version 2): each advisory once, on its own
 // package. Runtime packages fail at any level; build-time ones (dev) at
-// high and critical.
+// high and critical. A report names its auditReportVersion; npm's error
+// when it can't reach the registry has message and error instead.
 func parseNpmAudit(data []byte, dev bool) ([]Finding, error) {
 	tool := "npm-audit"
 	if dev {
@@ -192,6 +228,9 @@ func parseNpmAudit(data []byte, dev bool) ([]Finding, error) {
 			Name string            `json:"name"`
 			Via  []json.RawMessage `json:"via"`
 		} `json:"vulnerabilities"`
+	}
+	if err := reportKey(tool, data, "auditReportVersion"); err != nil {
+		return nil, err
 	}
 	if err := json.Unmarshal(data, &doc); err != nil {
 		return nil, fmt.Errorf("%s: %w", tool, err)
@@ -264,6 +303,9 @@ func parseTrivy(tool string, data []byte) ([]Finding, error) {
 			}
 		}
 	}
+	if err := reportKey(tool, data, "SchemaVersion"); err != nil {
+		return nil, err
+	}
 	if err := json.Unmarshal(data, &doc); err != nil {
 		return nil, fmt.Errorf("%s: %w", tool, err)
 	}
@@ -325,6 +367,9 @@ func parseZAP(data []byte) ([]Finding, error) {
 			} `json:"alerts"`
 		} `json:"site"`
 	}
+	if err := reportKey("zap", data, "site"); err != nil {
+		return nil, err
+	}
 	if err := json.Unmarshal(data, &doc); err != nil {
 		return nil, fmt.Errorf("zap: %w", err)
 	}
@@ -352,6 +397,9 @@ func parseEgress(data []byte) ([]Finding, error) {
 			Allowed bool   `json:"allowed"`
 			Count   int    `json:"count"`
 		} `json:"attempts"`
+	}
+	if err := reportKey("egress", data, "attempts"); err != nil {
+		return nil, err
 	}
 	if err := json.Unmarshal(data, &doc); err != nil {
 		return nil, fmt.Errorf("egress: %w", err)

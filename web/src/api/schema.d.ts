@@ -5013,7 +5013,7 @@ export interface components {
                 /** @enum {string} */
                 mode: "off" | "ask" | "auto";
             };
-            /** @description Files that don't fit their profile (v0.4.5): Ask me tells you in Needs you, with one card naming them and a link to the Films Doesn't fit filter; Off says nothing. Each title page has Replace and Keep this file; replacing many at once, or by itself, is planned for a later release. Left out of a save, it stays as it was. */
+            /** @description Files that don't fit their profile (v0.4.5): Ask me tells you in Needs you, with one card naming them and a link to the Doesn't fit filter that lists them (Films', or Series' for episode files); Off says nothing. Each title page has Replace and Keep this file; replacing many at once, or by itself, is planned for a later release. Left out of a save, it stays as it was. */
             fit: {
                 /** @enum {string} */
                 mode: "off" | "ask";

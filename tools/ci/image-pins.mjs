@@ -13,7 +13,11 @@
 // which kept its old digest. Run by node --test (tools/ci, in Quick), so a
 // Dependabot pull request that bumps a tool fails until the scripts follow.
 // A script that names one of those images by its tag alone (alpine:3.24,
-// with no @sha256:) fails too: --fix can't choose its digest for it.
+// with no @sha256:) fails too: --fix can't choose its digest for it. So
+// does a Dockerfile that pulls one by its tag alone: a FROM, a COPY --from
+// or RUN --mount from an image, or a "# syntax=" line (BuildKit pulls the
+// Dockerfile frontend it names to read the file; without one the pinned
+// builder's own frontend reads it).
 import { execFileSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -84,6 +88,46 @@ export function dockerfilePins(text) {
     .flatMap((l) => pinsIn(l))
 }
 
+const DIGEST = /@sha256:[0-9a-f]{64}$/
+
+/**
+ * Every image a Dockerfile pulls by its tag alone: [{ ref, where }]. The
+ * frontend a "# syntax=" parser directive names (directives are the comment
+ * lines at the very top); each FROM's image; and an image a COPY or ADD
+ * --from=, or a RUN --mount=...,from=, takes files from. A stage the file
+ * built before (FROM base, COPY --from=go), a stage's number and scratch are
+ * not pulled.
+ */
+export function dockerfileUnpinned(text) {
+  const lines = text.split(/\r?\n/)
+  const out = []
+  for (const l of lines) {
+    const d = /^#\s*([a-z]+)\s*=\s*(.*?)\s*$/i.exec(l)
+    if (!d) break
+    if (d[1].toLowerCase() === 'syntax' && !DIGEST.test(d[2])) out.push({ ref: d[2], where: 'its # syntax= line, the Dockerfile frontend BuildKit pulls to read it' })
+  }
+  const stages = new Set(['scratch'])
+  const pulled = (ref, where) => {
+    if (!stages.has(ref.toLowerCase()) && !/^\d+$/.test(ref) && !DIGEST.test(ref)) out.push({ ref, where })
+  }
+  for (const l of lines) {
+    if (/^\s*#/.test(l)) continue
+    const from = /^\s*FROM\s+(?:--\S+\s+)*(\S+)(?:\s+AS\s+(\S+))?/i.exec(l)
+    if (from) {
+      pulled(from[1], 'FROM')
+      if (from[2]) stages.add(from[2].toLowerCase())
+      continue
+    }
+    if (!/^\s*(COPY|ADD|RUN)\s|^\s*--mount=/i.test(l)) continue
+    for (const m of l.matchAll(/(?:^|\s)--from=(\S+)/g)) pulled(m[1], `${l.trim().split(/\s+/)[0].toUpperCase()} --from`)
+    for (const m of l.matchAll(/(?:^|\s)--mount=(\S+)/g)) {
+      const src = m[1].split(',').find((kv) => /^from=/i.test(kv))
+      if (src) pulled(src.slice('from='.length), 'RUN --mount')
+    }
+  }
+  return out
+}
+
 export const isDockerfile = (path) => /(^|\/)([^/]*\.)?Dockerfile$/.test(path)
 const SCRIPT = /\.(mjs|cjs|js|ps1|sh|ya?ml)$/
 const TEST = /\.test\.(mjs|cjs|js|ps1|ts)$/
@@ -133,6 +177,11 @@ export function verdict(dockerfiles, scripts) {
   const problems = []
   const want = new Map()
   for (const [path, text] of Object.entries(dockerfiles)) {
+    // Pulled by its tag alone: whatever the tag points to that day builds it, and no Dependabot.
+    for (const u of dockerfileUnpinned(text)) {
+      const drop = u.where.startsWith('its # syntax=') ? ", or drop the line: the builder's own frontend then reads the file" : ''
+      problems.push(`${path} pulls ${u.ref} by its tag alone (${u.where}), so it builds with whatever that tag points to that day: pin it by digest (${u.ref}@sha256:…)${drop}`)
+    }
     for (const p of dockerfilePins(text)) {
       const all = want.get(p.name) ?? []
       const had = all.find((w) => w.tag === p.tag)
@@ -202,7 +251,7 @@ export function main(argv = process.argv.slice(2), { root = ROOT, log = console.
   }
   for (const p of problems) log(`✕ ${p}`)
   const pins = [...want.values()].reduce((n, all) => n + all.length, 0)
-  if (!problems.length) log(`● ${pins} pins of ${want.size} images in deploy/*Dockerfile; every script pins them the same.`)
+  if (!problems.length) log(`● ${pins} pins of ${want.size} images in deploy/*Dockerfile, each pulled by its digest; every script pins them the same.`)
   return problems.length ? 1 : 0
 }
 

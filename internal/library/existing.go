@@ -111,6 +111,7 @@ func existingFromRow(mf dbgen.MediaFile) decision.ExistingFile {
 	ef.Revision.Version = int(mf.RevisionVersion)
 	ef.Revision.Real = int(mf.RevisionReal)
 	ef.Revision.IsRepack = mf.IsRepack != 0
+	ef.Revision = titleWordRevision(mf, ef.Revision)
 	_ = json.Unmarshal([]byte(mf.LanguagesJson), &ef.Languages)
 	ef.SourceGuessed = FileSourceGuessed(mf.Kind, mf.SceneName, mf.Path, mf.QualityID)
 	// Files imported before v0.4.5 kept the group their own name gave, none

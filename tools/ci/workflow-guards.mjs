@@ -15,6 +15,9 @@
 //     so only from main (github.ref == 'refs/heads/main' in its if);
 //   - a job that reads the registries' secrets (DOCKERHUB_*) runs in the
 //     Environment "registries", which hands them only to main and v* tags;
+//   - such a job that a pushed tag starts checks, before it signs in
+//     anywhere, that main holds the tag's commit (git merge-base
+//     --is-ancestor), so a stray tag on another commit publishes nothing;
 //   - every action from another repo pinned to a full commit SHA, and every
 //     image to a digest (Dependabot keeps the pins current);
 //   - every checkout without persisted credentials;
@@ -323,6 +326,8 @@ export function auditWorkflow(text) {
   if (onBlock.some((l) => /\bpull_request_target\b/.test(l.replace(/(^|\s)#.*$/, '')))) {
     problems.push('it runs on pull_request_target, which hands a fork\'s code this repo\'s token: use pull_request')
   }
+  // Does a pushed tag start it (push: with tags: under it)?
+  const tagPushes = /^ {2}push:[^\n]*\n(?: {4,}[^\n]*\n)*? {4}tags:/m.test(onBlock.join('\n') + '\n')
 
   const top = lines.findIndex((l) => /^permissions:/.test(l))
   if (top < 0) problems.push('it has no top-level permissions block (least privilege: contents: read)')
@@ -382,6 +387,18 @@ export function auditWorkflow(text) {
     const caller = /^ {4}uses:\s*\.\/\.github\/workflows\//m.test(body)
     if (REGISTRY_SECRET.test(body) && !caller && !environmentIs(job, REGISTRY_ENVIRONMENT)) {
       problems.push(`${where} reads a registry's secret (${body.match(REGISTRY_SECRET)[0]}) outside the "${REGISTRY_ENVIRONMENT}" Environment: add environment: ${REGISTRY_ENVIRONMENT}`)
+    }
+    // The Environment admits any v* tag, on any commit: a job in it that a
+    // pushed tag starts checks that main holds the commit before it signs in
+    // anywhere or publishes, so a stray tag (git push --tags) publishes nothing.
+    const pushed = allowLists(cond, 'github.event_name').some((l) => Array.isArray(l) && l.includes('push'))
+    if (tagPushes && pushed && environmentIs(job, REGISTRY_ENVIRONMENT)) {
+      const code = job.lines.map((l) => (/^\s*#/.test(l) ? '' : l))
+      const onMain = code.findIndex((l) => /git merge-base --is-ancestor "\$GITHUB_SHA" origin\/main\b/.test(l))
+      const signIn = code.findIndex((l) => /docker\s+login\b|login-action@|publish-images\.mjs/.test(l))
+      if (onMain < 0 || (signIn >= 0 && onMain > signIn)) {
+        problems.push(`${where} publishes from a pushed tag without first checking that main holds its commit: add a step before it signs in anywhere that stops unless git merge-base --is-ancestor "$GITHUB_SHA" origin/main`)
+      }
     }
     // Each checkout: persist-credentials: false in its with:.
     job.lines.forEach((line, i) => {

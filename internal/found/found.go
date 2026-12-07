@@ -622,8 +622,8 @@ func (s *Service) linkFilm(ctx context.Context, filmID int64, video string) erro
 	name := path.Base(video)
 	// A name that only guesses its source takes its folder's, when that
 	// names one (v0.4.4, Q-2's class: "Northlight (2024) [Bluray-1080p]/
-	// Northlight.2024.1080p.mkv" is Bluray-1080p).
-	q := parser.FileQuality(parser.ParseQuality(name), parser.ParseQuality(path.Base(path.Dir(slash(video)))))
+	// Northlight.2024.1080p.mkv" is Bluray-1080p). A title word isn't a proper.
+	q := parser.FileQuality(parser.ParseFileQuality(name, false), parser.ParseFileQuality(path.Base(path.Dir(slash(video))), false))
 	langs, _ := json.Marshal(parser.ParseLanguages(name))
 	return s.DB.Tx(ctx, func(qq *dbgen.Queries) error {
 		mf, err := qq.CreateMediaFile(ctx, dbgen.CreateMediaFileParams{Kind: "film", ItemID: filmID, Path: slash(video), Size: st.Size(),
@@ -689,9 +689,9 @@ func (s *Service) linkEpisodes(ctx context.Context, sr dbgen.Series) (linked, un
 			return nil //nolint:nilerr // counted
 		}
 		// A name that only guesses its source takes its folder's, or the
-		// series folder's, when that names one (v0.4.4, Q-2's class).
-		q := parser.FileQuality(parser.ParseEpisodeQuality(d.Name()), parser.ParseEpisodeQuality(filepath.Base(filepath.Dir(p))),
-			parser.ParseEpisodeQuality(filepath.Base(root)))
+		// series folder's, when that names one (v0.4.4, Q-2's class). A title word isn't a proper.
+		q := parser.FileQuality(parser.ParseFileQuality(d.Name(), true), parser.ParseFileQuality(filepath.Base(filepath.Dir(p)), true),
+			parser.ParseFileQuality(filepath.Base(root), true))
 		langs, _ := json.Marshal(parser.ParseEpisodeLanguages(d.Name()))
 		err = s.DB.Tx(ctx, func(qq *dbgen.Queries) error {
 			if _, err := qq.GetMediaFileByPath(ctx, slash(p)); err == nil {

@@ -5743,7 +5743,7 @@ type AutopilotSettings struct {
 		Mode AutopilotSettingsFallbackMode `json:"mode"`
 	} `json:"fallback"`
 
-	// Fit Files that don't fit their profile (v0.4.5): Ask me tells you in Needs you, with one card naming them and a link to the Films Doesn't fit filter; Off says nothing. Each title page has Replace and Keep this file; replacing many at once, or by itself, is planned for a later release. Left out of a save, it stays as it was.
+	// Fit Files that don't fit their profile (v0.4.5): Ask me tells you in Needs you, with one card naming them and a link to the Doesn't fit filter that lists them (Films', or Series' for episode files); Off says nothing. Each title page has Replace and Keep this file; replacing many at once, or by itself, is planned for a later release. Left out of a save, it stays as it was.
 	Fit struct {
 		Mode AutopilotSettingsFitMode `json:"mode"`
 	} `json:"fit"`

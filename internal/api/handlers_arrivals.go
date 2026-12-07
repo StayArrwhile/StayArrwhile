@@ -66,7 +66,7 @@ type arrival struct {
 func arrivalOf(h dbgen.RecentArrivalsRow) arrival {
 	a := arrival{kind: h.ItemKind, id: h.ItemID, at: h.At, qual: qualityNameOf(h.QualityID)}
 	if h.Event == "upgraded" {
-		a.upgrade = upgradeWord(h.SourceTitle, a.qual)
+		a.upgrade = upgradeWord(h.SourceTitle, a.qual, h.ItemKind == "episode")
 	}
 	if h.ItemKind == "episode" {
 		a.kind, a.id = "series", h.SeriesID
@@ -81,8 +81,9 @@ func arrivalOf(h dbgen.RecentArrivalsRow) arrival {
 
 // upgradeWord says what an upgrade was: REPACK or PROPER when the release
 // says so (the same quality again, fixed), else the quality it came in at.
-func upgradeWord(release, qualityName string) string {
-	rev := parser.ParseQuality(release).Revision
+// A word of the title isn't one ("The Proper Film"), as the engine reads it.
+func upgradeWord(release, qualityName string, episode bool) string {
+	rev := parser.ParseRevision(release, episode)
 	switch {
 	case rev.IsRepack:
 		return "REPACK"

@@ -253,3 +253,19 @@ test("Windows PowerShell 5.1 runs the installer's, the release's and the privacy
   }
   assert.match(script, /Parser\]::ParseFile/)
 })
+
+test("a documentation-only tip: the release reads CI's own account of it, and CI's own classifier", () => {
+  // ci.yml's Full verdict runs "Documentation only?" for a documentation-only
+  // change and skips it otherwise: the release command reads that step by name.
+  const ci = read('.github/workflows/ci.yml')
+  const split = ci.slice(ci.indexOf('\n  full-split:'))
+  assert.match(split, /- name: Documentation only\?\n\s+if: runner\.environment == 'github-hosted' && needs\.changes\.outputs\.docs_only == 'true'\n/)
+  assert.match(split, /- name: Every part passed\?\n\s+if: runner\.environment == 'github-hosted' && needs\.changes\.outputs\.docs_only != 'true'\n/)
+  const github = read('tools/release/github.ps1')
+  assert.match(github, /"\$\(\$_\.name\)" -eq 'Full \(in parts\)'/)
+  assert.match(github, /"\$\(\$_\.name\)" -eq 'Documentation only\?'/)
+  // What changed since the last Full is judged by tools/ci/changes.mjs as that commit holds it, called as CI calls it.
+  assert.match(github, /Read-GitBlob \$base 'tools\/ci\/changes\.mjs'/)
+  assert.match(github, /node \$js --event push --base \$base --head \$head/)
+  assert.match(read('tools/ci/changes.mjs'), /writeFileSync\(process\.env\.GITHUB_OUTPUT, `docs_only=\$\{docsOnly\}\\n`/)
+})

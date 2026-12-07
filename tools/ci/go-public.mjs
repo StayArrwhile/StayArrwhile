@@ -15,16 +15,17 @@
 //                             merge commits, so it's off by default)
 //   --merge-queue             only main's ruleset, with GitHub's merge queue
 //                             on (MERGE_QUEUE), and nothing else; a dry run
-//                             unless --apply. Off until the maintainers turn
-//                             it on. Without the queue every merge waits for
-//                             its branch to be brought up to date and checked
-//                             again (Quick and Full, 25 to 30 minutes), one
-//                             pull request at a time. With it, a green pull
-//                             request joins the queue; the queue checks it
-//                             (with the ones ahead of it) as main will be,
-//                             five at most at once, and merges each group
-//                             whose checks pass. Turning it off again is the
-//                             plain --apply above, whose ruleset has no queue.
+//                             unless --apply. Without the queue every merge
+//                             waits for its branch to be brought up to date
+//                             and checked again (Quick and Full, 25 to 30
+//                             minutes), one pull request at a time. With it, a
+//                             green pull request joins the queue; the queue
+//                             checks it (with the ones ahead of it) as main
+//                             will be, five at most at once, and merges each
+//                             group whose checks pass. The plain --apply
+//                             above, whose ruleset has no queue, turns it off:
+//                             while it is on, main's ruleset is written again
+//                             with --merge-queue.
 //
 // What it sets, in order:
 //   - security: secret scanning and push protection, Dependabot alerts and
@@ -38,8 +39,10 @@
 //   - main: a ruleset: changes through pull requests, Quick and Full (in
 //     parts) required (by their job names, from GitHub Actions only) on a
 //     branch that is up to date with main, no force-push, no deletion; the
-//     organisation's owners may bypass it, for emergencies only;
-//   - release tags (v*): no deletion and no moving;
+//     organisation's owners may merge a pull request past it, for
+//     emergencies only, and never push to main without one;
+//   - release tags (v*): only the organisation's owners create one, and no
+//     one deletes or moves one;
 //   - the variables: FULL_RUNNER=hosted (Full in parts on GitHub's runners),
 //     QUICK_RUNNER=hosted, PUBLISH_IMAGES=true (images to ghcr.io and Docker Hub).
 // Then it prints what only the owner can do: the build PC's runner group
@@ -159,7 +162,7 @@ export function plan({ repo = DEFAULT_REPO, deleteReadmeOverhaul = false, linear
       method: 'POST',
       path: `${r}/rulesets`,
       body: tagRuleset(),
-      why: 'release tags (v*): never deleted or moved',
+      why: "release tags (v*): created by the organisation's owners only, never deleted or moved",
       upsert: 'release tags',
     },
     ...Object.entries(VARIABLES).map(([name, value]) => ({
@@ -210,7 +213,11 @@ export function mainRuleset({ linearHistory = false, mergeQueue = false } = {}) 
     name: 'main',
     target: 'branch',
     enforcement: 'active',
-    bypass_actors: [{ actor_id: null, actor_type: 'OrganizationAdmin', bypass_mode: 'always' }],
+    // The owners' bypass works through a pull request only: in an emergency
+    // one can merge a pull request past the checks, but nothing reaches main
+    // by a plain push, theirs included. ("always" let an owner's push skip
+    // the pull request and the checks.)
+    bypass_actors: [{ actor_id: null, actor_type: 'OrganizationAdmin', bypass_mode: 'pull_request' }],
     conditions: { ref_name: { include: ['~DEFAULT_BRANCH'], exclude: [] } },
     rules,
   }
@@ -221,9 +228,13 @@ export function tagRuleset() {
     name: 'release tags',
     target: 'tag',
     enforcement: 'active',
+    // A pushed v* tag publishes signed images (.github/workflows/images.yml,
+    // in the registries Environment): only the organisation's owners, who
+    // release (tools/release.ps1), may create one, and nobody moves or
+    // deletes one. A tag has no pull request, so their bypass is "always".
     bypass_actors: [{ actor_id: null, actor_type: 'OrganizationAdmin', bypass_mode: 'always' }],
     conditions: { ref_name: { include: ['refs/tags/v*'], exclude: [] } },
-    rules: [{ type: 'deletion' }, { type: 'non_fast_forward' }, { type: 'update', parameters: { update_allows_fetch_and_merge: false } }],
+    rules: [{ type: 'deletion' }, { type: 'non_fast_forward' }, { type: 'update', parameters: { update_allows_fetch_and_merge: false } }, { type: 'creation' }],
   }
 }
 
@@ -281,14 +292,17 @@ export function ownerSteps(repo = DEFAULT_REPO) {
     '     Package settings → Change visibility → Public (web only: the packages API has no visibility call).',
     `     The image's source label links the package to ${repo}, and its Actions access is the repo's.`,
     '',
-    'Docker Hub (the owner did 7 to 9 on 4 Dec 2026; check they are still there):',
+    'Docker Hub (the owner did 7 to 9 by 6 Dec 2026; check they are still there):',
     '  7. The account "stayarrwhile"; create its repository stayarrwhile/stayarrwhile, public, before the first',
     '     release: a first push makes it with the account\'s default visibility, which may be private. (Until it',
     '     exists Docker Hub answers a read of it with 401; the release confirms it is absent through Docker',
     '     Hub\'s API: docs/releasing.md, "The first publish".)',
     '  8. Account settings → Personal access tokens: one with Read & Write, for GitHub Actions.',
-    `  9. ${repo} → Settings → Secrets and variables → Actions: DOCKERHUB_USERNAME and DOCKERHUB_TOKEN (repo`,
-    '     secrets for now; into the Environment "registries" once anyone else can write: docs/releasing.md).',
+    `  9. ${repo} → Settings → Environments → "registries" (New environment, if it isn't there): Deployment`,
+    '     branches and tags → Selected branches and tags: the branch main and the tag v* (no reviewers, no wait',
+    '     timer); Environment secrets: DOCKERHUB_USERNAME and DOCKERHUB_TOKEN. None in Settings → Secrets and',
+    '     variables → Actions → Repository secrets: only runs on main and on a release\'s tag can read them',
+    '     (docs/releasing.md, "The registries Environment").',
     ' 10. Later: apply to the Docker-Sponsored Open Source programme (no pull rate limits for users).',
     '',
     'The images are signed keyless (Sigstore, the images workflow\'s identity): no key or secret to add.',
@@ -407,7 +421,8 @@ export function mergeQueueNotes() {
     '  - The queue makes a temporary branch of main plus the queued pull requests (gh-readonly-queue/main/...)',
     `    and runs CI's merge_group checks on it: up to ${MERGE_QUEUE.max_entries_to_build} groups at once, each merged only if all green.`,
     '  - A group that fails leaves the queue; the pull request behind it is checked again without it.',
-    '  - The queue merges with merge commits, as today. Organisation owners can still bypass in an emergency.',
+    '  - The queue merges with merge commits, as today. Organisation owners can still merge a pull request',
+    '    past the checks in an emergency, but never push to main without one.',
     '  - To turn it off: node tools/ci/go-public.mjs --apply (the ruleset without the queue).',
   ]
 }

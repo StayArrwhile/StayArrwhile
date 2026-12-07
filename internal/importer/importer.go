@@ -466,9 +466,9 @@ func (im *Importer) importFilm(ctx context.Context, d dbgen.Download, o Options)
 	}
 
 	// Quality comes from the grabbed release when the file name says less,
-	// or only guesses its source (audit R1-4, Q-2).
+	// or only guesses its source (audit R1-4, Q-2); a title word isn't a proper.
 	q := parsed.Quality
-	if fromFile := parser.ParseQuality(filepath.Base(video.Name)); fromFile.Named() {
+	if fromFile := parser.ParseFileQuality(filepath.Base(video.Name), false); fromFile.Named() {
 		q = fromFile
 	}
 	q = fileQuality(q, grabbed)
@@ -478,7 +478,7 @@ func (im *Importer) importFilm(ctx context.Context, d dbgen.Download, o Options)
 	}
 	score := int(d.CfScore)
 	if grabbed.Candidate.Title == "" {
-		_, score = decision.ScoreFormats(dctx.Formats, dctx.Profile, decision.FormatInput{Title: d.Title, Parsed: parsed, Quality: q.Quality,
+		_, score, _ = decision.FitScore(dctx, decision.FormatInput{Title: d.Title, Parsed: parsed, Quality: q.Quality,
 			Languages: decision.ResolveLanguages(parsed.Languages, film.OriginalLanguage), OriginalLanguage: film.OriginalLanguage, Size: video.Size})
 	}
 	over, keep, held := im.filmChecks(ctx, dctx, film, item, d, q, score, releaseGroup(grabbed, parsed), parsed.Languages, video, grabbed, files, o)
