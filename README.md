@@ -19,6 +19,7 @@
 </p>
 
 <p align="center">
+  <a href="#quick-start"><b>Quick start</b></a> ·
   <a href="#built-in-not-bolted-on">Built in</a> ·
   <a href="#install"><b>Install</b></a> ·
   <a href="docs/start-here/README.md"><b>Start here</b></a> ·
@@ -62,6 +63,113 @@ These days, my part is mostly approving requests and watching things arrive.
 
 > [!WARNING]
 > **Alpha.** It runs every day on a real homelab, but it's young, so [tell us](#found-a-bug) about the rough edges. **Back up first:** it renames and moves files in your library, as Radarr and Sonarr do. Leave your old \*arr apps running for now: the import never writes to them. The code is here, and pull requests are welcome: see [Contributing](#contributing).
+
+<br>
+
+## Quick start
+
+Run it with Docker Compose, on Linux, a NAS, Unraid or Docker Desktop. Pick the compose file for where your media lives, save it as `docker-compose.yml` in a folder of its own, and start it.
+
+> **Back up first:** it renames and moves files in your library, as Radarr and Sonarr do.
+
+### Media on this machine
+
+Change `/path/to/media` to the folder that holds your library and your finished downloads (on Windows, a folder such as `D:\Media`).
+
+```yaml
+services:
+  stayarrwhile:
+    image: stayarrwhile/stayarrwhile:latest
+    container_name: stayarrwhile
+    restart: unless-stopped
+    ports:
+      - "6262:6262"
+    environment:
+      TZ: Europe/London          # your time zone
+    volumes:
+      - config:/config           # settings, database and backups
+      - /path/to/media:/media    # your library and finished downloads
+    mem_limit: 512m
+
+volumes:
+  config:
+    name: stayarrwhile-config
+```
+
+One folder for both lets imports hardlink instead of copying. StayArrwhile runs as user `1000`, which must be able to write that folder.
+
+### Media on a NAS share
+
+Use this file for a share: Docker mounts it from the details below, so there's nothing to mount on the machine first, and it works on Docker Desktop too. Put your share's path in `device`.
+
+```yaml
+services:
+  stayarrwhile:
+    image: stayarrwhile/stayarrwhile:latest
+    container_name: stayarrwhile
+    restart: unless-stopped
+    ports:
+      - "6262:6262"
+    environment:
+      TZ: Europe/London          # your time zone
+    volumes:
+      - config:/config           # settings, database and backups
+      - media:/media             # your NAS share
+    mem_limit: 512m
+
+volumes:
+  config:
+    name: stayarrwhile-config
+  media:
+    driver: local
+    driver_opts:
+      type: cifs
+      device: //nas/share/Media  # the share that holds your Movies, TV and Music
+      o: "username=${NAS_USER},password=${NAS_PASSWORD},vers=3.0,uid=1000,gid=1000,file_mode=0664,dir_mode=0775"
+```
+
+Then save the share's login, the one File Explorer or Finder uses, beside it in a file called `.env`:
+
+```text
+NAS_USER=your-share-user
+NAS_PASSWORD=your-share-password
+```
+
+- **Keep `.env` to yourself:** it holds the password. A password with a comma in it won't work.
+- **On Windows,** the [installer](#on-windows) can do all of this for you, and keeps the password in Docker instead of a file.
+
+<sub>On Windows, save the files from Notepad as **All files**, so they don't end in `.txt`.</sub>
+
+### Start it
+
+In a terminal, in the folder with `docker-compose.yml`:
+
+```sh
+docker compose up -d
+```
+
+Then open **`http://localhost:6262`**, or `http://<your-server>:6262` from another machine. The setup wizard asks you to create your owner account, and [First run](#first-run) takes it from there.
+
+### Update
+
+```sh
+docker compose pull
+docker compose up -d
+```
+
+Your settings stay in the `stayarrwhile-config` volume, and StayArrwhile saves a "Before update" backup before any change to its database. To choose when you update, swap `latest` for a release's tag, such as `vX.Y.Z` from the [releases](../../releases).
+
+### Just trying it?
+
+One command, with your media on this machine:
+
+```sh
+docker run -d --name stayarrwhile --restart unless-stopped -p 6262:6262 -v stayarrwhile-config:/config -v /path/to/media:/media stayarrwhile/stayarrwhile:latest
+```
+
+It uses the same `stayarrwhile-config` volume, so you can move to Compose later and keep everything. To update it: `docker pull stayarrwhile/stayarrwhile:latest`, then `docker rm -f stayarrwhile` and the same command.
+
+Docker Desktop's own **Run** button keeps settings in a volume the next version won't use, so start it with this command instead.
 
 <br>
 
