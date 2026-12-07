@@ -345,7 +345,18 @@ test('discover: a title added with too few seeders says why nothing was grabbed'
     await page.goto('/title/film/812007')
     const dlg = page.getByRole('main')
     await expect(dlg.getByRole('heading', { name: 'Wren', level: 1 })).toBeVisible()
+    // The Add is answered before the page reloads. The reload below came
+    // the moment the click returned, and a reload drops a request the
+    // browser hasn't sent yet: a page still loading its artwork and rows
+    // can hold every connection the browser keeps to the server, so the
+    // Add may wait for one. Then nothing was asked for and nothing was
+    // searched (CI once said "title: missing; requests: none").
+    const added = page.waitForResponse(
+      (r) => r.request().method() === 'POST' && new URL(r.url()).pathname.endsWith('/api/v1/requests'),
+    )
     await dlg.getByRole('button', { name: 'Add Wren', exact: true }).click()
+    const answer = await added
+    expect(answer.status(), `the Add: ${answer.status()} ${await answer.text()}`).toBe(201)
     // The indexer's own minimum counts too, so the number is at least 20.
     // Breakwater rests until 14:20 in the fixtures, and since v0.2.5 the
     // note says so (and when it searches again, if it has queued that).

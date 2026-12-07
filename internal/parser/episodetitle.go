@@ -33,8 +33,18 @@ var episodeTitleTagFollowers = map[string]bool{"dl": true, "ml": true, "dub": tr
 // ("Pilot.German.720p", item 158 Q-1): a dub read as the original language
 // is downloaded, while a title read as a language ("Going.Dutch.1080p") is
 // only turned down. A language after a small word ("Spit.and.Polish") is
-// the title's.
-func maskEpisodeTitle(tokens string) string {
+// the title's. A capital A is a small word too ("A Proper Send Off").
+func maskEpisodeTitle(tokens string) string { return maskEpisodeTitleWords(tokens, false) }
+
+// maskEpisodeRevisionTitle is maskEpisodeTitle for reading the revision: a
+// word of the episode's title isn't a proper or a repack ("A Proper Send
+// Off"), but one is a tag where a tag goes: ending the run
+// ("S01E01.Pilot.Proper.720p"), as a film title's last word is (parse), or
+// with only tags written in Title Case after it ("Proper.Bluray",
+// "Repack.Uncensored", "Repack-Ntb"; revisionTagsAfter).
+func maskEpisodeRevisionTitle(tokens string) string { return maskEpisodeTitleWords(tokens, true) }
+
+func maskEpisodeTitleWords(tokens string, keepLastRevision bool) string {
 	locs := episodeTitleWord.FindAllStringIndex(tokens, -1)
 	end, titled := 0, 0
 	for end < len(locs) {
@@ -42,7 +52,7 @@ func maskEpisodeTitle(tokens string) string {
 		switch {
 		case titleCase(w):
 			titled++
-		case episodeTitleConnectors[w]:
+		case episodeTitleConnectors[w], w == "A":
 		default:
 			goto done
 		}
@@ -65,6 +75,9 @@ done:
 	for i := 0; i < end; i++ {
 		w := tokens[locs[i][0]:locs[i][1]]
 		if !titleCase(w) || i == tag {
+			continue
+		}
+		if keepLastRevision && (properRe.is(w) || repackRe.is(w)) && revisionTagsAfter(tokens, locs, i, end) {
 			continue
 		}
 		if i+1 < len(locs) && episodeTitleTagFollowers[strings.ToLower(tokens[locs[i+1][0]:locs[i+1][1]])] {

@@ -11,6 +11,7 @@ import (
 
 	apigen "github.com/stayarrwhile/stayarrwhile/internal/api/gen"
 	dbgen "github.com/stayarrwhile/stayarrwhile/internal/db/gen"
+	"github.com/stayarrwhile/stayarrwhile/internal/downloads"
 	"github.com/stayarrwhile/stayarrwhile/internal/jobs"
 	"github.com/stayarrwhile/stayarrwhile/internal/quality"
 )
@@ -173,15 +174,29 @@ func (s *Server) ResolveQueueItem(w http.ResponseWriter, r *http.Request, id int
 		// Compare-and-set: an import that started since the check above (the
 		// automatic retry, or this button pressed twice) keeps the download,
 		// and no second import is queued beside it (v0.2.3, hardening D5).
-		if ok, rerr := s.Downloads.RetryImport(ctx, id); rerr != nil {
+		// Import anyway (Replace anyway) and Replace without keeping the old
+		// file answer the card: its code joins the answers the download
+		// carries, and each settles its own card's check on every later try
+		// of the import (Try again's, the autopilot's, one after a restart),
+		// and nothing else. Only a button the card on record offers answers
+		// it: one pressed on a card that has changed since (another device,
+		// an old page) answers nothing.
+		answer := string(in.Action)
+		if in.Action == apigen.Retry {
+			answer = ""
+		}
+		if ok, rerr := s.Downloads.RetryImport(ctx, id, answer); errors.Is(rerr, downloads.ErrNotOffered) {
+			problem(w, http.StatusUnprocessableEntity, "Not one of the card's choices", "That isn't one of the offered choices: the card has changed since it was shown.",
+				"Refresh Activity to see the card as it is now.")
+			return
+		} else if rerr != nil {
 			s.fail(w, r, "queue the import", rerr)
 			return
 		} else if !ok {
 			problem(w, http.StatusUnprocessableEntity, "Already being imported", "This download is being imported right now, or was just removed.", "Refresh Activity to see its current state.")
 			return
 		}
-		_, _, err = s.Jobs.Enqueue(ctx, "import", map[string]any{"downloadId": id, "force": in.Action == apigen.ImportAnyway,
-			"deleteOld": in.Action == apigen.ReplaceDelete},
+		_, _, err = s.Jobs.Enqueue(ctx, "import", map[string]any{"downloadId": id},
 			jobs.EnqueueOptions{Trigger: jobs.TriggerManual, Priority: 10})
 	default:
 		problem(w, http.StatusUnprocessableEntity, "Unknown action", "That isn't one of the offered choices.", "Pick one of the buttons on the card.")

@@ -1,0 +1,12 @@
+version: "2"
+sql:
+  - engine: sqlite
+    schema: migrations
+    queries: queries
+    gen:
+      go:
+        package: dbgen
+        out: gen
+        emit_json_tags: false
+        emit_empty_slices: true
+        emit_pointers_for_null_types: true

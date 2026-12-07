@@ -1,5 +1,5 @@
 /* StayArrwhile — design tokens (D2 · Barometer Cinematic).
-   Source of truth: docs/DESIGN-SYSTEM.md §1–3. Copied from design/tokens.css with two fixes:
+   Source of truth: docs/DESIGN-SYSTEM.md §1–3. Copied from docs/design/tokens.css with two fixes:
    - fonts are self-hosted (see index.css), no Google Fonts request;
    - the Tailwind @theme font entries define the stacks directly instead of
      pointing at themselves (var(--font-display) → var(--font-display) is a cycle). */
@@ -65,7 +65,7 @@
   /* ================================================================
      Version 2 (F25, v0.3.0 on): added beside D2, nothing above is
      renamed or removed. A screen uses these once it has moved over
-     (docs/DESIGN-SYSTEM.md, version 2). Source: design/f25/proposal.
+     (docs/DESIGN-SYSTEM.md, version 2). Source: docs/design/f25/proposal.
      ================================================================ */
 
   /* surfaces */

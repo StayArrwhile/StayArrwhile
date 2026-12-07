@@ -1,4 +1,3 @@
-import { Link } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { urlBase } from '@/api/client'
 import { imageUrl } from '@/api/films'
@@ -10,6 +9,7 @@ import {
 } from '@/api/autopilot'
 import { Button, buttonClass, cx, toneSymbol, toneText } from '@/components/primitives'
 import { NeedsYouCard } from '@/components/v2'
+import { HrefLink } from '@/features/library/LibraryRows'
 import { InlineProblem } from '@/features/shell/ErrorPanel'
 import { formatWhen } from '@/lib/format'
 import { useClock } from '@/features/indexers/indexerStatus'
@@ -38,16 +38,16 @@ export function AutopilotCard({ card, compact }: { card: Card; compact?: boolean
         <>
           {card.choices.map((c) => {
             if (c.action === 'search' || c.action === 'open') {
-              const [to, hash] = (card.href || '/activity').split('#')
+              // The card's address may carry a query ("/series?fit=misfit") as
+              // well as a place on the page ("/settings/autopilot#vpn").
               return (
-                <Link
+                <HrefLink
                   key={c.action}
-                  to={to}
-                  hash={hash}
+                  href={card.href || '/activity'}
                   className={buttonClass(c.primary ? 'primary' : 'secondary', 'sm')}
                 >
                   {c.label}
-                </Link>
+                </HrefLink>
               )
             }
             return (

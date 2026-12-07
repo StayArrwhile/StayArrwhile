@@ -1,5 +1,5 @@
 {
-  "about": "The showcase library for the README (field notes item 65): well-known films and series by TMDB id, two artists by MusicBrainz id (their albums and covers come from MusicBrainz and the Cover Art Archive). 'state' says what the seed does: docked = a file on disk, flight = grabbed while the pictures are taken, held = grabbed as a sample-only release so its import waits in Needs you, wanted = monitored with no file yet. The household and the indexer are invented. No title here comes from the owner's library.",
+  "about": "The showcase library for the README (field notes item 65): well-known films and series by TMDB id, two artists by MusicBrainz id (their albums and covers come from MusicBrainz and the Cover Art Archive). 'state' says what the seed does: docked = a file on disk, flight = grabbed while the pictures are taken, held = grabbed as a sample-only release so its import waits in Needs you, wanted = monitored with no file yet. 'profile' names a title's profile (otherwise every third film is UHD-2160p, the rest HD-1080p, and series take the default): the stand-in files have English audio, so a title whose languages (TMDB's original and spoken) don't include English needs one that takes any language, or its import is held; the seed checks this first. The household and the indexer are invented. No title here comes from the owner's library.",
   "latest": 693134,
   "films": [
     {
@@ -90,7 +90,8 @@
     {
       "tmdb": 129,
       "name": "Spirited Away",
-      "state": "docked"
+      "state": "docked",
+      "profile": "Anime 1080p"
     },
     {
       "tmdb": 120467,
@@ -197,7 +198,8 @@
     {
       "tmdb": 70523,
       "name": "Dark",
-      "state": "docked"
+      "state": "docked",
+      "profile": "Any"
     }
   ],
   "lists": {

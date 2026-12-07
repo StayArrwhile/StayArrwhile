@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { axe, call, ensureProfile, ensureUser, login, signInAs } from './helpers'
 
-// v0.3.3 (F25 phase 3, design/f25/plan.md): the owner's Home with Needs
+// v0.3.3 (F25 phase 3, docs/design/f25/plan.md): the owner's Home with Needs
 // you under the hero and its fixes in place; one in-flight card, so the
 // same download reads the same on Home, the status tray, Activity,
 // Requests and its title's page; harbour words everywhere; and Activity's

@@ -7,7 +7,7 @@ import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const here = dirname(fileURLToPath(import.meta.url))
-const refs = join(here, '..', '..', 'design', 'reference')
+const refs = join(here, '..', '..', 'docs', 'design', 'reference')
 const port = Number(process.argv[2] ?? 6290)
 
 const page = (name) => `<!doctype html><html lang="en"><head><meta charset="utf-8">
@@ -23,9 +23,11 @@ createServer(async (req, res) => {
       res.end(`<!doctype html><title>D2 reference screens</title><ul>${names.map((n) => `<li><a href="/view/${n}">${n}</a></li>`).join('')}</ul>`)
       return
     }
+    // Files are read before the headers go, so a missing one can still be a 500.
     if (url.pathname === '/dc-view.js') {
+      const js = await readFile(join(here, 'dc-view.js'))
       res.writeHead(200, { 'content-type': 'text/javascript' })
-      res.end(await readFile(join(here, 'dc-view.js')))
+      res.end(js)
       return
     }
     const v = /^\/view\/(D2[A-Za-z]+)$/.exec(url.pathname)
@@ -36,8 +38,9 @@ createServer(async (req, res) => {
     }
     const r = /^\/ref\/(D2[A-Za-z]+\.dc\.html)$/.exec(url.pathname)
     if (r) {
+      const html = await readFile(join(refs, r[1]))
       res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' })
-      res.end(await readFile(join(refs, r[1])))
+      res.end(html)
       return
     }
     // Links between reference screens (href="D2Films.dc.html").
@@ -50,7 +53,8 @@ createServer(async (req, res) => {
     res.writeHead(404)
     res.end('not found')
   } catch (e) {
-    res.writeHead(500)
-    res.end(String(e))
+    console.error('design viewer: %s:', req.url, e)
+    res.writeHead(500, { 'content-type': 'text/plain; charset=utf-8' })
+    res.end("Couldn't read the reference screens. The error is in the terminal that runs the viewer.")
   }
 }).listen(port, '127.0.0.1', () => console.log(`design viewer on http://127.0.0.1:${port}/`))

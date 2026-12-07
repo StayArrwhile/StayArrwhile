@@ -16,6 +16,7 @@ import (
 	"github.com/stayarrwhile/stayarrwhile/internal/clock"
 	"github.com/stayarrwhile/stayarrwhile/internal/db"
 	dbgen "github.com/stayarrwhile/stayarrwhile/internal/db/gen"
+	"github.com/stayarrwhile/stayarrwhile/internal/proxytrust"
 )
 
 // Keys of the settings documents.
@@ -46,6 +47,10 @@ type Security struct {
 	SignInMethods      string `json:"signInMethods"` // local | local+media | jellyfin | plex
 	RequireSignInOnLAN bool   `json:"requireSignInOnLan"`
 	TrustProxyHeaders  bool   `json:"trustProxyHeaders"`
+	// TrustedProxies are the proxies beyond loopback (addresses or ranges)
+	// whose forwarded headers are believed when TrustProxyHeaders is on.
+	// Empty: loopback only.
+	TrustedProxies []string `json:"trustedProxies,omitempty"`
 }
 
 // Metadata settings.
@@ -113,6 +118,13 @@ type MediaManagement struct {
 	// a suggested match; automatic: sure matches are added too (files are
 	// never moved by themselves).
 	FoundOnDisk string `json:"foundOnDisk"`
+
+	// The music inbox (#93): unsorted music dropped into a music root's
+	// _inbox, sorted into Artist/Album folders. off (the default; "" reads
+	// as off): not read; ask: identified and planned, filed when the owner
+	// says; automatic: sure albums filed by themselves, the rest in Needs
+	// you.
+	MusicInbox string `json:"musicInbox"`
 }
 
 // FoundOnDisk modes.
@@ -182,6 +194,7 @@ func DefaultMediaManagement() MediaManagement {
 		SampleSizeMB:      300,
 		PropersAndRepacks: "preferAndUpgrade",
 		FoundOnDisk:       "ask",
+		MusicInbox:        "off",
 		MinSeeders:        1,
 		BlockHardSubs:     true,
 		RenameEpisodes:    true,
@@ -253,6 +266,10 @@ func (g General) Validate() error {
 	if !contains(SignInMethods, g.Security.SignInMethods) {
 		c.add("security.signInMethods", "Pick one of the listed sign-in methods.")
 	}
+	if _, err := proxytrust.Parse(g.Security.TrustedProxies); err != nil {
+		msg := err.Error()
+		c.add("security.trustedProxies", strings.ToUpper(msg[:1])+msg[1:]+".")
+	}
 	if _, ok := Languages[g.Metadata.Language]; !ok {
 		c.add("metadata.language", "Pick one of the listed languages.")
 	}
@@ -284,6 +301,9 @@ func (m MediaManagement) Validate() error {
 	}
 	if m.FoundOnDisk != "" && !slices.Contains(FoundOnDiskModes, m.FoundOnDisk) { // "" reads as ask
 		c.add("foundOnDisk", "Pick off, ask or automatic.")
+	}
+	if m.MusicInbox != "" && !slices.Contains(FoundOnDiskModes, m.MusicInbox) { // "" reads as off
+		c.add("musicInbox", "Pick off, ask or automatic.")
 	}
 	if !isAbsPath(m.RecycleBin) {
 		c.add("recycleBin", "Use an absolute path, such as /media/_recycle.")
@@ -445,6 +465,7 @@ func (s *Store) General(ctx context.Context) (General, error) {
 func (s *Store) SaveGeneral(ctx context.Context, g General) error {
 	g.Server.InstanceName = strings.TrimSpace(g.Server.InstanceName)
 	g.Server.PublicURL = strings.TrimRight(strings.TrimSpace(g.Server.PublicURL), "/")
+	g.Security.TrustedProxies = proxytrust.Tidy(g.Security.TrustedProxies)
 	if err := g.Validate(); err != nil {
 		return err
 	}
@@ -461,6 +482,9 @@ func (s *Store) MediaManagement(ctx context.Context) (MediaManagement, error) {
 		m.FoundOnDisk = s.FoundDefault
 	}
 	err := s.load(ctx, KeyMediaManagement, &m)
+	if m.MusicInbox == "" {
+		m.MusicInbox = "off" // saved empty before it had a default: the API's choices have no ""
+	}
 	return m, err
 }
 

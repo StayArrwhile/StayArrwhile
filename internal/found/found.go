@@ -30,6 +30,7 @@ import (
 	"github.com/stayarrwhile/stayarrwhile/internal/db"
 	dbgen "github.com/stayarrwhile/stayarrwhile/internal/db/gen"
 	"github.com/stayarrwhile/stayarrwhile/internal/events"
+	"github.com/stayarrwhile/stayarrwhile/internal/fsx"
 	"github.com/stayarrwhile/stayarrwhile/internal/itemlock"
 	"github.com/stayarrwhile/stayarrwhile/internal/jobs"
 	"github.com/stayarrwhile/stayarrwhile/internal/library"
@@ -79,6 +80,7 @@ type Service struct {
 	// artist refresh's take-in doesn't wait, and leaves a busy album for
 	// the next refresh.
 	Items    *itemlock.Locks
+	Keep     func(ctx context.Context, kind string, id int64) // record.go
 	TurnWait time.Duration
 
 	jobs *jobs.Queue // Register's: a Various Artists folder's compilations are added in the background
@@ -106,6 +108,8 @@ type Item struct {
 	Confidence  int64  `json:"confidence"`
 	// CanAdd: every kind can be added from here (music since item 105).
 	CanAdd bool `json:"canAdd"`
+	// AddAll: its section's "Add all sure matches" takes it (addall.go).
+	AddAll bool `json:"addAll"`
 }
 
 // Summary is what a scan found.
@@ -129,7 +133,7 @@ func itemOf(r dbgen.FoundOnDisk) Item {
 	}
 	return Item{ID: r.ID, Kind: r.Kind, Path: r.Path, Loose: r.Loose != 0, Name: r.Name, Title: r.Title, Year: r.Year, Quality: q,
 		Size: r.Size, Files: r.Files, Status: r.Status, Note: r.Note, FoundAt: r.FoundAt, MatchTMDB: r.MatchTmdbID, MatchTitle: r.MatchTitle,
-		MatchYear: r.MatchYear, MatchPoster: r.MatchPoster, Confidence: r.Confidence, CanAdd: true}
+		MatchYear: r.MatchYear, MatchPoster: r.MatchPoster, Confidence: r.Confidence, CanAdd: true, AddAll: addAllTakes(r)}
 }
 
 // List is everything found, new first.
@@ -168,7 +172,7 @@ func skipName(name string) bool {
 	switch {
 	case strings.HasPrefix(name, "."), strings.HasPrefix(name, "@"), strings.HasPrefix(name, "#"), strings.HasPrefix(name, "$"):
 		return true
-	case low == "system volume information", low == "_recycle", low == "lost+found", low == "downloads":
+	case low == "system volume information", low == "_recycle", low == "lost+found", low == "downloads", low == "_inbox":
 		return true
 	}
 	return false
@@ -320,6 +324,7 @@ func (s *Service) Scan(ctx context.Context) (Summary, error) {
 	}
 	if mode == Automatic {
 		sum.Added = s.addSure(ctx)
+		s.queueMusic(ctx)
 	}
 	if s.Bus != nil && (sum.New > 0 || sum.Gone > 0 || sum.Added > 0) {
 		s.Bus.Publish(EventChanged, events.Admins, map[string]any{"new": sum.New, "gone": sum.Gone, "added": sum.Added})
@@ -422,7 +427,8 @@ func (s *Service) suggest(ctx context.Context, r dbgen.FoundOnDisk) {
 		Poster: best.post, Confidence: bestConf})
 }
 
-// addSure adds the films and series whose match is sure (Automatic).
+// addSure adds the films and series whose match is sure (Automatic); the
+// artist folders go to Add all's job (queueMusic).
 func (s *Service) addSure(ctx context.Context) int {
 	rows, err := s.DB.Q.ListFound(ctx)
 	if err != nil {
@@ -532,6 +538,7 @@ func (s *Service) Add(ctx context.Context, id int64, in AddInput) (AddResult, er
 	if err != nil {
 		return res, err
 	}
+	s.keep(ctx, res)
 	if !res.keep {
 		if err := s.DB.Q.DeleteFound(ctx, r.ID); err != nil {
 			s.Log.Warn("found on disk: added, but still listed; the next look tidies it", "path", r.Path, "err", err)
@@ -574,10 +581,9 @@ func (s *Service) addFilm(ctx context.Context, r dbgen.FoundOnDisk, tmdbID int64
 		if err := os.MkdirAll(filepath.FromSlash(film.Path), 0o755); err != nil { //nolint:gosec // the library's own folder mode
 			return res, s.undoFilm(ctx, film.ID, fmt.Errorf("create the folder %s: %w", film.Path, err))
 		}
-		if _, err := os.Stat(filepath.FromSlash(dest)); err == nil {
+		if err := fsx.RenameNoReplace(filepath.FromSlash(video), filepath.FromSlash(dest)); errors.Is(err, fs.ErrExist) { // never over a file
 			return res, s.undoFilm(ctx, film.ID, &library.Problem{Status: 409, Title: "A file is in the way", Detail: dest + " exists already.", Fix: "Move it aside, or add the film without moving."})
-		}
-		if err := os.Rename(filepath.FromSlash(video), filepath.FromSlash(dest)); err != nil {
+		} else if err != nil {
 			return res, s.undoFilm(ctx, film.ID, fmt.Errorf("move %s into its folder: %w", path.Base(video), err))
 		}
 		video, res.Moved = dest, true
@@ -616,8 +622,8 @@ func (s *Service) linkFilm(ctx context.Context, filmID int64, video string) erro
 	name := path.Base(video)
 	// A name that only guesses its source takes its folder's, when that
 	// names one (v0.4.4, Q-2's class: "Northlight (2024) [Bluray-1080p]/
-	// Northlight.2024.1080p.mkv" is Bluray-1080p).
-	q := parser.FileQuality(parser.ParseQuality(name), parser.ParseQuality(path.Base(path.Dir(slash(video)))))
+	// Northlight.2024.1080p.mkv" is Bluray-1080p). A title word isn't a proper.
+	q := parser.FileQuality(parser.ParseFileQuality(name, false), parser.ParseFileQuality(path.Base(path.Dir(slash(video))), false))
 	langs, _ := json.Marshal(parser.ParseLanguages(name))
 	return s.DB.Tx(ctx, func(qq *dbgen.Queries) error {
 		mf, err := qq.CreateMediaFile(ctx, dbgen.CreateMediaFileParams{Kind: "film", ItemID: filmID, Path: slash(video), Size: st.Size(),
@@ -683,9 +689,9 @@ func (s *Service) linkEpisodes(ctx context.Context, sr dbgen.Series) (linked, un
 			return nil //nolint:nilerr // counted
 		}
 		// A name that only guesses its source takes its folder's, or the
-		// series folder's, when that names one (v0.4.4, Q-2's class).
-		q := parser.FileQuality(parser.ParseEpisodeQuality(d.Name()), parser.ParseEpisodeQuality(filepath.Base(filepath.Dir(p))),
-			parser.ParseEpisodeQuality(filepath.Base(root)))
+		// series folder's, when that names one (v0.4.4, Q-2's class). A title word isn't a proper.
+		q := parser.FileQuality(parser.ParseFileQuality(d.Name(), true), parser.ParseFileQuality(filepath.Base(filepath.Dir(p)), true),
+			parser.ParseFileQuality(filepath.Base(root), true))
 		langs, _ := json.Marshal(parser.ParseEpisodeLanguages(d.Name()))
 		err = s.DB.Tx(ctx, func(qq *dbgen.Queries) error {
 			if _, err := qq.GetMediaFileByPath(ctx, slash(p)); err == nil {
@@ -716,18 +722,6 @@ func (s *Service) linkEpisodes(ctx context.Context, sr dbgen.Series) (linked, un
 		return nil
 	})
 	return linked, unlinked, nil
-}
-
-func (s *Service) history(ctx context.Context, kind string, id int64, title string, r dbgen.FoundOnDisk) {
-	data, _ := json.Marshal(map[string]any{"what": "found", "from": r.Path, "to": title})
-	h := dbgen.AddHistoryParams{At: s.Clock.Now().UnixMilli(), ItemKind: kind, ItemID: id, Event: "changed", SourceTitle: r.Name, QualityID: r.QualityID, DataJson: string(data)}
-	switch kind {
-	case "series":
-		h.SeriesID = id
-	case "artist":
-		h.ArtistID = id
-	}
-	_, _ = s.DB.Q.AddHistory(ctx, h)
 }
 
 // JobKind is "Look now" on the Found on disk page: the root folders only,
@@ -765,10 +759,14 @@ func beingMoved(ctx context.Context, what string) error {
 		Fix: "Add it again once that has finished."}
 }
 
-// Register adds the found_scan job, and found_compilations (item 161).
+// Register adds the found_scan job, found_compilations (item 161) and
+// found_add_all. Add all runs with the metadata work it waits on (TMDB,
+// MusicBrainz), not in the import pool: a long one would hold back
+// downloads' imports.
 func (s *Service) Register(q *jobs.Queue) {
 	s.jobs = q
 	q.Register(jobs.Kind{Name: CompilationsJob, Label: "Add compilations from disk", Pool: "import", Handler: s.runCompilations})
+	q.Register(jobs.Kind{Name: AddAllJob, Label: "Add all sure matches from disk", Pool: "metadata", Handler: s.runAddAll})
 	q.Register(jobs.Kind{Name: JobKind, Label: "Look for files on disk", Pool: "import", Handler: func(ctx context.Context, r *jobs.Run) error {
 		if s.Mode(ctx) == Off {
 			r.Progress(ctx, 1, "Found on disk is off (Files and naming)")

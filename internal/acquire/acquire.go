@@ -52,6 +52,10 @@ type Service struct {
 
 	mu    sync.Mutex
 	cache map[int64]cached // manual-search results per film, for "grab this one"
+	// rcache: the same for a replace search, apart, so a search of one kind
+	// never hands its releases to a grab of the other; one for each title
+	// and lower choice (replaceSlot).
+	rcache map[replaceSlot]cached
 	// Items makes evaluate-and-grab take turns per library item, with
 	// imports and moves too when the app gives them one: a search must not
 	// read a title as having no file while its import commits (item 157
@@ -73,6 +77,8 @@ func (s *Service) items() *itemlock.Locks {
 type cached struct {
 	at        time.Time
 	decisions []decision.Decision
+	// replace: a replace search's, what it judged (replace.go).
+	replace *replaceKey
 }
 
 // ManualResult is the Film page's release table.
@@ -112,7 +118,7 @@ func (s *Service) context(ctx context.Context, film dbgen.Film, search string) (
 		}
 		var dec decision.Decision
 		_ = json.Unmarshal([]byte(d.ReleaseJson), &dec)
-		return &decision.Queued{Title: d.Title, QualityID: int(d.QualityID), Score: int(d.CfScore), Revision: dec.Revision, Progress: d.Progress}
+		return &decision.Queued{Title: d.Title, QualityID: int(d.QualityID), Score: int(d.CfScore), Revision: dec.Revision, Group: dec.Parsed.ReleaseGroup, Progress: d.Progress}
 	}
 	dctx.IndexerUnavailable = func(id int) string { return s.Indexers.GrabUnavailable(ctx, int64(id)) }
 	dctx.IndexerMinSeeders = s.Indexers.MinSeedersLookup(ctx)
@@ -242,6 +248,8 @@ type AutoResult struct {
 	Reason   string `json:"reason,omitempty"`
 	// Note says in a few words why nothing was grabbed (Discover shows it).
 	Note string `json:"note,omitempty"`
+	// busy: the title's turn was taken, so nothing was decided.
+	busy bool
 }
 
 // Auto searches for a film and grabs the best acceptable release.
@@ -378,7 +386,7 @@ func (s *Service) decide(ctx context.Context, film dbgen.Film, cands []decision.
 	res := AutoResult{Found: len(cands)}
 	unlock, err := s.turn(ctx, "film", film.ID)
 	if errors.Is(err, ErrBusy) {
-		res.Reason, res.Note = busyReason, busyReason
+		res.Reason, res.Note, res.busy = busyReason, busyReason, true
 		return res, nil
 	} else if err != nil {
 		return res, err
@@ -556,7 +564,10 @@ func (s *Service) matchFilm(ctx context.Context, c decision.Candidate) (dbgen.Fi
 // releases are due. One no longer monitored has its held releases dropped,
 // not grabbed; and a due release that is neither grabbed nor held anew is
 // cleared, rather than looked at again every sync and listed as pending
-// for good (audit R1-7).
+// for good (audit R1-7). A title whose turn was taken (its files are being
+// imported or moved) decided nothing, so its held releases stay for the
+// next pass; an album or an episode doesn't wait for its turn here, since
+// a move holds every album of the artist, or the series for every episode.
 func (s *Service) ProcessPending(ctx context.Context) (int, error) {
 	now := s.Clock.Now().UnixMilli()
 	due, err := s.DB.Q.ListPendingDue(ctx, now)
@@ -565,7 +576,10 @@ func (s *Service) ProcessPending(ctx context.Context) (int, error) {
 	}
 	grabbed := 0
 	for _, p := range due {
-		s.processPending(ctx, p, &grabbed)
+		if busy := s.processPending(ctx, p, &grabbed); busy {
+			s.Log.Info("held releases wait for the next pass: the title's files are being imported or moved", "item_kind", p.ItemKind, "item_id", p.ItemID)
+			continue
+		}
 		if err := s.DB.Q.ClearDuePendingForItem(ctx, dbgen.ClearDuePendingForItemParams{ItemKind: p.ItemKind, ItemID: p.ItemID, Now: now}); err != nil {
 			s.Log.Warn("clear a looked-at pending release", "item_kind", p.ItemKind, "item_id", p.ItemID, "err", err)
 		}
@@ -584,40 +598,46 @@ func (s *Service) dropUnmonitored(ctx context.Context, p dbgen.ListPendingDueRow
 	return true
 }
 
-func (s *Service) processPending(ctx context.Context, p dbgen.ListPendingDueRow, grabbed *int) {
+// processPending decides one title's due held releases. busy: its turn was
+// taken, so nothing was decided.
+func (s *Service) processPending(ctx context.Context, p dbgen.ListPendingDueRow, grabbed *int) (busy bool) {
 	switch {
 	case p.ItemKind == "episode" && s.Series != nil:
-		ok, err := s.processPendingEpisode(ctx, p)
+		busy, ok, err := s.processPendingEpisode(ctx, p)
 		if err != nil {
 			s.Log.Warn("pending series release", "episode_id", p.ItemID, "err", err)
 		}
 		if ok {
 			*grabbed++
 		}
+		return busy
 	case p.ItemKind == "album" && s.Music != nil:
-		ok, err := s.processPendingAlbum(ctx, p)
+		busy, ok, err := s.processPendingAlbum(ctx, p)
 		if err != nil {
 			s.Log.Warn("pending album release", "album_id", p.ItemID, "err", err)
 		}
 		if ok {
 			*grabbed++
 		}
+		return busy
 	case p.ItemKind == "film":
 		film, err := s.Films.Get(ctx, p.ItemID)
 		if err != nil {
 			_ = s.DB.Q.ClearPendingForItem(ctx, dbgen.ClearPendingForItemParams(p))
-			return
+			return false
 		}
 		if s.dropUnmonitored(ctx, p, film.Monitored != 0, film.Title) {
-			return
+			return false
 		}
 		r, err := s.decide(ctx, film, nil)
 		if err != nil {
 			s.Log.Warn("pending release", "film_id", film.ID, "err", err)
-			return
+			return false
 		}
 		if r.Grabbed != "" {
 			*grabbed++
 		}
+		return r.busy
 	}
+	return false
 }

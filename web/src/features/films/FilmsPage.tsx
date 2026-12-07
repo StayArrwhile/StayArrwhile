@@ -25,7 +25,7 @@ import {
   type SortDir,
   type SortState,
 } from '@/components/primitives'
-import { PosterCard, SegmentedControl, Skeleton, type CardBadge } from '@/components/v2'
+import { PosterCard, SegmentedControl, Skeleton } from '@/components/v2'
 import { TitleLink } from '@/features/discover/TitleLink'
 import { ErrorPanel } from '@/features/shell/ErrorPanel'
 import { useHeroTop, useShell } from '@/features/shell/ShellContext'
@@ -46,12 +46,13 @@ import {
 import { LibraryHeader } from '@/features/library/LibraryHeader'
 import { LibraryRowsView } from '@/features/library/LibraryRows'
 import { SearchAllWanted, SearchOneButton } from '@/features/library/SearchWanted'
+import { FitToggle } from '@/features/library/FitFilter'
 import { searchDetail } from '@/features/library/searchWords'
 import { useLibraryView, type LibraryView } from '@/features/library/useLibraryView'
 import { useIsPhone } from '@/features/shell/useIsPhone'
 import { formatBytes } from '@/lib/format'
-import { atSeaWord, outWord } from '@/features/library/badgeWords'
 import { qualityName, stateInfo, statusLine } from './filmStatus'
+import { chips, filmBadge, firstDir, sorts, sortWords } from './filmSorts'
 
 const CARD_W = 168
 // Under the poster: the gap, two lines of title and two of facts.
@@ -72,49 +73,6 @@ function gridFit(width: number): { cols: number; cardW: number; rowH: number } {
   return { cols, cardW, rowH: cols > fit ? Math.round(cardW * 1.5) + CAPTION : CARD_H }
 }
 const ROW_H = 52
-
-const chips: Array<{ key: FilmState | undefined; label: string }> = [
-  { key: undefined, label: 'All' },
-  ...(['ondisk', 'downloading', 'wanted', 'upcoming', 'unmonitored'] as const).map((key) => ({
-    key,
-    label: stateInfo[key].label,
-  })),
-]
-
-// Each sort with the direction it starts in. The Sort menu and the table's
-// column headings set the same sort, kept in the address (field-notes item 19).
-const sorts: Array<{ value: FilmFilter['sort']; label: string; first: SortDir }> = [
-  { value: 'added', label: 'Recently added', first: 'desc' },
-  { value: 'title', label: 'Title', first: 'asc' },
-  { value: 'year', label: 'Year', first: 'desc' },
-  { value: 'rating', label: 'Rating', first: 'desc' },
-  { value: 'size', label: 'Size on disk', first: 'desc' },
-  { value: 'status', label: 'Status', first: 'asc' },
-  { value: 'quality', label: 'Quality', first: 'desc' },
-  { value: 'profile', label: 'Profile', first: 'asc' },
-]
-const firstDir = (key: string): SortDir => sorts.find((s) => s.value === key)?.first ?? 'asc'
-/** "title A–Z", "size on disk, largest first"… for the status line. */
-function sortWords(key: FilmFilter['sort'], dir: SortDir): string {
-  const label = sorts.find((s) => s.value === key)?.label.toLowerCase() ?? key
-  if (key === 'title' || key === 'profile') return `${label} ${dir === 'asc' ? 'A–Z' : 'Z–A'}`
-  if (key === 'added') return dir === 'desc' ? 'recently added' : 'added, oldest first'
-  if (key === 'status') return dir === 'asc' ? 'status' : 'status, reversed'
-  return `${label}, ${dir === 'desc' ? 'highest first' : 'lowest first'}`
-}
-
-/**
- * A film's corner badge in the grid: its state as a symbol and a word, in
- * the poster badge vocabulary (item 107). The grid is the library's own, so
- * "● Here", the usual case, is quiet.
- */
-function filmBadge(f: FilmRow): CardBadge | undefined {
-  const s = stateInfo[f.state]
-  if (f.state === 'ondisk') return undefined
-  if (f.state === 'downloading') return { tone: 'progress', text: atSeaWord(f.progress) }
-  if (f.state === 'upcoming') return { tone: s.tone, text: outWord(f.availableAt), symbol: s.symbol }
-  return { tone: s.tone, text: s.label, symbol: s.symbol }
-}
 
 /**
  * Films (version 2, v0.3.0): the library as rows, with the grid and the
@@ -139,21 +97,23 @@ export function FilmsPage() {
   const linked = useSearch({ strict: false }) as {
     state?: FilmState
     genre?: string
+    fit?: 'misfit'
     sort?: string
   }
+  const linkedFit = admin ? linked.fit : undefined // whether files fit is the owner's and admins'
   const navigate = useNavigate()
   const [filter, setFilter] = useState<FilmFilter>({
     sort: 'added',
     state: linked.state,
     genre: linked.genre,
+    fit: linkedFit,
   })
-  // The address can change under the page (a row's "See all", then Back):
-  // the filter follows it.
-  const address = `${linked.state ?? ''}|${linked.genre ?? ''}`
+  // The filter follows the address when it changes (a row's "See all", then Back).
+  const address = `${linked.state ?? ''}|${linked.genre ?? ''}|${linkedFit ?? ''}`
   const [seen, setSeen] = useState(address)
   if (seen !== address) {
     setSeen(address)
-    setFilter((f) => ({ ...f, state: linked.state, genre: linked.genre }))
+    setFilter((f) => ({ ...f, state: linked.state, genre: linked.genre, fit: linkedFit }))
   }
   // The sort lives in the address (?sort=title&dir=desc), so it survives a
   // reload and the menu and the headings agree (field-notes item 19).
@@ -182,6 +142,10 @@ export function FilmsPage() {
     setFilter((f) => ({ ...f, state }))
     setAddress({ state })
   }
+  const setFit = (fit: 'misfit' | undefined) => {
+    setFilter((f) => ({ ...f, fit }))
+    setAddress({ fit })
+  }
   const setGenre = (genre: string | undefined) => {
     setFilter((f) => ({ ...f, genre }))
     setAddress({ genre })
@@ -206,11 +170,12 @@ export function FilmsPage() {
         }
       : null,
     filter.genre ? { key: 'genre', label: filter.genre, onClear: () => setGenre(undefined) } : null,
+    filter.fit ? { key: 'fit', label: "Doesn't fit", onClear: () => setFit(undefined) } : null,
   ].filter((x): x is ActiveFilter => x !== null)
   const clearFilters = () => {
     setSearch('')
     setFilter({ sort: 'added' })
-    setAddress({ state: undefined, genre: undefined })
+    setAddress({ state: undefined, genre: undefined, fit: undefined })
   }
   // The list is asked for by a filter, or by a sort in the address.
   const view = useLibraryView('films', active.length > 0 || !!linked.sort)
@@ -219,7 +184,7 @@ export function FilmsPage() {
     if (v === 'rows') {
       // Rows have no filters or sort: leave them behind.
       clearFilters()
-      setAddress({ state: undefined, genre: undefined, sort: undefined, dir: undefined })
+      setAddress({ state: undefined, genre: undefined, fit: undefined, sort: undefined, dir: undefined })
     }
     view.choose(v)
   }
@@ -254,6 +219,7 @@ export function FilmsPage() {
     filter.profileId,
     filter.qualityId,
     filter.genre,
+    filter.fit,
   ])
   const sel = useSelection(total, (i) => rowAt(i)?.id, filterKey)
   const selecting = admin && list && sel.on
@@ -338,6 +304,14 @@ export function FilmsPage() {
                   )
                 })}
               </div>
+              {admin ? (
+                <FitToggle
+                  on={!!filter.fit}
+                  count={first?.misfits}
+                  noun="films"
+                  onChange={(on) => setFit(on ? 'misfit' : undefined)}
+                />
+              ) : null}
               {phone ? titleField : null}
               {admin ? (
                 <FilterField label="Profile" htmlFor="f-profile">
@@ -502,6 +476,7 @@ export function FilmsPage() {
             profileId: filter.profileId,
             qualityId: filter.qualityId,
             genre: filter.genre,
+            fit: filter.fit,
           }}
         />
       ) : null}

@@ -8,7 +8,10 @@ StayArrwhile is a self-hosted, all-in-one replacement for the \*arr media stack:
 
 - **A bug?** Open an issue with the Bug report form. A clear way to make it happen is worth more than a fix.
 - **An idea, or a change bigger than a fix?** Open an issue with the Idea form first, so we can agree on the shape before you build it. The [roadmap](ROADMAP.md) shows what's already planned.
-- **A security problem?** Not an issue: see [SECURITY.md](SECURITY.md).
+- **A security problem?** Not an issue: see [SECURITY.md](.github/SECURITY.md).
+- **A barrier using the app** (keyboard, screen reader, zoom, motion)? It's a bug: see [ACCESSIBILITY.md](docs/ACCESSIBILITY.md).
+
+Everyone taking part follows the [code of conduct](.github/CODE_OF_CONDUCT.md).
 
 ## Read first
 
@@ -20,7 +23,7 @@ StayArrwhile is a self-hosted, all-in-one replacement for the \*arr media stack:
 | [docs/DESIGN-SYSTEM.md](docs/DESIGN-SYSTEM.md) | Tokens, type, components and the accessibility rules |
 | [docs/DESIGN-DEVIATIONS.md](docs/DESIGN-DEVIATIONS.md) | Where the build differs from the reference screens, and why |
 | [docs/phases/](docs/phases/README.md) | The original build plan, one checklist per phase, with notes on how each item was met |
-| [design/](design/README.md) | The 21 reference screens and the fixtures they use ([design/fixtures.md](design/fixtures.md)) |
+| [docs/design/](docs/design/README.md) | The 21 reference screens and the fixtures they use ([docs/design/fixtures.md](docs/design/fixtures.md)) |
 | [docs/privacy.md](docs/privacy.md) | Every outside service the app can talk to |
 | [`internal/api/openapi.yaml`](internal/api/openapi.yaml) | The API, the source of truth for the server's types and the web app's client |
 
@@ -37,6 +40,7 @@ StayArrwhile is a self-hosted, all-in-one replacement for the \*arr media stack:
 |---|---|
 | [`cmd/stayarrwhile`](cmd/stayarrwhile) | The one binary: `serve`, `seed`, `fakes`, `check-tools`, `reset-owner`, `soak`, `version` and a few more |
 | [`internal/`](internal) | The server, one small package per concern: `api` (handlers and the OpenAPI description), `db` (migrations and `sqlc` queries), `parser` and `decision` (release parsing and grab logic), `acquire`, `downloads`, `importer`, `indexers`, `subtitles`, `metadata`, `requests`, `autopilot`, `compat`, `migrate` (the read-only \*arr importer), `testfakes` (every outside service, faked) and more |
+| [`indexer-definitions/`](indexer-definitions) | The indexer definitions from Prowlarr/Indexers, under their own licence (GPL-2.0, with its own `LICENSE` and `NOTICE.md`), shipped beside the program rather than built into it |
 | [`web/`](web) | The web app (`src/`), its Vitest tests, Storybook stories and the Playwright specs (`e2e/`) |
 | [`deploy/`](deploy) | The Dockerfile, the CI image, the Windows bundle (`windows/`), the soak run and `cosign.pub` |
 | [`testdata/`](testdata) | The parser corpus (`parser/*.jsonl`), the compat and importer fixtures, Cardigann and TMDB samples |
@@ -58,7 +62,7 @@ make dev          # the API with live reload on :6262, and the web app on http:/
 | Command | What it does |
 |---|---|
 | `make dev` | The Go API with live reload, and the Vite dev server proxying `/api` (it runs `make hooks` first) |
-| `make seed` | Loads the sample library ([design/fixtures.md](design/fixtures.md), as `testdata/fixtures/fixtures.json`) into the dev database in `.dev/`. `SEED_OWNER_PASSWORD` creates the owner account `owner` |
+| `make seed` | Loads the sample library ([docs/design/fixtures.md](docs/design/fixtures.md), as `testdata/fixtures/fixtures.json`) into the dev database in `.dev/`. `SEED_OWNER_PASSWORD` creates the owner account `owner` |
 | `make gen` | `sqlc` and the OpenAPI generators: the Go server types and the TypeScript client. Commit what it writes |
 | `make build` | The web app, embedded into one binary: `bin/stayarrwhile` |
 | `make docker` | The image, `stayarrwhile:<version>` (`make docker-multi` builds amd64 and arm64; nothing is pushed) |
@@ -73,7 +77,7 @@ Dev data lives in `.dev/`, which git ignores. To start the clock on the fixtures
 
 ```sh
 make test         # go test ./..., the web app's tests (Vitest), and the git hooks' and CI scripts' tests
-make lint         # golangci-lint, ESLint, tsc --noEmit, prettier --check
+make lint         # golangci-lint, ESLint, tsc --noEmit, prettier --check, and the docs' links, anchors and alt text
 make gen-check    # fails if generated code is out of date
 make e2e          # the browser tests (Playwright): every page, axe-core, the phone layout
 make preflight    # minutes: gen-check, lint, unit tests and the browser tests for what you changed
@@ -93,7 +97,7 @@ make ci           # the whole CI pipeline, locally, in Docker
 3. Run the checks: `make gen` if you changed `openapi.yaml` or a query (commit what it generates), then `make lint` and `make test`, or `make preflight` for all of it.
 4. Open the pull request, saying what it changes and why, and linking its issue.
 
-CI runs the same checks on GitHub's runners: a push runs the quick checks (Quick), and the full ones (Full: the race suite, the browser tests, the security checks) run on the pull request once it is ready for review, so open it as a draft while you work. A first-time contributor's run waits for a maintainer to approve it.
+CI runs the same checks on GitHub's runners: a push runs the quick checks (Quick), and the full ones (Full: the race suite, the browser tests, the security checks) run on the pull request once it is ready for review, so open it as a draft while you work. A change that is only documentation (Markdown, `docs/`, the README's pictures, but not `docs/brand/` or anything else a build or a test reads: [`tools/ci/changes.mjs`](tools/ci/changes.mjs)) skips Full's long tests, and Full's check says so. A first-time contributor's run waits for a maintainer to approve it.
 
 ## The commit standard
 
@@ -138,7 +142,7 @@ The interface follows [docs/DESIGN-SYSTEM.md](docs/DESIGN-SYSTEM.md), "an instru
 - **Loading, empty and error states** for every screen, and it works with the keyboard alone.
 - **Build from the primitives** in DESIGN-SYSTEM.md §7, matching the reference screen's layout, hierarchy, tokens and behaviour.
 
-**Reading the reference screens.** Each `design/reference/D2<Screen>.dc.html` is a self-contained mock-up: the markup is inside `<x-dc>`, with inline styles, and the data and behaviour are in the `<script type="text/x-dc">` block's `renderVals()`. The `{{hole}}` placeholders and the `<sc-for>` and `<sc-if>` tags are a template syntax, not React. They load a `support.js` runtime that isn't included, so read them as source, or see them rendered with `node tools/design-viewer/serve.mjs` (then open `/view/D2<Screen>`). Rebuild a screen from the primitives; never paste the mock-up's markup. The artwork in the mock-ups is CSS geometry; the app uses TMDB, Plex or Jellyfin, and Cover Art Archive images.
+**Reading the reference screens.** Each `docs/design/reference/D2<Screen>.dc.html` is a self-contained mock-up: the markup is inside `<x-dc>`, with inline styles, and the data and behaviour are in the `<script type="text/x-dc">` block's `renderVals()`. The `{{hole}}` placeholders and the `<sc-for>` and `<sc-if>` tags are a template syntax, not React. They load a `support.js` runtime that isn't included, so read them as source, or see them rendered with `node tools/design-viewer/serve.mjs` (then open `/view/D2<Screen>`). Rebuild a screen from the primitives; never paste the mock-up's markup. The artwork in the mock-ups is CSS geometry; the app uses TMDB, Plex or Jellyfin, and Cover Art Archive images.
 
 ## Definition of done
 

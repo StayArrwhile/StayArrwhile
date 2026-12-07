@@ -45,6 +45,8 @@ export interface FilmFilter {
   profileId?: number
   qualityId?: number
   genre?: string
+  /** misfit: only films whose file doesn't fit its profile (v0.4.5). */
+  fit?: 'misfit'
 }
 
 export const PAGE = 120
@@ -339,6 +341,7 @@ export const filmsPageQuery = (f: FilmFilter, page: number) =>
               profileId: f.profileId,
               qualityId: f.qualityId,
               genre: f.genre,
+              fit: f.fit,
               offset: page * PAGE,
               limit: PAGE,
             },

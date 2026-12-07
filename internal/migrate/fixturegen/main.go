@@ -4,7 +4,7 @@
 // (Radarr v3–v5, Sonarr v3–v4, Lidarr v1–v2, Prowlarr v1) and Bazarr's and
 // Seerr's own APIs.
 //
-// The "primary" versions hold the design fixture (design/fixtures.md): the
+// The "primary" versions hold the design fixture (docs/design/fixtures.md): the
 // stack on 192.0.2.20 with 412 films, 86 series, 57 artists, 5 indexers,
 // 23 custom formats, 3 users and 41 requests. The others are small
 // libraries that exercise each version's differences.
@@ -332,7 +332,7 @@ func genTitles(n, seed int, fixed []string) []string {
 	return out[:n]
 }
 
-// --- the primary stack (design/fixtures.md) ---
+// --- the primary stack (docs/design/fixtures.md) ---
 
 func primary() {
 	radarr(radarrOpts{dir: "radarr/v5", version: "5.14.0.9383", films: 412, masked: true, v5: true, primary: true})
@@ -366,7 +366,7 @@ type radarrOpts struct {
 	v6                bool
 }
 
-// Missing files in the primary set (design/fixtures.md conflicts).
+// Missing files in the primary set (docs/design/fixtures.md conflicts).
 var goneFilms = map[string]int{"Marrowfield": 2019, "Tidewrack": 2021, "Ninth Lantern": 2016}
 
 func radarr(o radarrOpts) {
@@ -508,7 +508,7 @@ func radarr(o radarrOpts) {
 		for _, m := range movies {
 			by[m["qualityProfileId"]]++
 		}
-		// design/fixtures.md and D2Import: 318 HD-1080p, 82 UHD-2160p, 12 Kids.
+		// docs/design/fixtures.md and D2Import: 318 HD-1080p, 82 UHD-2160p, 12 Kids.
 		if by[4] != 318 || by[5] != 82 || by[6] != 12 {
 			fail(fmt.Errorf("profile split is %v, want 318/82/12", by))
 		}

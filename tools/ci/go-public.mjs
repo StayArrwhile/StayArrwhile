@@ -15,16 +15,17 @@
 //                             merge commits, so it's off by default)
 //   --merge-queue             only main's ruleset, with GitHub's merge queue
 //                             on (MERGE_QUEUE), and nothing else; a dry run
-//                             unless --apply. Off until the maintainers turn
-//                             it on. Without the queue every merge waits for
-//                             its branch to be brought up to date and checked
-//                             again (Quick and Full, 25 to 30 minutes), one
-//                             pull request at a time. With it, a green pull
-//                             request joins the queue; the queue checks it
-//                             (with the ones ahead of it) as main will be,
-//                             five at most at once, and merges each group
-//                             whose checks pass. Turning it off again is the
-//                             plain --apply above, whose ruleset has no queue.
+//                             unless --apply. Without the queue every merge
+//                             waits for its branch to be brought up to date
+//                             and checked again (Quick and Full, 25 to 30
+//                             minutes), one pull request at a time. With it, a
+//                             green pull request joins the queue; the queue
+//                             checks it (with the ones ahead of it) as main
+//                             will be, five at most at once, and merges each
+//                             group whose checks pass. The plain --apply
+//                             above, whose ruleset has no queue, turns it off:
+//                             while it is on, main's ruleset is written again
+//                             with --merge-queue.
 //
 // What it sets, in order:
 //   - security: secret scanning and push protection, Dependabot alerts and
@@ -38,8 +39,10 @@
 //   - main: a ruleset: changes through pull requests, Quick and Full (in
 //     parts) required (by their job names, from GitHub Actions only) on a
 //     branch that is up to date with main, no force-push, no deletion; the
-//     organisation's owners may bypass it, for emergencies only;
-//   - release tags (v*): no deletion and no moving;
+//     organisation's owners may merge a pull request past it, for
+//     emergencies only, and never push to main without one;
+//   - release tags (v*): only the organisation's owners create one, and no
+//     one deletes or moves one;
 //   - the variables: FULL_RUNNER=hosted (Full in parts on GitHub's runners),
 //     QUICK_RUNNER=hosted, PUBLISH_IMAGES=true (images to ghcr.io and Docker Hub).
 // Then it prints what only the owner can do: the build PC's runner group
@@ -55,10 +58,11 @@ export const ACTIONS_APP_ID = 15368 // GitHub Actions, the app that reports the 
 // By ci.yml's job names; tools/ci/workflow-guards.mjs checks that only a run
 // that ran those jobs can report them.
 export const REQUIRED_CHECKS = ["Quick (GitHub's runners)", 'Full (in parts)']
-// Actions from outside GitHub's own that the workflows use: none (the image
-// publishing runs docker, cosign and Trivy itself, each pinned by digest).
-// A new one is added here and pinned to a SHA in its workflow.
-export const ACTION_PATTERNS = []
+// Actions from outside GitHub's own that the workflows use: only OpenSSF's
+// Scorecard (.github/workflows/scorecard.yml; the image publishing runs
+// docker, cosign and Trivy itself, each pinned by digest). A new one is
+// added here and pinned to a SHA in its workflow (the repo requires it).
+export const ACTION_PATTERNS = ['ossf/scorecard-action@*']
 export const VARIABLES = { FULL_RUNNER: 'hosted', QUICK_RUNNER: 'hosted', PUBLISH_IMAGES: 'true' }
 // Where the build PC may take jobs: the Nightly and the image publishing
 // from main and release tags only, never a branch or a pull request's copy.
@@ -75,7 +79,10 @@ export const PUBLIC_REFUSES = ['allow_forking']
 // to five, built two at a time, each merged only when every check in it
 // passed (ALLGREEN), and a group whose checks haven't reported in an hour
 // leaves the queue. ci.yml runs Quick and Full (in parts) for every merge
-// group, under the same required names. Two at a time because one CI run is
+// group, under the same required names. ALLGREEN is load-bearing: ci.yml
+// judges each group on its own diff, so a documentation group behind a
+// code one skips Full, which is safe only while every group must pass its
+// own checks (rulesetProblem refuses any other grouping). Two at a time because one CI run is
 // about fifteen jobs, and the organisation runs at most 20 of GitHub's jobs
 // at once: more builds would only wait for runners, and hold up every
 // branch's own CI meanwhile.
@@ -155,7 +162,7 @@ export function plan({ repo = DEFAULT_REPO, deleteReadmeOverhaul = false, linear
       method: 'POST',
       path: `${r}/rulesets`,
       body: tagRuleset(),
-      why: 'release tags (v*): never deleted or moved',
+      why: "release tags (v*): created by the organisation's owners only, never deleted or moved",
       upsert: 'release tags',
     },
     ...Object.entries(VARIABLES).map(([name, value]) => ({
@@ -206,7 +213,11 @@ export function mainRuleset({ linearHistory = false, mergeQueue = false } = {}) 
     name: 'main',
     target: 'branch',
     enforcement: 'active',
-    bypass_actors: [{ actor_id: null, actor_type: 'OrganizationAdmin', bypass_mode: 'always' }],
+    // The owners' bypass works through a pull request only: in an emergency
+    // one can merge a pull request past the checks, but nothing reaches main
+    // by a plain push, theirs included. ("always" let an owner's push skip
+    // the pull request and the checks.)
+    bypass_actors: [{ actor_id: null, actor_type: 'OrganizationAdmin', bypass_mode: 'pull_request' }],
     conditions: { ref_name: { include: ['~DEFAULT_BRANCH'], exclude: [] } },
     rules,
   }
@@ -217,9 +228,13 @@ export function tagRuleset() {
     name: 'release tags',
     target: 'tag',
     enforcement: 'active',
+    // A pushed v* tag publishes signed images (.github/workflows/images.yml,
+    // in the registries Environment): only the organisation's owners, who
+    // release (tools/release.ps1), may create one, and nobody moves or
+    // deletes one. A tag has no pull request, so their bypass is "always".
     bypass_actors: [{ actor_id: null, actor_type: 'OrganizationAdmin', bypass_mode: 'always' }],
     conditions: { ref_name: { include: ['refs/tags/v*'], exclude: [] } },
-    rules: [{ type: 'deletion' }, { type: 'non_fast_forward' }, { type: 'update', parameters: { update_allows_fetch_and_merge: false } }],
+    rules: [{ type: 'deletion' }, { type: 'non_fast_forward' }, { type: 'update', parameters: { update_allows_fetch_and_merge: false } }, { type: 'creation' }],
   }
 }
 
@@ -271,16 +286,23 @@ export function ownerSteps(repo = DEFAULT_REPO) {
     '     sets the repo\'s own).',
     '',
     'Web only:',
-    `  5. ${repo} → Settings → General → Social preview → upload assets/social-preview.png.`,
+    `  5. ${repo} → Settings → General → Social preview → upload docs/assets/social-preview.png.`,
     '  6. The first image: publish the release again (Actions → Images → Run workflow, its tag), or wait for',
     `     the Nightly. Then https://github.com/orgs/${org}/packages/container/package/stayarrwhile →`,
     '     Package settings → Change visibility → Public (web only: the packages API has no visibility call).',
     `     The image's source label links the package to ${repo}, and its Actions access is the repo's.`,
     '',
-    'Docker Hub (the owner did 7 to 9 on 4 Dec 2026; check they are still there):',
-    '  7. The account "stayarrwhile"; its repository stayarrwhile/stayarrwhile, public (the first push makes it).',
+    'Docker Hub (the owner did 7 to 9 by 6 Dec 2026; check they are still there):',
+    '  7. The account "stayarrwhile"; create its repository stayarrwhile/stayarrwhile, public, before the first',
+    '     release: a first push makes it with the account\'s default visibility, which may be private. (Until it',
+    '     exists Docker Hub answers a read of it with 401; the release confirms it is absent through Docker',
+    '     Hub\'s API: docs/releasing.md, "The first publish".)',
     '  8. Account settings → Personal access tokens: one with Read & Write, for GitHub Actions.',
-    `  9. ${repo} → Settings → Secrets and variables → Actions: DOCKERHUB_USERNAME and DOCKERHUB_TOKEN.`,
+    `  9. ${repo} → Settings → Environments → "registries" (New environment, if it isn't there): Deployment`,
+    '     branches and tags → Selected branches and tags: the branch main and the tag v* (no reviewers, no wait',
+    '     timer); Environment secrets: DOCKERHUB_USERNAME and DOCKERHUB_TOKEN. None in Settings → Secrets and',
+    '     variables → Actions → Repository secrets: only runs on main and on a release\'s tag can read them',
+    '     (docs/releasing.md, "The registries Environment").',
     ' 10. Later: apply to the Docker-Sponsored Open Source programme (no pull rate limits for users).',
     '',
     'The images are signed keyless (Sigstore, the images workflow\'s identity): no key or secret to add.',
@@ -300,13 +322,19 @@ function ghExec(args, input) {
  * asking for up-to-date branches only in the same body that turns the merge
  * queue on: the queue is what then checks each pull request on main as it
  * will be. Either alone would let main take an untested combination.
+ * And the queue groups ALLGREEN only: CI judges each merge group on its own
+ * diff (a documentation one skips Full, .github/workflows/ci.yml), which is
+ * safe only while every group must pass its own checks to merge.
  */
 export function rulesetProblem(body) {
   if (!body || !Array.isArray(body.rules)) return ''
   const checks = body.rules.find((r) => r.type === 'required_status_checks')
-  const queue = body.rules.some((r) => r.type === 'merge_queue')
+  const queue = body.rules.find((r) => r.type === 'merge_queue')
   if (checks && checks.parameters?.strict_required_status_checks_policy === false && !queue) {
     return `the ruleset "${body.name}" would stop requiring up-to-date branches without turning the merge queue on in the same change`
+  }
+  if (queue && queue.parameters?.grouping_strategy !== 'ALLGREEN') {
+    return `the ruleset "${body.name}" would group the merge queue ${queue.parameters?.grouping_strategy ?? 'by default'}, not ALLGREEN: CI judges each group on its own diff, so every group must pass its own checks`
   }
   return ''
 }
@@ -393,7 +421,8 @@ export function mergeQueueNotes() {
     '  - The queue makes a temporary branch of main plus the queued pull requests (gh-readonly-queue/main/...)',
     `    and runs CI's merge_group checks on it: up to ${MERGE_QUEUE.max_entries_to_build} groups at once, each merged only if all green.`,
     '  - A group that fails leaves the queue; the pull request behind it is checked again without it.',
-    '  - The queue merges with merge commits, as today. Organisation owners can still bypass in an emergency.',
+    '  - The queue merges with merge commits, as today. Organisation owners can still merge a pull request',
+    '    past the checks in an emergency, but never push to main without one.',
     '  - To turn it off: node tools/ci/go-public.mjs --apply (the ruleset without the queue).',
   ]
 }

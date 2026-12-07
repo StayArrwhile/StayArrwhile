@@ -1,5 +1,5 @@
 /**
- * What the palette can find on the bridge (v0.3.3, design/f25/plan.md):
+ * What the palette can find on the bridge (v0.3.3, docs/design/f25/plan.md):
  * each page's groups, and the fields in them by their labels, so typing
  * "port", "hardlinks" or "quiet hours" opens the group that holds it.
  * `settingsIndex.test.ts` checks every anchor and label against the
@@ -19,7 +19,7 @@ export interface SettingsEntry {
 }
 
 const general = ['settings/GeneralSettingsPage.tsx']
-const media = ['settings/MediaSettingsPage.tsx']
+const media = ['settings/MediaSettingsPage.tsx', 'settings/FromDiskSettings.tsx']
 const notify = ['settings/NotificationsPage.tsx', 'settings/QuietHours.tsx']
 const connections = ['settings/ConnectionsPage.tsx', 'settings/MediaServers.tsx']
 const indexers = ['indexers/IndexerSettings.tsx']
@@ -124,6 +124,7 @@ export const settingsIndex: SettingsEntry[] = [
       'Import extra files',
       'Extra file extensions',
       'Found on disk',
+      'Music inbox',
     ],
     files: media,
   },

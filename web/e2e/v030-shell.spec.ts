@@ -11,7 +11,7 @@ import {
   signInAs,
 } from './helpers'
 
-// v0.3.0 · F25 phase 1 (design/f25/plan.md): the new shell. A top bar for
+// v0.3.0 · F25 phase 1 (docs/design/f25/plan.md): the new shell. A top bar for
 // everyone, The bridge (owners and admins) behind one door, the phone's
 // tabs and More sheet, every old address still working, and Home as the
 // place everyone lands.

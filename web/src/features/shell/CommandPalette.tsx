@@ -22,6 +22,7 @@ import { AddButton } from '@/features/add/AddButton'
 import { TitleActions, TitleFacts } from '@/features/discover/DiscoverRow'
 import { PageIcon, PlaceIcon } from './pageIcons'
 import { useShell } from './ShellContext'
+import { emptyWords, resultsWord, searchPending } from './paletteWords'
 import { useMediaQuery } from './useIsPhone'
 
 const itemCls =
@@ -113,6 +114,8 @@ export function CommandPalette({
     !admin && !commandsOnly && debounced.length >= 2 && (canSee('discover') || canSee('requests'))
   const ask = useQuery({ ...askQuery(debounced), enabled: open && asking })
   const askRows = asking ? (ask.data ?? []).filter((r) => r.action !== 'open' && r.action !== 'none') : []
+  // A search on its way keeps the last results or says "Searching…" (paletteWords.ts).
+  const pending = searchPending(q, debounced, commandsOnly, search.isFetching || (asking && ask.isFetching))
   // Phase 8: MusicBrainz is asked only on request (one request a second).
   const [artistTerm, setArtistTerm] = useState<string | null>(null)
 
@@ -147,8 +150,8 @@ export function CommandPalette({
   const showPreview = !!pick && !commandsOnly
   const matchesQ = (label: string) => !q || commandsOnly || label.toLowerCase().includes(q.toLowerCase())
   // F7: members only go to the pages the owner allowed them.
-  // v0.4.1: Found on disk (item 97) is a Library page outside the rail.
-  const goSections = [...sections, extraPages['/library/found']!]
+  // Found on disk and the music inbox are Library pages outside the rail.
+  const goSections = [...sections, extraPages['/library/found']!, extraPages['/music/inbox']!]
     .filter((s) => {
       if (s.admin) return admin
       const page = pageOfPath(s.path)
@@ -254,7 +257,7 @@ export function CommandPalette({
                   )}
                 >
                   <Command.Empty className="px-3 py-6 text-sm text-text-2">
-                    {debounced.length < 2 ? 'Type at least two letters.' : `Nothing matches “${q}”.`}
+                    {emptyWords(pending, debounced, q)}
                   </Command.Empty>
                   {library.length + libSeries.length + libArtists.length > 0 ? (
                     <Command.Group heading="In library" className={groupCls}>
@@ -440,66 +443,68 @@ export function CommandPalette({
                       ))}
                     </Command.Group>
                   ) : null}
-                  <Command.Group heading="Actions" className={groupCls}>
-                    {admin && !commandsOnly && debounced.length >= 2 ? (
+                  {pending ? null : (
+                    <Command.Group heading="Actions" className={groupCls}>
+                      {admin && !commandsOnly && debounced.length >= 2 ? (
+                        <Command.Item
+                          value="find artist on musicbrainz"
+                          onSelect={() => {
+                            setArtistTerm(debounced)
+                            onOpenChange(false)
+                          }}
+                          className={itemCls}
+                        >
+                          Find the artist “{debounced}” on MusicBrainz
+                        </Command.Item>
+                      ) : null}
+                      {admin ? (
+                        <>
+                          <Command.Item
+                            value="run rss sync now"
+                            onSelect={() => {
+                              runSchedule.mutate('rss_sync')
+                              onOpenChange(false)
+                            }}
+                            className={itemCls}
+                          >
+                            Run RSS sync now
+                          </Command.Item>
+                          <Command.Item
+                            value="search for missing films"
+                            onSelect={() => {
+                              runSchedule.mutate('missing_search')
+                              onOpenChange(false)
+                            }}
+                            className={itemCls}
+                          >
+                            Search for every wanted film
+                          </Command.Item>
+                          <Command.Item
+                            value="run self-test live updates"
+                            onSelect={() => {
+                              runSchedule.mutate('selftest')
+                              go('/settings/general')
+                            }}
+                            className={itemCls}
+                          >
+                            Run the self-test (checks live updates)
+                          </Command.Item>
+                        </>
+                      ) : null}
                       <Command.Item
-                        value="find artist on musicbrainz"
+                        value="sign out log out"
                         onSelect={() => {
-                          setArtistTerm(debounced)
                           onOpenChange(false)
+                          logout.mutate(undefined, {
+                            onSettled: () => void navigate({ to: '/login', search: { reason: 'out' } }),
+                          })
                         }}
                         className={itemCls}
                       >
-                        Find the artist “{debounced}” on MusicBrainz
+                        Sign out
                       </Command.Item>
-                    ) : null}
-                    {admin ? (
-                      <>
-                        <Command.Item
-                          value="run rss sync now"
-                          onSelect={() => {
-                            runSchedule.mutate('rss_sync')
-                            onOpenChange(false)
-                          }}
-                          className={itemCls}
-                        >
-                          Run RSS sync now
-                        </Command.Item>
-                        <Command.Item
-                          value="search for missing films"
-                          onSelect={() => {
-                            runSchedule.mutate('missing_search')
-                            onOpenChange(false)
-                          }}
-                          className={itemCls}
-                        >
-                          Search for every wanted film
-                        </Command.Item>
-                        <Command.Item
-                          value="run self-test live updates"
-                          onSelect={() => {
-                            runSchedule.mutate('selftest')
-                            go('/settings/general')
-                          }}
-                          className={itemCls}
-                        >
-                          Run the self-test (checks live updates)
-                        </Command.Item>
-                      </>
-                    ) : null}
-                    <Command.Item
-                      value="sign out log out"
-                      onSelect={() => {
-                        onOpenChange(false)
-                        logout.mutate(undefined, {
-                          onSettled: () => void navigate({ to: '/login', search: { reason: 'out' } }),
-                        })
-                      }}
-                      className={itemCls}
-                    >
-                      Sign out
-                    </Command.Item>
-                  </Command.Group>
+                    </Command.Group>
+                  )}
                 </Command.List>
                 {showPreview && pick ? (
                   <div
@@ -583,11 +588,6 @@ export function CommandPalette({
       </Dialog.Root>
     </>
   )
-}
-
-/** The search's count, the "Ask for it" rows included: "1 result", "4 results". */
-function resultsWord(n: number): string {
-  return `${n} ${n === 1 ? 'result' : 'results'}`
 }
 
 const askKey = (r: { kind: string; tmdbId: number }) => `${r.kind}-${r.tmdbId}`

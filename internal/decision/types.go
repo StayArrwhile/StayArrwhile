@@ -233,6 +233,18 @@ type ExistingFile struct {
 	Size      int64            `json:"size"`
 	Languages []string         `json:"languages"`
 	Edition   string           `json:"edition"`
+	// SourceGuessed: neither the file's release name nor its own name says
+	// where it came from, so its quality is a guess too. A release that
+	// names no source may replace only such a file (checkUpgrade).
+	SourceGuessed bool `json:"sourceGuessed,omitempty"`
+	// ReleaseGroup is the group whose release the file is ("" unknown): a
+	// repack replaces only its own group's release.
+	ReleaseGroup string `json:"releaseGroup,omitempty"`
+	// Kept: a person keeps the file as it is while it doesn't fit its
+	// profile (Keep this file, Import anyway, a grab by hand despite the same
+	// reasons, Found on disk). It meets the cutoff and nothing is an upgrade
+	// over it: only a person's Replace anyway takes a copy over it.
+	Kept bool `json:"kept,omitempty"`
 }
 
 // Item is what a release is evaluated for: a film here; episodes and albums
@@ -310,6 +322,9 @@ type Item struct {
 // IsEpisode reports whether the item is a set of episodes.
 func (it Item) IsEpisode() bool { return it.Kind == "episode" }
 
+// IsAnime reports whether the item is episodes of an anime series.
+func (it Item) IsAnime() bool { return it.IsEpisode() && it.SeriesType == "anime" }
+
 // Rejection says why a release can't be grabbed. Permanent ones won't be
 // fixed by waiting.
 type Rejection struct {
@@ -351,6 +366,10 @@ type Decision struct {
 	// release in: a quality the profile itself doesn't allow, or fewer
 	// seeders than its own minimum.
 	Fallback bool `json:"fallback,omitempty"`
+	// Replace is set on a release judged as a copy to replace a file that
+	// doesn't fit its profile (Context.Replace): its grab says so, and the
+	// importer takes it over that file, lower quality or not.
+	Replace bool `json:"replace,omitempty"`
 }
 
 // Accepted reports whether nothing rejected the release.

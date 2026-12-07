@@ -65,13 +65,16 @@ func (im *Importer) episodesOf(ctx context.Context) func(dbgen.MediaFile) string
 	}
 }
 
-// seriesNameHint is nameTaken's way out for an episode: names that differ.
+// seriesNameHint is nameTaken's way out for an episode: the renumbered
+// file taking its new name (RenameRenumbered), which frees this one.
 func seriesNameHint(mm settings.MediaManagement) string {
-	why := "TMDB may have renumbered the season, and that episode kept its file under its old name. "
+	why := "TMDB may have renumbered the season, and that episode's file still has its old name. "
 	if !mm.RenameEpisodes {
-		return why + "Turn on Rename imported episodes in Settings · Files and naming so the new file gets its own name, then try again."
+		return why + "Turn on Rename imported episodes in Settings · Files and naming: a series refresh then gives that file its new name, " +
+			"once TMDB's new numbers have held for half a day. Then try again."
 	}
-	return why + "Add {Episode Title} to the episode pattern in Settings · Files and naming so the names differ, then try again."
+	return why + "A series refresh gives it its new name once TMDB's new numbers have held for half a day (System says what's in the way if it can't). " +
+		"Refresh the series then, and try again."
 }
 
 // transferBlocked is the "Needs you" card for a file that couldn't be put

@@ -2,7 +2,7 @@
 
 StayArrwhile is © 2026 GREMLINX and contributors, free software under the GNU General Public License, version 3 or (at your option) any later version. The licence text is in [LICENSE](LICENSE).
 
-StayArrwhile stands on other people's work. This file credits what is in this repository's source. [THIRD-PARTY.md](THIRD-PARTY.md) lists everything a release ships (the Go modules, the web app's packages, the fonts, and the image's Alpine packages, ffmpeg and alass), each with its licence and licence text, built from the release's SBOMs.
+StayArrwhile stands on other people's work. This file credits what is in this repository's source. [THIRD-PARTY.md](docs/THIRD-PARTY.md) lists everything a release ships (the Go modules, the web app's packages, the fonts, and the image's Alpine packages, ffmpeg and alass), each with its licence and licence text, built from the release's SBOMs.
 
 ## Ported from Sonarr, Radarr and Lidarr (GPL-3.0)
 
@@ -21,9 +21,9 @@ StayArrwhile also answers the Radarr v3, Sonarr v3 and Prowlarr APIs so other ap
 
 ## Cardigann indexer definitions (Prowlarr/Indexers, from Jackett)
 
-`internal/indexers/cardigann/definitions/` holds 558 indexer definitions from the Prowlarr/Indexers project (https://github.com/Prowlarr/Indexers, commit `3c0b044b0b6b03e36c51dfe87b454e62a5d681a0`, folder `definitions/v11`), byte-for-byte unchanged. That repository has no licence file; its README says the definitions are synced, with some differences, from Jackett (https://github.com/Jackett/Jackett), whose licence is the GNU General Public License v2.0. The definitions keep their authors' terms; StayArrwhile makes no claim to them. They are YAML data that StayArrwhile's Cardigann engine reads; they are not compiled code, and a definition placed in `/config/definitions` with the same id replaces a bundled one. The folder's [NOTICE.md](internal/indexers/cardigann/definitions/NOTICE.md) has the details. They are written and maintained by the contributors of Jackett and Prowlarr. Thank you.
+[`indexer-definitions/`](indexer-definitions) holds 558 indexer definitions from the Prowlarr/Indexers project (https://github.com/Prowlarr/Indexers, commit `3c0b044b0b6b03e36c51dfe87b454e62a5d681a0`, folder `definitions/v11`), byte-for-byte unchanged. That repository has no licence file; its README says the definitions are synced, with some differences, from Jackett (https://github.com/Jackett/Jackett), whose licence is the GNU General Public License v2.0. The definitions keep their authors' terms; StayArrwhile makes no claim to them. They ship as their own files, with their own licence ([`indexer-definitions/LICENSE`](indexer-definitions/LICENSE), the GPL-2.0), beside the program rather than built into it: the Docker image has them in `/usr/share/stayarrwhile/indexer-definitions`, and StayArrwhile's Cardigann engine reads them from there as data. A definition placed in `/config/definitions` with the same id replaces one of them. The folder's [NOTICE.md](indexer-definitions/NOTICE.md) has the details. They are written and maintained by the contributors of Jackett and Prowlarr. Thank you.
 
-The definitions in `internal/indexers/cardigann/own/` are StayArrwhile's own, under its licence.
+The definitions in `internal/indexers/cardigann/own/` are StayArrwhile's own, under its licence, and built into the program.
 
 ## Fonts
 
@@ -38,4 +38,4 @@ The Go modules compiled into the program are under the MIT, BSD-3-Clause and Apa
 
 - This product uses the TMDB API but is not endorsed or certified by TMDB. Film and series details and artwork come from themoviedb.org, with the user's own API key.
 - Music details come from MusicBrainz (data under CC0) and the Cover Art Archive.
-- The brand (the anchored sofa, the wordmark and the artwork in `docs/brand/`) and the reference screens in `design/` are StayArrwhile's own.
+- The brand (the anchored sofa, the wordmark and the artwork in `docs/brand/`) and the reference screens in `docs/design/` are StayArrwhile's own.

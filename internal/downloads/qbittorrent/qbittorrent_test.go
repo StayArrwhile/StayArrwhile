@@ -5,6 +5,9 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/http/httptest"
+	"net/http/httputil"
+	"net/url"
 	"testing"
 	"time"
 
@@ -272,5 +275,42 @@ func TestGrabStartsWhateverTheDefault(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// The first two grabs on a new install each find no category and create
+// it: the second gets qBittorrent's 409 Conflict ("Unable to create
+// category") for the one the first just made. That isn't a refusal of the
+// grab; it failed the second, which waited 30 s for a retry.
+func TestACategoryCreatedMeanwhileIsntAnError(t *testing.T) {
+	q := testfakes.NewQBit("admin", "s3cret", t.TempDir())
+	defer q.Close()
+	httpc := &http.Client{Timeout: 5 * time.Second}
+	ctx := context.Background()
+	first := &Client{BaseURL: q.URL, Username: "admin", Password: "s3cret", HTTP: httpc}
+
+	// The second grab read the categories just before the first made it.
+	target, _ := url.Parse(q.URL)
+	proxy := httputil.NewSingleHostReverseProxy(target)
+	stale := true
+	front := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/api/v2/torrents/categories" && stale {
+			stale = false
+			if err := first.ensureCategory(ctx, "stayarr-films"); err != nil {
+				t.Errorf("the first grab's category: %v", err)
+			}
+			_, _ = w.Write([]byte("{}"))
+			return
+		}
+		proxy.ServeHTTP(w, r)
+	}))
+	defer front.Close()
+	second := &Client{BaseURL: front.URL, Username: "admin", Password: "s3cret", HTTP: httpc}
+	if err := second.ensureCategory(ctx, "stayarr-films"); err != nil {
+		t.Fatalf("a category made meanwhile: %v", err)
+	}
+	// A name qBittorrent refuses is still an error.
+	if err := first.ensureCategory(ctx, `films\new`); err == nil {
+		t.Fatal("a category name qBittorrent refuses went through")
 	}
 }

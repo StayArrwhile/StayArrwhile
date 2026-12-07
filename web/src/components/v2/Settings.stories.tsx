@@ -6,7 +6,7 @@ import { Pill } from './Title'
 
 // The bridge's settings pages (F25 phase 3, v0.3.3): groups with a heading
 // and a sentence of help beside their fields, "On this page" for a long
-// page, and System's health checks. Names are design/fixtures.md's.
+// page, and System's health checks. Names are docs/design/fixtures.md's.
 const meta: Meta = { title: 'Version 2/Bridge', parameters: { layout: 'padded' } }
 export default meta
 type Story = StoryObj

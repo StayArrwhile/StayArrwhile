@@ -110,6 +110,12 @@ func (im *Importer) audioFiles(ctx context.Context, root string) ([]audioFile, [
 		}
 	}
 	sort.Strings(paths)
+	return im.readAudio(ctx, paths), all, nil
+}
+
+// readAudio reads each file's tags and length, and its disc and track
+// numbers from the tags, else its name or a "CD2" folder.
+func (im *Importer) readAudio(ctx context.Context, paths []string) []audioFile {
 	reader := im.Audio
 	if reader == nil {
 		reader = audio.Native{}
@@ -140,7 +146,7 @@ func (im *Importer) audioFiles(ctx context.Context, root string) ([]audioFile, [
 		}
 		out = append(out, f)
 	}
-	return out, all, nil
+	return out
 }
 
 func (f audioFile) title() string {
@@ -430,7 +436,7 @@ func (im *Importer) importAlbum(ctx context.Context, d dbgen.Download, o Options
 	}
 	cmp := chosen.compare(readable, src)
 	low := chosen.conf < MatchThreshold || chosen.weakest < TrackThreshold || len(chosen.pairs) == 0
-	if low && !o.Force {
+	if low && !o.settled(CodeLowConfidence) {
 		why := []string{}
 		if n := len(chosen.tracks) - cmp.Matched; n > 0 {
 			why = append(why, fmt.Sprintf("%d of %d tracks don't line up", n, len(chosen.tracks)))
@@ -462,7 +468,7 @@ func (im *Importer) importAlbum(ctx context.Context, d dbgen.Download, o Options
 		if !ok {
 			continue
 		}
-		if o.Force && chosen.scores[t.ID] < 0.2 {
+		if o.settled(CodeLowConfidence) && chosen.scores[t.ID] < 0.2 {
 			continue
 		}
 		f := readable[fi]
@@ -488,14 +494,14 @@ func (im *Importer) importAlbum(ctx context.Context, d dbgen.Download, o Options
 	if err != nil {
 		return err
 	}
-	if existing := im.Music.ExistingFor(ctx, al); existing != nil && !o.Force {
+	if existing := im.Music.ExistingFor(ctx, al); existing != nil && !o.settled(CodeNotUpgrade) {
 		newRank := 1 << 30
 		for _, w := range work {
 			if r, _ := prof.Rank(w.q.ID); r < newRank {
 				newRank = r
 			}
 		}
-		if !decision.IsUpgrade(prof, existing, newRank, int(d.CfScore), grabbed.Revision, library.EngineSettings(mm).PropersAndRepacks) {
+		if !decision.IsUpgrade(prof, existing, newRank, int(d.CfScore), grabbed.Revision, grabbed.Parsed.ReleaseGroup, false, library.EngineSettings(mm).PropersAndRepacks) {
 			have, _ := quality.ByID(existing.QualityID)
 			return &Blocked{Code: "not_upgrade", Title: "Import blocked: not an upgrade any more",
 				Detail: fmt.Sprintf("You already have %s as %s.", al.Title, have.Name), Files: all,
@@ -721,7 +727,7 @@ func (im *Importer) importAlbum(ctx context.Context, d dbgen.Download, o Options
 		qName = decision.MusicFormatLabel(done[0].q, done[0].file.info.BitDepth, done[0].file.info.SampleRate)
 	}
 	data, _ := json.Marshal(map[string]any{"tracks": len(done), "of": len(chosen.tracks), "confidence": chosen.conf, "release": cmp.Release,
-		"size": size, "format": qName, "path": filepath.ToSlash(filepath.Dir(paths[0])), "method": done[0].method, "forced": o.Force,
+		"size": size, "format": qName, "path": filepath.ToSlash(filepath.Dir(paths[0])), "method": done[0].method, "forced": o.settled(CodeLowConfidence),
 		"label": fmt.Sprintf("%d of %d tracks", len(done), len(chosen.tracks))})
 	qid := int64(0)
 	if len(done) > 0 {
@@ -738,7 +744,7 @@ func (im *Importer) importAlbum(ctx context.Context, d dbgen.Download, o Options
 		return fmt.Errorf("commit import: %w", err)
 	}
 	im.Log.Info("album imported", "album_id", al.ID, "artist", ar.Name, "title", al.Title, "tracks", len(done), "of", len(chosen.tracks),
-		"confidence", chosen.conf, "release", cmp.Release, "forced", o.Force)
+		"confidence", chosen.conf, "release", cmp.Release, "forced", o.settled(CodeLowConfidence))
 	ev := EventDone
 	if replaced {
 		ev = EventUpgrade

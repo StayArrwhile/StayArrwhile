@@ -184,6 +184,13 @@ type pingCache struct {
 	wait time.Duration // PingTimeout unless a test shortens it
 }
 
+// engineEntry is the Service's Cardigann engine for an indexer, kept while
+// its settings (stamp) are the same.
+type engineEntry struct {
+	stamp string
+	eng   *cardigann.Engine
+}
+
 // PingFlareSolverr says whether FlareSolverr answers at its address, from
 // a cheap request with a short timeout, kept for PingKeep.
 func (s *Service) PingFlareSolverr(ctx context.Context) FlarePing {
@@ -269,19 +276,36 @@ func (s *Service) Definitions() *cardigann.Library {
 	return s.ReloadDefinitions()
 }
 
-// ReloadDefinitions reads the bundled snapshot and /config/definitions again.
+// ReloadDefinitions reads the shipped definitions (BundledDir) and
+// /config/definitions again. Without the shipped ones, the indexers that
+// use a definition can't search: that's an error, in plain words, and each
+// such indexer says so when it's asked to search (notLoadedWhy).
 func (s *Service) ReloadDefinitions() *cardigann.Library {
-	lib := cardigann.Load(s.DefinitionsDir)
+	lib := cardigann.Load(s.BundledDir, s.DefinitionsDir)
 	s.defsMu.Lock()
 	s.defs = lib
 	s.defsMu.Unlock()
 	s.mu.Lock()
 	s.engines = nil
 	s.mu.Unlock()
+	if lib.Missing != "" {
+		s.Log.Error("the indexer definitions that come with StayArrwhile are missing", "folder", s.BundledDir, "problem", lib.Missing)
+	}
 	for _, p := range lib.Problems {
-		s.Log.Warn("indexer definition not loaded", "file", p.File, "problem", p.Problem)
+		if p.Problem != lib.Missing {
+			s.Log.Warn("indexer definition not loaded", "file", p.File, "problem", p.Problem)
+		}
 	}
 	return lib
+}
+
+// notLoadedWhy is why an indexer's definition may not be loaded: the
+// shipped definitions are missing, or it was removed from the owner's folder.
+func (s *Service) notLoadedWhy() string {
+	if lib := s.Definitions(); lib.Missing != "" {
+		return lib.Missing
+	}
+	return "was it removed from " + s.DefinitionsDir + "?"
 }
 
 // Fetch downloads a release for a grab with the indexer's own sign-in,

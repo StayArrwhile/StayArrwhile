@@ -26,6 +26,11 @@ type seriesRequest struct {
 	// season is true for a whole-season search (packs considered).
 	season bool
 	search string // manual | auto | rss
+	// pass: one of many in a pass (the held releases coming due), which
+	// doesn't wait for the series' turn (passWait).
+	pass bool
+	// replace: a search for copies that fit over files that don't.
+	replace *decision.Replace
 }
 
 // seriesState is what the strategy needs to know about a series' episodes.
@@ -144,7 +149,7 @@ func (s *Service) seriesContext(ctx context.Context, sr dbgen.Series, search str
 				if slices.Contains(it.EpisodeIDs, id) {
 					var dec decision.Decision
 					_ = json.Unmarshal([]byte(d.ReleaseJson), &dec)
-					return &decision.Queued{Title: d.Title, QualityID: int(d.QualityID), Score: int(d.CfScore), Revision: dec.Revision, Progress: d.Progress}
+					return &decision.Queued{Title: d.Title, QualityID: int(d.QualityID), Score: int(d.CfScore), Revision: dec.Revision, Group: dec.Parsed.ReleaseGroup, Progress: d.Progress}
 				}
 			}
 		}
@@ -205,7 +210,11 @@ func (s *Service) seriesItem(ctx context.Context, st seriesState, p parser.Relea
 		}
 	}
 	it.RuntimeMin = runtime * len(eps)
-	if it.Existing, err = s.Series.ExistingFor(ctx, st.profile, eps); err != nil {
+	existing := s.Series.ExistingFor
+	if pack {
+		existing = s.Series.PackExisting // a kept episode's file is left out of a pack's import
+	}
+	if it.Existing, err = existing(ctx, st.profile, eps); err != nil {
 		return it, err
 	}
 	for _, e := range eps {
@@ -252,6 +261,7 @@ func (s *Service) evaluateSeries(ctx context.Context, sr dbgen.Series, cands []d
 	if err != nil {
 		return nil, err
 	}
+	dctx.Replace = req.replace // replace_series.go
 	pairs := make([]decision.Pair, 0, len(cands))
 	for _, c := range dedupe(cands) {
 		p := library.ParseFor(c.Title)
@@ -610,7 +620,11 @@ func ids(eps []dbgen.Episode) []int64 {
 // profile holds back is saved as pending.
 func (s *Service) decideSeries(ctx context.Context, sr dbgen.Series, cands []decision.Candidate, req seriesRequest) (SeriesAutoResult, error) {
 	res := SeriesAutoResult{Found: len(cands), covered: map[int64]bool{}}
-	unlock, err := s.turn(ctx, "series", sr.ID)
+	wait := s.turnWait()
+	if req.pass {
+		wait = passWait
+	}
+	unlock, err := s.turnWithin(ctx, "series", sr.ID, wait)
 	if errors.Is(err, ErrBusy) {
 		res.Reason, res.Note, res.busy = busyReason, busyReason, true
 		return res, nil
@@ -718,25 +732,26 @@ func (s *Service) rssSeries(ctx context.Context, cands []decision.Candidate, out
 	}
 }
 
-// processPendingEpisode re-evaluates a delayed series release.
-func (s *Service) processPendingEpisode(ctx context.Context, p dbgen.ListPendingDueRow) (bool, error) {
+// processPendingEpisode re-evaluates a delayed series release. busy: the
+// series' turn was taken, so its held releases wait for the next pass.
+func (s *Service) processPendingEpisode(ctx context.Context, p dbgen.ListPendingDueRow) (busy, grabbed bool, err error) {
 	ep, err := s.DB.Q.GetEpisode(ctx, p.ItemID)
 	if err != nil {
 		_ = s.DB.Q.ClearPendingForItem(ctx, dbgen.ClearPendingForItemParams(p))
-		return false, nil
+		return false, false, nil
 	}
 	sr, err := s.Series.Get(ctx, ep.SeriesID)
 	if err != nil {
-		return false, err
+		return false, false, err
 	}
 	if s.dropUnmonitored(ctx, p, sr.Monitored != 0 && ep.Monitored != 0, sr.Title) {
-		return false, nil
+		return false, false, nil
 	}
-	r, err := s.decideSeries(ctx, sr, nil, seriesRequest{search: "auto", requested: map[int64]bool{ep.ID: true}})
+	r, err := s.decideSeries(ctx, sr, nil, seriesRequest{search: "auto", requested: map[int64]bool{ep.ID: true}, pass: true})
 	if err != nil {
-		return false, err
+		return false, false, err
 	}
-	return len(r.Grabbed) > 0, nil
+	return r.busy, len(r.Grabbed) > 0, nil
 }
 
 // seriesNote keeps why the last automatic search for a series grabbed

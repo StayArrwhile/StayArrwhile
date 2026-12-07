@@ -63,7 +63,7 @@ test('each part runs what the full target runs', () => {
   const sec = partCommand('security')
   assert.match(sec.script, /ci-versions\.sh/)
   assert.match(sec.script, /ci-security\.sh/)
-  assert.throws(() => partCommand('lint'), /unknown part/)
+  assert.throws(() => partCommand('nonsense'), /unknown part/)
 })
 
 test('the base image is built once and saved, and a part loads it instead of building', () => {
@@ -74,6 +74,7 @@ test('the base image is built once and saved, and a part loads it instead of bui
     load: '',
     cacheFrom: '',
     cacheTo: '',
+    out: '',
   })
   // The workflow passes a part's args as one quoted word, and --load after them.
   assert.deepEqual(parseArgs(['race', 'app0 app1', '--load', 'b.tar']), {
@@ -83,8 +84,9 @@ test('the base image is built once and saved, and a part loads it instead of bui
     load: 'b.tar',
     cacheFrom: '',
     cacheTo: '',
+    out: '',
   })
-  assert.deepEqual(parseArgs(['e2e', '2/4']), { part: 'e2e', args: ['2/4'], save: '', load: '', cacheFrom: '', cacheTo: '' })
+  assert.deepEqual(parseArgs(['e2e', '2/4']), { part: 'e2e', args: ['2/4'], save: '', load: '', cacheFrom: '', cacheTo: '', out: '' })
   assert.throws(() => parseArgs(['base']), /base needs --save/)
   assert.throws(() => parseArgs(['base', '--save', 'a', '--load', 'b']), /--load is for a part/)
   assert.throws(() => parseArgs(['race', 'rest', '--save', 'a']), /--save is for base/)
@@ -147,6 +149,7 @@ test("the base image's dependencies come from the cache, and only they go back t
     args: [],
     save: 'b.tar',
     load: '',
+    out: '',
     cacheFrom: 'c',
     cacheTo: 'n',
   })

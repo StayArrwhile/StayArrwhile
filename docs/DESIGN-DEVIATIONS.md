@@ -1,6 +1,6 @@
 # Design deviations
 
-Where the build differs on purpose from the reference screens in `design/reference/`, and why. Phase 9 reviews all 21 screens against this list.
+Where the build differs on purpose from the reference screens in `docs/design/reference/`, and why. Phase 9 reviews all 21 screens against this list.
 
 ## Phase 1
 
@@ -333,7 +333,7 @@ From the owner's phone screenshots (Chrome on Android, about 390 px wide) and an
 
 ## v0.3.0 · F25 phase 1: the shell, Home, Discover and the library as rows
 
-The reference is `design/f25/proposal/` (approved by the owner on 26 Nov 2026) and `design/f25/plan.md`. Where the two disagree, the plan wins; the mock-ups' wording is a draft. The first table is where the plan was silent or two of its lines pulled apart: each was put to the F25 designer, whose rulings are recorded here (also in the build's shared notes as `v030-design-rulings.md`). The second is what the build changed on its own account.
+The reference is `docs/design/f25/proposal/` (approved by the owner on 26 Nov 2026) and `docs/design/f25/plan.md`. Where the two disagree, the plan wins; the mock-ups' wording is a draft. The first table is where the plan was silent or two of its lines pulled apart: each was put to the F25 designer, whose rulings are recorded here (also in the build's shared notes as `v030-design-rulings.md`). The second is what the build changed on its own account.
 
 ### Where the plan was silent (designer's rulings, 26 Nov)
 
@@ -396,7 +396,7 @@ Left from the review's notes: an artist card in a genre row says "▲ Wanted" wi
 
 ## v0.3.2 · F25 phase 2: the title pages, "Add with…" and Collections
 
-The reference is `design/f25/proposal/` (Film, Series, Add) and `design/f25/plan.md` (its section headed "v0.3.1 · Title pages (F24) and Add with… (item 56)", released as v0.3.2 because the 58–61 patch took v0.3.1). Where the two disagree, the plan wins. The first table is where the plan was silent: each point was put to the F25 design reviewer before it was built, and the rulings are recorded here (also in the build's shared notes as `v032-design-rulings.md`). The second is what the build changed on the way. How the pages work now is in DESIGN-SYSTEM.md §10.
+The reference is `docs/design/f25/proposal/` (Film, Series, Add) and `docs/design/f25/plan.md` (its section headed "v0.3.1 · Title pages (F24) and Add with… (item 56)", released as v0.3.2 because the 58–61 patch took v0.3.1). Where the two disagree, the plan wins. The first table is where the plan was silent: each point was put to the F25 design reviewer before it was built, and the rulings are recorded here (also in the build's shared notes as `v032-design-rulings.md`). The second is what the build changed on the way. How the pages work now is in DESIGN-SYSTEM.md §10.
 
 ### Where the plan was silent (the design reviewer's rulings, 26 Nov)
 
@@ -460,7 +460,7 @@ Left for v0.3.3, from its notes: the collection and person pages badge a followe
 
 ## v0.3.3 · F25 phase 3: Home, the harbour, Activity, Requests and the bridge
 
-Built from `design/f25/plan.md` (its section "v0.3.2 · Home, Activity, Requests and the admin pages", released as v0.3.3) and field notes item 62. The reviewer is the F25 design session. This completes version 2 (DESIGN-SYSTEM §11).
+Built from `docs/design/f25/plan.md` (its section "v0.3.2 · Home, Activity, Requests and the admin pages", released as v0.3.3) and field notes item 62. The reviewer is the F25 design session. This completes version 2 (DESIGN-SYSTEM §11).
 
 ### Where the plan was silent (the design reviewer's rulings, 27 Nov)
 The builder put eighteen points; the reviewer changed three (5, 8, 9), set conditions on four (2, 3, 10, 12) and agreed the rest.
@@ -576,3 +576,4 @@ The masters and their rules are in docs/brand. The reference screens still show 
 | D2System · About this install | Heading and facts | The sofa (48 px) beside the heading, and "stayarrwhile v0.4.x" with the outlined name | F28. "the Popcorn Galleon" is gone from the line. |
 | Favicon and PWA icons | Gauge on an ink tile | The sofa on its wave on an ink tile (512, 192, the Apple touch icon at 180, maskable 512). Hand-cut 64, 32 and 16 px cuts. The SVG favicon is the 16 px silhouette, because a tab draws it at 16 px. The manifest lists only the PNGs, so an installed app uses the full drawing | F28. The owner chose the plain sofa over the one with a dropped anchor. |
 | Tokens | Not in the D2 palette | `--brand-red`, `--brand-popcorn`, `--brand-popcorn-shade` and `--brand-sail-shade` are gone. `--font-brand` (Fraunces italic, self-hosted) is new, used only by the tagline. The mark uses `--text`, `--teal` and `--brass-house` | Four brand colours. Red stays a status colour only. |
+| Music inbox (no reference screen) | None | Built from Found on disk's layout: a row per album with its state as a symbol and a word, its note, its guesses (each with **File as this**) or where its files would go, and **File it**, **Undo**, **Ignore** | A screen the reference set doesn't have; it reuses the primitives and the Found on disk page's shape. |

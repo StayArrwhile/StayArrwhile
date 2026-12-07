@@ -5,7 +5,6 @@
 //
 //   make preflight                     (Linux, macOS, the CI image)
 //   node tools/preflight.mjs [options] (anywhere, Windows included)
-//   tools\release.ps1 -Preflight
 //
 // It checks that the generated code is current and that no hand-written
 // file grew past its size (tools/ci/size-ratchet.mjs), then runs side by side:
@@ -30,7 +29,7 @@
 // and browser specs. So this waits for the lock, the folder
 // %LOCALAPPDATA%\StayArrwhile\locks\e2e.lock (tools/ci/pc-lock.mjs), holds it
 // for the tests and the browser specs, and gives it back. A caller that
-// already holds the lock (tools\release.ps1) sets E2E_LOCK_HELD=1.
+// already holds the lock sets E2E_LOCK_HELD=1.
 //
 // A stopped pre-flight never gave the lock back, and its waiting loop lived
 // on and took it for a run nobody wanted (item 171). So it watches the

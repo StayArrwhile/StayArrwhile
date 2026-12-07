@@ -1086,6 +1086,28 @@ func (q *Queries) RecordSubtitleSearch(ctx context.Context, arg RecordSubtitleSe
 	return err
 }
 
+const renameSubtitleFile = `-- name: RenameSubtitleFile :exec
+UPDATE subtitle_files SET path = ?1, updated_at = ?2 WHERE media_file_id = ?3 AND path = ?4
+`
+
+type RenameSubtitleFileParams struct {
+	NewPath     string
+	Now         int64
+	MediaFileID int64
+	OldPath     string
+}
+
+// A sidecar renamed with its video (an episode file TMDB renumbered).
+func (q *Queries) RenameSubtitleFile(ctx context.Context, arg RenameSubtitleFileParams) error {
+	_, err := q.db.ExecContext(ctx, renameSubtitleFile,
+		arg.NewPath,
+		arg.Now,
+		arg.MediaFileID,
+		arg.OldPath,
+	)
+	return err
+}
+
 const resumeStoppedSubtitleSearches = `-- name: ResumeStoppedSubtitleSearches :execrows
 UPDATE subtitle_searches SET result = 'failed', searched_at = 0 WHERE result = 'stopped'
 `

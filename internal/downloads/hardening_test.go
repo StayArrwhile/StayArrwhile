@@ -136,7 +136,7 @@ func TestRemoveAfterImportRunsOnce(t *testing.T) {
 		// waiting gets to it too.
 		go func() {
 			defer close(polled)
-			s.cleanUp(ctx, cfg, waiting, client.Item{ID: "abc", SeedingDone: true, OutputPath: "/downloads/x"}, true)
+			s.cleanUp(ctx, cfg, waiting, client.Item{ID: "abc", SeedingDone: true, OutputPath: "/downloads/x"}, true, 0)
 		}()
 	}
 	s.AfterImport(ctx, waiting, true)
@@ -158,7 +158,7 @@ func TestRetryImportOnlyWhenWaiting(t *testing.T) {
 	ctx := context.Background()
 	for status, want := range map[string]bool{"blocked": true, "completed": true, "importing": false, "removed": false, "imported": false, "downloading": false} {
 		s, _, _ := statusWorld(t, status)
-		ok, err := s.RetryImport(ctx, 1)
+		ok, err := s.RetryImport(ctx, 1, "")
 		if err != nil || ok != want {
 			t.Errorf("retry a %s download: %v %v, want %v", status, ok, err, want)
 		}

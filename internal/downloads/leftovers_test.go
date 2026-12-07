@@ -200,7 +200,10 @@ func TestLeftoversSkipAClientItCantAsk(t *testing.T) {
 		t.Fatal(err)
 	}
 	found, err := w.s.FindLeftovers(context.Background(), true)
-	if err != nil || len(found.Items) != 0 || len(found.Skipped) != 1 {
+	// Its folders weren't looked at, and anything another client's look
+	// lists as no one's may be one of its torrents.
+	if err != nil || len(found.Items) != 0 || len(found.Skipped) != 2 ||
+		!strings.Contains(found.Skipped[0], "turned off") || !strings.Contains(found.Skipped[1], "couldn't be asked what it has") {
 		t.Fatalf("found %+v, %v", found, err)
 	}
 }
@@ -228,7 +231,7 @@ func TestDroppedAfterImportLeavesNothing(t *testing.T) {
 			t.Fatal(err)
 		}
 		d, _ := w.s.DB.Q.GetDownload(ctx, 1)
-		w.s.cleanUp(ctx, cfg, d, client.Item{}, false)
+		w.s.cleanUp(ctx, cfg, d, client.Item{}, false, 0)
 		d, _ = w.s.DB.Q.GetDownload(ctx, 1)
 		_, err := os.Stat(nl)
 		switch {
@@ -339,7 +342,7 @@ func TestASecondCopyKeepsItsFolder(t *testing.T) {
 		cfg, _ := w.s.DB.Q.GetDownloadClient(ctx, 1)
 		a, _ := w.s.DB.Q.GetDownload(ctx, 1)
 		w.s.Clock.(*clock.Fake).Advance(31 * time.Minute)
-		w.s.cleanUp(ctx, cfg, a, client.Item{}, false)
+		w.s.cleanUp(ctx, cfg, a, client.Item{}, false, 0)
 		survives(t, p, "A's clean-up (its client dropped it)")
 		a, _ = w.s.DB.Q.GetDownload(ctx, 1)
 		if !strings.Contains(a.CleanupNote, "the download "+name+" uses it now") {
@@ -358,7 +361,7 @@ func TestASecondCopyKeepsItsFolder(t *testing.T) {
 		cfg, _ := w.s.DB.Q.GetDownloadClient(ctx, 1)
 		a, _ := w.s.DB.Q.GetDownload(ctx, 1)
 		w.fc.items = []client.Item{{ID: a.DownloadID, OutputPath: filepath.ToSlash(p), SeedingDone: true}}
-		w.s.cleanUp(ctx, cfg, a, w.fc.items[0], true)
+		w.s.cleanUp(ctx, cfg, a, w.fc.items[0], true, 0)
 		if strings.Join(w.fc.removed, ",") != a.DownloadID {
 			t.Fatalf("asked the client to remove %v, want A's torrent only (%s)", w.fc.removed, a.DownloadID)
 		}
@@ -394,7 +397,7 @@ func TestASecondCopyKeepsItsFolder(t *testing.T) {
 		touch(t, filepath.Join(p, "02 - Hymn for the Substation.flac"), statusNow.Add(-2*time.Hour))
 		touch(t, p, statusNow.Add(-2*time.Hour))
 		w.fc.items = []client.Item{{ID: hash, OutputPath: filepath.ToSlash(p)}} // B, seeding
-		w.s.cleanUp(ctx, cfg, a, client.Item{}, false)                          // the poll looked A up by its old id: stale
+		w.s.cleanUp(ctx, cfg, a, client.Item{}, false, 0)                       // the poll looked A up by its old id: stale
 		survives(t, p, "A's clean-up after its hash went to B")
 		if len(w.fc.removed) != 0 {
 			t.Fatalf("asked the client to remove %v; B's torrent is B's", w.fc.removed)
@@ -466,10 +469,16 @@ func TestALeftoverIsNeverAFolderTheClientUses(t *testing.T) {
 	if _, err := os.Stat(yFile); err != nil {
 		t.Fatalf("the seeding torrent's file went: %v", err)
 	}
-	// The folder no client item uses is listed, as the download it held.
-	u, ok := listed[pathKey(uDir)]
-	if !ok || u.Kind != LeftImported || u.DownloadID != 3 {
+	// What no client item uses is listed as the download it was: this
+	// client can't list the folders it saves into, so the download's own
+	// entry is its file, listed once, and the folder holding it is never
+	// handed whole to it (with whatever else may be in it).
+	u, ok := listed[pathKey(uFile)]
+	if !ok || u.Kind != LeftImported || u.DownloadID != 3 || len(found.Items) != 1 {
 		t.Fatalf("the real leftover: %+v (listed: %v)", u, found.Items)
+	}
+	if _, ok := listed[pathKey(uDir)]; ok {
+		t.Fatalf("the folder holding the download's file is listed: %v", found.Items)
 	}
 }
 

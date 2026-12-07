@@ -16,23 +16,14 @@ import {
   TokenChip,
 } from '@/components/primitives'
 import { ErrorPanel, InlineProblem } from '@/features/shell/ErrorPanel'
-import {
-  DividedGrid,
-  OnThisPageLayout,
-  Page,
-  PageHead,
-  Pill,
-  SegmentedControl,
-  SettingsGroup,
-  Skeleton,
-} from '@/components/v2'
-import { Link } from '@tanstack/react-router'
+import { DividedGrid, OnThisPageLayout, Page, PageHead, Pill, SettingsGroup, Skeleton } from '@/components/v2'
 import { PageIcon } from '@/features/shell/pageIcons'
 import { usePageTitle } from '@/features/shell/usePageTitle'
 import { formatBytes } from '@/lib/format'
 import { SubtitleOptions } from '@/features/subtitles/SubtitleSettings'
 import { useFocusFirstInvalid } from '@/features/shell/useFocusFirstInvalid'
 import { EmptiedNote } from './EmptiedNote'
+import { FromDiskSettings } from './FromDiskSettings'
 
 type MM = Schemas['MediaManagementFull']
 
@@ -570,7 +561,7 @@ function Naming({
               />
               <SwitchRow
                 title="Rename imported episodes"
-                help="Off keeps each file's own name (inside the season folder)."
+                help="On, a file also takes its episode's new number when TMDB renumbers a season, once the change has held for half a day. Off keeps each file's own name (inside the season folder)."
                 checked={s.renameEpisodes}
                 onCheckedChange={(v) => edit({ renameEpisodes: v })}
               />
@@ -815,25 +806,7 @@ function ImportBehaviour({
           />
         </div>
       </div>
-      <div className="flex flex-col gap-2 border-t border-line pt-4">
-        <SegmentedControl
-          label="Found on disk"
-          items={[
-            { value: 'off', label: 'Off' },
-            { value: 'ask', label: 'Ask me' },
-            { value: 'automatic', label: 'Automatic' },
-          ]}
-          value={s.foundOnDisk ?? 'ask'}
-          onChange={(v) => edit({ foundOnDisk: v })}
-        />
-        <p className="t-small m-0 max-w-[72ch]">
-          Folders and loose files in your root folders that no title owns. Ask me lists them under{' '}
-          <Link to="/library/found" className="text-brass underline underline-offset-2">
-            Found on disk
-          </Link>{' '}
-          with a suggested match. Automatic also adds the sure ones, and never moves a file. Off doesn't look.
-        </p>
-      </div>
+      <FromDiskSettings s={s} edit={edit} />
     </SettingsGroup>
   )
 }

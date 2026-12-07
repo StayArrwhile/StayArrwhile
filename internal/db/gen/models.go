@@ -282,6 +282,16 @@ type Film struct {
 	SpokenLanguagesJson string
 }
 
+type FitReplaced struct {
+	ID              int64
+	FileID          *int64
+	ItemKind        string
+	ItemID          int64
+	ReplacedAt      int64
+	FromRelease     string
+	FromReasonsJson string
+}
+
 type FoundOnDisk struct {
 	ID           int64
 	Kind         string
@@ -531,6 +541,39 @@ type MigrateRun struct {
 	JobID         *int64
 }
 
+type MisfitFile struct {
+	FileID      int64
+	ReasonsJson string
+	CheckedAt   int64
+	AskedAt     int64
+	Kept        int64
+	SearchedAt  int64
+	SearchNote  string
+}
+
+type MusicInbox struct {
+	ID           int64
+	RootFolderID int64
+	UnitKey      string
+	Path         string
+	Name         string
+	Loose        int64
+	Files        int64
+	Size         int64
+	Stamp        string
+	State        string
+	Note         string
+	Artist       string
+	Album        string
+	Year         int64
+	FoundFrom    string
+	GuessesJson  string
+	PlanJson     string
+	FoundAt      int64
+	SeenAt       int64
+	LookedAt     int64
+}
+
 type MusicQualityDefinition struct {
 	QualityID     int64
 	Title         string
@@ -654,6 +697,22 @@ type RemotePathMapping struct {
 	Host       string
 	RemotePath string
 	LocalPath  string
+}
+
+type RenumberHeld struct {
+	EpisodeID int64
+	SeriesID  int64
+	Problem   string
+	At        int64
+}
+
+type RenumberedFile struct {
+	MediaFileID int64
+	MarkedAt    int64
+	NamedJson   string
+	RenamingTo  string
+	Problem     string
+	ProblemAt   int64
 }
 
 type Request struct {

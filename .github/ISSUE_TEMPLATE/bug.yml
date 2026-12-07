@@ -10,13 +10,13 @@ body:
 
         **Before you paste anything:** StayArrwhile hides API keys and passwords in its logs, but your own IP addresses, host names, folder paths, user names and email addresses are yours to remove. Replace them with something like `192.168.x.x`, `/media/…` or `me`.
 
-        A security problem? Please don't open an issue: see SECURITY.md.
+        A security problem? Please don't open an issue: see the security policy (the repository's Security tab).
   - type: input
     id: version
     attributes:
       label: Version
       description: System · About shows it.
-      placeholder: v0.4.4
+      placeholder: v0.4.5
     validations:
       required: true
   - type: dropdown

@@ -19,7 +19,7 @@ import { TopBar } from './TopBar'
 const dir = join(__dirname)
 
 describe('stories', () => {
-  // Every version 2 primitive has a story, as D2's do (design/f25/plan.md).
+  // Every version 2 primitive has a story, as D2's do (docs/design/f25/plan.md).
   const components = readdirSync(dir)
     .filter((f) => f.endsWith('.tsx') && !f.includes('.stories.') && !f.includes('.test.'))
     .map((f) => f.replace('.tsx', ''))

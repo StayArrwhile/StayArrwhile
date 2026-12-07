@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { ensureUser, login, openPalette, signInAs } from './helpers'
 
-// v0.3.3 (design/f25/plan.md, its server work): ⌘K finds a setting by its
+// v0.3.3 (docs/design/f25/plan.md, its server work): ⌘K finds a setting by its
 // group's heading or its field's label and opens that group on its page.
 test('the palette finds a setting by its field or its group, and opens the group', async ({ page }) => {
   await login(page)

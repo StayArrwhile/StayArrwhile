@@ -27,7 +27,7 @@
 - **API contract:** `openapi.yaml` skeleton, codegen wired both ways.
 - **Web foundation**
   - Vite + React + TS strict + TanStack Router/Query.
-  - Tailwind with `design/tokens.css`.
+  - Tailwind with `docs/design/tokens.css`.
   - Self-hosted fonts.
 - **Primitives (each with stories)**
   - `Dial` (ticks, brass needle, spring animation, reduced-motion), `SegmentedProgress`, `StatusPill` (symbol + word)
@@ -40,7 +40,7 @@
 - **Setup wizard:** steps 1 (owner account), 5 (paths and naming: save only) and 6 (ready) working. Steps 2–4 are stubbed with "coming in phase N".
 - **General settings:** server, security, API key, scheduler table and interface options, all persisted.
 - **Empty library:** the D2Empty state.
-- **Seed:** `make seed` loads `design/fixtures.md` data (as JSON fixtures) for dev and stories.
+- **Seed:** `make seed` loads `docs/design/fixtures.md` data (as JSON fixtures) for dev and stories.
 
 ## Checklist
 - [x] `make docker && docker compose up` serves the app on :6262. The binary is under 60 MB and idles under 80 MB RAM.

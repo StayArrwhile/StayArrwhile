@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { axe, call, ensureUser, login, signInAs, worstContrast } from './helpers'
 
-// v0.3.0 · F25 phase 1 (design/f25/plan.md): Discover and the library as
+// v0.3.0 · F25 phase 1 (docs/design/f25/plan.md): Discover and the library as
 // rows. The preview card (350 ms rest, focus, Escape), the peek sheet on a
 // phone, a title opened over the row with its own address, the motion
 // system and its fallbacks, the Rows / Grid / Table views, and text on

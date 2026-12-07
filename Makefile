@@ -10,7 +10,7 @@ GOBIN       ?= $(shell $(GO) env GOPATH)/bin
 # tag: a pre-release for real-world testing (1.0 comes after that). Builds
 # report the tag, or `git describe` after it (v0.2.6-3-g1a2b3c4); before any
 # tag exists, RELEASE (with -dirty for uncommitted changes).
-RELEASE     := v0.4.4
+RELEASE     := v0.4.5
 VERSION     ?= $(shell git describe --tags --match 'v[0-9]*' --dirty 2>/dev/null || echo $(RELEASE)$(git diff --quiet HEAD -- 2>/dev/null || echo -dirty))
 COMMIT      ?= $(shell git rev-parse --short HEAD 2>/dev/null || echo none)
 # The image's apk upgrade runs again on every build (deploy/Dockerfile).
@@ -30,7 +30,7 @@ AIR_VERSION          ?= v1.67.4
 GOVULNCHECK_VERSION  ?= v1.10.0
 OSV_SCANNER_VERSION  ?= v2.7.1
 
-.PHONY: help hooks test-tools ci preflight security security-tools media stress tools web-deps dev dev-api dev-web test test-go test-web e2e lint lint-go lint-web gen gen-check build docker docker-multi soak seed clean
+.PHONY: help hooks test-tools ci preflight security security-tools media stress tools web-deps dev dev-api dev-web test test-go test-web e2e lint lint-go lint-web lint-docs gen gen-check build docker docker-multi soak seed clean
 
 help: ## List targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*## "}{printf "  %-10s %s\n", $$1, $$2}'
@@ -61,7 +61,7 @@ dev: hooks ## Go API with live reload + Vite dev server (proxies /api)
 
 dev-api:
 	STAYARR_DEV=1 STAYARR_CONFIG=$(DEV_CONFIG) STAYARR_MEDIA=$(DEV_CONFIG)/media STAYARR_BIND=127.0.0.1 \
-		$(GOBIN)/air -c .air.toml
+		$(GOBIN)/air -c tools/.air.toml
 
 dev-web:
 	cd web && $(NPM) run dev
@@ -83,7 +83,7 @@ e2e: build ## Playwright: setup flow, axe-core on every route, phone layout
 preflight: ## Minutes, before a release rehearsal: gen-check, lint, unit tests, browser specs for what changed (v0.4.0)
 	node tools/preflight.mjs $(PREFLIGHT_ARGS)
 
-lint: lint-go lint-web ## golangci-lint + eslint + tsc --noEmit + prettier --check (v0.2.6)
+lint: lint-go lint-web lint-docs ## golangci-lint + eslint + tsc --noEmit + prettier --check + the docs' links, anchors and pictures
 
 lint-go:
 	$(GOBIN)/golangci-lint run ./...
@@ -91,8 +91,11 @@ lint-go:
 lint-web:
 	cd web && $(NPM) run lint
 
+lint-docs:
+	node tools/ci/docs-check.mjs
+
 gen: ## sqlc + OpenAPI → Go server types and TS client
-	$(GOBIN)/sqlc generate
+	$(GOBIN)/sqlc generate -f internal/db/sqlc.yaml
 	$(GOBIN)/oapi-codegen -config internal/api/oapi-codegen.yaml internal/api/openapi.yaml
 	cd web && $(NPM) run gen
 	gofmt -w internal/db/gen internal/api/gen
@@ -127,7 +130,7 @@ docker-multi: ## Build the image for linux/amd64 and linux/arm64 (buildx; nothin
 soak: ## Start the 7-day soak against the fakes (deploy/soak; see docs/phases/phase-9-polish.md)
 	SOAK_IMAGE=$(IMAGE) docker compose -f deploy/soak/docker-compose.yml -p stayarr-soak up -d
 
-seed: ## Load design/fixtures data into the dev DB (SEED_OWNER_PASSWORD creates owner "owner")
+seed: ## Load docs/design/fixtures data into the dev DB (SEED_OWNER_PASSWORD creates owner "owner")
 	STAYARR_DEV=1 STAYARR_CONFIG=$(DEV_CONFIG) STAYARR_MEDIA=$(DEV_CONFIG)/media \
 		$(GO) run ./cmd/stayarrwhile seed --fixtures testdata/fixtures/fixtures.json
 

@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 774" width="920" height="774" role="img" aria-labelledby="t d">
+<title id="t">Also aboard</title>
+<desc id="d">Ten more things on board. Storm warnings: Coming up shows the next 7 days, with warnings before trouble arrives (4K on day one, packs while a season airs, a disk running out, no indexer for a kind of download), each with a one-click fix. The harbour board: every title takes the same route, Asked, Searched, Chosen, At sea, Unloaded, Subtitled, Docked, on one card that looks the same everywhere. Decisions in plain words: a manual search shows every release's verdict, and the reasons for each one turned down, written out in full. Requests for the household: Discover, one-click asks, Me too, approvals, quotas and kids accounts; members sign in with Plex or Jellyfin. 559 indexer sites: Newznab, Torznab and Cardigann built in, with health, limits, back-off and FlareSolverr, served as feeds to other apps too. Subtitles that line up: from OpenSubtitles.com, scored, then synced to the audio, only for languages you don't understand. Music, track by track: MusicBrainz and the Cover Art Archive; anything under 80% sure waits for you, with the tracks side by side. Backups: scheduled, before every upgrade, and off-site to a second folder. Made for everyone: keyboard first, visible focus, 4.5:1 contrast, reduced motion respected, 44 px targets on a phone, and every status with a symbol and a word as well as a colour. Built to be trusted: no telemetry; every release signed, with a security report, SBOMs and vulnerability, secrets and ZAP scans.</desc>
+<rect x="0.5" y="0.5" width="919" height="773" rx="14" fill="#0a0f0e" stroke="#26332d"/>
+<g font-family="'Instrument Sans','Segoe UI',system-ui,-apple-system,'Helvetica Neue',Arial,sans-serif">
+<g font-size="14" letter-spacing="0.3" fill="#8c9a90"><text x="54" y="48">on board</text><text x="270" y="48">in short</text></g>
+<path d="M36 68.5H884" stroke="#3a4a42"/>
+<g stroke="#26332d"><path d="M36 156.5H884M36 222.5H884M36 288.5H884M36 354.5H884M36 420.5H884M36 486.5H884M36 552.5H884M36 598.5H884M36 686.5H884"/></g>
+<g font-size="13" fill="#e8b04b">
+<text x="36" y="95">●</text><text x="36" y="183">●</text><text x="36" y="249">●</text><text x="36" y="315">●</text><text x="36" y="381">●</text><text x="36" y="447">●</text><text x="36" y="513">●</text><text x="36" y="580">●</text><text x="36" y="625">●</text><text x="36" y="713">●</text>
+</g>
+<g font-size="15" font-weight="600" fill="#ece7da">
+<text x="54" y="96">Storm warnings</text>
+<text x="54" y="184">The harbour board</text>
+<text x="54" y="250">Decisions in</text><text x="54" y="272">plain words</text>
+<text x="54" y="316">Requests for</text><text x="54" y="338">the household</text>
+<text x="54" y="382">559 indexer sites</text>
+<text x="54" y="448">Subtitles that</text><text x="54" y="470">line up</text>
+<text x="54" y="514">Music, track</text><text x="54" y="536">by track</text>
+<text x="54" y="581">Backups</text>
+<text x="54" y="626">Made for everyone</text>
+<text x="54" y="714">Built to be trusted</text>
+</g>
+<g font-size="15" fill="#b9c2b8">
+<text x="270" y="96">Coming up shows the next 7 days, with warnings before trouble arrives:</text><text x="270" y="118">4K on day one, packs while a season airs, a disk running out, no indexer</text><text x="270" y="140">for a kind of download. Each with a one-click fix.</text>
+<text x="270" y="184">Every title takes the same route, <tspan fill="#ece7da" font-weight="600">Asked</tspan> <tspan fill="#e8b04b">→</tspan> <tspan fill="#ece7da" font-weight="600">Searched</tspan> <tspan fill="#e8b04b">→</tspan> <tspan fill="#ece7da" font-weight="600">Chosen</tspan> <tspan fill="#e8b04b">→</tspan> <tspan fill="#ece7da" font-weight="600">At sea</tspan> <tspan fill="#e8b04b">→</tspan></text><text x="270" y="206"><tspan fill="#ece7da" font-weight="600">Unloaded</tspan> <tspan fill="#e8b04b">→</tspan> <tspan fill="#ece7da" font-weight="600">Subtitled</tspan> <tspan fill="#e8b04b">→</tspan> <tspan fill="#ece7da" font-weight="600">Docked</tspan>, on one card that looks the same everywhere.</text>
+<text x="270" y="250">A manual search shows every release's verdict, and the reasons for each one</text><text x="270" y="272">turned down, written out in full.</text>
+<text x="270" y="316">Discover, one-click asks, <tspan fill="#ece7da" font-weight="600">Me too</tspan>, approvals, quotas and kids accounts.</text><text x="270" y="338">Members sign in with Plex or Jellyfin.</text>
+<text x="270" y="382">Newznab, Torznab and Cardigann built in, with health, limits, back-off and</text><text x="270" y="404">FlareSolverr. Served as feeds to other apps too.</text>
+<text x="270" y="448">From OpenSubtitles.com, scored, then synced to the audio.</text><text x="270" y="470">Only for languages you don't understand.</text>
+<text x="270" y="514">MusicBrainz and the Cover Art Archive. Anything under 80% sure waits for you,</text><text x="270" y="536">with the tracks side by side.</text>
+<text x="270" y="581">Scheduled, before every upgrade, and off-site to a second folder.</text>
+<text x="270" y="626">Keyboard first, visible focus, 4.5:1 contrast, reduced motion respected,</text><text x="270" y="648">44 px targets on a phone, and every status with a symbol and a word</text><text x="270" y="670">as well as a colour.</text>
+<text x="270" y="714"><tspan fill="#ece7da" font-weight="600">No telemetry.</tspan> Every release signed, with a security report, SBOMs and</text><text x="270" y="736">vulnerability, secrets and ZAP scans.</text>
+</g>
+</g>
+</svg>

@@ -3,6 +3,7 @@
 package app
 
 import (
+	"cmp"
 	"context"
 	"crypto/x509"
 	"errors"
@@ -40,6 +41,7 @@ import (
 	"github.com/stayarrwhile/stayarrwhile/internal/forecast"
 	"github.com/stayarrwhile/stayarrwhile/internal/health"
 	"github.com/stayarrwhile/stayarrwhile/internal/importer"
+	"github.com/stayarrwhile/stayarrwhile/internal/inbox"
 	"github.com/stayarrwhile/stayarrwhile/internal/indexers"
 	"github.com/stayarrwhile/stayarrwhile/internal/itemlock"
 	"github.com/stayarrwhile/stayarrwhile/internal/jobs"
@@ -74,10 +76,12 @@ type Options struct {
 	SelfTestStep    time.Duration // 0 = default
 	Heartbeat       time.Duration // SSE heartbeat; 0 = default
 	// Phase 2 test hooks.
-	TMDBBaseURL  string
-	ImageBaseURL string
-	FreeSpace    func(path string) (int64, error)
-	Link         func(oldname, newname string) error
+	TMDBBaseURL string
+	// IndexerDefinitions overrides the config's folder of shipped indexer definitions.
+	IndexerDefinitions string
+	ImageBaseURL       string
+	FreeSpace          func(path string) (int64, error)
+	Link               func(oldname, newname string) error
 	// Rename replaces the importer's rename (tests make it fail).
 	Rename func(oldpath, newpath string) error
 	// HostPaths replaces the configured host path names (v0.1.3 tests).
@@ -188,6 +192,7 @@ type App struct {
 	Bulk *bulk.Service
 	// Found is "Found on disk" (item 97, v0.4.1).
 	Found   *found.Service
+	Inbox   *inbox.Service // the music inbox (its mode is a setting, Off by default)
 	Updates *update.Checker
 	Sampler *system.Sampler
 	// Folders checks root folders and the bin, writing test files only when
@@ -333,6 +338,7 @@ func Build(ctx context.Context, cfg config.Config, o Options) (*App, error) {
 	a.Indexers = indexers.New(a.DB, a.Secrets, a.Clock, a.Bus, a.Log)
 	a.Indexers.Settings = a.Settings
 	a.Indexers.DefinitionsDir = filepath.Join(cfg.ConfigDir, "definitions")
+	a.Indexers.BundledDir = indexerDefinitions(cmp.Or(o.IndexerDefinitions, cfg.IndexerDefinitions))
 	a.Downloads = downloads.New(a.DB, a.Secrets, a.Clock, a.Bus, a.Log, a.Jobs)
 	a.Downloads.HostPaths = hostPaths
 	a.Downloads.FetchRelease = a.Indexers.Fetch
@@ -367,11 +373,17 @@ func Build(ctx context.Context, cfg config.Config, o Options) (*App, error) {
 	}
 	a.Importer = &importer.Importer{DB: a.DB, Clock: a.Clock, Settings: a.Settings, Films: a.Films, Series: a.Series, Profiles: a.Profiles,
 		Downloads: a.Downloads, Bus: a.Bus, Log: a.Log, FreeSpace: freeSpace, Link: o.Link, Rename: o.Rename, Items: a.Items}
+	// Episode files TMDB renumbered take their new names after a refresh.
+	a.Series.RenameRenumbered = func(ctx context.Context, id int64) {
+		if _, err := a.Importer.RenameRenumbered(ctx, id); err != nil {
+			a.Log.Warn("rename the episode files TMDB renumbered", "series_id", id, "err", err)
+		}
+	}
 	a.buildMusic()
 	a.Forecast = &forecast.Service{DB: a.DB, Clock: a.Clock, Series: a.Series, Films: a.Films, Profiles: a.Profiles,
 		Indexers: a.Indexers, Bus: a.Bus, Log: a.Log, Zone: o.Zone, Settings: a.Settings, FreeSpace: freeSpace}
 	a.Forecast.Register(a.Jobs)
-	(&acquire.Jobs{S: a.Acquire, Importer: a.Importer, Settings: a.Settings, Bus: a.Bus, AfterRefresh: a.evaluateStorms,
+	(&acquire.Jobs{S: a.Acquire, Importer: a.Importer, Settings: a.Settings, Bus: a.Bus, AfterRefresh: a.evaluateStorms, Refreshed: a.refreshed,
 		FoundOnDisk: a.foundScan}).Register(a.Jobs)
 	a.Migrate = &migrate.Service{DB: a.DB, Secrets: a.Secrets, Settings: a.Settings, Profiles: a.Profiles, Jobs: a.Jobs,
 		Bus: a.Bus, Clock: a.Clock, Log: a.Log, Client: migrate.NewClient(30*time.Second, !o.UnguardedHTTP),
@@ -395,7 +407,9 @@ func Build(ctx context.Context, cfg config.Config, o Options) (*App, error) {
 	}
 	a.buildAutopilot()
 	a.buildBulk()
+	a.buildInbox()
 	a.buildHealth()
+	a.Health.Provide(a.renumberedChecks)
 	a.Updates = update.New(o.Version, a.Clock.Now)
 	a.restoreUpdateResult(ctx)
 	a.PosterColours = &postercolour.Service{DB: a.DB, Images: a.Images, Jobs: a.Jobs, Clock: a.Clock, Log: a.Log}
@@ -464,7 +478,7 @@ func Build(ctx context.Context, cfg config.Config, o Options) (*App, error) {
 		Backups: a.Backups, Health: a.Health, Updates: a.Updates, Sampler: a.Sampler, Logs: a.Logs,
 		Restart: a.RequestRestart, Restored: a.Restored,
 		Discover: a.Discover, PosterColours: a.PosterColours,
-		Folders: a.Folders, Autopilot: a.Autopilot, Bulk: a.Bulk, Found: a.Found,
+		Folders: a.Folders, Autopilot: a.Autopilot, Bulk: a.Bulk, Found: a.Found, Inbox: a.Inbox,
 	})
 	return a, nil
 }
@@ -479,10 +493,14 @@ func (a *App) StartWork(ctx context.Context) error {
 	} else if n > 0 {
 		a.Log.Info("resumed interrupted imports", "count", n)
 	}
+	// A music inbox filing or Undo a stop left part-way is put right
+	// before anything else runs, whatever the inbox's mode.
+	a.recoverInbox(ctx)
 	if err := a.Jobs.Start(ctx); err != nil {
 		return err
 	}
 	go a.Scheduler.Run(ctx)
+	a.Autopilot.StartSizeCheck(ctx)
 	go a.Downloads.Run(ctx)
 	go a.Autopilot.Run(ctx)
 	go a.Sampler.Run(ctx)
@@ -492,6 +510,7 @@ func (a *App) StartWork(ctx context.Context) error {
 		a.Log.Warn("queue the first health checks", "err", err)
 	}
 	go a.stormsOnChange(ctx)
+	go a.fitOnChange(ctx)
 	// Series an earlier import carried (before phase 4) come in now.
 	a.Migrate.QueueSeries(ctx)
 	// Artists it carried come in now (phase 8); their track lists follow
@@ -518,8 +537,12 @@ func (a *App) StartWork(ctx context.Context) error {
 // WaitWork blocks until job workers have stopped.
 func (a *App) WaitWork() { a.Jobs.Wait() }
 
-// Close releases the database and log file.
+// Close releases the database and log file, once any music inbox filing
+// under way has finished.
 func (a *App) Close() {
+	if a.Inbox != nil {
+		a.Inbox.Close()
+	}
 	if a.DB != nil {
 		_ = a.DB.Close()
 	}
@@ -539,7 +562,7 @@ func (a *App) Serve(ctx context.Context) error {
 		WriteTimeout:      60 * time.Second, // SSE clears its own deadline
 		IdleTimeout:       120 * time.Second,
 		ErrorLog:          slog.NewLogLogger(a.Log.Handler(), slog.LevelWarn),
-		BaseContext:       func(net.Listener) context.Context { return ctx },
+		BaseContext:       func(net.Listener) context.Context { return api.Lifetime(ctx) },
 	}
 	workCtx, stopWork := context.WithCancel(context.Background())
 	defer func() {

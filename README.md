@@ -1,18 +1,25 @@
 <p align="center">
-  <img src="assets/hero.png" width="80%" alt="StayArrwhile: a line-drawn sofa on a teal wave above the name in lowercase serif letters, with arr in brass italic and the i drawn as an anchor. Drop anchor. Stay a while.">
+  <img src="docs/assets/hero.png" width="80%" alt="StayArrwhile: a line-drawn sofa on a teal wave above the name in lowercase serif letters, with arr in brass italic and the i drawn as an anchor. Drop anchor. Stay a while.">
 </p>
 
 <p align="center"><b>The whole *arr fleet in one ship.</b> Films, series and music: found, fetched, subtitled, sorted.</p>
 
 <p align="center">
-  <a href="../../releases"><img alt="The latest release" src="https://img.shields.io/github/v/release/StayArrwhile/StayArrwhile?include_prereleases&label=release&color=e8b04b&labelColor=111815"></a>
-  <a href="../../actions/workflows/ci.yml"><img alt="Build: the CI workflow on main" src="https://github.com/StayArrwhile/StayArrwhile/actions/workflows/ci.yml/badge.svg?branch=main"></a>
+  <a href="https://hub.docker.com/r/stayarrwhile/stayarrwhile"><img alt="Docker image: the newest version on Docker Hub" src="https://img.shields.io/docker/v/stayarrwhile/stayarrwhile?sort=semver&logo=docker&logoColor=white&label=version&color=6fd6c8&labelColor=111815"></a>
+  <a href="https://hub.docker.com/r/stayarrwhile/stayarrwhile"><img alt="Docker Hub pulls: every download of the image, by people and machines alike" src="https://img.shields.io/docker/pulls/stayarrwhile/stayarrwhile?logo=docker&logoColor=white&label=pulls&color=6fd6c8&labelColor=111815"></a>
   <a href="LICENSE"><img alt="Licence: GPL-3.0" src="https://img.shields.io/badge/licence-GPL--3.0-6fd6c8?style=flat&labelColor=111815"></a>
   <a href="PRIVACY.md"><img alt="Telemetry: none. Read the privacy promises." src="https://img.shields.io/badge/telemetry-none-6fd6c8?style=flat&labelColor=111815"></a>
   <a href="#check-a-download"><img alt="Releases: signed. How to check a download." src="https://img.shields.io/badge/releases-signed-6fd6c8?style=flat&labelColor=111815"></a>
 </p>
 
 <p align="center">
+  <a href="../../actions/workflows/ci.yml"><img alt="Build: the CI workflow on main" src="https://github.com/StayArrwhile/StayArrwhile/actions/workflows/ci.yml/badge.svg?branch=main"></a>
+  <a href="https://www.bestpractices.dev/projects/17529"><img alt="OpenSSF Best Practices: the project's answers to the passing criteria" src="https://www.bestpractices.dev/projects/17529/badge"></a>
+  <a href="https://scorecard.dev/viewer/?uri=github.com/StayArrwhile/StayArrwhile"><img alt="OpenSSF Scorecard: how the project is run and protected, scored out of 10" src="https://api.scorecard.dev/projects/github.com/StayArrwhile/StayArrwhile/badge"></a>
+</p>
+
+<p align="center">
+  <a href="#quick-start"><b>Quick start</b></a> ·
   <a href="#built-in-not-bolted-on">Built in</a> ·
   <a href="#install"><b>Install</b></a> ·
   <a href="docs/start-here/README.md"><b>Start here</b></a> ·
@@ -22,13 +29,13 @@
   <a href="CONTRIBUTING.md">Contribute</a> ·
   <a href="ROADMAP.md">Roadmap</a> ·
   <a href="PRIVACY.md">Privacy</a> ·
-  <a href="SECURITY.md">Security</a>
+  <a href=".github/SECURITY.md">Security</a>
 </p>
 
 <p align="center">
   <picture>
-    <source media="(prefers-reduced-motion: reduce)" srcset="assets/showcase/home.webp">
-    <img src="assets/hero-reel.webp" width="100%" alt="A short tour of StayArrwhile: Home from its backdrop down to Needs you and the harbour board, Discover with a preview card and a row sliding along, Shōgun from its logo down to season 1 and its episodes, the Films grid, Daft Punk’s albums, Ctrl K finding Dune: Part Two, the VPN guard pausing and resuming downloads, a whole library’s quality profile change, and the app on three phones, each in turn scrolling down, up and down again, then approving a request, opening Breaking Bad’s preview and opening Dune: Part Two’s menu.">
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/assets/showcase/home.webp">
+    <img src="docs/assets/hero-reel.webp" width="100%" alt="A short tour of StayArrwhile: Home from its backdrop down to Needs you and the harbour board, Discover with a preview card and a row sliding along, Shōgun from its logo down to season 1 and its episodes, the Films grid, Daft Punk’s albums, Ctrl K finding Dune: Part Two, the VPN guard pausing and resuming downloads, a whole library’s quality profile change, and the app on three phones, each in turn scrolling down, up and down again, then approving a request, opening Breaking Bad’s preview and opening Dune: Part Two’s menu.">
   </picture>
 </p>
 <p align="center"><sub>A short compilation of some of StayArrwhile's screens and features.</sub></p>
@@ -59,14 +66,121 @@ These days, my part is mostly approving requests and watching things arrive.
 
 <br>
 
+## Quick start
+
+Run it with Docker Compose, on Linux, a NAS, Unraid or Docker Desktop. Pick the compose file for where your media lives, save it as `docker-compose.yml` in a folder of its own, and start it.
+
+> **Back up first:** it renames and moves files in your library, as Radarr and Sonarr do.
+
+### Media on this machine
+
+Change `/path/to/media` to the folder that holds your library and your finished downloads (on Windows, a folder such as `D:\Media`).
+
+```yaml
+services:
+  stayarrwhile:
+    image: stayarrwhile/stayarrwhile:latest
+    container_name: stayarrwhile
+    restart: unless-stopped
+    ports:
+      - "6262:6262"
+    environment:
+      TZ: Europe/London          # your time zone
+    volumes:
+      - config:/config           # settings, database and backups
+      - /path/to/media:/media    # your library and finished downloads
+    mem_limit: 512m
+
+volumes:
+  config:
+    name: stayarrwhile-config
+```
+
+One folder for both lets imports hardlink instead of copying. StayArrwhile runs as user `1000`, which must be able to write that folder.
+
+### Media on a NAS share
+
+Use this file for a share: Docker mounts it from the details below, so there's nothing to mount on the machine first, and it works on Docker Desktop too. Put your share's path in `device`.
+
+```yaml
+services:
+  stayarrwhile:
+    image: stayarrwhile/stayarrwhile:latest
+    container_name: stayarrwhile
+    restart: unless-stopped
+    ports:
+      - "6262:6262"
+    environment:
+      TZ: Europe/London          # your time zone
+    volumes:
+      - config:/config           # settings, database and backups
+      - media:/media             # your NAS share
+    mem_limit: 512m
+
+volumes:
+  config:
+    name: stayarrwhile-config
+  media:
+    driver: local
+    driver_opts:
+      type: cifs
+      device: //nas/share/Media  # the share that holds your Movies, TV and Music
+      o: "username=${NAS_USER},password=${NAS_PASSWORD},vers=3.0,uid=1000,gid=1000,file_mode=0664,dir_mode=0775"
+```
+
+Then save the share's login, the one File Explorer or Finder uses, beside it in a file called `.env`:
+
+```text
+NAS_USER=your-share-user
+NAS_PASSWORD=your-share-password
+```
+
+- **Keep `.env` to yourself:** it holds the password. A password with a comma in it won't work.
+- **On Windows,** the [installer](#on-windows) can do all of this for you, and keeps the password in Docker instead of a file.
+
+<sub>On Windows, save the files from Notepad as **All files**, so they don't end in `.txt`.</sub>
+
+### Start it
+
+In a terminal, in the folder with `docker-compose.yml`:
+
+```sh
+docker compose up -d
+```
+
+Then open **`http://localhost:6262`**, or `http://<your-server>:6262` from another machine. The setup wizard asks you to create your owner account, and [First run](#first-run) takes it from there.
+
+### Update
+
+```sh
+docker compose pull
+docker compose up -d
+```
+
+Your settings stay in the `stayarrwhile-config` volume, and StayArrwhile saves a "Before update" backup before any change to its database. To choose when you update, swap `latest` for a release's tag, such as `vX.Y.Z` from the [releases](../../releases).
+
+### Just trying it?
+
+One command, with your media on this machine:
+
+```sh
+docker run -d --name stayarrwhile --restart unless-stopped -p 6262:6262 -v stayarrwhile-config:/config -v /path/to/media:/media stayarrwhile/stayarrwhile:latest
+```
+
+It uses the same `stayarrwhile-config` volume, so you can move to Compose later and keep everything. To update it: `docker pull stayarrwhile/stayarrwhile:latest`, then `docker rm -f stayarrwhile` and the same command.
+
+Docker Desktop's own **Run** button keeps settings in a volume the next version won't use, so start it with this command instead.
+
+<br>
+
 ## Built in, not bolted on
 
 ### A download gets stuck. It's rescued, and you're told why.
 
 <p align="center">
   <picture>
-    <source media="(prefers-reduced-motion: reduce)" srcset="assets/clips/rescue-still.webp">
-    <img src="assets/clips/rescue.webp" width="100%" alt="Two cards in Activity's Needs you. The second says Furiosa: A Mad Max Saga (2024) is stuck: no seeders for 5 minutes, your rule is 5 minutes, with Rescue now and Keep waiting. The pointer presses Rescue now, the card goes, and the view moves down to the Autopilot list: Rescued, Furiosa: A Mad Max Saga (2024), no seeders for 5 min, by you, above Asked you for the same download.">
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/assets/clips/rescue-still.webp">
+    <img src="docs/assets/clips/rescue.webp" width="100%" alt="Two cards in Activity's Needs you. The second says Furiosa: A Mad Max Saga (2024) is stuck: no seeders for 5 minutes, your rule is 5 minutes, with Rescue now and Keep waiting. The pointer presses Rescue now, the card goes, and the view moves down to the Autopilot list: Rescued, Furiosa: A Mad Max Saga (2024), no seeders for 5 min, by you, above Asked you for the same download.">
   </picture>
 </p>
 
@@ -77,8 +191,8 @@ No seeders, no metadata, or crawling below your speed floor: it's removed, the r
 
 <p align="center">
   <picture>
-    <source media="(prefers-reduced-motion: reduce)" srcset="assets/clips/vpn-still.webp">
-    <img src="assets/clips/vpn.webp" width="100%" alt="Activity, At sea: Poor Things downloading at 60%, with Pause all. The VPN drops: the card turns to At sea, paused, and Pause all becomes Resume all. The VPN comes back and the download carries on. The view moves down to the Autopilot list: Resumed, VPN guard, the VPN is back, 37 torrents resumed, above Paused, VPN guard, the VPN is down: qBittorrent's interface wg0 is gone, 37 torrents paused.">
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/assets/clips/vpn-still.webp">
+    <img src="docs/assets/clips/vpn.webp" width="100%" alt="Activity, At sea: Poor Things downloading at 60%, with Pause all. The VPN drops: the card turns to At sea, paused, and Pause all becomes Resume all. The VPN comes back and the download carries on. The view moves down to the Autopilot list: Resumed, VPN guard, the VPN is back, 37 torrents resumed, above Paused, VPN guard, the VPN is down: qBittorrent's interface wg0 is gone, 37 torrents paused.">
   </picture>
 </p>
 
@@ -89,8 +203,8 @@ Nothing carries on over your own connection, and exactly the torrents it paused 
 
 <p align="center">
   <picture>
-    <source media="(prefers-reduced-motion: reduce)" srcset="assets/clips/found-still.webp">
-    <img src="assets/clips/found.webp" width="100%" alt="Found on disk: About Time (2013) is a sure match, with Add as About Time (2013), Match to and Ignore. The pointer presses Add, the view moves up to the note Added About Time (2013) from disk with a link, and the pointer follows it to the film's page: In your library, cutoff met.">
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/assets/clips/found-still.webp">
+    <img src="docs/assets/clips/found.webp" width="100%" alt="Found on disk: About Time (2013) is a sure match, with Add as About Time (2013), Match to and Ignore. The pointer presses Add, the view moves up to the note Added About Time (2013) from disk with a link, and the pointer follows it to the film's page: In your library, cutoff met.">
   </picture>
 </p>
 
@@ -100,8 +214,8 @@ Films, series and music in your folders but in no app are listed with a suggeste
 
 <p align="center">
   <picture>
-    <source media="(prefers-reduced-motion: reduce)" srcset="assets/clips/bulk-still.webp">
-    <img src="assets/clips/bulk.webp" width="100%" alt="Films as a table. The pointer presses Select, then Select all 29, then Quality profile. The dialog asks: Move 20 films from HD-1080p to UHD-2160p? and notes 9 already on UHD-2160p. The pointer presses Move 20 films, the Profile column changes to UHD-2160p, and a note offers Undo. The pointer presses Undo and every profile goes back to HD-1080p.">
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/assets/clips/bulk-still.webp">
+    <img src="docs/assets/clips/bulk.webp" width="100%" alt="Films as a table. The pointer presses Select, then Select all 29, then Quality profile. The dialog asks: Move 20 films from HD-1080p to UHD-2160p? and notes 9 already on UHD-2160p. The pointer presses Move 20 films, the Profile column changes to UHD-2160p, and a note offers Undo. The pointer presses Undo and every profile goes back to HD-1080p.">
   </picture>
 </p>
 
@@ -111,14 +225,21 @@ Pick titles one by one or all at once, then change their quality profile, monito
 
 <p align="center">
   <picture>
-    <source media="(prefers-reduced-motion: reduce)" srcset="assets/clips/ctrlk-still.webp">
-    <img src="assets/clips/ctrlk.webp" width="100%" alt="Ctrl K opens search over Home. With dune typed, it lists Dune and Dune: Part Two in the library, and series from TMDB that aren't, with a preview beside them. The pointer picks Dune: Part Two and its page opens.">
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/assets/clips/ctrlk-still.webp">
+    <img src="docs/assets/clips/ctrlk.webp" width="100%" alt="Ctrl K opens search over Home. With dune typed, it lists Dune and Dune: Part Two in the library, and series from TMDB that aren't, with a preview beside them. The pointer picks Dune: Part Two and its page opens.">
   </picture>
 </p>
 
 <kbd>Ctrl</kbd> <kbd>K</kbd> (<kbd>⌘</kbd> <kbd>K</kbd> on a Mac) finds anything in the library, adds what isn't, and goes to any page or setting.
 
 ### The whole autopilot
+
+<p align="center">
+  <img src="docs/assets/autopilot-jobs.svg" width="100%" alt="The autopilot's six jobs, what each does, and what you'd use without it: the same as the table below.">
+</p>
+
+<details>
+<summary>The same as a table</summary>
 
 | Job | What it does | Without it |
 |---|---|---|
@@ -129,6 +250,8 @@ Pick titles one by one or all at once, then change their quality profile, monito
 | **Lower the bar** | After the profile's wait with nothing good, settles one step lower, then upgrades when the wanted release turns up. | A second profile switched by hand, or qBitrr |
 | **Save disk space** | As a disk fills: smaller releases of the same quality first, then upgrades pause. | Watching the disk yourself |
 
+</details>
+
 <sub>The VPN guard's three settings are Off, Warn only and Pause automatically.</sub>
 
 **Coming next:** a music inbox that sorts what you drop in, download windows, a weekly report, clean-up by what's been watched, TRaSH Guides sync, following actors and lists, and your own "when this happens, do that" rules. [See the roadmap.](ROADMAP.md)
@@ -136,6 +259,15 @@ Pick titles one by one or all at once, then change their quality profile, monito
 <br>
 
 ## Also aboard
+
+<p align="center">
+  <img src="docs/assets/also-aboard.svg" width="100%" alt="Ten more things on board, each in short: the same as the table below.">
+</p>
+
+<sub>The privacy promises are in [PRIVACY.md](PRIVACY.md), and the release checks in [SECURITY.md](.github/SECURITY.md).</sub>
+
+<details>
+<summary>The same as a table</summary>
 
 | On board | In short |
 |---|---|
@@ -148,34 +280,36 @@ Pick titles one by one or all at once, then change their quality profile, monito
 | **Music, track by track** | MusicBrainz and the Cover Art Archive. Anything under 80% sure waits for you, with the tracks side by side. |
 | **Backups** | Scheduled, before every upgrade, and off-site to a second folder. |
 | **Made for everyone** | Keyboard first, visible focus, 4.5:1 contrast, reduced motion respected, 44 px targets on a phone, and every status with a symbol and a word as well as a colour. |
-| **Built to be trusted** | [No telemetry](PRIVACY.md). Every release signed, with a security report, SBOMs and vulnerability, secrets and ZAP scans ([SECURITY.md](SECURITY.md)). |
+| **Built to be trusted** | [No telemetry](PRIVACY.md). Every release signed, with a security report, SBOMs and vulnerability, secrets and ZAP scans ([SECURITY.md](.github/SECURITY.md)). |
+
+</details>
 
 <br>
 
 ## A look around
 
 <p align="center">
-  <img src="assets/showcase/discover.webp" width="100%" alt="Discover: All, Films and Series, then Trending this week and a row of recommendations, each poster with a corner badge that says where it stands: In library, At sea or Not here.">
+  <img src="docs/assets/showcase/discover.webp" width="100%" alt="Discover: All, Films and Series, then Trending this week and a row of recommendations, each poster with a corner badge that says where it stands: In library, At sea or Not here.">
 </p>
 <p align="center"><sub><b>Discover.</b> Every poster says where it stands: in the library, at sea, asked for, or not here.</sub></p>
 
 <p align="center">
-  <img src="assets/showcase/title.webp" width="100%" alt="Dune: Part Two's page: its logo over the backdrop, In your library with an upgrade wanted, year, certificate, running time and genres, Trailer, the Overview, Releases, Subtitles and History tabs, and Your copy.">
+  <img src="docs/assets/showcase/title.webp" width="100%" alt="Dune: Part Two's page: its logo over the backdrop, In your library with an upgrade wanted, year, certificate, running time and genres, Trailer, the Overview, Releases, Subtitles and History tabs, and Your copy.">
 </p>
 <p align="center"><sub><b>A title.</b> One page per film or series, with your copy in plain words.</sub></p>
 
 <p align="center">
-  <img src="assets/showcase/decision.webp" width="100%" alt="Interactive search for Dune: Part Two: each release with its indexer, size, age, seeders, quality and score, and under each rejected one the reason in words.">
+  <img src="docs/assets/showcase/decision.webp" width="100%" alt="Interactive search for Dune: Part Two: each release with its indexer, size, age, seeders, quality and score, and under each rejected one the reason in words.">
 </p>
 <p align="center"><sub><b>Why, not just what.</b> Each release's verdict, and its reasons.</sub></p>
 
 <p align="center">
-  <img src="assets/showcase/indexers.webp" width="100%" alt="The bridge · Indexers: the Example indexer, healthy, with its answers in the last 24 hours, and the search and FlareSolverr settings beside it.">
+  <img src="docs/assets/showcase/indexers.webp" width="100%" alt="The bridge · Indexers: the Example indexer, healthy, with its answers in the last 24 hours, and the search and FlareSolverr settings beside it.">
 </p>
 <p align="center"><sub><b>Indexers.</b> Health, limits and back-off for each one.</sub></p>
 
 <p align="center">
-  <img src="assets/showcase/phone.webp" width="100%" alt="Three phone screens side by side: Home, Discover and Dune: Part Two's page, each laid out for a 390-pixel-wide screen.">
+  <img src="docs/assets/showcase/phone.webp" width="100%" alt="Three phone screens side by side: Home, Discover and Dune: Part Two's page, each laid out for a 390-pixel-wide screen.">
 </p>
 <p align="center"><sub><b>On a phone.</b> The same app, laid out for a thumb.</sub></p>
 
@@ -184,6 +318,13 @@ Pick titles one by one or all at once, then change their quality profile, monito
 <br>
 
 ## Compared with the six-app stack
+
+<p align="center">
+  <img src="docs/assets/compare-six-app-stack.svg" width="100%" alt="The six-app stack against StayArrwhile, row by row: the same comparison as the table below.">
+</p>
+
+<details>
+<summary>The same comparison as a table</summary>
 
 | | The six-app stack | StayArrwhile |
 |---|---|---|
@@ -194,6 +335,8 @@ Pick titles one by one or all at once, then change their quality profile, monito
 | **Where a stuck download shows** | In whichever app grabbed it | On Home and in Activity · Needs you, with the fix |
 | **Indexers** | Prowlarr, synced out to each app | Built in, and served as feeds to other apps too |
 | **Requests** | A separate app | Built in |
+
+</details>
 
 <br>
 
@@ -237,8 +380,7 @@ Your phone apps, Recyclarr, Home Assistant and request tools keep working: StayA
 Honest limits for an alpha. Anything with a version is on [the roadmap](ROADMAP.md).
 
 - **Play anything.** By design: **Play** hands off to Plex or Jellyfin.
-- **A published image to pull, and ARM** (a Raspberry Pi, say). v0.4.5, on Docker Hub and GitHub's registry. Until then, use the release bundle (64-bit x86), or [build it yourself](#build-it-yourself).
-- **A weekly autopilot report, or download windows.** v0.4.6.
+- **A weekly autopilot report, or download windows.** v0.4.7.
 - **Clean up the library by what's been watched.** v0.5.0.
 - **Sync TRaSH Guides by itself.** v0.5.1. Recyclarr works today, through the Radarr v3 API.
 - **Import lists, or a Discord bot.** v0.6.0.
@@ -250,8 +392,8 @@ Honest limits for an alpha. Anything with a version is on [the roadmap](ROADMAP.
 
 StayArrwhile is meant to be the calm part of your setup, so new versions arrive at a steady pace rather than in bursts.
 
-- **Today:** at most one release a week, each reviewed, tested and signed before it's shared. Only an urgent fix (security, your data at risk, downloads broken) comes sooner.
-- **From v0.7.0, two tracks to choose from:**
+- **Until v1.0.0:** a release when it's ready, each reviewed, tested and signed before it's shared. An urgent fix (security, your data at risk, downloads broken) goes out as soon as it's fixed.
+- **From v1.0.0, two tracks to choose from:**
 
 | Track | For | How often |
 |---|---|---|
@@ -262,10 +404,19 @@ StayArrwhile is meant to be the calm part of your setup, so new versions arrive 
 
 ## Install
 
-About 15 minutes. At the end, StayArrwhile is open in your browser, asking you to create your account. [Start here](docs/start-here/README.md) then takes you to your first film in four more short pages.
+About 15 minutes with the Windows installer, less with the [Quick start](#quick-start). At the end, StayArrwhile is open in your browser, asking you to create your account. [Start here](docs/start-here/README.md) then takes you to your first film in four more short pages.
 
 > [!IMPORTANT]
 > **Back up first:** your library folders, and your \*arr apps' own backups if you're moving in. StayArrwhile renames and moves files, as Radarr and Sonarr do, and it's an alpha.
+
+### Which way?
+
+| Your setup | Use |
+|---|---|
+| Linux, a NAS, Unraid, or Docker Desktop with your media on the PC | The [Quick start](#quick-start): a compose file, or one command |
+| Windows, with your library on a NAS share | The [Windows installer](#on-windows) below: it asks for the share and keeps its password in Docker. The Quick start's [NAS compose file](#media-on-a-nas-share) works too |
+| No internet on the server | The release bundle, which can carry StayArrwhile inside: [its steps](docs/install.md#from-the-release-bundle) |
+| Your own build, from the source | [Build it yourself](#build-it-yourself) |
 
 ### Before you start
 
@@ -284,9 +435,9 @@ About 15 minutes. At the end, StayArrwhile is open in your browser, asking you t
 ### On Windows
 
 1. **Start Docker Desktop**, and wait until it says the engine is running.
-2. **Download** `stayarrwhile-v0.4.4-windows-amd64.zip` from the [latest release](../../releases) (under **Assets**). You can [check it](#check-a-download) first.
+2. **Download** `stayarrwhile-v0.4.5-windows-amd64.zip` from the [latest release](../../releases) (under **Assets**). You can [check it](#check-a-download) first.
 3. **Unzip it:** right-click the zip, choose **Extract All…**, then **Extract**.
-4. **Double-click `install.cmd`** in the new folder. It checks Docker and the download, then asks:
+4. **Double-click `install.cmd`** in the new folder. It checks Docker, downloads StayArrwhile, then asks:
 
    | It asks for | Type |
    |---|---|
@@ -300,36 +451,7 @@ About 15 minutes. At the end, StayArrwhile is open in your browser, asking you t
 
 **You'll see** the setup wizard's welcome page, asking you to create your owner account. That's it: carry on with [First run](#first-run).
 
-### On Linux, a NAS or another Docker host
-
-Copy the zip to your server, and open a terminal in the folder where it is.
-
-1. **Unzip it and load StayArrwhile into Docker:**
-   ```sh
-   unzip stayarrwhile-v0.4.4-windows-amd64.zip -d stayarrwhile
-   cd stayarrwhile
-   docker load -i stayarrwhile-v0.4.4-windows-amd64.tar.gz
-   ```
-2. **Make its settings file**, `.env`, and a folder for backups. Change `Europe/London` to your time zone:
-   ```sh
-   mkdir -p backups
-   cat > .env <<'EOF'
-   STAYARR_IMAGE=stayarrwhile:v0.4.4
-   STAYARR_BACKUPS_DIR=./backups
-   TZ=Europe/London
-   EOF
-   ```
-3. **Point it at your media.** Change `/srv/media` to the folder that holds your `Movies`, `TV` and `Music`:
-   ```sh
-   docker volume create --driver local --opt type=none --opt o=bind --opt device=/srv/media stayarrwhile-media
-   ```
-4. **Start it:**
-   ```sh
-   docker compose -p stayarrwhile --env-file .env up -d
-   ```
-5. **Check it's healthy.** Run `docker ps`: after about 30 seconds, StayArrwhile's line says `healthy`. Then open **`http://<your-server>:6262`** in a browser.
-
-**You'll see** the setup wizard's welcome page. StayArrwhile runs as user `1000`, so that user needs to be able to write your media folders and `backups` (`sudo chown 1000:1000 backups`).
+<sub>No internet on this PC? Take `stayarrwhile-v0.4.5-windows-amd64-offline.zip` instead (73 MB): it carries StayArrwhile inside, and downloads nothing. How the installer gets and checks StayArrwhile is on [Start here's install page](docs/start-here/1-install.md).</sub>
 
 ### First run
 
@@ -346,22 +468,34 @@ The setup wizard takes a few minutes. Only the first step is needed now; you can
 
 Add your TMDB key when it asks. Then press <kbd>Ctrl</kbd> <kbd>K</kbd>, type a film's title and press **Add**. [Start here](docs/start-here/README.md) walks through each of these, with what to do when something doesn't work.
 
-### If a step doesn't work
-
-| If you see | Try this |
-|---|---|
-| The installer says Docker isn't running | Open Docker Desktop, wait until it says the engine is running, then double-click `install.cmd` again. |
-| Nothing at `localhost:6262` | Give it 30 seconds; `docker ps` shows `healthy` when it's ready. If the port is taken, pick another with `install.cmd -Reconfigure` (Windows) or `STAYARR_HOST_PORT` in `.env`. |
-| "Docker could not open the share", or "Permission denied" | The share's user name or password is wrong: try them in File Explorer, then run `install.cmd -Reconfigure`. On a Docker host, let user `1000` write the media folders. |
-
-More in [If it doesn't work](#if-it-doesnt-work) below, and on [Start here's install page](docs/start-here/1-install.md).
-
 ### Upgrade
 
 Your settings, library and history stay as they are, and before any upgrade that touches the database, StayArrwhile saves a "Before update" backup.
 
-- **Windows:** unzip the new bundle and double-click its `install.cmd`. It sees the old install, asks nothing, loads the new version and restarts. To change your answers later, run `install.cmd -Reconfigure`.
-- **Docker host:** `docker load` the new image, copy the new `docker-compose.yml` over the old one, set `STAYARR_IMAGE` in `.env` to the new version, then `docker compose -p stayarrwhile --env-file .env up -d`.
+- **Windows installer:** unzip the new bundle and double-click its `install.cmd`. It sees the old install, asks nothing, gets the new version and restarts. To change your answers later, run `install.cmd -Reconfigure`.
+- **Compose:** `docker compose pull`, then `docker compose up -d`.
+- **One command:** `docker pull stayarrwhile/stayarrwhile:latest`, then `docker rm -f stayarrwhile` and the same `docker run`.
+- **The release bundle on a Docker host:** [its steps](docs/install.md#from-the-release-bundle).
+
+<br>
+
+## If it doesn't work
+
+**Start with the built-in check:** The bridge · System runs every health check (download clients, root folders and hardlinks, metadata, indexers, subtitles) and puts a fix link beside anything that isn't right. Anything that needs you now is also in Activity · Needs you.
+
+| What you see | Usually because | The fix |
+|---|---|---|
+| The installer says Docker isn't running | Docker Desktop hasn't finished starting | Open Docker Desktop, wait until it says the engine is running, then double-click `install.cmd` again |
+| The installer couldn't download the image | It says why | Check the PC is online (behind a proxy: Docker Desktop's Settings · Resources · Proxies), then double-click `install.cmd` again. Or use the offline zip, which downloads nothing |
+| "Docker could not open the share" | The share's user name or password is wrong | Try them in File Explorer, then run `install.cmd -Reconfigure`. With Compose, check `.env` |
+| Nothing on port 6262 | The container isn't healthy yet, or the port is taken | `docker ps` shows `healthy` about 30 s after the start. Change the port with `install.cmd -Reconfigure` on Windows, or the first `6262` under `ports:` in `docker-compose.yml` |
+| "Permission denied" when importing | StayArrwhile can't write your library | Windows: check the share's user name and password with `install.cmd -Reconfigure`. Docker host: let user `1000` write the library folders |
+| Imports copy instead of hardlink, and the disk fills twice | Downloads and the library are on different filesystems | Put both on one filesystem. System says "hardlinks OK" when they're right |
+| A download finishes but never imports | The client reports a path StayArrwhile can't see | Add a remote path mapping in The bridge · Connections; the screen suggests one |
+| An indexer says it's behind a browser challenge | The site checks for a real browser (Cloudflare) | Run [FlareSolverr](https://github.com/FlareSolverr/FlareSolverr), set its address in Indexers, and tick **Route through FlareSolverr** on that indexer |
+| A search finds nothing | Indexers resting after errors, or not asked | The search note names any indexer that didn't answer; Indexers shows each one's health, with **Try now** |
+| No posters or no Discover rows | No TMDB key, or a wrong one | The bridge · General · Metadata. The key is checked when you save it |
+| Subtitles never arrive | No subtitle provider | Add OpenSubtitles.com in The bridge · Connections |
 
 ### Forgot the owner password?
 
@@ -372,23 +506,6 @@ docker exec -it stayarrwhile stayarrwhile reset-owner
 ```
 
 It prints a new password once. Sign in with it, then choose your own under Account. Household members who forget theirs ask the owner, who resets them in The bridge · People.
-
-<br>
-
-## If it doesn't work
-
-**Start with the built-in check:** The bridge · System runs every health check (download clients, root folders and hardlinks, metadata, indexers, subtitles) and puts a fix link beside anything that isn't right. Anything that needs you now is also in Activity · Needs you.
-
-| What you see | Usually because | The fix |
-|---|---|---|
-| Nothing on port 6262 | The container isn't healthy yet, or the port is taken | `docker ps` shows `healthy` about 30 s after the start. Change the port with `install.cmd -Reconfigure` on Windows, or `STAYARR_HOST_PORT` in `.env` |
-| "Permission denied" when importing | StayArrwhile can't write your library | Windows: check the share's user name and password with `install.cmd -Reconfigure`. Docker host: let user `1000` write the library folders |
-| Imports copy instead of hardlink, and the disk fills twice | Downloads and the library are on different filesystems | Put both on one filesystem. System says "hardlinks OK" when they're right |
-| A download finishes but never imports | The client reports a path StayArrwhile can't see | Add a remote path mapping in The bridge · Connections; the screen suggests one |
-| An indexer says it's behind a browser challenge | The site checks for a real browser (Cloudflare) | Run [FlareSolverr](https://github.com/FlareSolverr/FlareSolverr), set its address in Indexers, and tick **Route through FlareSolverr** on that indexer |
-| A search finds nothing | Indexers resting after errors, or not asked | The search note names any indexer that didn't answer; Indexers shows each one's health, with **Try now** |
-| No posters or no Discover rows | No TMDB key, or a wrong one | The bridge · General · Metadata. The key is checked when you save it |
-| Subtitles never arrive | No subtitle provider | Add OpenSubtitles.com in The bridge · Connections |
 
 Still stuck? [Open an issue](#found-a-bug).
 
@@ -435,7 +552,7 @@ The database, <code>secret.key</code>, logs and the artwork cache are in the Doc
 <details>
 <summary><b>How big is it?</b></summary>
 <br>
-A 73 MB download (the v0.4.4 image, compressed), 264 MB unpacked with ffmpeg, ffprobe and alass inside, and about 24 MiB of memory at rest. Measured on 4 Dec 2026 on a Windows 11 PC with Docker Desktop; your library's size changes the memory figure.
+A 73.4 MB download (the v0.4.5 image, compressed), 267 MB unpacked with ffmpeg, ffprobe and alass inside, and about 18 MiB of memory at rest. Measured on 7 Dec 2026 on GitHub's runner (linux/amd64); your library's size changes the memory figure.
 </details>
 
 <details>
@@ -448,22 +565,30 @@ Yes. The code is here: see <a href="#build-it-yourself">Build it yourself</a>.
 
 ## Check a download
 
-Each release has a `SHA256SUMS` file covering the zip, the security report, the SBOMs and the image digest, and a signature for it (`.sigstore.json`), made with the key in this repo: [`cosign.pub`](cosign.pub). The signing is offline, so there's no public log to check against; `--insecure-ignore-tlog` says just that.
+Each release has a `SHA256SUMS` file covering both zips, the security report, the SBOMs and the image digest, and a signature for it (`.sigstore.json`), made with the key in this repo: [`cosign.pub`](deploy/cosign.pub). The signing is offline, so there's no public log to check against; `--insecure-ignore-tlog` says just that.
 
 Put the files you downloaded and `cosign.pub` in one folder, then:
 
 ```sh
 # 1. The checksums file is signed by StayArrwhile's key
 cosign verify-blob --key cosign.pub \
-  --bundle stayarrwhile-v0.4.4-windows-amd64-SHA256SUMS.txt.sigstore.json \
+  --bundle stayarrwhile-v0.4.5-windows-amd64-SHA256SUMS.txt.sigstore.json \
   --insecure-ignore-tlog=true \
-  stayarrwhile-v0.4.4-windows-amd64-SHA256SUMS.txt
+  stayarrwhile-v0.4.5-windows-amd64-SHA256SUMS.txt
 
 # 2. Your files match it (--ignore-missing skips files you didn't download)
-sha256sum -c --ignore-missing stayarrwhile-v0.4.4-windows-amd64-SHA256SUMS.txt
+sha256sum -c --ignore-missing stayarrwhile-v0.4.5-windows-amd64-SHA256SUMS.txt
 ```
 
-You want `Verified OK`, then `OK` beside each file. On Windows, Git Bash has `sha256sum`; or compare `Get-FileHash .\stayarrwhile-v0.4.4-windows-amd64.zip` with the zip's line in the file. The Windows installer also checks the image file inside the zip before loading it.
+You want `Verified OK`, then `OK` beside each file. On Windows, Git Bash has `sha256sum`; or compare `Get-FileHash .\stayarrwhile-v0.4.5-windows-amd64.zip` with the zip's line in the file. The Windows installer also checks the image: one it downloads against the release's exact digest, and the offline zip's image file against its checksum before loading it.
+
+The images on Docker Hub and GitHub's registry are signed too, keyless, by this repository's Images workflow:
+
+```sh
+cosign verify docker.io/stayarrwhile/stayarrwhile:v0.4.5 \
+  --certificate-identity-regexp '^https://github\.com/StayArrwhile/StayArrwhile/\.github/workflows/images\.yml@refs/(heads/main|tags/v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z][0-9A-Za-z.-]*)?)$' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com
+```
 
 <br>
 
@@ -524,24 +649,19 @@ Everything the web app does goes through the same REST API, under `/api/v1`, des
 
 ## Contributing
 
-> [!NOTE]
-> **Quiet waters until 5 January 2027.** StayArrwhile hasn't been announced yet, so for now only invited testers can open issues, comment or send pull requests. Everyone is welcome to read the code, install it and try it. This lifts on 5 January 2027, or sooner, when it's announced.
-
 Bug reports, ideas and pull requests are all welcome. For anything bigger than a fix, open an issue first so we can agree on the shape before you build it. [CONTRIBUTING.md](CONTRIBUTING.md) has the details: how to set up, the commit standard (`area: what changed`), what a pull request needs to pass, and the design and accessibility rules every screen follows.
 
 <br>
 
 ## Licence
 
-StayArrwhile is free software under the [GNU General Public License v3.0 or later](LICENSE), the same licence as Radarr, Sonarr, Lidarr, Prowlarr and Bazarr. Everything the release bundle ships, with its licence, is in [THIRD-PARTY.md](THIRD-PARTY.md).
+StayArrwhile is free software under the [GNU General Public License v3.0 or later](LICENSE), the same licence as Radarr, Sonarr, Lidarr, Prowlarr and Bazarr. Everything the release bundle ships, with its licence, is in [THIRD-PARTY.md](docs/THIRD-PARTY.md).
 
 <br>
 
 ## Found a bug?
 
 [Open an issue](../../issues/new/choose) with the **Bug report** form. Ideas are welcome too, with the **Idea** form.
-
-Until 5 January 2027, only invited testers can open one: see [Quiet waters](#contributing).
 
 The most useful things to include:
 - the version (System · About) and how you installed it;
@@ -552,14 +672,14 @@ The most useful things to include:
 > [!IMPORTANT]
 > **Tidy your logs and screenshots first.** StayArrwhile already hides API keys and passwords in its logs, but your **IP addresses, host names, folder paths, user names and email addresses** are yours to remove. Replace them with something like `192.168.x.x`, `/media/…` or `me`.
 
-Security problems are different: please don't open an issue. [SECURITY.md](SECURITY.md) says how to report one privately, and what happens next.
+Security problems are different: please don't open an issue. [SECURITY.md](.github/SECURITY.md) says how to report one privately, and what happens next.
 
 <br>
 
 <p align="center">
-  <img src="assets/hero.png" width="360" alt="StayArrwhile. Drop anchor. Stay a while.">
+  <img src="docs/assets/hero.png" width="360" alt="StayArrwhile. Drop anchor. Stay a while.">
   <br>
-  <sub>StayArrwhile is <a href="LICENSE">GPL-3.0-or-later</a>. Credits and licences of everything the bundle ships: <a href="THIRD-PARTY.md">THIRD-PARTY.md</a>.</sub>
+  <sub>StayArrwhile is <a href="LICENSE">GPL-3.0-or-later</a>. Credits and licences of everything the bundle ships: <a href="docs/THIRD-PARTY.md">THIRD-PARTY.md</a>.</sub>
   <br>
   <sub>Claude was used to assist in the development process, as an observer and check agent.</sub>
   <br>

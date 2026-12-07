@@ -412,8 +412,11 @@ func (e AskResultState) Valid() bool {
 const (
 	AutopilotCardAreaDisk      AutopilotCardArea = "disk"
 	AutopilotCardAreaFallback  AutopilotCardArea = "fallback"
+	AutopilotCardAreaFit       AutopilotCardArea = "fit"
 	AutopilotCardAreaImports   AutopilotCardArea = "imports"
 	AutopilotCardAreaLeftovers AutopilotCardArea = "leftovers"
+	AutopilotCardAreaNotice    AutopilotCardArea = "notice"
+	AutopilotCardAreaSize      AutopilotCardArea = "size"
 	AutopilotCardAreaStalled   AutopilotCardArea = "stalled"
 	AutopilotCardAreaSubtitles AutopilotCardArea = "subtitles"
 	AutopilotCardAreaVpn       AutopilotCardArea = "vpn"
@@ -426,9 +429,15 @@ func (e AutopilotCardArea) Valid() bool {
 		return true
 	case AutopilotCardAreaFallback:
 		return true
+	case AutopilotCardAreaFit:
+		return true
 	case AutopilotCardAreaImports:
 		return true
 	case AutopilotCardAreaLeftovers:
+		return true
+	case AutopilotCardAreaNotice:
+		return true
+	case AutopilotCardAreaSize:
 		return true
 	case AutopilotCardAreaStalled:
 		return true
@@ -453,6 +462,7 @@ const (
 	AutopilotEntryActionPaused    AutopilotEntryAction = "paused"
 	AutopilotEntryActionRaised    AutopilotEntryAction = "raised"
 	AutopilotEntryActionRecovered AutopilotEntryAction = "recovered"
+	AutopilotEntryActionRefused   AutopilotEntryAction = "refused"
 	AutopilotEntryActionRescued   AutopilotEntryAction = "rescued"
 	AutopilotEntryActionResolved  AutopilotEntryAction = "resolved"
 	AutopilotEntryActionResumed   AutopilotEntryAction = "resumed"
@@ -485,6 +495,8 @@ func (e AutopilotEntryAction) Valid() bool {
 		return true
 	case AutopilotEntryActionRecovered:
 		return true
+	case AutopilotEntryActionRefused:
+		return true
 	case AutopilotEntryActionRescued:
 		return true
 	case AutopilotEntryActionResolved:
@@ -508,8 +520,10 @@ func (e AutopilotEntryAction) Valid() bool {
 const (
 	AutopilotEntryAreaDisk      AutopilotEntryArea = "disk"
 	AutopilotEntryAreaFallback  AutopilotEntryArea = "fallback"
+	AutopilotEntryAreaFit       AutopilotEntryArea = "fit"
 	AutopilotEntryAreaImports   AutopilotEntryArea = "imports"
 	AutopilotEntryAreaLeftovers AutopilotEntryArea = "leftovers"
+	AutopilotEntryAreaSize      AutopilotEntryArea = "size"
 	AutopilotEntryAreaStalled   AutopilotEntryArea = "stalled"
 	AutopilotEntryAreaSubtitles AutopilotEntryArea = "subtitles"
 	AutopilotEntryAreaVpn       AutopilotEntryArea = "vpn"
@@ -522,9 +536,13 @@ func (e AutopilotEntryArea) Valid() bool {
 		return true
 	case AutopilotEntryAreaFallback:
 		return true
+	case AutopilotEntryAreaFit:
+		return true
 	case AutopilotEntryAreaImports:
 		return true
 	case AutopilotEntryAreaLeftovers:
+		return true
+	case AutopilotEntryAreaSize:
 		return true
 	case AutopilotEntryAreaStalled:
 		return true
@@ -600,6 +618,24 @@ func (e AutopilotSettingsFallbackMode) Valid() bool {
 	}
 }
 
+// Defines values for AutopilotSettingsFitMode.
+const (
+	AutopilotSettingsFitModeAsk AutopilotSettingsFitMode = "ask"
+	AutopilotSettingsFitModeOff AutopilotSettingsFitMode = "off"
+)
+
+// Valid indicates whether the value is a known member of the AutopilotSettingsFitMode enum.
+func (e AutopilotSettingsFitMode) Valid() bool {
+	switch e {
+	case AutopilotSettingsFitModeAsk:
+		return true
+	case AutopilotSettingsFitModeOff:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for AutopilotSettingsImportsMode.
 const (
 	AutopilotSettingsImportsModeAsk  AutopilotSettingsImportsMode = "ask"
@@ -636,6 +672,27 @@ func (e AutopilotSettingsLeftoversMode) Valid() bool {
 	case AutopilotSettingsLeftoversModeAuto:
 		return true
 	case AutopilotSettingsLeftoversModeOff:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AutopilotSettingsSizeMode.
+const (
+	AutopilotSettingsSizeModeAsk  AutopilotSettingsSizeMode = "ask"
+	AutopilotSettingsSizeModeAuto AutopilotSettingsSizeMode = "auto"
+	AutopilotSettingsSizeModeOff  AutopilotSettingsSizeMode = "off"
+)
+
+// Valid indicates whether the value is a known member of the AutopilotSettingsSizeMode enum.
+func (e AutopilotSettingsSizeMode) Valid() bool {
+	switch e {
+	case AutopilotSettingsSizeModeAsk:
+		return true
+	case AutopilotSettingsSizeModeAuto:
+		return true
+	case AutopilotSettingsSizeModeOff:
 		return true
 	default:
 		return false
@@ -795,6 +852,21 @@ func (e BulkChangeSubtitleMode) Valid() bool {
 	case BulkChangeSubtitleModeNone:
 		return true
 	case BulkChangeSubtitleModeProfile:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for BulkInputFilterFit.
+const (
+	BulkInputFilterFitMisfit BulkInputFilterFit = "misfit"
+)
+
+// Valid indicates whether the value is a known member of the BulkInputFilterFit enum.
+func (e BulkInputFilterFit) Valid() bool {
+	switch e {
+	case BulkInputFilterFitMisfit:
 		return true
 	default:
 		return false
@@ -1383,6 +1455,24 @@ func (e FilmState) Valid() bool {
 	}
 }
 
+// Defines values for FitKeepInputKind.
+const (
+	FitKeepInputKindFilm   FitKeepInputKind = "film"
+	FitKeepInputKindSeries FitKeepInputKind = "series"
+)
+
+// Valid indicates whether the value is a known member of the FitKeepInputKind enum.
+func (e FitKeepInputKind) Valid() bool {
+	switch e {
+	case FitKeepInputKindFilm:
+		return true
+	case FitKeepInputKindSeries:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for FlareSolverrPingState.
 const (
 	Answering    FlareSolverrPingState = "answering"
@@ -1506,6 +1596,27 @@ func (e ForecastItemState) Valid() bool {
 	case ForecastItemStateWaiting:
 		return true
 	case ForecastItemStateWarning:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FoundAddAllKind.
+const (
+	FoundAddAllKindFilm  FoundAddAllKind = "film"
+	FoundAddAllKindMusic FoundAddAllKind = "music"
+	FoundAddAllKindTv    FoundAddAllKind = "tv"
+)
+
+// Valid indicates whether the value is a known member of the FoundAddAllKind enum.
+func (e FoundAddAllKind) Valid() bool {
+	switch e {
+	case FoundAddAllKindFilm:
+		return true
+	case FoundAddAllKindMusic:
+		return true
+	case FoundAddAllKindTv:
 		return true
 	default:
 		return false
@@ -1758,6 +1869,72 @@ func (e HouseholdUserAuthSource) Valid() bool {
 	case HouseholdUserAuthSourceLocal:
 		return true
 	case HouseholdUserAuthSourcePlex:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for InboxItemState.
+const (
+	InboxItemStateFailed  InboxItemState = "failed"
+	InboxItemStateFiled   InboxItemState = "filed"
+	InboxItemStateFiling  InboxItemState = "filing"
+	InboxItemStateHad     InboxItemState = "had"
+	InboxItemStateIgnored InboxItemState = "ignored"
+	InboxItemStateNew     InboxItemState = "new"
+	InboxItemStateSure    InboxItemState = "sure"
+	InboxItemStateUndoing InboxItemState = "undoing"
+	InboxItemStateUnknown InboxItemState = "unknown"
+	InboxItemStateUnsure  InboxItemState = "unsure"
+	InboxItemStateWaiting InboxItemState = "waiting"
+)
+
+// Valid indicates whether the value is a known member of the InboxItemState enum.
+func (e InboxItemState) Valid() bool {
+	switch e {
+	case InboxItemStateFailed:
+		return true
+	case InboxItemStateFiled:
+		return true
+	case InboxItemStateFiling:
+		return true
+	case InboxItemStateHad:
+		return true
+	case InboxItemStateIgnored:
+		return true
+	case InboxItemStateNew:
+		return true
+	case InboxItemStateSure:
+		return true
+	case InboxItemStateUndoing:
+		return true
+	case InboxItemStateUnknown:
+		return true
+	case InboxItemStateUnsure:
+		return true
+	case InboxItemStateWaiting:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for InboxListMode.
+const (
+	InboxListModeAsk       InboxListMode = "ask"
+	InboxListModeAutomatic InboxListMode = "automatic"
+	InboxListModeOff       InboxListMode = "off"
+)
+
+// Valid indicates whether the value is a known member of the InboxListMode enum.
+func (e InboxListMode) Valid() bool {
+	switch e {
+	case InboxListModeAsk:
+		return true
+	case InboxListModeAutomatic:
+		return true
+	case InboxListModeOff:
 		return true
 	default:
 		return false
@@ -2235,6 +2412,27 @@ func (e MediaManagementFullMultiEpisodeStyle) Valid() bool {
 	}
 }
 
+// Defines values for MediaManagementFullMusicInbox.
+const (
+	MediaManagementFullMusicInboxAsk       MediaManagementFullMusicInbox = "ask"
+	MediaManagementFullMusicInboxAutomatic MediaManagementFullMusicInbox = "automatic"
+	MediaManagementFullMusicInboxOff       MediaManagementFullMusicInbox = "off"
+)
+
+// Valid indicates whether the value is a known member of the MediaManagementFullMusicInbox enum.
+func (e MediaManagementFullMusicInbox) Valid() bool {
+	switch e {
+	case MediaManagementFullMusicInboxAsk:
+		return true
+	case MediaManagementFullMusicInboxAutomatic:
+		return true
+	case MediaManagementFullMusicInboxOff:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for MediaManagementFullPropersAndRepacks.
 const (
 	DoNotPrefer      MediaManagementFullPropersAndRepacks = "doNotPrefer"
@@ -2694,6 +2892,27 @@ func (e MigrateTone) Valid() bool {
 	}
 }
 
+// Defines values for MisfitCode.
+const (
+	CfScoreBelowMin   MisfitCode = "cf_score_below_min"
+	QualityNotAllowed MisfitCode = "quality_not_allowed"
+	SizeTooLarge      MisfitCode = "size_too_large"
+)
+
+// Valid indicates whether the value is a known member of the MisfitCode enum.
+func (e MisfitCode) Valid() bool {
+	switch e {
+	case CfScoreBelowMin:
+		return true
+	case QualityNotAllowed:
+		return true
+	case SizeTooLarge:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for MonitorOption.
 const (
 	MonitorOptionAll          MonitorOption = "all"
@@ -2732,6 +2951,7 @@ const (
 	NeedsItemKindAutopilot NeedsItemKind = "autopilot"
 	NeedsItemKindBlocked   NeedsItemKind = "blocked"
 	NeedsItemKindFound     NeedsItemKind = "found"
+	NeedsItemKindInbox     NeedsItemKind = "inbox"
 	NeedsItemKindRequests  NeedsItemKind = "requests"
 	NeedsItemKindStorms    NeedsItemKind = "storms"
 	NeedsItemKindSubtitles NeedsItemKind = "subtitles"
@@ -2747,6 +2967,8 @@ func (e NeedsItemKind) Valid() bool {
 	case NeedsItemKindBlocked:
 		return true
 	case NeedsItemKindFound:
+		return true
+	case NeedsItemKindInbox:
 		return true
 	case NeedsItemKindRequests:
 		return true
@@ -4417,8 +4639,10 @@ func (e WantedSearchInputKind) Valid() bool {
 const (
 	GetAutopilotLogParamsAreaDisk      GetAutopilotLogParamsArea = "disk"
 	GetAutopilotLogParamsAreaFallback  GetAutopilotLogParamsArea = "fallback"
+	GetAutopilotLogParamsAreaFit       GetAutopilotLogParamsArea = "fit"
 	GetAutopilotLogParamsAreaImports   GetAutopilotLogParamsArea = "imports"
 	GetAutopilotLogParamsAreaLeftovers GetAutopilotLogParamsArea = "leftovers"
+	GetAutopilotLogParamsAreaSize      GetAutopilotLogParamsArea = "size"
 	GetAutopilotLogParamsAreaStalled   GetAutopilotLogParamsArea = "stalled"
 	GetAutopilotLogParamsAreaSubtitles GetAutopilotLogParamsArea = "subtitles"
 	GetAutopilotLogParamsAreaVpn       GetAutopilotLogParamsArea = "vpn"
@@ -4431,9 +4655,13 @@ func (e GetAutopilotLogParamsArea) Valid() bool {
 		return true
 	case GetAutopilotLogParamsAreaFallback:
 		return true
+	case GetAutopilotLogParamsAreaFit:
+		return true
 	case GetAutopilotLogParamsAreaImports:
 		return true
 	case GetAutopilotLogParamsAreaLeftovers:
+		return true
+	case GetAutopilotLogParamsAreaSize:
 		return true
 	case GetAutopilotLogParamsAreaStalled:
 		return true
@@ -4521,6 +4749,21 @@ func (e SetTitleFallbackParamsKind) Valid() bool {
 	case SetTitleFallbackParamsKindFilm:
 		return true
 	case SetTitleFallbackParamsKindSeries:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ListFilmsParamsFit.
+const (
+	ListFilmsParamsFitMisfit ListFilmsParamsFit = "misfit"
+)
+
+// Valid indicates whether the value is a known member of the ListFilmsParamsFit enum.
+func (e ListFilmsParamsFit) Valid() bool {
+	switch e {
+	case ListFilmsParamsFitMisfit:
 		return true
 	default:
 		return false
@@ -4629,6 +4872,48 @@ const (
 func (e GetHealth200JSONResponseBodyStatus) Valid() bool {
 	switch e {
 	case GetHealth200JSONResponseBodyStatusOk:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AddAllFoundOnDiskJSONBodyKind.
+const (
+	AddAllFoundOnDiskJSONBodyKindFilm  AddAllFoundOnDiskJSONBodyKind = "film"
+	AddAllFoundOnDiskJSONBodyKindMusic AddAllFoundOnDiskJSONBodyKind = "music"
+	AddAllFoundOnDiskJSONBodyKindTv    AddAllFoundOnDiskJSONBodyKind = "tv"
+)
+
+// Valid indicates whether the value is a known member of the AddAllFoundOnDiskJSONBodyKind enum.
+func (e AddAllFoundOnDiskJSONBodyKind) Valid() bool {
+	switch e {
+	case AddAllFoundOnDiskJSONBodyKindFilm:
+		return true
+	case AddAllFoundOnDiskJSONBodyKindMusic:
+		return true
+	case AddAllFoundOnDiskJSONBodyKindTv:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AddAllFoundOnDiskJSONBodyMonitor.
+const (
+	AddAllFoundOnDiskJSONBodyMonitorAll      AddAllFoundOnDiskJSONBodyMonitor = "all"
+	AddAllFoundOnDiskJSONBodyMonitorExisting AddAllFoundOnDiskJSONBodyMonitor = "existing"
+	AddAllFoundOnDiskJSONBodyMonitorNone     AddAllFoundOnDiskJSONBodyMonitor = "none"
+)
+
+// Valid indicates whether the value is a known member of the AddAllFoundOnDiskJSONBodyMonitor enum.
+func (e AddAllFoundOnDiskJSONBodyMonitor) Valid() bool {
+	switch e {
+	case AddAllFoundOnDiskJSONBodyMonitorAll:
+		return true
+	case AddAllFoundOnDiskJSONBodyMonitorExisting:
+		return true
+	case AddAllFoundOnDiskJSONBodyMonitorNone:
 		return true
 	default:
 		return false
@@ -5392,6 +5677,7 @@ type AskResultState string
 
 // AutopilotCard defines model for AutopilotCard.
 type AutopilotCard struct {
+	// Area notice (v0.4.5): a one-time notice an upgrade left; any choice closes it
 	Area    AutopilotCardArea `json:"area"`
 	Choices []struct {
 		Action  string `json:"action"`
@@ -5415,7 +5701,7 @@ type AutopilotCard struct {
 	UpdatedAt  int64    `json:"updatedAt"`
 }
 
-// AutopilotCardArea defines model for AutopilotCard.Area.
+// AutopilotCardArea notice (v0.4.5): a one-time notice an upgrade left; any choice closes it
 type AutopilotCardArea string
 
 // AutopilotEntry defines model for AutopilotEntry.
@@ -5457,6 +5743,11 @@ type AutopilotSettings struct {
 		Mode AutopilotSettingsFallbackMode `json:"mode"`
 	} `json:"fallback"`
 
+	// Fit Files that don't fit their profile (v0.4.5): Ask me tells you in Needs you, with one card naming them and a link to the Doesn't fit filter that lists them (Films', or Series' for episode files); Off says nothing. Each title page has Replace and Keep this file; replacing many at once, or by itself, is planned for a later release. Left out of a save, it stays as it was.
+	Fit struct {
+		Mode AutopilotSettingsFitMode `json:"mode"`
+	} `json:"fit"`
+
 	// Imports Self-healing held-up imports (F13)
 	Imports struct {
 		MaxTries int                          `json:"maxTries"`
@@ -5467,6 +5758,11 @@ type AutopilotSettings struct {
 	Leftovers struct {
 		Mode AutopilotSettingsLeftoversMode `json:"mode"`
 	} `json:"leftovers"`
+
+	// Size Sizes the indexer got wrong (v0.4.5): once the download client says how big a download really is, its release is judged again at that size with the fit check. One the profile refuses at its real size is stopped before it downloads: Automatic removes it with its data, blocklists the release and searches again; Ask me pauses it and asks in Needs you; Off leaves it to the import. Left out of a save, it stays as it was.
+	Size struct {
+		Mode AutopilotSettingsSizeMode `json:"mode"`
+	} `json:"size"`
 
 	// Stalled The stalled-download rescue (F8). A rule of 0 minutes, or a speed floor of 0, is off.
 	Stalled struct {
@@ -5497,11 +5793,17 @@ type AutopilotSettingsDiskMode string
 // AutopilotSettingsFallbackMode defines model for AutopilotSettings.Fallback.Mode.
 type AutopilotSettingsFallbackMode string
 
+// AutopilotSettingsFitMode defines model for AutopilotSettings.Fit.Mode.
+type AutopilotSettingsFitMode string
+
 // AutopilotSettingsImportsMode defines model for AutopilotSettings.Imports.Mode.
 type AutopilotSettingsImportsMode string
 
 // AutopilotSettingsLeftoversMode defines model for AutopilotSettings.Leftovers.Mode.
 type AutopilotSettingsLeftoversMode string
+
+// AutopilotSettingsSizeMode defines model for AutopilotSettings.Size.Mode.
+type AutopilotSettingsSizeMode string
 
 // AutopilotSettingsStalledMode defines model for AutopilotSettings.Stalled.Mode.
 type AutopilotSettingsStalledMode string
@@ -5570,8 +5872,10 @@ type BannerSlideReason string
 
 // BlockedImport defines model for BlockedImport.
 type BlockedImport struct {
-	At      int64 `json:"at"`
-	Choices []struct {
+	// Answered The cards a person answered on the way to this one, by code (v0.4.5): Import anyway on a doesnt_fit card lets in a file that doesn't fit, and the checks the other cards answered stay settled
+	Answered *[]string `json:"answered,omitempty"`
+	At       int64     `json:"at"`
+	Choices  []struct {
 		// Action A resolve action, or settings: a link to href
 		Action string `json:"action"`
 
@@ -5636,14 +5940,19 @@ type BulkInput struct {
 
 	// Filter Instead of ids. Films take the grid's filters (Select all N takes every film they match); series and artists only profileId (Move titles…), and an empty filter takes every one
 	Filter *struct {
-		Genre     *string    `json:"genre,omitempty"`
-		ProfileId *int64     `json:"profileId,omitempty"`
-		QualityId *int64     `json:"qualityId,omitempty"`
-		Search    *string    `json:"search,omitempty"`
-		State     *FilmState `json:"state,omitempty"`
+		// Fit misfit: only films whose file doesn't fit its profile
+		Fit       *BulkInputFilterFit `json:"fit,omitempty"`
+		Genre     *string             `json:"genre,omitempty"`
+		ProfileId *int64              `json:"profileId,omitempty"`
+		QualityId *int64              `json:"qualityId,omitempty"`
+		Search    *string             `json:"search,omitempty"`
+		State     *FilmState          `json:"state,omitempty"`
 	} `json:"filter,omitempty"`
 	Ids *[]int64 `json:"ids,omitempty"`
 }
+
+// BulkInputFilterFit misfit: only films whose file doesn't fit its profile
+type BulkInputFilterFit string
 
 // BulkResult defines model for BulkResult.
 type BulkResult struct {
@@ -5853,8 +6162,11 @@ type Decision struct {
 	QualityRank  int         `json:"qualityRank"`
 	Recommended  bool        `json:"recommended"`
 	Rejections   []Rejection `json:"rejections"`
-	Revision     Revision    `json:"revision"`
-	Score        int         `json:"score"`
+
+	// Replace A copy that fits, over a file that doesn't fit its profile (a replace search): it goes in over that file, lower quality or not
+	Replace  *bool    `json:"replace,omitempty"`
+	Revision Revision `json:"revision"`
+	Score    int      `json:"score"`
 }
 
 // Definition defines model for Definition.
@@ -6262,12 +6574,18 @@ type EpisodeState string
 
 // EpisodeFile defines model for EpisodeFile.
 type EpisodeFile struct {
-	CutoffMet bool   `json:"cutoffMet"`
-	Id        int64  `json:"id"`
-	Path      string `json:"path"`
-	Quality   string `json:"quality"`
-	Score     int64  `json:"score"`
-	Size      int64  `json:"size"`
+	CutoffMet bool `json:"cutoffMet"`
+
+	// Fit Why the file doesn't fit the series' profile; null when it fits
+	Fit     *FileFit `json:"fit,omitempty"`
+	Id      int64    `json:"id"`
+	Path    string   `json:"path"`
+	Quality string   `json:"quality"`
+
+	// Replaced The file came in by a replace of one that didn't fit (when, and from what); null otherwise
+	Replaced *FitReplaced `json:"replaced,omitempty"`
+	Score    int64        `json:"score"`
+	Size     int64        `json:"size"`
 }
 
 // Event defines model for Event.
@@ -6326,6 +6644,9 @@ type FileCopy struct {
 	// ImportedFrom The indexer the release came from, or Radarr / Sonarr for a file brought over from one (empty when unknown)
 	ImportedFrom string `json:"importedFrom"`
 
+	// Interpolated v0.4.5: its release name says frames were made up to raise the frame rate (a film at 60 fps)
+	Interpolated *bool `json:"interpolated,omitempty"`
+
 	// Languages The audio languages, in words
 	Languages []string `json:"languages"`
 
@@ -6352,6 +6673,9 @@ type FileCopy struct {
 	// Source Where the release came from, in words: Blu-ray remux, Blu-ray, WEB-DL, WEBRip, HDTV, DVD (empty when unknown)
 	Source    string         `json:"source"`
 	Subtitles []CopySubtitle `json:"subtitles"`
+
+	// Upscaled v0.4.5: its release name says it was upscaled from a lower resolution (an AI upscale), so it isn't a true copy of its resolution
+	Upscaled *bool `json:"upscaled,omitempty"`
 
 	// VideoCodec HEVC, H.264, AV1, MPEG-2… (empty when unknown)
 	VideoCodec string `json:"videoCodec"`
@@ -6399,6 +6723,22 @@ type FileFactsStatusPace string
 
 // FileFactsStatusState reading: working through the library; waiting: for an import to finish; paused: by the owner; idle: between runs; unavailable: ffprobe is missing
 type FileFactsStatusState string
+
+// FileFit A file that doesn't fit its title's profile as the profile stands today, and what has been done about it
+type FileFit struct {
+	// CheckedAt When the check last found it so
+	CheckedAt int64 `json:"checkedAt"`
+
+	// Kept The owner keeps this file as it is (it is never offered for a replace)
+	Kept    bool     `json:"kept"`
+	Reasons []Misfit `json:"reasons"`
+
+	// SearchNote Why that search took nothing (empty when none ran or it took one)
+	SearchNote string `json:"searchNote"`
+
+	// SearchedAt When a search for a copy that fits last ran (0 = never)
+	SearchedAt int64 `json:"searchedAt"`
+}
 
 // FilmDetail defines model for FilmDetail.
 type FilmDetail struct {
@@ -6454,6 +6794,9 @@ type FilmPage struct {
 	Counts map[string]int `json:"counts"`
 	Items  []FilmRow      `json:"items"`
 
+	// Misfits How many films' files don't fit their profile (the Doesn't fit filter's count)
+	Misfits int `json:"misfits"`
+
 	// NextSearchAt When the scheduled missing search runs next (0 = it is off; v0.1.4)
 	NextSearchAt int64 `json:"nextSearchAt"`
 	Total        int   `json:"total"`
@@ -6467,27 +6810,51 @@ type FilmRow struct {
 	DigitalRelease string `json:"digitalRelease"`
 	DownloadStatus string `json:"downloadStatus"`
 	FileQualityId  int64  `json:"fileQualityId"`
-	FileScore      int64  `json:"fileScore"`
-	FileSize       int64  `json:"fileSize"`
-	HasFile        bool   `json:"hasFile"`
-	Id             int64  `json:"id"`
+
+	// FileScore Owners and admins only: the file's custom-format score (0 for the household)
+	FileScore int64 `json:"fileScore"`
+	FileSize  int64 `json:"fileSize"`
+	HasFile   bool  `json:"hasFile"`
+	Id        int64 `json:"id"`
 
 	// LastSearchAt When StayArrwhile last searched for it (0 = never; v0.1.4)
-	LastSearchAt int64     `json:"lastSearchAt"`
-	Monitored    bool      `json:"monitored"`
-	PosterPath   string    `json:"posterPath"`
-	ProfileId    int64     `json:"profileId"`
-	Progress     float32   `json:"progress"`
-	Rating       float32   `json:"rating"`
-	Runtime      int64     `json:"runtime"`
-	State        FilmState `json:"state"`
-	Title        string    `json:"title"`
-	TmdbId       int64     `json:"tmdbId"`
-	Year         int64     `json:"year"`
+	LastSearchAt int64 `json:"lastSearchAt"`
+
+	// Misfit Owners and admins only: its file doesn't fit its profile as the profile stands today (FileFit says why). Always false for the household
+	Misfit     bool      `json:"misfit"`
+	Monitored  bool      `json:"monitored"`
+	PosterPath string    `json:"posterPath"`
+	ProfileId  int64     `json:"profileId"`
+	Progress   float32   `json:"progress"`
+	Rating     float32   `json:"rating"`
+	Runtime    int64     `json:"runtime"`
+	State      FilmState `json:"state"`
+	Title      string    `json:"title"`
+	TmdbId     int64     `json:"tmdbId"`
+	Year       int64     `json:"year"`
 }
 
 // FilmState defines model for FilmState.
 type FilmState string
+
+// FitKeepInput defines model for FitKeepInput.
+type FitKeepInput struct {
+	// EpisodeIds A series' episodes whose files to keep (left out: every episode file of the series, whether it fits now or not: a kept file stays kept should it stop fitting)
+	EpisodeIds *[]int64         `json:"episodeIds,omitempty"`
+	Id         int64            `json:"id"`
+	Kept       bool             `json:"kept"`
+	Kind       FitKeepInputKind `json:"kind"`
+}
+
+// FitKeepInputKind defines model for FitKeepInput.Kind.
+type FitKeepInputKind string
+
+// FitReplaced The file in place came in by a replace of one that didn't fit
+type FitReplaced struct {
+	At          int64    `json:"at"`
+	FromReasons []Misfit `json:"fromReasons"`
+	FromRelease string   `json:"fromRelease"`
+}
 
 // FlareSolverrPing defines model for FlareSolverrPing.
 type FlareSolverrPing struct {
@@ -6701,6 +7068,15 @@ type FormatSpec struct {
 	Value          *string  `json:"value,omitempty"`
 }
 
+// FoundAddAll defines model for FoundAddAll.
+type FoundAddAll struct {
+	Job  Job             `json:"job"`
+	Kind FoundAddAllKind `json:"kind"`
+}
+
+// FoundAddAllKind defines model for FoundAddAll.Kind.
+type FoundAddAllKind string
+
 // FoundAdded defines model for FoundAdded.
 type FoundAdded struct {
 	Id   int64          `json:"id"`
@@ -6722,6 +7098,9 @@ type FoundAddedKind string
 
 // FoundItem defines model for FoundItem.
 type FoundItem struct {
+	// AddAll Its section's Add all sure matches takes it: a sure TMDB match, or an artist folder (not an album folder, not Various Artists) that MusicBrainz hasn't been found unsure about
+	AddAll bool `json:"addAll"`
+
 	// CanAdd Can be added from here: every kind since v0.4.3 (music was listed only before, item 105)
 	CanAdd bool `json:"canAdd"`
 
@@ -6760,6 +7139,8 @@ type FoundItemStatus string
 
 // FoundList defines model for FoundList.
 type FoundList struct {
+	// Adding The sections' Add all jobs queued or running
+	Adding   []FoundAddAll `json:"adding"`
 	Items    []FoundItem   `json:"items"`
 	Mode     FoundListMode `json:"mode"`
 	NewCount int           `json:"newCount"`
@@ -6792,6 +7173,9 @@ type GeneralSettings struct {
 		RequireSignInOnLan bool                                 `json:"requireSignInOnLan"`
 		SignInMethods      GeneralSettingsSecuritySignInMethods `json:"signInMethods"`
 		TrustProxyHeaders  bool                                 `json:"trustProxyHeaders"`
+
+		// TrustedProxies Proxies beyond 127.0.0.1 whose X-Forwarded-For, X-Forwarded-Proto and X-Forwarded-Host are believed when trustProxyHeaders is on: the proxies' own addresses (192.0.2.2), or ranges holding only proxies, at most a /8 for IPv4 or a /16 for IPv6 (fc00::/7 too); 32 entries at most. Empty: loopback only. Left out of a PUT, the saved list stays.
+		TrustedProxies *[]string `json:"trustedProxies,omitempty"`
 	} `json:"security"`
 	Server struct {
 		Bind         string `json:"bind"`
@@ -6828,8 +7212,19 @@ type GeneralSettingsResponse struct {
 
 // GrabInput defines model for GrabInput.
 type GrabInput struct {
+	// EpisodeId With replace, for a series: the episode the replace search was for (v0.4.5). Each episode's search is kept apart, and the grab is judged by this one's
+	EpisodeId *int64 `json:"episodeId,omitempty"`
 	Guid      string `json:"guid"`
 	IndexerId *int   `json:"indexerId,omitempty"`
+
+	// Lower With replace: the lower choice of the replace search the copy was picked from (v0.4.5). The server keeps a replace search for each choice, and the grab is judged by this one's. Left out: off
+	Lower *bool `json:"lower,omitempty"`
+
+	// Replace A copy from the last replace search (searched with replace), to go over the file that doesn't fit
+	Replace *bool `json:"replace,omitempty"`
+
+	// Season With replace, for a series: the season the replace search was for, when it was for a season rather than an episode (v0.4.5)
+	Season *int `json:"season,omitempty"`
 }
 
 // HealthCheck defines model for HealthCheck.
@@ -6978,6 +7373,118 @@ type ImportProgress struct {
 	Method   string `json:"method"`
 	SpeedBps int64  `json:"speedBps"`
 	Total    int64  `json:"total"`
+}
+
+// InboxGuess defines model for InboxGuess.
+type InboxGuess struct {
+	Album         string  `json:"album"`
+	Artist        string  `json:"artist"`
+	ArtistCountry *string `json:"artistCountry,omitempty"`
+
+	// ArtistDisambiguation MusicBrainz's note on the artist
+	ArtistDisambiguation *string `json:"artistDisambiguation,omitempty"`
+	ArtistMbid           string  `json:"artistMbid"`
+
+	// ArtistType As MusicBrainz says: Group, Person…; with the country and the note, what tells two artists of one name apart
+	ArtistType *string `json:"artistType,omitempty"`
+
+	// Clears An import would go ahead on its own
+	Clears      bool `json:"clears"`
+	Compilation bool `json:"compilation"`
+
+	// Confidence The import's own match, 0–100
+	Confidence int    `json:"confidence"`
+	GroupMbid  string `json:"groupMbid"`
+	Matched    int    `json:"matched"`
+	Release    string `json:"release"`
+
+	// ReleaseMbid The edition the files fit best
+	ReleaseMbid string `json:"releaseMbid"`
+	Tracks      int    `json:"tracks"`
+
+	// Why "10 of 12 tracks match …"
+	Why  string `json:"why"`
+	Year int    `json:"year"`
+}
+
+// InboxItem One album in a music inbox (#93), a folder or the loose tracks of one album, and what a look found
+type InboxItem struct {
+	Album string `json:"album"`
+
+	// Artist What its tags or folder name say
+	Artist  string `json:"artist"`
+	Files   int64  `json:"files"`
+	FoundAt int64  `json:"foundAt"`
+
+	// From tags, folder name, or MusicBrainz ids in the tags
+	From string `json:"from"`
+
+	// Guesses Best first
+	Guesses  []InboxGuess `json:"guesses"`
+	Id       int64        `json:"id"`
+	LookedAt int64        `json:"lookedAt"`
+	Loose    bool         `json:"loose"`
+	Name     string       `json:"name"`
+
+	// Note Why it is in this state
+	Note string `json:"note"`
+
+	// Path The folder (for loose tracks, the folder they sit in)
+	Path string `json:"path"`
+
+	// Plan Where each file would go, as its best guess; nothing is moved by a look
+	Plan         *InboxPlan `json:"plan,omitempty"`
+	RootFolderId int64      `json:"rootFolderId"`
+	Size         int64      `json:"size"`
+
+	// State waiting: still being written, or a download client has it; had: the library has the album's files already
+	State InboxItemState `json:"state"`
+	Year  int64          `json:"year"`
+}
+
+// InboxItemState waiting: still being written, or a download client has it; had: the library has the album's files already
+type InboxItemState string
+
+// InboxList defines model for InboxList.
+type InboxList struct {
+	Items []InboxItem   `json:"items"`
+	Mode  InboxListMode `json:"mode"`
+}
+
+// InboxListMode defines model for InboxList.Mode.
+type InboxListMode string
+
+// InboxMove defines model for InboxMove.
+type InboxMove struct {
+	Disc  int    `json:"disc"`
+	From  string `json:"from"`
+	Title string `json:"title"`
+	To    string `json:"to"`
+	Track int    `json:"track"`
+}
+
+// InboxPlan Where each file would go, as its best guess; nothing is moved by a look
+type InboxPlan struct {
+	Album        string `json:"album"`
+	Artist       string `json:"artist"`
+	ArtistFolder string `json:"artistFolder"`
+	ArtistMbid   string `json:"artistMbid"`
+
+	// Complete The files cover every track of the edition (only then is the album followed)
+	Complete  bool   `json:"complete"`
+	GroupMbid string `json:"groupMbid"`
+
+	// Left Audio files that match no track; they stay in the inbox
+	Left      []string    `json:"left"`
+	Moves     []InboxMove `json:"moves"`
+	NewArtist bool        `json:"newArtist"`
+
+	// Problems Why it can't be filed as planned
+	Problems    []string `json:"problems"`
+	Release     string   `json:"release"`
+	ReleaseMbid string   `json:"releaseMbid"`
+	Tracks      int      `json:"tracks"`
+	Year        int      `json:"year"`
 }
 
 // Indexer defines model for Indexer.
@@ -7430,10 +7937,13 @@ type LookupResult struct {
 
 // ManualSearch defines model for ManualSearch.
 type ManualSearch struct {
-	Decisions  []Decision      `json:"decisions"`
-	FilmId     int64           `json:"filmId"`
-	Indexers   []IndexerResult `json:"indexers"`
-	SearchedAt time.Time       `json:"searchedAt"`
+	Decisions []Decision      `json:"decisions"`
+	FilmId    int64           `json:"filmId"`
+	Indexers  []IndexerResult `json:"indexers"`
+
+	// Replace The file a replace search works over (a film's; for a series, the lowest resolution of its files that don't fit), and where a file that is replaced goes
+	Replace    *ReplaceInfo `json:"replace,omitempty"`
+	SearchedAt time.Time    `json:"searchedAt"`
 }
 
 // Me defines model for Me.
@@ -7457,18 +7967,24 @@ type MeVia string
 
 // MediaFile defines model for MediaFile.
 type MediaFile struct {
-	CfScore      int      `json:"cfScore"`
-	DateAdded    int64    `json:"dateAdded"`
-	Edition      string   `json:"edition"`
+	CfScore   int    `json:"cfScore"`
+	DateAdded int64  `json:"dateAdded"`
+	Edition   string `json:"edition"`
+
+	// Fit Why the file doesn't fit its title's profile; null when it fits
+	Fit          *FileFit `json:"fit,omitempty"`
 	Id           int64    `json:"id"`
 	Languages    []string `json:"languages"`
 	Path         string   `json:"path"`
 	Quality      string   `json:"quality"`
 	QualityId    int      `json:"qualityId"`
 	ReleaseGroup string   `json:"releaseGroup"`
-	Revision     Revision `json:"revision"`
-	SceneName    string   `json:"sceneName"`
-	Size         int64    `json:"size"`
+
+	// Replaced The file came in by a replace of one that didn't fit (when, and from what); null otherwise
+	Replaced  *FitReplaced `json:"replaced,omitempty"`
+	Revision  Revision     `json:"revision"`
+	SceneName string       `json:"sceneName"`
+	Size      int64        `json:"size"`
 }
 
 // MediaManagement defines model for MediaManagement.
@@ -7502,6 +8018,9 @@ type MediaManagementFull struct {
 	MinSeeders        int                                  `json:"minSeeders"`
 	MultiEpisodeStyle MediaManagementFullMultiEpisodeStyle `json:"multiEpisodeStyle"`
 
+	// MusicInbox The music inbox (#93): off (the default; not read), ask (identified and planned, filed when you say) or automatic (sure albums filed by themselves, the rest in Needs you). Left out keeps it
+	MusicInbox *MediaManagementFullMusicInbox `json:"musicInbox,omitempty"`
+
 	// MusicPattern Track files from the music root: {Artist}/{Album} ({Year})/{track:00} - {Title}
 	MusicPattern      *string                              `json:"musicPattern,omitempty"`
 	PropersAndRepacks MediaManagementFullPropersAndRepacks `json:"propersAndRepacks"`
@@ -7523,6 +8042,9 @@ type MediaManagementFullFoundOnDisk string
 
 // MediaManagementFullMultiEpisodeStyle defines model for MediaManagementFull.MultiEpisodeStyle.
 type MediaManagementFullMultiEpisodeStyle string
+
+// MediaManagementFullMusicInbox The music inbox (#93): off (the default; not read), ask (identified and planned, filed when you say) or automatic (sure albums filed by themselves, the rest in Needs you). Left out keeps it
+type MediaManagementFullMusicInbox string
 
 // MediaManagementFullPropersAndRepacks defines model for MediaManagementFull.PropersAndRepacks.
 type MediaManagementFullPropersAndRepacks string
@@ -7974,6 +8496,17 @@ type MigrateSummaryRow struct {
 // MigrateTone defines model for MigrateTone.
 type MigrateTone string
 
+// Misfit defines model for Misfit.
+type Misfit struct {
+	Code MisfitCode `json:"code"`
+
+	// Text The reason in plain words: 42.4 GB, which your “Size: over 10 GB” format scores -10000
+	Text string `json:"text"`
+}
+
+// MisfitCode defines model for Misfit.Code.
+type MisfitCode string
+
 // MonitorOption defines model for MonitorOption.
 type MonitorOption string
 
@@ -8007,13 +8540,13 @@ type NeedsItem struct {
 	Detail string `json:"detail"`
 	Href   string `json:"href"`
 
-	// Kind autopilot and vpn: v0.4.0; found: v0.4.1 (Found on disk)
+	// Kind autopilot and vpn: v0.4.0; found: v0.4.1 (Found on disk); inbox: the music inbox
 	Kind  NeedsItemKind `json:"kind"`
 	Title string        `json:"title"`
 	Tone  NeedsItemTone `json:"tone"`
 }
 
-// NeedsItemKind autopilot and vpn: v0.4.0; found: v0.4.1 (Found on disk)
+// NeedsItemKind autopilot and vpn: v0.4.0; found: v0.4.1 (Found on disk); inbox: the music inbox
 type NeedsItemKind string
 
 // NeedsItemTone defines model for NeedsItem.Tone.
@@ -8884,6 +9417,32 @@ type RemotePathMapping struct {
 	RemotePath string `json:"remotePath"`
 }
 
+// ReplaceInfo The file a replace search works over (a film's; for a series, the lowest resolution of its files that don't fit), and where a file that is replaced goes
+type ReplaceInfo struct {
+	FileId *int64 `json:"fileId,omitempty"`
+
+	// Fit A file that doesn't fit its title's profile as the profile stands today, and what has been done about it
+	Fit *FileFit `json:"fit,omitempty"`
+
+	// Lower The search took a copy one step down too (lowerTo)
+	Lower bool `json:"lower"`
+
+	// LowerTo How far a lower quality goes: the next resolution under the file's its profile takes (0: nowhere: the profile takes nothing lower, or the file's resolution isn't known, so the dialog offers no lower)
+	LowerTo int     `json:"lowerTo"`
+	Quality *string `json:"quality,omitempty"`
+
+	// RecycleBin Where a replaced file goes (empty: none is set, and the import waits for you in Needs you, as an upgrade's does)
+	RecycleBin string `json:"recycleBin"`
+
+	// RecycleDays How long the recycle bin keeps it (0: until you empty it)
+	RecycleDays int     `json:"recycleDays"`
+	Release     *string `json:"release,omitempty"`
+
+	// Resolution The file's resolution (0: not known)
+	Resolution int    `json:"resolution"`
+	Size       *int64 `json:"size,omitempty"`
+}
+
 // RequestCounts defines model for RequestCounts.
 type RequestCounts struct {
 	Available  int `json:"available"`
@@ -9043,16 +9602,19 @@ type SeriesDetail struct {
 	EpisodesThenPack int64 `json:"episodesThenPack"`
 
 	// Fallback Lower the bar (v0.4.3, F16): a title's use of its profile's fallback.
-	Fallback        *TitleFallback         `json:"fallback,omitempty"`
-	Files           int                    `json:"files"`
-	Genres          []string               `json:"genres"`
-	Id              int64                  `json:"id"`
-	ImdbId          string                 `json:"imdbId"`
-	IncludeSpecials bool                   `json:"includeSpecials"`
-	LastSearchAt    int64                  `json:"lastSearchAt"`
-	Missing         int                    `json:"missing"`
-	MonitorNew      SeriesDetailMonitorNew `json:"monitorNew"`
-	Monitored       bool                   `json:"monitored"`
+	Fallback        *TitleFallback `json:"fallback,omitempty"`
+	Files           int            `json:"files"`
+	Genres          []string       `json:"genres"`
+	Id              int64          `json:"id"`
+	ImdbId          string         `json:"imdbId"`
+	IncludeSpecials bool           `json:"includeSpecials"`
+	LastSearchAt    int64          `json:"lastSearchAt"`
+
+	// MisfitEpisodes Episodes whose file doesn't fit the profile as it stands today
+	MisfitEpisodes int                    `json:"misfitEpisodes"`
+	Missing        int                    `json:"missing"`
+	MonitorNew     SeriesDetailMonitorNew `json:"monitorNew"`
+	Monitored      bool                   `json:"monitored"`
 
 	// MovingTo The root folder the files are moving to (item 104), while the move job is queued or running; absent otherwise
 	MovingTo         *string  `json:"movingTo,omitempty"`
@@ -9101,6 +9663,9 @@ type SeriesList struct {
 	Counts map[string]int `json:"counts"`
 	Items  []SeriesRow    `json:"items"`
 
+	// Misfits How many series have an episode whose file doesn't fit their profile (the Doesn't fit filter's count)
+	Misfits int `json:"misfits"`
+
 	// NextSearchAt When the scheduled missing search runs next (0 = it is off; v0.1.4)
 	NextSearchAt int64 `json:"nextSearchAt"`
 }
@@ -9124,13 +9689,16 @@ type SeriesLookupResult struct {
 
 // SeriesManualSearch defines model for SeriesManualSearch.
 type SeriesManualSearch struct {
-	Decisions  []Decision      `json:"decisions"`
-	EpisodeId  *int64          `json:"episodeId,omitempty"`
-	Indexers   []IndexerResult `json:"indexers"`
-	Label      string          `json:"label"`
-	SearchedAt time.Time       `json:"searchedAt"`
-	Season     int             `json:"season"`
-	SeriesId   int64           `json:"seriesId"`
+	Decisions []Decision      `json:"decisions"`
+	EpisodeId *int64          `json:"episodeId,omitempty"`
+	Indexers  []IndexerResult `json:"indexers"`
+	Label     string          `json:"label"`
+
+	// Replace The file a replace search works over (a film's; for a series, the lowest resolution of its files that don't fit), and where a file that is replaced goes
+	Replace    *ReplaceInfo `json:"replace,omitempty"`
+	SearchedAt time.Time    `json:"searchedAt"`
+	Season     int          `json:"season"`
+	SeriesId   int64        `json:"seriesId"`
 }
 
 // SeriesRow defines model for SeriesRow.
@@ -9141,10 +9709,13 @@ type SeriesRow struct {
 	Id          int64 `json:"id"`
 
 	// LastSearchAt When a missing episode was last searched for (0 = never; v0.1.4)
-	LastSearchAt int64  `json:"lastSearchAt"`
-	Missing      int    `json:"missing"`
-	Monitored    bool   `json:"monitored"`
-	Network      string `json:"network"`
+	LastSearchAt int64 `json:"lastSearchAt"`
+
+	// MisfitEpisodes Episodes whose file doesn't fit the profile as it stands today
+	MisfitEpisodes int    `json:"misfitEpisodes"`
+	Missing        int    `json:"missing"`
+	Monitored      bool   `json:"monitored"`
+	Network        string `json:"network"`
 
 	// NextAir Next episode's air moment (0 = none announced)
 	NextAir    int64           `json:"nextAir"`
@@ -10198,14 +10769,20 @@ type ListFilmsParams struct {
 	QualityId *int64 `form:"qualityId,omitempty" json:"qualityId,omitempty"`
 
 	// Genre A TMDB genre (phase 9)
-	Genre *string              `form:"genre,omitempty" json:"genre,omitempty"`
-	Sort  *ListFilmsParamsSort `form:"sort,omitempty" json:"sort,omitempty"`
+	Genre *string `form:"genre,omitempty" json:"genre,omitempty"`
+
+	// Fit misfit: only films whose file doesn't fit its profile
+	Fit  *ListFilmsParamsFit  `form:"fit,omitempty" json:"fit,omitempty"`
+	Sort *ListFilmsParamsSort `form:"sort,omitempty" json:"sort,omitempty"`
 
 	// Dir Sort direction; left out, each column starts in its own (v0.1.4)
 	Dir    *ListFilmsParamsDir `form:"dir,omitempty" json:"dir,omitempty"`
 	Offset *int                `form:"offset,omitempty" json:"offset,omitempty"`
 	Limit  *int                `form:"limit,omitempty" json:"limit,omitempty"`
 }
+
+// ListFilmsParamsFit defines parameters for ListFilms.
+type ListFilmsParamsFit string
 
 // ListFilmsParamsSort defines parameters for ListFilms.
 type ListFilmsParamsSort string
@@ -10221,6 +10798,15 @@ type LookupFilmsParams struct {
 // DeleteFilmParams defines parameters for DeleteFilm.
 type DeleteFilmParams struct {
 	DeleteFiles *bool `form:"deleteFiles,omitempty" json:"deleteFiles,omitempty"`
+}
+
+// SearchFilmReleasesParams defines parameters for SearchFilmReleases.
+type SearchFilmReleasesParams struct {
+	// Replace Judge the releases as copies that fit, over a file that doesn't (the Replace dialog)
+	Replace *bool `form:"replace,omitempty" json:"replace,omitempty"`
+
+	// Lower With replace: a copy one step down may replace the file (the next resolution under the file's its profile takes, replace.lowerTo), never further
+	Lower *bool `form:"lower,omitempty" json:"lower,omitempty"`
 }
 
 // GetForecastParams defines parameters for GetForecast.
@@ -10271,6 +10857,20 @@ type SetIndexerEnabledJSONBody struct {
 type FixIndexerRateLimitJSONBody struct {
 	Minutes int `json:"minutes"`
 }
+
+// AddAllFoundOnDiskJSONBody defines parameters for AddAllFoundOnDisk.
+type AddAllFoundOnDiskJSONBody struct {
+	Kind AddAllFoundOnDiskJSONBodyKind `json:"kind"`
+
+	// Monitor Music only, which albums each artist follows (default existing, the albums on disk)
+	Monitor *AddAllFoundOnDiskJSONBodyMonitor `json:"monitor,omitempty"`
+}
+
+// AddAllFoundOnDiskJSONBodyKind defines parameters for AddAllFoundOnDisk.
+type AddAllFoundOnDiskJSONBodyKind string
+
+// AddAllFoundOnDiskJSONBodyMonitor defines parameters for AddAllFoundOnDisk.
+type AddAllFoundOnDiskJSONBodyMonitor string
 
 // GetFoundForTitleParams defines parameters for GetFoundForTitle.
 type GetFoundForTitleParams struct {
@@ -10334,6 +10934,20 @@ type UpdateAlbumJSONBody struct {
 // GetAlbumCoverParams defines parameters for GetAlbumCover.
 type GetAlbumCoverParams struct {
 	Size *string `form:"size,omitempty" json:"size,omitempty"`
+}
+
+// FileFromMusicInboxJSONBody defines parameters for FileFromMusicInbox.
+type FileFromMusicInboxJSONBody struct {
+	// ArtistMbid The picked guess's artist (its artistMbid)
+	ArtistMbid *string `json:"artistMbid,omitempty"`
+
+	// GroupMbid The picked guess's release group (its groupMbid), with artistMbid; neither: the look's best guess
+	GroupMbid *string `json:"groupMbid,omitempty"`
+}
+
+// IgnoreInMusicInboxJSONBody defines parameters for IgnoreInMusicInbox.
+type IgnoreInMusicInboxJSONBody struct {
+	Ignore bool `json:"ignore"`
 }
 
 // LookupArtistsParams defines parameters for LookupArtists.
@@ -10489,6 +11103,12 @@ type MonitorSeriesJSONBody struct {
 type SearchSeriesReleasesParams struct {
 	Season    *int   `form:"season,omitempty" json:"season,omitempty"`
 	EpisodeId *int64 `form:"episodeId,omitempty" json:"episodeId,omitempty"`
+
+	// Replace Judge the releases as copies that fit, over the series' episode files that don't
+	Replace *bool `form:"replace,omitempty" json:"replace,omitempty"`
+
+	// Lower With replace: a copy one step down may replace the file (the next resolution under the file's its profile takes, replace.lowerTo), never further
+	Lower *bool `form:"lower,omitempty" json:"lower,omitempty"`
 }
 
 // SearchSeriesJSONBody defines parameters for SearchSeries.
@@ -10671,6 +11291,9 @@ type UpdateFilmJSONRequestBody = UpdateFilmInput
 // GrabFilmReleaseJSONRequestBody defines body for GrabFilmRelease for application/json ContentType.
 type GrabFilmReleaseJSONRequestBody = GrabInput
 
+// KeepMisfitJSONRequestBody defines body for KeepMisfit for application/json ContentType.
+type KeepMisfitJSONRequestBody = FitKeepInput
+
 // FixStormWarningJSONRequestBody defines body for FixStormWarning for application/json ContentType.
 type FixStormWarningJSONRequestBody FixStormWarningJSONBody
 
@@ -10691,6 +11314,9 @@ type SetIndexerEnabledJSONRequestBody SetIndexerEnabledJSONBody
 
 // FixIndexerRateLimitJSONRequestBody defines body for FixIndexerRateLimit for application/json ContentType.
 type FixIndexerRateLimitJSONRequestBody FixIndexerRateLimitJSONBody
+
+// AddAllFoundOnDiskJSONRequestBody defines body for AddAllFoundOnDisk for application/json ContentType.
+type AddAllFoundOnDiskJSONRequestBody AddAllFoundOnDiskJSONBody
 
 // AddFoundOnDiskJSONRequestBody defines body for AddFoundOnDisk for application/json ContentType.
 type AddFoundOnDiskJSONRequestBody AddFoundOnDiskJSONBody
@@ -10739,6 +11365,12 @@ type BulkArtistsJSONRequestBody = BulkInput
 
 // UpdateArtistJSONRequestBody defines body for UpdateArtist for application/json ContentType.
 type UpdateArtistJSONRequestBody = UpdateArtistInput
+
+// FileFromMusicInboxJSONRequestBody defines body for FileFromMusicInbox for application/json ContentType.
+type FileFromMusicInboxJSONRequestBody FileFromMusicInboxJSONBody
+
+// IgnoreInMusicInboxJSONRequestBody defines body for IgnoreInMusicInbox for application/json ContentType.
+type IgnoreInMusicInboxJSONRequestBody IgnoreInMusicInboxJSONBody
 
 // CreateMetadataProfileJSONRequestBody defines body for CreateMetadataProfile for application/json ContentType.
 type CreateMetadataProfileJSONRequestBody = MetadataProfileInput
@@ -11316,13 +11948,16 @@ type ServerInterface interface {
 	RefreshFilm(w http.ResponseWriter, r *http.Request, id int64)
 	// SearchFilmReleases Manual search — every candidate with its verdict and reasons
 	// (GET /films/{id}/releases)
-	SearchFilmReleases(w http.ResponseWriter, r *http.Request, id int64)
+	SearchFilmReleases(w http.ResponseWriter, r *http.Request, id int64, params SearchFilmReleasesParams)
 
 	// (POST /films/{id}/releases/grab)
 	GrabFilmRelease(w http.ResponseWriter, r *http.Request, id int64)
 	// SearchFilm Queue an automatic search (grabs the best release)
 	// (POST /films/{id}/search)
 	SearchFilm(w http.ResponseWriter, r *http.Request, id int64)
+	// KeepMisfit Keep a film's file, or a series' episode files, that don't fit their profile as they are (or stop keeping them)
+	// (POST /fit/keep)
+	KeepMisfit(w http.ResponseWriter, r *http.Request)
 	// GetForecast The next 7 days across series, films and music, with storm warnings
 	// (GET /forecast)
 	GetForecast(w http.ResponseWriter, r *http.Request, params GetForecastParams)
@@ -11416,6 +12051,9 @@ type ServerInterface interface {
 	// ListFoundOnDisk Folders and loose files in a root folder that no title owns, with a suggested match (Found on disk, item 97)
 	// (GET /library/found)
 	ListFoundOnDisk(w http.ResponseWriter, r *http.Request)
+	// AddAllFoundOnDisk Add all sure matches of one section, as one background job, one title at a time
+	// (POST /library/found/add-all)
+	AddAllFoundOnDisk(w http.ResponseWriter, r *http.Request)
 	// ScanFoundOnDisk Look now (the root folders only, none of the disk scan's other checks)
 	// (POST /library/found/scan)
 	ScanFoundOnDisk(w http.ResponseWriter, r *http.Request)
@@ -11539,6 +12177,24 @@ type ServerInterface interface {
 	// SearchArtist Search for every wanted album of the artist (Search missing)
 	// (POST /music/artists/{id}/search)
 	SearchArtist(w http.ResponseWriter, r *http.Request, id int64)
+	// ListMusicInbox Every album found in the music inboxes (#93), and the inbox mode
+	// (GET /music/inbox)
+	ListMusicInbox(w http.ResponseWriter, r *http.Request)
+	// FileSureFromMusicInbox File every sure album in the inbox, one at a time (Ask me's "File all sure"), each only while still sure of the same match; 409 while the inbox is off
+	// (POST /music/inbox/file-sure)
+	FileSureFromMusicInbox(w http.ResponseWriter, r *http.Request)
+	// LookInMusicInbox Look now; reads the inboxes and identifies their new albums on MusicBrainz, moving nothing
+	// (POST /music/inbox/look)
+	LookInMusicInbox(w http.ResponseWriter, r *http.Request)
+	// FileFromMusicInbox File one album as the look's best guess, or the guess picked; it is looked up again first, and refused when that guess isn't a match any more; 409 while the inbox is off
+	// (POST /music/inbox/{id}/file)
+	FileFromMusicInbox(w http.ResponseWriter, r *http.Request, id int64)
+	// IgnoreInMusicInbox Leave an album in the inbox, never filed or looked up (ignore false brings it back)
+	// (POST /music/inbox/{id}/ignore)
+	IgnoreInMusicInbox(w http.ResponseWriter, r *http.Request, id int64)
+	// UndoMusicInboxFiling Put a filed album's files back in the inbox, within 30 days, if nothing has changed them
+	// (POST /music/inbox/{id}/undo)
+	UndoMusicInboxFiling(w http.ResponseWriter, r *http.Request, id int64)
 	// LookupArtists Search MusicBrainz for artists (by name, or "mbid:" plus an id)
 	// (GET /music/lookup)
 	LookupArtists(w http.ResponseWriter, r *http.Request, params LookupArtistsParams)
@@ -13124,6 +13780,19 @@ func (siw *ServerInterfaceWrapper) ListFilms(w http.ResponseWriter, r *http.Requ
 		return
 	}
 
+	// ------------- Optional query parameter "fit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "fit", r.URL.Query(), &params.Fit, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "fit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "fit", Err: err})
+		}
+		return
+	}
+
 	// ------------- Optional query parameter "sort" -------------
 
 	err = runtime.BindQueryParameterWithOptions("form", true, false, "sort", r.URL.Query(), &params.Sort, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
@@ -13423,8 +14092,37 @@ func (siw *ServerInterfaceWrapper) SearchFilmReleases(w http.ResponseWriter, r *
 		return
 	}
 
+	// Parameter object where we will unmarshal all parameters from the context
+	var params SearchFilmReleasesParams
+
+	// ------------- Optional query parameter "replace" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "replace", r.URL.Query(), &params.Replace, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "replace"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "replace", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "lower" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "lower", r.URL.Query(), &params.Lower, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "lower"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "lower", Err: err})
+		}
+		return
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.SearchFilmReleases(w, r, id)
+		siw.Handler.SearchFilmReleases(w, r, id, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -13477,6 +14175,20 @@ func (siw *ServerInterfaceWrapper) SearchFilm(w http.ResponseWriter, r *http.Req
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.SearchFilm(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// KeepMisfit operation middleware
+func (siw *ServerInterfaceWrapper) KeepMisfit(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.KeepMisfit(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -14186,6 +14898,20 @@ func (siw *ServerInterfaceWrapper) ListFoundOnDisk(w http.ResponseWriter, r *htt
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ListFoundOnDisk(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// AddAllFoundOnDisk operation middleware
+func (siw *ServerInterfaceWrapper) AddAllFoundOnDisk(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.AddAllFoundOnDisk(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -15112,6 +15838,126 @@ func (siw *ServerInterfaceWrapper) SearchArtist(w http.ResponseWriter, r *http.R
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.SearchArtist(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListMusicInbox operation middleware
+func (siw *ServerInterfaceWrapper) ListMusicInbox(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListMusicInbox(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// FileSureFromMusicInbox operation middleware
+func (siw *ServerInterfaceWrapper) FileSureFromMusicInbox(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.FileSureFromMusicInbox(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// LookInMusicInbox operation middleware
+func (siw *ServerInterfaceWrapper) LookInMusicInbox(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.LookInMusicInbox(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// FileFromMusicInbox operation middleware
+func (siw *ServerInterfaceWrapper) FileFromMusicInbox(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id int64
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int64", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.FileFromMusicInbox(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// IgnoreInMusicInbox operation middleware
+func (siw *ServerInterfaceWrapper) IgnoreInMusicInbox(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id int64
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int64", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.IgnoreInMusicInbox(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UndoMusicInboxFiling operation middleware
+func (siw *ServerInterfaceWrapper) UndoMusicInboxFiling(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id int64
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int64", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UndoMusicInboxFiling(w, r, id)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -16859,6 +17705,32 @@ func (siw *ServerInterfaceWrapper) SearchSeriesReleases(w http.ResponseWriter, r
 			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "episodeId"})
 		} else {
 			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "episodeId", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "replace" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "replace", r.URL.Query(), &params.Replace, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "replace"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "replace", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "lower" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "lower", r.URL.Query(), &params.Lower, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "lower"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "lower", Err: err})
 		}
 		return
 	}
@@ -18694,6 +19566,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/films/{id}/refresh", wrapper.RefreshFilm)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/films/{id}/releases", wrapper.SearchFilmReleases)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/films/{id}/releases/grab", wrapper.GrabFilmRelease)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/fit/keep", wrapper.KeepMisfit)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/films/{id}/history", wrapper.GetFilmHistory)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/search", wrapper.CommandSearch)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/films/bulk", wrapper.BulkFilms)
@@ -18702,6 +19575,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/bulk/undo", wrapper.UndoBulk)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/library/found", wrapper.ListFoundOnDisk)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/library/found/scan", wrapper.ScanFoundOnDisk)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/library/found/add-all", wrapper.AddAllFoundOnDisk)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/library/found/title", wrapper.GetFoundForTitle)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/library/found/{id}/add", wrapper.AddFoundOnDisk)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/library/found/{id}/ignore", wrapper.IgnoreFoundOnDisk)
@@ -18922,6 +19796,12 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/subtitles/syncs/cancel", wrapper.CancelSubtitleSyncs)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/subtitles/files/{id}/resolve", wrapper.ResolveSubtitle)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/music/lookup", wrapper.LookupArtists)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/music/inbox", wrapper.ListMusicInbox)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/music/inbox/look", wrapper.LookInMusicInbox)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/music/inbox/file-sure", wrapper.FileSureFromMusicInbox)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/music/inbox/{id}/file", wrapper.FileFromMusicInbox)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/music/inbox/{id}/ignore", wrapper.IgnoreInMusicInbox)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/music/inbox/{id}/undo", wrapper.UndoMusicInboxFiling)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/music/artists", wrapper.ListArtists)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/music/artists", wrapper.AddArtist)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/music/artists/{id}", wrapper.DeleteArtist)

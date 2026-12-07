@@ -130,7 +130,8 @@ func (j *Jobs) refreshArtist(ctx context.Context, r *jobs.Run) error {
 	res, err := j.S.Music.RefreshWith(ctx, a.ArtistID, library.RefreshOptions{FirstMonitor: a.FirstMonitor,
 		Progress: func(frac float64, msg string) { r.Progress(ctx, frac*0.7, msg) }})
 	if errors.Is(err, musicbrainz.ErrNotFound) {
-		return jobs.Permanent(fmt.Errorf("MusicBrainz no longer has %s (%s)", ar.Name, ar.Mbid))
+		r.Progress(ctx, 1, j.artistGone(ctx, ar)) // a fact about the artist, not a failed job
+		return nil
 	}
 	if errors.Is(err, musicbrainz.ErrBusy) && a.BusyTry > 0 {
 		if at, ok := j.retryBusyArtist(ctx, ar, a.BusyTry+1); ok {
@@ -142,6 +143,7 @@ func (j *Jobs) refreshArtist(ctx context.Context, r *jobs.Run) error {
 	if err != nil {
 		return err
 	}
+	j.artistBack(ctx, ar)
 	msg := fmt.Sprintf("%s · %d albums · %d releases · %d tracks · %d covers", ar.Name, res.Albums, res.Releases, res.Tracks, res.Covers)
 	if res.NewAlbums > 0 {
 		msg += fmt.Sprintf(" · %d new albums", res.NewAlbums)
@@ -172,16 +174,44 @@ func (j *Jobs) refreshAllArtists(ctx context.Context, r *jobs.Run, done, total i
 		if ctx.Err() != nil {
 			return failed
 		}
-		if _, err := j.S.Music.Refresh(ctx, ar.ID); err != nil {
-			failed++
-			j.S.Log.Warn("refresh artist", "artist_id", ar.ID, "name", ar.Name, "err", err)
-			if errors.Is(err, musicbrainz.ErrBusy) {
-				j.retryBusyArtist(ctx, ar, 1)
+		// One MusicBrainz no longer has is left alone: its own Refresh asks again.
+		if !j.S.Music.Gone(ctx, ar) {
+			_, err := j.S.Music.Refresh(ctx, ar.ID)
+			switch {
+			case errors.Is(err, musicbrainz.ErrNotFound):
+				j.artistGone(ctx, ar)
+			case err != nil:
+				failed++
+				j.S.Log.Warn("refresh artist", "artist_id", ar.ID, "name", ar.Name, "err", err)
+				if errors.Is(err, musicbrainz.ErrBusy) {
+					j.retryBusyArtist(ctx, ar, 1)
+				}
 			}
 		}
 		r.Progress(ctx, float64(done+i+1)/float64(total), fmt.Sprintf("%d of %d · %s", done+i+1, total, ar.Name))
 	}
 	return failed
+}
+
+// artistGone notes that MusicBrainz no longer has an artist (merged into
+// another, or removed), logs it once, and says so in the job's words.
+func (j *Jobs) artistGone(ctx context.Context, ar dbgen.Artist) string {
+	news, err := j.S.Music.MarkGone(ctx, ar)
+	if err != nil {
+		j.S.Log.Warn("note that MusicBrainz no longer has an artist", "artist_id", ar.ID, "err", err)
+	}
+	if news {
+		j.S.Log.Warn("MusicBrainz no longer has this artist; its albums aren't refreshed until its own Refresh finds it again",
+			"artist_id", ar.ID, "name", ar.Name, "mbid", ar.Mbid)
+	}
+	return fmt.Sprintf("MusicBrainz no longer has %s (%s); its albums aren't refreshed", ar.Name, ar.Mbid)
+}
+
+// artistBack forgets that note: MusicBrainz has the artist again.
+func (j *Jobs) artistBack(ctx context.Context, ar dbgen.Artist) {
+	if err := j.S.Music.ClearGone(ctx, ar); err != nil {
+		j.S.Log.Warn("clear the note that MusicBrainz no longer had an artist", "artist_id", ar.ID, "err", err)
+	}
 }
 
 // busyRetries are when an artist the nightly refresh found MusicBrainz too

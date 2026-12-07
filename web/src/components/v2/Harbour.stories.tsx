@@ -10,7 +10,7 @@ import { SplitButton } from './SplitButton'
 // three sizes (the same download on Home, the tray, Activity, Requests and
 // its title's page), Needs you and request cards, the instrument strip,
 // and a bridge page's head. Titles and people are the invented ones from
-// design/fixtures.md.
+// docs/design/fixtures.md.
 const meta: Meta = { title: 'Version 2/Harbour', parameters: { layout: 'padded' } }
 export default meta
 type Story = StoryObj

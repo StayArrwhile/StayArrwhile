@@ -50,6 +50,10 @@ type Expected struct {
 	ReleaseGroup     *string   `json:"releaseGroup,omitempty"`
 	Hash             *string   `json:"hash,omitempty"`
 	Parsed           *bool     `json:"parsed,omitempty"` // false: must not parse
+	// Upscaled and Interpolated: the name says the picture was blown up from
+	// a lower resolution, or frames were made up to raise the frame rate.
+	Upscaled     *bool `json:"upscaled,omitempty"`
+	Interpolated *bool `json:"interpolated,omitempty"`
 	// Music (phase 8; kind "music").
 	Artist      *string `json:"artist,omitempty"`
 	Album       *string `json:"album,omitempty"`
@@ -213,6 +217,12 @@ func check(c Case, r Release, ok bool) []string {
 	}
 	if e.Hash != nil && !strings.EqualFold(strings.Trim(*e.Hash, "[]"), strings.Trim(r.Hash, "[]")) {
 		add("hash", *e.Hash, r.Hash)
+	}
+	if e.Upscaled != nil && *e.Upscaled != r.Flags.Upscaled {
+		add("upscaled", *e.Upscaled, r.Flags.Upscaled)
+	}
+	if e.Interpolated != nil && *e.Interpolated != r.Flags.Interpolated {
+		add("interpolated", *e.Interpolated, r.Flags.Interpolated)
 	}
 	if e.Artist != nil && CleanTitle(*e.Artist) != CleanTitle(r.Artist) {
 		add("artist", *e.Artist, r.Artist)

@@ -11,13 +11,13 @@ import (
 	"errors"
 	"io/fs"
 	"log/slog"
-	"net"
 	"net/http"
 	"net/url"
 	"runtime/debug"
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/stayarrwhile/stayarrwhile/internal/bulk"
@@ -38,6 +38,7 @@ import (
 	"github.com/stayarrwhile/stayarrwhile/internal/forecast"
 	"github.com/stayarrwhile/stayarrwhile/internal/health"
 	"github.com/stayarrwhile/stayarrwhile/internal/importer"
+	"github.com/stayarrwhile/stayarrwhile/internal/inbox"
 	"github.com/stayarrwhile/stayarrwhile/internal/indexers"
 	"github.com/stayarrwhile/stayarrwhile/internal/jobs"
 	"github.com/stayarrwhile/stayarrwhile/internal/library"
@@ -143,6 +144,8 @@ type Deps struct {
 	Bulk *bulk.Service
 	// Found lists what no title owns in the root folders (item 97, v0.4.1).
 	Found *found.Service
+	// Inbox is the music inbox (#93); nil without music.
+	Inbox *inbox.Service
 }
 
 // Server implements apigen.ServerInterface.
@@ -154,7 +157,8 @@ type Server struct {
 
 	streamsDone chan struct{}
 	closeOnce   sync.Once
-	access      accessSignal // someone's access changed: open streams check theirs
+	access      accessSignal                  // someone's access changed: open streams check theirs
+	proxyList   atomic.Pointer[parsedProxies] // the trusted proxies as last read (proxy.go)
 }
 
 var _ apigen.ServerInterface = (*Server)(nil)
@@ -258,6 +262,7 @@ func (s *Server) Handler() http.Handler {
 	}
 
 	var h http.Handler = mux
+	h = s.finishWrites(h)
 	h = s.authenticate(h)
 	h = s.csrf(h)
 	h = securityHeaders(h)
@@ -333,41 +338,6 @@ func securityHeaders(next http.Handler) http.Handler {
 			"font-src 'self'; connect-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'")
 		next.ServeHTTP(w, r)
 	})
-}
-
-// clientIP returns the caller's address. X-Forwarded-For is only trusted
-// when the owner enabled it and the request comes from loopback.
-func (s *Server) clientIP(r *http.Request) string {
-	host, _, err := net.SplitHostPort(r.RemoteAddr)
-	if err != nil {
-		host = r.RemoteAddr
-	}
-	if fwd := r.Header.Get("X-Forwarded-For"); fwd != "" && s.trustProxy(r.Context()) {
-		if ip := net.ParseIP(host); ip != nil && ip.IsLoopback() {
-			parts := strings.Split(fwd, ",")
-			if cand := strings.TrimSpace(parts[len(parts)-1]); net.ParseIP(cand) != nil {
-				return cand
-			}
-		}
-	}
-	return host
-}
-
-func (s *Server) trustProxy(ctx context.Context) bool {
-	g, err := s.Settings.General(ctx)
-	return err == nil && g.Security.TrustProxyHeaders
-}
-
-func (s *Server) isHTTPS(r *http.Request) bool {
-	if r.TLS != nil {
-		return true
-	}
-	if !s.trustProxy(r.Context()) {
-		return false
-	}
-	host, _, _ := net.SplitHostPort(r.RemoteAddr)
-	ip := net.ParseIP(host)
-	return ip != nil && ip.IsLoopback() && strings.EqualFold(r.Header.Get("X-Forwarded-Proto"), "https")
 }
 
 func (s *Server) setSessionCookie(w http.ResponseWriter, r *http.Request, token string) {
@@ -455,7 +425,7 @@ func (s *Server) csrf(next http.Handler) http.Handler {
 		if origin == "" || !s.sameOrigin(r, origin) {
 			s.log.Warn("blocked cross-site request", "origin", origin, "path", r.URL.Path, "ip", s.clientIP(r))
 			problem(w, http.StatusForbidden, "Request blocked", "This change came from another site, so it was refused.",
-				"Make the change from StayArrwhile itself. Scripts should use an API key.")
+				"Make the change from StayArrwhile itself. Scripts should use an API key. Behind a reverse proxy? Set the Public URL, or list the proxy in Trusted proxies (Settings · General).")
 			return
 		}
 		next.ServeHTTP(w, r)
@@ -470,7 +440,7 @@ func (s *Server) sameOrigin(r *http.Request, origin string) bool {
 	if strings.EqualFold(u.Host, r.Host) {
 		return true
 	}
-	if s.trustProxy(r.Context()) {
+	if _, ok := s.fromTrustedProxy(r); ok {
 		if fh := r.Header.Get("X-Forwarded-Host"); fh != "" && strings.EqualFold(u.Host, fh) {
 			return true
 		}

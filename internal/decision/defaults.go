@@ -1,6 +1,7 @@
 package decision
 
 import (
+	"strings"
 	"time"
 
 	"github.com/stayarrwhile/stayarrwhile/internal/quality"
@@ -124,6 +125,16 @@ const (
 	FormatHDR      = "HDR"
 	FormatDV       = "DV"
 	FormatOver10GB = "Size: over 10 GB"
+	// FormatUpscaled is a release upscaled from a lower resolution (v0.4.5).
+	// Every default profile scores it ScoreUpscaled, below the minimum of 0,
+	// so none grabs one, as TRaSH's guides do.
+	FormatUpscaled = "Upscaled"
+	ScoreUpscaled  = -10000
+	// FormatInterpolated is a film whose frames were made up to raise its
+	// frame rate (v0.4.5). Every default film profile scores it
+	// ScoreInterpolated; the series profiles don't (live TV is 50 or 60 fps).
+	FormatInterpolated = "Interpolated"
+	ScoreInterpolated  = -10000
 	// MinSeedersFilm is the default profiles' minimum for films and series.
 	MinSeedersFilm  = 20
 	minSeedersAny   = 5
@@ -147,7 +158,18 @@ func DefaultVideoFormats() []CustomFormat {
 		}},
 		{Name: FormatDV, Specs: []FormatSpec{title("DV", `\b(dv|dovi|dolby[ .]?v(ision)?)\b`)}},
 		{Name: FormatOver10GB, Specs: []FormatSpec{{Name: "Over 10 GB", Implementation: SpecSize, Min: 10}}},
+		// v0.4.5: what the parser reads, by reference (SpecReleaseFlag).
+		{Name: FormatUpscaled, Specs: []FormatSpec{{Name: "Upscaled", Implementation: SpecReleaseFlag, Value: FlagUpscaled}}},
+		{Name: FormatInterpolated, Specs: []FormatSpec{{Name: "Interpolated", Implementation: SpecReleaseFlag, Value: FlagInterpolated}}},
 	}
+}
+
+// SeriesProfileName reports whether a default profile's name is a series
+// one (v0.2.1): series profiles are ordinary profiles whose names start
+// with "TV" or "Anime". For the default set only: an owner's "TV Movies"
+// may well be a film profile.
+func SeriesProfileName(name string) bool {
+	return strings.HasPrefix(name, "TV ") || strings.HasPrefix(name, "Anime")
 }
 
 // DefaultProfiles are the film and series profiles a new install starts
@@ -186,6 +208,18 @@ func DefaultProfiles() (profiles []Profile, scores map[string]map[string]int) {
 		ProfileBestQuality:  {FormatHDR: 100, FormatDV: 50},
 		ProfileTVSpaceSaver: {FormatX265HD: 100},
 		ProfileTVUHD2160p:   {FormatHDR: 100},
+	}
+	// Every profile refuses upscales, and every film profile frame
+	// interpolation (v0.4.5; migration 00041 gives an existing install's
+	// profiles the same).
+	for _, p := range profiles {
+		if scores[p.Name] == nil {
+			scores[p.Name] = map[string]int{}
+		}
+		scores[p.Name][FormatUpscaled] = ScoreUpscaled
+		if !SeriesProfileName(p.Name) {
+			scores[p.Name][FormatInterpolated] = ScoreInterpolated
+		}
 	}
 	return profiles, scores
 }

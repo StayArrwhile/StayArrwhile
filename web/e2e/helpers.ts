@@ -18,8 +18,73 @@ export async function axe(page: Page, label: string) {
     (v) =>
       `${v.id} (${v.impact}): ${v.nodes.map((n) => `${n.target.join(' ')} — ${n.failureSummary ?? ''}`).join(' | ')}`,
   )
+  const mismatch = bad.find((v) => v.id === 'label-content-name-mismatch')
+  if (mismatch)
+    summary.push(
+      ...(await whatAxeRead(
+        page,
+        mismatch.nodes.map((n) => n.target.join(' ')),
+      )),
+    )
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   expect(summary, `axe on ${label}`).toEqual([])
+}
+
+/**
+ * For a label-in-name failure: the element's name and the text axe took as
+ * visible, and each of its text nodes with what axe made of it, so the
+ * failure says which part it left out and why.
+ */
+async function whatAxeRead(page: Page, selectors: string[]): Promise<string[]> {
+  return page.evaluate((targets) => {
+    // The axe-core AxeBuilder left in the page, as far as this reads it.
+    type V = object
+    type Axe = {
+      setup(n: Node): void
+      teardown(): void
+      utils: { getNodeFromTree(n: Node): V | null }
+      commons: {
+        text: {
+          accessibleTextVirtual(v: V): string
+          visibleVirtual(v: V, sr: boolean, noRecurse: boolean, o: object): string
+          isIconLigature(v: V): boolean
+        }
+        dom: { isVisibleOnScreen(v: V): boolean }
+      }
+    }
+    const a = (window as unknown as { axe: Axe }).axe
+    try {
+      a.teardown()
+    } catch {
+      // not set up
+    }
+    a.setup(document.documentElement)
+    try {
+      return targets.map((sel) => {
+        const el = document.querySelector(sel)
+        if (!el) return `${sel}: gone from the page`
+        const v = a.utils.getNodeFromTree(el)!
+        const parts: string[] = []
+        const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
+        for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+          if (!n.nodeValue?.trim()) continue
+          const p = n.parentElement!
+          const r = p.getBoundingClientRect()
+          const notes = [
+            a.commons.dom.isVisibleOnScreen(a.utils.getNodeFromTree(p)!) ? '' : 'not on screen',
+            a.commons.text.isIconLigature(a.utils.getNodeFromTree(n)!) ? 'icon ligature' : '',
+          ].filter(Boolean)
+          parts.push(
+            `"${n.nodeValue.trim()}" ${Math.round(r.left)},${Math.round(r.top)} ${Math.round(r.width)}×${Math.round(r.height)}${notes.length ? ` (${notes.join(', ')})` : ''}`,
+          )
+        }
+        const seen = a.commons.text.visibleVirtual(v, false, false, { ignoreIconLigature: true })
+        return `${sel}: name "${a.commons.text.accessibleTextVirtual(v)}"; axe saw "${seen}"; ${parts.join(' · ')}`
+      })
+    } finally {
+      a.teardown()
+    }
+  }, selectors)
 }
 
 export async function login(page: Page) {
@@ -211,7 +276,7 @@ export async function titleMenu(page: Page, title: string, item: string) {
  * (/title/film/<TMDB id>).
  */
 export async function openTitle(page: Page, kind: 'film' | 'series', title: string) {
-  let id = 0
+  let id: number
   if (kind === 'film') {
     // By exact title: the local 10k seed adds films such as "Kestrel Harbour 2".
     const res = await page.request.get(`/api/v1/films?search=${encodeURIComponent(title)}&limit=50`)

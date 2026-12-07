@@ -75,6 +75,16 @@ test('Found on disk: a loose film in the films root, added from the page', async
     await axe(page, '/library/found at 390 px')
     await page.setViewportSize({ width: 1440, height: 1000 })
 
+    // Add all sure matches asks first, saying how many it adds and leaves;
+    // Not now leaves everything as it was.
+    const filmsSection = page.getByRole('region', { name: 'Films' })
+    await filmsSection.getByRole('button', { name: /^Add all sure matches \(\d+\)$/ }).click()
+    const confirm = page.getByRole('dialog', { name: /^Add \d+ sure films?\?$/ })
+    await expect(confirm.getByText(/added as its own Add would/)).toBeVisible()
+    await axe(page, '/library/found, Add all')
+    await confirm.getByRole('button', { name: 'Not now' }).click()
+    await expect(confirm).toBeHidden()
+
     // Add it, where it is.
     const name = `${pick!.title} (${pick!.year})`
     await page
@@ -186,6 +196,67 @@ test('F29: select films with the keyboard, stop monitoring two, and Undo', async
   }
 })
 
+// In Select mode each poster's checkbox sat on its status badge, so
+// "Wanted" read "nted". The class: every grid with Select (Films, Series,
+// Music), at a desktop and a phone width. No box may touch a badge.
+test('select mode: no checkbox covers a poster badge, on any grid or width', async ({ page }) => {
+  test.setTimeout(90_000)
+  await login(page)
+  const grids: Array<[path: string, heading: string, grid: string]> = [
+    ['/films', 'Films', 'Poster grid'],
+    ['/series', 'Series', 'Poster grid'],
+    ['/music', 'Music', 'Cover grid'],
+  ]
+  try {
+    for (const [width, height] of [
+      [1440, 1000],
+      [390, 844],
+    ] as const) {
+      await page.setViewportSize({ width, height })
+      for (const [path, heading, grid] of grids) {
+        const where = `${path} at ${width} px`
+        await page.goto(path)
+        await expect(page.getByRole('heading', { name: heading, level: 1 })).toBeVisible()
+        // The page remembers its view: put it back as it was afterwards.
+        const rows = page.getByRole('button', { name: 'Rows', exact: true })
+        const wasRows = (await rows.getAttribute('aria-pressed')) === 'true'
+        await page.getByRole('button', { name: grid }).click()
+        await page.getByRole('button', { name: 'Select', exact: true }).click()
+        await expect(page.getByRole('checkbox', { name: /^Select / }).first(), where).toBeVisible()
+        const seen = await page.evaluate(() => {
+          const covered: string[] = []
+          let cards = 0
+          for (const cell of document.querySelectorAll('[data-selecting]')) {
+            const box = cell
+              .querySelector('input[type="checkbox"]')
+              ?.closest('label')
+              ?.getBoundingClientRect()
+            const badge = cell.querySelector('[data-badge]')?.getBoundingClientRect()
+            if (!box || !badge || badge.width === 0) continue
+            cards++
+            if (
+              box.left < badge.right &&
+              badge.left < box.right &&
+              box.top < badge.bottom &&
+              badge.top < box.bottom
+            ) {
+              covered.push(cell.querySelector('[data-badge]')!.textContent ?? '')
+            }
+          }
+          return { cards, covered }
+        })
+        expect(seen.cards, `${where}: posters with a badge in select mode`).toBeGreaterThan(0)
+        expect(seen.covered, `${where}: badges under a checkbox`).toEqual([])
+        await page.keyboard.press('Escape')
+        await expect(page.getByRole('checkbox', { name: /^Select / })).toHaveCount(0)
+        if (wasRows) await rows.click()
+      }
+    }
+  } finally {
+    await page.setViewportSize({ width: 1440, height: 1000 })
+  }
+})
+
 // Item 102: a digest that's on but routed nowhere says so, and offers a channel.
 test('the weekly digest routed nowhere says so, and Send it to… routes it', async ({ page }) => {
   await login(page)
@@ -220,4 +291,34 @@ test('the weekly digest routed nowhere says so, and Send it to… routes it', as
   await digest.getByRole('button', { name: 'Send it to Discord' }).click()
   await expect(digest.getByRole('status').filter({ hasText: 'Goes to Discord' })).toBeVisible()
   expect(routes).toContainEqual({ event: 'digest', channelId: 9001 })
+})
+
+// The music inbox (#93): off says so; in Ask me a look reads the empty
+// inbox and says what it found; the page passes axe and fits a phone.
+test('the music inbox: off, then a look in Ask me', async ({ page }) => {
+  test.setTimeout(90_000)
+  await login(page)
+  const mm = await call<{ settings: Record<string, unknown> }>(page, 'GET', '/settings/media-management')
+  try {
+    await page.goto('/music/inbox')
+    await expect(page.getByRole('heading', { name: 'Music inbox', level: 1 })).toBeVisible()
+    await expect(page.getByText(/The music inbox is off/)).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Look now' })).toBeDisabled()
+    await axe(page, '/music/inbox, off')
+
+    await call(page, 'PUT', '/settings/media-management', { ...mm.settings, musicInbox: 'ask' })
+    await page.reload()
+    await page.getByRole('button', { name: 'Look now' }).click()
+    await expect(page.getByRole('status').filter({ hasText: /in the inbox|No music inbox/ })).toBeVisible({
+      timeout: 30_000,
+    })
+    await axe(page, '/music/inbox, Ask me')
+
+    await page.setViewportSize({ width: 390, height: 844 })
+    const scroll = await page.evaluate(() => document.documentElement.scrollWidth)
+    expect(scroll, '/music/inbox fits 390 px').toBeLessThanOrEqual(390)
+    await page.setViewportSize({ width: 1440, height: 1000 })
+  } finally {
+    await call(page, 'PUT', '/settings/media-management', { ...mm.settings, musicInbox: 'off' })
+  }
 })

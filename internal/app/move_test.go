@@ -16,6 +16,7 @@ import (
 
 	"github.com/stayarrwhile/stayarrwhile/internal/app"
 	"github.com/stayarrwhile/stayarrwhile/internal/bulk"
+	"github.com/stayarrwhile/stayarrwhile/internal/fsx"
 )
 
 // Item 104: a root-folder change moves the title's files, for one title
@@ -35,6 +36,7 @@ type moveDisk struct {
 	fullAfter int64         // a copy fails for want of space after this many bytes
 	free      int64         // free space everywhere (0: plenty)
 	hold      chan struct{} // a title folder's rename waits for this
+	reached   chan struct{} // told when a rename starts waiting on hold
 	copied    int64
 }
 
@@ -50,10 +52,13 @@ func (d *moveDisk) disk() bulk.Disk {
 	return bulk.Disk{
 		Rename: func(from, to string) error {
 			d.mu.Lock()
-			hold, across, inUse := d.hold, d.across, d.inUse
+			hold, across, inUse, reached := d.hold, d.across, d.inUse, d.reached
 			d.mu.Unlock()
 			if !moving(from) {
 				if hold != nil {
+					if reached != nil {
+						reached <- struct{}{}
+					}
 					<-hold
 				}
 				if across {
@@ -65,7 +70,7 @@ func (d *moveDisk) disk() bulk.Disk {
 					}
 				}
 			}
-			return os.Rename(from, to)
+			return fsx.RenameNoReplace(from, to) // the move's own rename
 		},
 		Remove: func(p string) error {
 			d.mu.Lock()

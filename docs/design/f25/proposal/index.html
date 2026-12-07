@@ -1,0 +1,1200 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StayArrwhile F25 Proposal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=IBM+Plex+Mono:wght@400;500;600&family=Instrument+Sans:wght@400..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="mock.css">
+<link rel="stylesheet" href="page.css">
+</head>
+<body>
+<div class="doc">
+
+<header>
+  <div class="brandline"><img src="galleon.svg" alt=""><span>Stay<span class="arr">Arr</span>while</span><span class="tag">F25 · design proposal · approved 26 Nov 2026</span></div>
+  <h1>A cinema first, the instruments beside it</h1>
+  <p class="lead">This is the new look and flow you approved for the whole app. It keeps D2's brass, sea words, galleon and gauges, and changes what you see first: artwork and the next thing to do, with the readouts in a strip instead of on top.</p>
+  <p class="prose">Nothing here is built. Every screen below is a mock-up drawn with the app's real colours and fonts and the invented demo library (Undertow, Northlight, Glass Harbour). Artwork is coloured shapes; the app would show real posters. <strong>Comment on anything</strong> on this page, or just tell me what to change. The four decisions come first, as you made them on 26 Nov.</p>
+  <ul class="toc">
+    <li><a href="#decisions">Four decisions</a></li>
+    <li><a href="#shell">Shell and navigation</a></li>
+    <li><a href="#foundations">Type, colour, shape</a></li>
+    <li><a href="#motion">Motion demo</a></li>
+    <li><a href="#screens">The screens</a></li>
+    <li><a href="#access">Accessibility</a></li>
+    <li><a href="#build">Build plan</a></li>
+  </ul>
+</header>
+
+<!-- ============================================================ decisions -->
+<section id="decisions">
+  <div><p class="kicker">Approved on 26 Nov</p><h2>Four decisions, all made</h2></div>
+  <div class="decisions">
+    <div class="decision">
+      <span class="n">1</span><h4>Top bar or sidebar?</h4>
+      <p>Today a 232 px sidebar lists twelve places and takes a strip off every backdrop.</p>
+      <p class="rec"><span class="tagdone">● Approved 26 Nov</span> A top bar for the places everyone goes, and a side list only on <em>the bridge</em>, where the admin pages live. <a href="#shell">See the options</a></p>
+    </div>
+    <div class="decision">
+      <span class="n">2</span><h4>How much of D2 stays?</h4>
+      <p>Everything that makes it yours stays. What goes is the habit of drawing every fact as a dial, a box or small capitals.</p>
+      <p class="rec"><span class="tagdone">● Approved 26 Nov</span> Keep the palette, brass, galleon, sea words and the dials that measure a limit. Soften the corners, calm the type. <a href="#foundations">See what changes</a></p>
+    </div>
+    <div class="decision">
+      <span class="n">3</span><h4>One title page, opened over the row?</h4>
+      <p>Today a title has two detail views: Discover's dialog and the library page. Each holds half the facts.</p>
+      <p class="rec"><span class="tagdone">● Approved 26 Nov</span> One page per title. From a row it opens over the page you were on, so Back returns you to the same spot. <a href="#film">See the film page</a></p>
+    </div>
+    <div class="decision">
+      <span class="n">4</span><h4>What does everyone land on?</h4>
+      <p>Today you land on the Overview, where Needs you is third, and the household lands on Discover.</p>
+      <p class="rec"><span class="tagdone">● Decided 26 Nov</span> Everyone lands on <em>Home</em>. Yours: the latest arrival, then Needs you, then the harbour board. Theirs: what's ready for them, their requests, then things to find. <a href="#home">See Home</a></p>
+    </div>
+  </div>
+  <p class="prose">You approved all four as recommended. Your answers to the three smaller questions are at the <a href="#questions">end of the page</a> and are drawn into the mock-ups.</p>
+</section>
+
+<!-- ============================================================ shell -->
+<section id="shell">
+  <div><p class="kicker">Decision 1</p><h2>Shell and navigation</h2></div>
+  <p class="prose">Apple TV, Netflix and Disney+ all give viewers four or five places and keep the bar off the artwork. Seerr, the one with an admin side, keeps a sidebar and is the plainest of the four for it. StayArrwhile has both jobs, so the proposal splits them: <strong>watching and asking</strong> across the top, <strong>running the thing</strong> behind one door.</p>
+  <div class="options">
+    <div class="option pick">
+      <span class="tagrec">Chosen 26 Nov</span>
+      <div class="wire" role="img" aria-label="Wireframe: a top bar over full-width artwork">
+        <span class="art" style="inset:0 0 38% 0"></span>
+        <i style="left:4%;top:6%;width:10%;height:4%"></i><i style="left:18%;top:6%;width:5%;height:4%" class="on"></i><i style="left:25%;top:6%;width:5%;height:4%"></i><i style="left:32%;top:6%;width:5%;height:4%"></i><i style="left:39%;top:6%;width:5%;height:4%"></i>
+        <i style="right:4%;top:5%;width:14%;height:6%"></i>
+        <i style="left:4%;top:68%;width:11%;height:24%"></i><i style="left:17%;top:68%;width:11%;height:24%"></i><i style="left:30%;top:68%;width:11%;height:24%"></i><i style="left:43%;top:68%;width:11%;height:24%"></i><i style="left:56%;top:68%;width:11%;height:24%"></i><i style="left:69%;top:68%;width:11%;height:24%"></i><i style="left:82%;top:68%;width:11%;height:24%"></i>
+      </div>
+      <h4>A. Top bar, with the bridge behind one door</h4>
+      <ul>
+        <li>Home, Discover, Films, Series, Music and Coming up for everyone allowed them.</li>
+        <li>One status chip tells you what is at sea and what needs you, from any page.</li>
+        <li>The bridge opens Activity, Requests, Indexers, Settings and System with their own side list.</li>
+        <li>Backdrops run edge to edge.</li>
+      </ul>
+    </div>
+    <div class="option">
+      <span class="tagalt">Alternative</span>
+      <div class="wire" role="img" aria-label="Wireframe: a narrow icon rail beside the artwork">
+        <i class="bar" style="left:0;top:0;bottom:0;width:7%"></i>
+        <span class="art" style="inset:0 0 38% 7%"></span>
+        <i style="left:2%;top:8%;width:3%;height:5%" class="on"></i><i style="left:2%;top:18%;width:3%;height:5%"></i><i style="left:2%;top:28%;width:3%;height:5%"></i><i style="left:2%;top:38%;width:3%;height:5%"></i><i style="left:2%;top:48%;width:3%;height:5%"></i><i style="left:2%;top:58%;width:3%;height:5%"></i><i style="left:2%;top:68%;width:3%;height:5%"></i>
+        <i style="left:11%;top:68%;width:11%;height:24%"></i><i style="left:24%;top:68%;width:11%;height:24%"></i><i style="left:37%;top:68%;width:11%;height:24%"></i><i style="left:50%;top:68%;width:11%;height:24%"></i><i style="left:63%;top:68%;width:11%;height:24%"></i><i style="left:76%;top:68%;width:11%;height:24%"></i>
+      </div>
+      <h4>B. A narrow icon rail</h4>
+      <ul>
+        <li>The sidebar shrinks to 64 px of icons and opens on hover.</li>
+        <li>All twelve places stay one click away.</li>
+        <li>Icons alone are a memory test, and the household still sees a tool, not a cinema.</li>
+        <li>Uses v0.2.6's new icons directly.</li>
+      </ul>
+    </div>
+    <div class="option">
+      <span class="tagalt">Smallest change</span>
+      <div class="wire" role="img" aria-label="Wireframe: today's wide sidebar">
+        <i class="bar" style="left:0;top:0;bottom:0;width:18%"></i>
+        <span class="art" style="inset:0 0 38% 18%"></span>
+        <i style="left:2%;top:8%;width:12%;height:4%" class="on"></i><i style="left:2%;top:16%;width:10%;height:4%"></i><i style="left:2%;top:24%;width:11%;height:4%"></i><i style="left:2%;top:32%;width:9%;height:4%"></i><i style="left:2%;top:44%;width:12%;height:4%"></i><i style="left:2%;top:52%;width:10%;height:4%"></i><i style="left:2%;top:60%;width:11%;height:4%"></i><i style="left:2%;top:72%;width:9%;height:4%"></i><i style="left:2%;top:80%;width:12%;height:4%"></i>
+        <i style="left:22%;top:68%;width:11%;height:24%"></i><i style="left:35%;top:68%;width:11%;height:24%"></i><i style="left:48%;top:68%;width:11%;height:24%"></i><i style="left:61%;top:68%;width:11%;height:24%"></i><i style="left:74%;top:68%;width:11%;height:24%"></i>
+      </div>
+      <h4>C. Keep the sidebar, regroup it</h4>
+      <ul>
+        <li>Same 232 px, in two groups: Watch and The bridge.</li>
+        <li>Least work, and nothing to relearn.</li>
+        <li>The artwork never gets the full width, which is most of what you asked to fix.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="two">
+    <div class="box">
+      <h4>Search, Back and links, the same everywhere</h4>
+      <ul class="plain">
+        <li><strong>One search.</strong> The box in the bar and Ctrl K are the same thing: your library, then things to add, then pages and settings. Discover's second search box goes. On a phone it is the magnifier in the top corner.</li>
+        <li><strong>Back goes where you came from.</strong> A title opened from a row closes back to that row, at the same scroll position. Sheets and dialogs close on Back before the page changes.</li>
+        <li><strong>Every view has an address.</strong> A title, a season, a tab, a filter and an open Add dialog can all be linked and reloaded. Old addresses (<code>/indexers</code>, <code>/settings/media</code>, <code>?title=</code>) keep working.</li>
+      </ul>
+    </div>
+    <div class="box">
+      <h4>On a phone</h4>
+      <ul class="plain">
+        <li><strong>You:</strong> Home, Discover, Library, Activity and More. Today Films, Series and Activity are only in the corner menu.</li>
+        <li><strong>The household:</strong> Home first, then Discover, Library, Requests and Coming up, by what you allow each person. That is five at most, so they never need More.</li>
+        <li><strong>Library</strong> is one tab with Films, Series and Music across its top.</li>
+        <li><strong>More</strong> is a sheet from the bottom, as Seerr does it, not a drawer from the far corner.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ foundations -->
+<section id="foundations">
+  <div><p class="kicker">Decision 2</p><h2>Type, colour and shape</h2></div>
+  <p class="prose">Your own words for today's pages were that everything competes and nothing stands out. Most of that is type: one giant title, then everything else in small capitals of the same colour. Version 2 keeps the three fonts and gives each one job.</p>
+
+  <div class="two">
+    <div class="box">
+      <span class="tagalt">Today</span>
+      <p class="before-type">Profile</p><p class="before-val">Best Quality · cutoff Remux-2160p</p>
+      <p class="before-type">Delay profile</p><p class="before-val">usenet first · usenet +0 min · torrents +60 min</p>
+      <p class="before-type">Path</p><p class="before-val">/stayarr-demo/media/films/Northlight (2024)</p>
+      <p class="prose" style="font-size:14.5px">Labels, values and help are all the code font, all one colour. Capitals at 11 px pass the contrast test and are still slow to read.</p>
+    </div>
+    <div class="box">
+      <span class="tagrec">Version 2</span>
+      <p style="font:var(--type-label);color:var(--text-2)">Quality</p><p style="font:500 16px/1.4 var(--font-sans)">Best quality, until it reaches Remux 2160p</p>
+      <p style="font:var(--type-label);color:var(--text-2)">When a release appears</p><p style="font:500 16px/1.4 var(--font-sans)">Usenet first, torrents after an hour</p>
+      <p style="font:var(--type-label);color:var(--text-2)">Folder</p><p style="font:var(--type-readout);overflow-wrap:anywhere">/media/films/Northlight (2024)</p>
+      <p class="prose" style="font-size:14.5px">Labels are quiet, values are readable, and the code font is kept for what a machine wrote: paths, file names, release names and numbers that tick.</p>
+    </div>
+  </div>
+
+  <div class="box">
+    <h4>The type scale</h4>
+    <div class="tablewrap"><table class="spec">
+      <thead><tr><th>Role</th><th>Looks like</th><th>Used for</th></tr></thead>
+      <tbody>
+        <tr><td>Hero title</td><td><span class="display" style="font:800 34px/1 var(--font-display);font-stretch:112%;color:var(--text)">Northlight</span></td><td>One per page, on a hero. 64, 52 or 40 px by the title's length, or TMDB's logo art when it has one.</td></tr>
+        <tr><td>Page title</td><td><span class="display" style="font:800 24px/1 var(--font-display);font-stretch:112%;color:var(--text)">Activity</span></td><td>Pages without a hero. 34 px.</td></tr>
+        <tr><td>Section</td><td><span style="font:var(--type-section);color:var(--text)">Your copy</span></td><td>Row and section headings. Sentence case, normal width, 20 px. No more walls of capitals.</td></tr>
+        <tr><td>Lead</td><td><span style="font:var(--type-lead);color:var(--text)">Four downloads are at sea.</span></td><td>The sentence that opens a page, and a synopsis. 17 px.</td></tr>
+        <tr><td>Body</td><td><span style="font:var(--type-body);color:var(--text)">Usenet first, torrents after an hour</span></td><td>Everything you read. 15 px, 13 px for secondary lines.</td></tr>
+        <tr><td>Label</td><td><span style="font:var(--type-label);color:var(--text-2)">Release group</span></td><td>Above a value. 12 px, semibold, never capitals.</td></tr>
+        <tr><td>Readout</td><td><span style="font:var(--type-readout-lg);color:var(--text)">52 MB/s</span></td><td>Live numbers, file names, paths, release names.</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+
+  <div class="two">
+    <div class="box flush">
+      <div class="scrimdemo without">
+        <div class="backdrop bd-bright"></div>
+        <div class="txt"><span style="font:400 12px/1 var(--font-mono);color:var(--text-2)">films / northlight</span><span class="display" style="font:800 30px/1 var(--font-display);font-stretch:112%">Northlight</span><span style="font:400 13px/1.3 var(--font-mono)">2024 · Drama · 1h 52m · 12A</span></div>
+      </div>
+      <p class="verdict"><strong style="color:var(--text)">Today:</strong> one fade at the bottom. On a bright backdrop the breadcrumb and the facts line vanish.</p>
+    </div>
+    <div class="box flush">
+      <div class="scrimdemo with">
+        <div class="backdrop bd-bright"></div>
+        <div class="txt"><span class="backlink" style="align-self:flex-start">‹ Films</span><span class="display" style="font:800 30px/1 var(--font-display);font-stretch:112%">Northlight</span><span class="chips"><span class="chip onart">2024</span><span class="chip onart">12A</span><span class="chip onart">1 h 52 min</span><span class="chip onart">Drama</span></span></div>
+      </div>
+      <p class="verdict"><strong style="color:var(--text)">Version 2:</strong> a scrim on the side the text is on. Against pure white it still gives body text 9.3 to 1. A test will check this for every hero, not just colour on colour.</p>
+    </div>
+  </div>
+
+  <div class="two">
+    <div class="box">
+      <h4>Colour: the same palette, three additions</h4>
+      <div class="swatches">
+        <div class="swatch"><i style="background:var(--bg)"></i>ink · stays</div>
+        <div class="swatch"><i style="background:var(--panel)"></i>panel · stays</div>
+        <div class="swatch"><i style="background:var(--raised)"></i>raised · new</div>
+        <div class="swatch"><i style="background:var(--brass)"></i>brass · stays</div>
+        <div class="swatch"><i style="background:var(--cream)"></i>cream · Play</div>
+        <div class="swatch"><i style="background:var(--teal)"></i>teal · stays</div>
+        <div class="swatch"><i style="background:var(--ok)"></i>ok · stays</div>
+        <div class="swatch"><i style="background:var(--warn)"></i>warn · stays</div>
+        <div class="swatch"><i style="background:var(--error)"></i>error · stays</div>
+      </div>
+      <ul class="plain">
+        <li><strong>Brass means "do this"</strong>: Add, Ask, Approve, the current tab. One brass button a screen.</li>
+        <li><strong>Cream means "watch this"</strong>: Play, everywhere (item 53).</li>
+        <li><strong>Teal means "moving"</strong>; green, orange and red stay for status, always with a symbol and a word.</li>
+        <li>The accent picker and "colour from the latest arrival" keep working: they only move brass.</li>
+      </ul>
+    </div>
+    <div class="box">
+      <h4>What stays, what changes</h4>
+      <div class="tablewrap"><table class="spec">
+        <tbody>
+          <tr><td>Stays</td><td>The palette, brass "Arr", the galleon, Docked / At sea / Unloading / Delayed, storm warnings, ● ◐ ○ ▲ ✕ with a word, the score band in Profiles.</td></tr>
+          <tr><td>Dials stay</td><td>Where something has a limit: disk, each person's allowance, library pressure, a release's score against its cutoff.</td></tr>
+          <tr><td>Dials go</td><td>Where they show a count or repeat a word: Pending / In progress / Available, Online, the film page's "Remux-2160p" dial, the series coverage dial.</td></tr>
+          <tr><td>Corners</td><td>4 px becomes 6 (controls), 8 (posters and cards) and 14 (sheets). Status pills keep square shoulders.</td></tr>
+          <tr><td>Hairline grids</td><td>Stay for real tables. Facts stop being dealt into equal boxes, which ends the empty grey filler (item 54).</td></tr>
+          <tr><td>The weather headline</td><td>"Calm seas" becomes one line on Home and the title of the instrument strip, not the biggest thing on the page.</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ motion -->
+<section id="motion">
+  <div><p class="kicker">Try it</p><h2>The motion system</h2></div>
+  <p class="prose">Four movements, one set of timings. Each tells you something: where a page came from, that a picture is alive, what you are pointing at, that content is on its way. None of it plays video or moves when you scroll.</p>
+  <div>
+    <label class="toggle"><input type="checkbox" id="motion-switch"> Reduce motion (what "Animate" off and the system setting do)</label>
+    <p class="prose" id="motion-say" role="status" style="font-size:14.5px">Motion is on.</p>
+  </div>
+
+  <div class="two" style="grid-template-columns:minmax(0,1fr)">
+    <div>
+      <p class="framelabel">1 · Poster to page. Click a poster, then go back. Rest the pointer on one for the lift and the preview.</p>
+      <div class="demo" id="vt" data-view="row">
+        <div class="vt-row">
+          <button class="poster" data-key="north" type="button"><span class="art" data-art="north" style="display:block;aspect-ratio:2/3"></span><span class="peek"><strong>Northlight</strong> · 2024 · 12A<br>● In your library · Remux 2160p</span></button>
+          <button class="poster" data-key="glass" type="button"><span class="art" data-art="glass" style="display:block;aspect-ratio:2/3"></span><span class="peek"><strong>Glass Harbour</strong> · 2025 · 12A<br>● Docked 2 hours ago</span></button>
+          <button class="poster" data-key="undertow" type="button"><span class="art" data-art="undertow" style="display:block;aspect-ratio:2/3"></span><span class="peek"><strong>Undertow</strong> · series · 15<br>◐ Episode 4 is at sea, 62%</span></button>
+          <button class="poster" data-key="signal" type="button"><span class="art" data-art="signal" style="display:block;aspect-ratio:2/3"></span><span class="peek"><strong>Signal Fires</strong> · series · 15<br>○ Not here yet</span></button>
+          <button class="poster" data-key="kestrel" type="button"><span class="art" data-art="kestrel" style="display:block;aspect-ratio:2/3"></span><span class="peek"><strong>Kestrel</strong> · 2024 · 15<br>● In your library · Remux 2160p</span></button>
+        </div>
+        <div class="vt-detail">
+          <div class="backdrop pan bd-north" id="vt-backdrop"></div>
+          <div class="heroposter"><span class="art" id="vt-poster"></span></div>
+          <div class="inner">
+            <span class="display" id="vt-title" style="font:800 40px/1 var(--font-display);font-stretch:112%">Northlight</span>
+            <span id="vt-meta" style="font:var(--type-small);color:var(--text)">2024 · Film</span>
+            <button class="pagebtn" id="vt-back" type="button" style="background:var(--scrim-strong)">‹ Back to the row</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="two">
+    <div>
+      <p class="framelabel">2 · The hero's slow pan. It drifts for 28 seconds each way and holds still while you point at it.</p>
+      <div class="demo hero" style="height:240px;min-height:0" tabindex="0" aria-label="A hero backdrop drifting slowly; it pauses on hover and focus"><div class="backdrop pan bd-harbour"></div></div>
+    </div>
+    <div>
+      <p class="framelabel">3 · Loading. Shapes of what is coming, then the real thing fades in.</p>
+      <div class="demo" id="sk" data-state="loaded" style="min-height:0">
+        <div class="skrow ghost"><span class="skel"></span><span class="skel"></span><span class="skel"></span><span class="skel"></span><span class="skel"></span><span class="skel"></span></div>
+        <div class="skrow real" data-posters="glass;eleven;kestrel;salt;quiet;moth" data-captions="off"></div>
+      </div>
+      <p style="margin-top:12px"><button class="pagebtn" id="sk-again" type="button">Load the row again</button></p>
+    </div>
+  </div>
+
+  <div class="box">
+    <h4>The timings, as tokens</h4>
+    <div class="tablewrap"><table class="spec">
+      <thead><tr><th>Token</th><th>Value</th><th>Used for</th><th>With motion off</th></tr></thead>
+      <tbody>
+        <tr><td><code>--dur-quick</code></td><td>120 ms</td><td>A press, a colour change, a switch</td><td>Instant</td></tr>
+        <tr><td><code>--dur-move</code></td><td>220 ms</td><td>The focus lift, menus, tabs, sheets, a row fading in</td><td>Instant</td></tr>
+        <tr><td><code>--dur-page</code></td><td>380 ms</td><td>Poster to page and back; one page cross-fading to the next</td><td>A plain cut</td></tr>
+        <tr><td><code>--dur-pan</code></td><td>28 s</td><td>A hero's drift. Pauses on hover and focus</td><td>A still picture</td></tr>
+        <tr><td><code>--rest-preview</code></td><td>350 ms</td><td>How long the pointer rests before a preview opens, so sweeping along a row sets nothing off</td><td>Unchanged</td></tr>
+        <tr><td><code>--lift</code></td><td>1.04</td><td>How much a pointed-at poster grows, with a brass ring</td><td>Ring only</td></tr>
+        <tr><td><code>--ease-out</code></td><td>fast, then settling</td><td>Things arriving</td><td></td></tr>
+        <tr><td>Springs</td><td>as today</td><td>Dial needles only (Motion)</td><td>Needles jump</td></tr>
+      </tbody>
+    </table></div>
+    <p class="prose" style="font-size:14.5px">Poster to page uses the browser's View Transitions, which Chrome, Edge, Safari and Firefox all have since Firefox 144. A browser without it gets a plain cut, and so does anyone with motion off. No new library.</p>
+  </div>
+</section>
+
+<!-- ============================================================ screens -->
+<section id="screens">
+  <div><p class="kicker">Decisions 3 and 4</p><h2>The screens</h2></div>
+  <p class="prose">Each screen is drawn at 1280 px and at 390 px. The numbered notes say what changed from today and why.</p>
+
+  <!-- ---------------------------------------------------------------- HOME -->
+  <div class="screen" id="home">
+    <h3>Home, for everyone: the Overview, re-ordered</h3>
+    <div class="stage"><div class="frame" role="img" aria-label="Mock-up of Home on a computer: the latest arrival as a hero, then Needs you, the harbour board, Just docked, this week, and an instrument strip">
+      <div class="topbar">
+        <span class="wordmark"><img src="galleon.svg" alt=""><span>Stay<span class="arr">Arr</span>while</span></span>
+        <nav class="nav"><a class="cur">Home</a><a>Discover</a><a>Films</a><a>Series</a><a>Music</a><a>Coming up</a></nav>
+        <span class="grow"></span>
+        <span class="searchpill"><i data-ic="search"></i>Search<kbd>Ctrl K</kbd></span>
+        <span class="statuschip"><span class="teal">◐ 4 at sea</span><span class="warn">▲ 3 need you</span></span>
+        <a class="btn sm onart"><i data-ic="helm"></i>The bridge</a>
+        <span class="avatar">H</span>
+      </div>
+      <div class="hero">
+        <div class="backdrop pan bd-harbour"></div>
+        <div class="inner">
+          <span class="pill ok onart"><span>●</span> Docked · 2 hours ago</span>
+          <h2 class="t-hero display len-m">Glass Harbour</h2>
+          <div class="chips"><span class="chip onart">2025</span><span class="chip onart">12A</span><span class="chip onart">1 h 58 min</span><span class="chip onart">Drama</span><span class="chip onart">★ 7.5</span><span class="chip onart">Blu-ray 1080p</span></div>
+          <p class="t-lead">A harbourmaster's daughter finds that her father's ledgers don't add up.</p>
+          <div class="btnrow"><a class="btn play"><i data-ic="play"></i>Play on Plex</a><a class="btn onart">Details</a></div>
+        </div>
+        <div class="corner"><span class="mono">1 of 6</span><a class="btn sm icon onart"><i data-ic="pause"></i></a><a class="btn sm icon onart"><i data-ic="back"></i></a><a class="btn sm icon onart"><i data-ic="next"></i></a></div>
+      </div>
+
+      <div class="row" style="margin-top:8px">
+        <div class="row-head"><h3 class="t-section">Needs you</h3><span class="count tone-warn">▲ 3 waiting</span></div>
+        <div class="grid3">
+          <div class="need"><span class="art" data-art="marsh"></span><div><h4><span class="who">Sam</span> asked for Saltmarsh</h4><p>A film. It's Sam's first of 3 this week.</p><div class="btnrow" style="margin-top:10px"><span class="split"><a class="btn sm primary">Approve</a><a class="btn sm primary"><i data-ic="down"></i></a></span><a class="btn sm">Decline</a></div></div></div>
+          <div class="need"><span class="art" data-art="orbit"></span><div><h4>Low Orbit S1E6 can't be imported</h4><p>The download is a 48 MB sample, not the episode.</p><div class="btnrow" style="margin-top:10px"><a class="btn sm primary">Block it, search again</a><a class="btn sm">Look</a></div></div></div>
+          <div class="need"><span class="art" data-art="static"></span><div><h4>The Long Static has stalled</h4><p>Nothing from Lighthouse for 6 hours.</p><div class="btnrow" style="margin-top:10px"><a class="btn sm primary">Try another release</a><a class="btn sm">Leave it</a></div></div></div>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="row-head"><h3 class="t-section">Harbour board</h3><span class="count">4 at sea · 1 waiting · 52 MB/s</span><span class="grow"></span><a class="more">Open Activity ›</a></div>
+        <div class="grid2">
+          <div class="flight"><span class="art" data-art="undertow"></span><div class="mid"><span class="ttl">Undertow <span>· S2E4 Harbour Lights</span></span><span class="seg" data-pct="62"></span><span class="read mono"><b>62%</b><span>18.2 MB/s</span><span>48 min left</span></span></div><div class="end"><span class="pill teal"><span>◐</span> At sea</span></div></div>
+          <div class="flight"><span class="art" data-art="copper"></span><div class="mid"><span class="ttl">Copper Moon <span>· Blu-ray 2160p</span></span><span class="seg" data-pct="18"></span><span class="read mono"><b>18%</b><span>24 MB/s</span><span>12 h left</span></span></div><div class="end"><span class="pill teal"><span>◐</span> At sea</span></div></div>
+          <div class="flight"><span class="art" data-art="paper"></span><div class="mid"><span class="ttl">Paper Planets <span>· S1E6 to 8</span></span><span class="seg" data-pct="87"></span><span class="read mono"><b>87%</b><span>6.1 MB/s</span><span>3 min left</span></span></div><div class="end"><span class="pill teal"><span>◐</span> At sea</span></div></div>
+          <div class="flight"><span class="art" data-art="bright"></span><div class="mid"><span class="ttl">Brightwater <span>· album, FLAC 24/96</span></span><span class="seg" data-pct="40"></span><span class="read mono"><b>40%</b><span>4 MB/s</span><span>5 min left</span></span></div><div class="end"><span class="pill teal"><span>◐</span> At sea</span></div></div>
+          <div class="flight"><span class="art" data-art="ferry"></span><div class="mid"><span class="ttl">Ferryman <span>· for Sam</span></span><span class="t-small">Nothing good enough yet. Looking again at 13:00.</span></div><div class="end"><span class="pill idle"><span>○</span> Waiting</span></div></div>
+          <div class="flight"><span class="art" data-art="glass"></span><div class="mid"><span class="ttl">Glass Harbour <span>· Blu-ray 1080p</span></span><span class="t-small">11.2 GB · from Harbour · 2 hours ago</span></div><div class="end"><span class="pill ok"><span>●</span> Docked</span></div></div>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="row-head"><h3 class="t-section">Just docked</h3><span class="grow"></span><a class="more">See all ›</a></div>
+        <div class="rail" data-posters="glass|ok|Docked|Film · 2 hours ago;eleven|ok|Docked|Season 3 · yesterday;kestrel|ok|Docked|Film · yesterday;salt|ok|Docked|Season 1 · Wed;moth|ok|Docked|Album · Wed;quiet|ok|Docked|Film · Tue;north|ok|Upgraded|Now Remux 2160p;thunder|ok|Docked|For Theo · Mon"></div>
+      </div>
+
+      <div class="row">
+        <div class="row-head"><h3 class="t-section">Tonight and this week</h3><span class="grow"></span><a class="more">Coming up ›</a></div>
+        <div class="rail" data-posters="undertow|idle|Tonight 21:00|S2E5 · Low Water;salt|idle|Sat 20:00|S2E1 · premiere;signal|idle|Sun 21:00|S2E9 · Ember;orbit|idle|Mon 22:00|S1E7;kite|idle|Mon|Blu-ray release;halcyon|warn|Tue · storm|4K unlikely on day one;eleven|warn|Thu · storm|No season pack for weeks;fathom|idle|Thu|Digital release"></div>
+      </div>
+
+      <div class="row pad-b">
+        <div class="row-head"><h3 class="t-section">Fair weather</h3><span class="count">Nothing is failing. One indexer is resting.</span></div>
+        <div class="instruments">
+          <div class="instrument"><span class="dial" style="--v:.72;--tone:var(--ok)"></span><div><span class="t-label">Library pressure</span><div style="font:650 17px/1.2 var(--font-sans)">Fair</div><p>34 wanted · 408 could be better</p></div></div>
+          <div class="instrument"><span class="dial" style="--v:.775;--tone:var(--warn)"></span><div><span class="t-label">Disk /media</span><div class="mono-lg" style="font-size:19px">1.8 TB free</div><p>6.2 of 8.0 TB used</p></div></div>
+          <div class="instrument"><span class="spark" data-v="3,5,4,6,7,5,8,9,7,8,9,10" style="height:44px;width:60px"></span><div><span class="t-label">Coming in</span><div class="mono-lg" style="font-size:19px">52 MB/s</div><p>4 downloads on 2 clients</p></div></div>
+          <div class="instrument"><div><span class="t-label">Indexers</span><div style="font:650 17px/1.2 var(--font-sans)">3 of 5 answering</div><p><span class="tone-warn">▲</span> Breakwater is resting until 14:20</p></div></div>
+        </div>
+      </div>
+    </div></div>
+
+    <div class="below duo">
+      <ol class="notes">
+        <li><strong>Something to watch comes first.</strong> The hero is the latest arrival with a cream Play. Today the biggest type on the page says "Calm seas".</li>
+        <li><strong>Needs you is second, and you can act on it here.</strong> Approve, block or swap without opening Activity. Each card says what happened in a sentence.</li>
+        <li><strong>The harbour board becomes cards.</strong> Poster, title, state, progress. The same card shows a title in flight on Activity, Requests, the title page and the phone, so it always looks like itself.</li>
+        <li><strong>The four idle gauges become one strip at the bottom,</strong> named for the weather. Two keep their dials (pressure and disk have limits); speed gets a trace; indexers get a sentence.</li>
+        <li><strong>The status chip in the bar</strong> ("4 at sea · 3 need you") replaces the clock and RSS readout. It is on every page and opens a short tray of the same cards.</li>
+        <li><strong>Everyone lands on Home, and it shows each person their own.</strong> The household's has no Needs you, harbour board or instruments: the hero is the newest thing they can watch, then "Ready for you", their requests with the steps spelled out, what's new in the library, then Discover's rows. A child's Home only shows titles inside their limit.</li>
+        <li><strong>You can still choose where one person opens</strong> in People, as now. Home is what everyone gets unless you change it.</li>
+      </ol>
+      <div class="framecap"><p class="framelabel">Home on your phone</p>
+      <div class="stage"><div class="frame phone" role="img" aria-label="Mock-up of Home on a phone: a tall hero with Play, one Needs you card, the harbour board, and five tabs">
+        <div class="ptop"><span class="wordmark"><img src="galleon.svg" alt=""></span><span class="grow"></span><a class="btn icon"><i data-ic="search"></i></a><span class="avatar">H</span></div>
+        <div class="hero">
+          <div class="backdrop pan bd-harbour"></div>
+          <div class="inner">
+            <span class="pill ok onart"><span>●</span> Docked · 2 hours ago</span>
+            <h2 class="t-hero display">Glass Harbour</h2>
+            <div class="chips"><span class="chip onart">2025</span><span class="chip onart">12A</span><span class="chip onart">1 h 58 min</span><span class="chip onart">★ 7.5</span></div>
+            <div class="btnrow" style="align-self:stretch"><a class="btn play" style="flex:1"><i data-ic="play"></i>Play on Plex</a><a class="btn onart">Details</a></div>
+          </div>
+        </div>
+        <div class="row" style="margin-top:14px">
+          <div class="row-head"><h3 class="t-section">Needs you</h3><span class="count tone-warn">▲ 3</span><span class="grow"></span><a class="more">All ›</a></div>
+          <div class="need"><div><h4><span class="who">Sam</span> asked for Saltmarsh</h4><p>A film. It's Sam's first of 3 this week.</p><div class="btnrow" style="margin-top:10px"><span class="split" style="flex:1"><a class="btn sm primary" style="flex:1">Approve</a><a class="btn sm primary"><i data-ic="down"></i></a></span><a class="btn sm">Decline</a></div></div></div>
+        </div>
+        <div class="row">
+          <div class="row-head"><h3 class="t-section">Harbour board</h3><span class="count">4 at sea</span></div>
+          <div class="stack tight">
+            <div class="flight"><span class="art" data-art="undertow"></span><div class="mid"><span class="ttl">Undertow <span>· S2E4</span></span><span class="seg" data-pct="62"></span><span class="read mono"><b>62%</b><span>48 min left</span></span></div><div class="end"><span class="pill teal"><span>◐</span> At sea</span></div></div>
+          </div>
+        </div>
+        <nav class="tabbar"><a class="cur"><i data-ic="home"></i>Home</a><a><i data-ic="discover"></i>Discover</a><a><i data-ic="library"></i>Library</a><a><i data-ic="activity"></i>Activity<span class="dot">4</span></a><a><i data-ic="more"></i>More</a></nav>
+      </div></div></div>
+      <div class="framecap"><p class="framelabel">Sam's phone: Home</p>
+      <div class="stage"><div class="frame phone" role="img" aria-label="Mock-up of Home on a household member's phone: a hero for a film Sam asked for, with Play, then a Ready for you row, one request on its way with its steps, and tabs for Home, Discover, Requests and Coming up">
+        <div class="ptop"><span class="wordmark"><img src="galleon.svg" alt=""></span><span class="grow"></span><a class="btn icon"><i data-ic="search"></i></a><span class="avatar" style="border-color:var(--teal);color:var(--teal)">S</span></div>
+        <div class="hero" style="height:330px">
+          <div class="backdrop pan bd-harbour"></div>
+          <div class="inner">
+            <span class="pill ok onart"><span>●</span> Ready · you asked for this</span>
+            <h2 class="t-hero display">Glass Harbour</h2>
+            <div class="chips"><span class="chip onart">2025</span><span class="chip onart">12A</span><span class="chip onart">1 h 58 min</span><span class="chip onart">★ 7.5</span></div>
+            <div class="btnrow" style="align-self:stretch"><a class="btn play" style="flex:1"><i data-ic="play"></i>Play on Plex</a><a class="btn onart">Details</a></div>
+          </div>
+        </div>
+        <div class="row" style="margin-top:14px">
+          <div class="row-head"><h3 class="t-section">Ready for you</h3><span class="grow"></span><a class="more">All ›</a></div>
+          <div class="rail" data-size="sm" data-posters="glass|ok|Ready|You asked;eleven|ok|New|Season 3;kestrel|ok|New|Film;salt|ok|New|Season 1"></div>
+        </div>
+        <div class="row">
+          <div class="row-head"><h3 class="t-section">Your requests</h3><span class="count">2 on their way</span></div>
+          <div class="stack tight">
+            <div class="flight"><span class="art" data-art="ferry"></span><div class="mid"><span class="ttl">Ferryman</span><span class="steps"><span>Asked</span>›<span>Approved</span>›<span class="now">◐ Being looked for</span></span></div><div class="end"></div></div>
+          </div>
+        </div>
+        <nav class="tabbar"><a class="cur"><i data-ic="home"></i>Home</a><a><i data-ic="discover"></i>Discover</a><a><i data-ic="inbox"></i>Requests</a><a><i data-ic="calendar"></i>Coming up</a></nav>
+      </div></div></div>
+    </div>
+  </div>
+
+  <!-- ---------------------------------------------------------------- DISCOVER -->
+  <div class="screen" id="discover">
+    <h3>Discover: rows first, a preview before you commit</h3>
+    <div class="stage"><div class="frame" role="img" aria-label="Mock-up of Discover on a computer: a spotlight, a Trending row with one poster lifted and its preview card open, a studios and networks row, and a Because you have Northlight row">
+      <div class="topbar">
+        <span class="wordmark"><img src="galleon.svg" alt=""><span>Stay<span class="arr">Arr</span>while</span></span>
+        <nav class="nav"><a>Home</a><a class="cur">Discover</a><a>Films</a><a>Series</a><a>Music</a><a>Coming up</a></nav>
+        <span class="grow"></span>
+        <span class="searchpill"><i data-ic="search"></i>Search<kbd>Ctrl K</kbd></span>
+        <span class="statuschip"><span class="teal">◐ 4 at sea</span><span class="warn">▲ 3 need you</span></span>
+        <a class="btn sm onart"><i data-ic="helm"></i>The bridge</a>
+        <span class="avatar">H</span>
+      </div>
+      <div class="hero short">
+        <div class="backdrop pan bd-undertow"></div>
+        <div class="inner">
+          <span class="chip onart">Trending this week · series</span>
+          <h2 class="t-hero display">Undertow</h2>
+          <div class="chips"><span class="chip onart">2025</span><span class="chip onart">15</span><span class="chip onart">Drama, mystery</span><span class="chip onart">★ 6.5</span><span class="pill idle onart"><span>○</span> Not here</span></div>
+          <p class="t-lead">A harbour town, a missing trawler and a family that keeps its secrets below the waterline.</p>
+          <div class="btnrow"><span class="split"><a class="btn primary">Add</a><a class="btn primary"><i data-ic="down"></i></a></span><a class="btn onart">Details</a><a class="btn onart">Trailer ↗</a></div>
+        </div>
+        <div class="corner"><span class="mono">1 of 6</span><a class="btn sm icon onart"><i data-ic="pause"></i></a><a class="btn sm icon onart"><i data-ic="back"></i></a><a class="btn sm icon onart"><i data-ic="next"></i></a></div>
+      </div>
+      <div class="row" style="margin-top:4px;position:relative">
+        <div class="row-head"><h3 class="t-section">Trending this week</h3><span class="grow"></span><a class="more">See all ›</a></div>
+        <div class="rail" data-posters="undertow|idle|Not here;north|ok|In library;fathom|idle|Out 26 Nov|||lift;halcyon|teal|On its way;kestrel|ok|In library;wren|teal|Asked;signal|idle|Not here;glass|ok|In library"></div>
+        <div class="preview" style="left:588px;top:22px">
+          <span class="art" data-art="fathom" style="display:block"></span>
+          <div class="body">
+            <div class="chips"><span class="chip">2026</span><span class="chip">12A</span><span class="chip">2 h 4 min</span><span class="chip">Adventure</span><span class="chip">★ 7.1</span></div>
+            <p>A salvage crew dives a wreck that is not on any chart.</p>
+            <span class="pill idle" style="align-self:flex-start"><span>○</span> Not out to download yet · Thu 26 Nov</span>
+            <div class="btnrow"><span class="split"><a class="btn sm primary">Add</a><a class="btn sm primary"><i data-ic="down"></i></a></span><a class="btn sm">Details</a><a class="btn sm quiet">Trailer ↗</a></div>
+          </div>
+        </div>
+      </div>
+      <div class="row">
+        <div class="row-head"><h3 class="t-section">Studios and networks</h3></div>
+        <div class="rail"><div class="tile">Tidewater Pictures<small>9 of 14 films here</small></div><div class="tile">Channel North<small>6 series here</small></div><div class="tile">Pier Hall Films<small>3 of 8 films here</small></div><div class="tile">Lantern Animation<small>Family · 5 here</small></div><div class="tile">Greywake<small>4 series here</small></div><div class="tile">Saltbox<small>2 here</small></div></div>
+      </div>
+      <div class="row pad-b">
+        <div class="row-head"><h3 class="t-section">Because you have Northlight</h3><span class="grow"></span><a class="more">See all ›</a></div>
+        <div class="rail" data-posters="glass|ok|In library;kestrel|ok|In library;halcyon|teal|On its way;quiet|ok|In library;marsh|teal|Asked by Sam;wren|teal|Asked;ferry|teal|Searching;kite|idle|Out Mon"></div>
+      </div>
+    </div></div>
+
+    <div class="below">
+      <ol class="notes">
+        <li><strong>Posters are on screen without scrolling.</strong> The eyebrow, the giant "DISCOVER", the second search box and the tabs give way to a shorter spotlight and the first row.</li>
+        <li><strong>No button under every poster.</strong> The corner badge says where a title stands. Rest on a poster and it lifts and opens a preview with the facts and the buttons. Keyboard focus opens it straight away.</li>
+        <li><strong>Add is a split button</strong> (item 56). The left half adds with your defaults in one click, as now. The arrow opens "Add with…". The household sees a single Ask.</li>
+        <li><strong>New ways in:</strong> studios and networks as plain type tiles (no logos), and people and collections from a title page.</li>
+        <li><strong>Trailers</strong> open on YouTube in a new tab after a click. Nothing plays by itself.</li>
+        <li><strong>On a phone,</strong> a tap opens a peek sheet with the same content as the preview. Rows show three and a bit posters, so there is clearly more to the right.</li>
+      </ol>
+      <div class="framecap"><p class="framelabel">Discover on a phone, with the peek sheet open</p>
+      <div class="stage"><div class="frame phone" role="img" aria-label="Mock-up of Discover on a phone: two rows of small posters, dimmed, with a sheet from the bottom showing Fathom's facts, Add and Details">
+        <div class="ptop solid"><h1>Discover</h1><span class="grow"></span><a class="btn icon"><i data-ic="search"></i></a><span class="avatar">H</span></div>
+        <div class="row" style="margin-top:14px"><div class="segctl"><a class="cur">All</a><a>Films</a><a>Series</a></div></div>
+        <div class="row" style="margin-top:20px">
+          <div class="row-head"><h3 class="t-section">Trending this week</h3></div>
+          <div class="rail" data-size="sm" data-posters="undertow|idle|Not here;north|ok|Here;fathom|idle|26 Nov;halcyon|teal|On its way"></div>
+        </div>
+        <div class="row">
+          <div class="row-head"><h3 class="t-section">Because you have Northlight</h3></div>
+          <div class="rail" data-size="sm" data-posters="glass|ok|Here;kestrel|ok|Here;marsh|teal|Asked;quiet|ok|Here"></div>
+        </div>
+        <div class="overlay"></div>
+        <div class="sheet">
+          <div style="display:grid;grid-template-columns:84px minmax(0,1fr);gap:14px;align-items:start">
+            <span class="art" data-art="fathom" data-title="off" style="aspect-ratio:2/3"></span>
+            <div class="stack tight" style="gap:8px"><h3 style="font:700 20px/1.15 var(--font-sans)">Fathom</h3><div class="chips"><span class="chip">2026</span><span class="chip">12A</span><span class="chip">2 h 4 min</span><span class="chip">★ 7.1</span></div><span class="pill idle" style="align-self:flex-start"><span>○</span> Out Thu 26 Nov</span></div>
+          </div>
+          <p class="t-small" style="color:var(--text);margin:14px 0">A salvage crew dives a wreck that is not on any chart.</p>
+          <div class="btnrow"><span class="split" style="flex:1"><a class="btn primary" style="flex:1">Add</a><a class="btn primary" style="width:48px"><i data-ic="down"></i></a></span><a class="btn">Details</a></div>
+        </div>
+      </div></div></div>
+    </div>
+  </div>
+
+  <!-- ---------------------------------------------------------------- LIBRARY -->
+  <div class="screen" id="library">
+    <h3>Films: the library as rows, with the grid one click away</h3>
+    <div class="stage"><div class="frame" role="img" aria-label="Mock-up of Films on a computer: a short banner, a one-line summary with view and filter controls, then rows: Just docked, At sea and wanted, Collections, Drama">
+      <div class="topbar">
+        <span class="wordmark"><img src="galleon.svg" alt=""><span>Stay<span class="arr">Arr</span>while</span></span>
+        <nav class="nav"><a>Home</a><a>Discover</a><a class="cur">Films</a><a>Series</a><a>Music</a><a>Coming up</a></nav>
+        <span class="grow"></span>
+        <span class="searchpill"><i data-ic="search"></i>Search<kbd>Ctrl K</kbd></span>
+        <span class="statuschip"><span class="teal">◐ 4 at sea</span><span class="warn">▲ 3 need you</span></span>
+        <a class="btn sm onart"><i data-ic="helm"></i>The bridge</a>
+        <span class="avatar">H</span>
+      </div>
+      <div class="hero short" style="height:340px">
+        <div class="backdrop pan bd-signal"></div>
+        <div class="inner" style="bottom:28px">
+          <span class="pill ok onart"><span>●</span> Docked yesterday</span>
+          <h2 class="t-hero display">Kestrel</h2>
+          <div class="chips"><span class="chip onart">2024</span><span class="chip onart">15</span><span class="chip onart">Thriller</span><span class="chip onart">Remux 2160p</span></div>
+          <div class="btnrow"><a class="btn play"><i data-ic="play"></i>Play on Plex</a><a class="btn onart">Details</a></div>
+        </div>
+        <div class="corner" style="bottom:28px"><span class="mono">2 of 8</span><a class="btn sm icon onart"><i data-ic="back"></i></a><a class="btn sm icon onart"><i data-ic="next"></i></a></div>
+      </div>
+      <div class="row" style="margin-top:20px">
+        <div class="pagehead">
+          <div><h1 class="t-page display">Films</h1><p class="lede" style="font-size:15.5px;color:var(--text-2)">416 films. 4 are wanted, 1 is at sea and 2 come out this week.</p></div>
+          <div class="btnrow"><div class="segctl" style="width:230px"><a class="cur">Rows</a><a>Grid</a><a>Table</a></div><a class="btn sm">Filters</a><a class="btn sm quiet">Search wanted</a></div>
+        </div>
+      </div>
+      <div class="row" style="margin-top:28px">
+        <div class="row-head"><h3 class="t-section">Just docked</h3><span class="grow"></span><a class="more">See all ›</a></div>
+        <div class="rail" data-posters="kestrel|ok|Docked|Yesterday · Remux 2160p;glass|ok|Docked|2 hours ago · Blu-ray 1080p;quiet|ok|Docked|Tue · 9.8 GB;thunder|ok|Docked|Mon · for Theo;north|ok|Upgraded|Now Remux 2160p;kite|ok|Docked|Last week;marsh|ok|Docked|Last week;ferry|ok|Docked|Last week"></div>
+      </div>
+      <div class="row">
+        <div class="row-head"><h3 class="t-section">At sea and wanted</h3><span class="count">1 at sea · 4 wanted</span><span class="grow"></span><a class="more">See all ›</a></div>
+        <div class="rail" data-posters="copper|teal|At sea 18%|12 h left|18;static|warn|Stalled|Has 720p, wants 1080p;wren|warn|Wanted|Nothing found · again in 6 h;fathom|idle|Out Thu 26 Nov|Not released yet;halcyon|idle|Out Tue 24 Nov|For Mia"></div>
+      </div>
+      <div class="row">
+        <div class="row-head"><h3 class="t-section">Collections</h3></div>
+        <div class="rail"><div class="tile">The Northern Coast<small>2 of 3 here</small></div><div class="tile">Harbour Nights<small>4 of 4 here</small></div><div class="tile">Low Orbit: the films<small>1 of 2 here</small></div><div class="tile">Lantern Tales<small>5 of 7 here</small></div><div class="tile">Saltwater<small>3 of 3 here</small></div><div class="tile">Kite &amp; Wren<small>1 of 2 here</small></div></div>
+      </div>
+      <div class="row pad-b">
+        <div class="row-head"><h3 class="t-section">Drama</h3><span class="count">142 films</span><span class="grow"></span><a class="more">See all ›</a></div>
+        <div class="rail" data-posters="north|ok|Here;glass|ok|Here;quiet|ok|Here;static|warn|Upgrade wanted;marsh|ok|Here;ferry|ok|Here;wren|warn|Wanted;kite|ok|Here"></div>
+      </div>
+    </div></div>
+
+    <div class="below">
+      <ol class="notes">
+        <li><strong>Rows answer "what's new?" and "what's stuck?"</strong> before "do I have X?", which search answers better. A to Z is still there: Grid and Table are today's views, with every filter, sort and bulk action.</li>
+        <li><strong>The stat tiles become one sentence</strong> (item 54). Four numbers don't need four boxes, and a sentence wraps on a phone without leaving a hole.</li>
+        <li><strong>The banner you asked for (F1) stays,</strong> shorter, so the first row shows under it.</li>
+        <li><strong>Seven filter controls fold into Filters</strong> on desktop too, as they already do on a phone. Active filters show as chips beside it.</li>
+        <li><strong>Collections</strong> are a row here and a banner on each film. Completing a collection automatically is F12, later; this only shows what you have.</li>
+        <li><strong>Series and Music use the same page.</strong> Series adds "Next episodes" as wide stills; Music uses square covers.</li>
+      </ol>
+      <div class="framecap"><p class="framelabel">Library on a phone: one tab, three kinds</p>
+      <div class="stage"><div class="frame phone" role="img" aria-label="Mock-up of the Library tab on a phone: Films, Series and Music across the top, a summary sentence, a Filters button, and rows of small posters">
+        <div class="ptop solid"><h1>Library</h1><span class="grow"></span><a class="btn icon"><i data-ic="search"></i></a><span class="avatar">H</span></div>
+        <div class="row" style="margin-top:14px"><div class="segctl"><a class="cur">Films</a><a>Series</a><a>Music</a></div></div>
+        <div class="row" style="margin-top:16px"><p class="t-small" style="font-size:14.5px">416 films. 4 are wanted, 1 is at sea and 2 come out this week.</p><div class="btnrow" style="margin-top:12px"><a class="btn sm">Filters</a><a class="btn sm">A to Z</a></div></div>
+        <div class="row" style="margin-top:22px">
+          <div class="row-head"><h3 class="t-section">Just docked</h3><span class="grow"></span><a class="more">All ›</a></div>
+          <div class="rail" data-size="sm" data-posters="kestrel|ok|Docked|Yesterday;glass|ok|Docked|2 h ago;quiet|ok|Docked|Tue;thunder|ok|Docked|Mon"></div>
+        </div>
+        <div class="row">
+          <div class="row-head"><h3 class="t-section">At sea and wanted</h3><span class="grow"></span><a class="more">All ›</a></div>
+          <div class="rail" data-size="sm" data-posters="copper|teal|18%|12 h left|18;static|warn|Stalled|Wants 1080p;wren|warn|Wanted|Again in 6 h;fathom|idle|26 Nov|Not out"></div>
+        </div>
+        <nav class="tabbar"><a><i data-ic="home"></i>Home</a><a><i data-ic="discover"></i>Discover</a><a class="cur"><i data-ic="library"></i>Library</a><a><i data-ic="activity"></i>Activity<span class="dot">4</span></a><a><i data-ic="more"></i>More</a></nav>
+      </div></div></div>
+    </div>
+  </div>
+
+  <!-- ---------------------------------------------------------------- FILM -->
+  <div class="screen" id="film">
+    <h3>A film page (F24): hero, your copy, cast, details</h3>
+    <div class="stage"><div class="frame" role="img" aria-label="Mock-up of the Northlight film page on a computer: a hero with one Play button, tabs, a Your copy panel with file facts, a cast and crew row, and a details list">
+      <div class="topbar">
+        <span class="wordmark"><img src="galleon.svg" alt=""><span>Stay<span class="arr">Arr</span>while</span></span>
+        <nav class="nav"><a>Home</a><a>Discover</a><a class="cur">Films</a><a>Series</a><a>Music</a><a>Coming up</a></nav>
+        <span class="grow"></span>
+        <span class="searchpill"><i data-ic="search"></i>Search<kbd>Ctrl K</kbd></span>
+        <span class="statuschip"><span class="teal">◐ 4 at sea</span><span class="warn">▲ 3 need you</span></span>
+        <a class="btn sm onart"><i data-ic="helm"></i>The bridge</a>
+        <span class="avatar">H</span>
+      </div>
+      <div class="hero">
+        <div class="backdrop pan bd-north"></div>
+        <span class="backlink" style="position:absolute;z-index:2;left:40px;top:84px"><i data-ic="back"></i>Films</span>
+        <div class="heroposter"><span class="art" data-art="north" style="display:block"></span></div>
+        <div class="inner with-poster">
+          <span class="pill ok onart"><span>●</span> In your library · cutoff met</span>
+          <h1 class="t-hero display">Northlight</h1>
+          <p class="t-lead" style="font-style:italic">The last light on the northern coast.</p>
+          <div class="chips"><span class="chip onart">2024</span><span class="chip onart">12A</span><span class="chip onart">1 h 52 min</span><span class="chip onart">Drama</span><span class="chip onart">★ 7.4</span></div>
+          <div class="btnrow"><a class="btn play"><i data-ic="play"></i>Play on Plex</a><a class="btn onart">Trailer ↗</a><a class="btn icon onart" title="More"><i data-ic="more"></i></a></div>
+        </div>
+      </div>
+      <div class="tabs"><a class="cur">Overview</a><span class="sep"></span><a>Releases</a><a>Subtitles</a><a>History</a></div>
+      <div class="cols">
+        <div class="stack">
+          <p class="t-lead" style="max-width:62ch">A lighthouse keeper's last winter on the northern coast, as the light is automated and the village below decides what to do with him.</p>
+
+          <div class="stack tight">
+            <div class="sechead"><h3 class="t-section">Your copy</h3></div>
+            <div class="card copy">
+              <div class="head"><span class="pill ok"><span>●</span> Cutoff met</span><strong>Remux · 2160p</strong><span class="t-small">The best this profile asks for. Nothing more to look for.</span><span class="grow"></span><span class="dial sm" style="--v:1;--tone:var(--ok)"></span><span><span class="t-label">Score</span><div class="mono">100</div></span></div>
+              <div class="chips"><span class="chip fact">2160p</span><span class="chip fact">Blu-ray remux</span><span class="chip fact">HEVC</span><span class="chip fact">Dolby Vision</span><span class="chip fact">HDR10</span><span class="chip fact">TrueHD 7.1 Atmos</span><span class="chip fact">English</span><span class="chip fact"><span class="tone-ok">●</span> English subtitles</span><span class="chip fact"><span class="tone-warn">▲</span> Welsh subtitles wanted</span></div>
+              <dl class="facts">
+                <div><dt>Size</dt><dd>58.2 GB</dd></div>
+                <div><dt>Release group</dt><dd>LANTERN</dd></div>
+                <div><dt>Imported</dt><dd>Fri 20 Nov, 10:58 · from Harbour</dd></div>
+                <div class="wide"><dt>File</dt><dd class="file">Northlight (2024) [Remux-2160p].mkv</dd></div>
+                <div class="wide"><dt>Folder</dt><dd class="pathrow"><span class="file">/media/films/Northlight (2024)</span><a class="btn sm"><i data-ic="copy"></i>Copy</a></dd></div>
+              </dl>
+            </div>
+          </div>
+
+          <div class="stack tight">
+            <div class="sechead"><h3 class="t-section">Cast and crew</h3><span class="grow"></span><a class="more t-small">All 24 ›</a></div>
+            <div class="cast">
+              <div class="person"><div class="face" data-n="Ansel Roake"></div><b>Ansel Roake</b><span>Director</span></div>
+              <div class="person"><div class="face" data-n="Mara Ellison"></div><b>Mara Ellison</b><span>Keeper Hale</span></div>
+              <div class="person"><div class="face" data-n="Tomas Reeve"></div><b>Tomas Reeve</b><span>Jonah</span></div>
+              <div class="person"><div class="face" data-n="Ines Calder"></div><b>Ines Calder</b><span>Ruth</span></div>
+              <div class="person"><div class="face" data-n="Joss Whitlow"></div><b>Joss Whitlow</b><span>The pilot</span></div>
+              <div class="person"><div class="face" data-n="Priya Venn"></div><b>Priya Venn</b><span>Dr Sorley</span></div>
+              <div class="person"><div class="face" data-n="Corin Hale"></div><b>Corin Hale</b><span>Writer</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="stack" style="gap:24px">
+          <div class="stack tight">
+            <h3 class="t-section">Details</h3>
+            <dl class="details">
+              <dt>In cinemas</dt><dd>12 January 2024</dd>
+              <dt>Digital</dt><dd>4 March 2024</dd>
+              <dt>On disc</dt><dd>22 April 2024</dd>
+              <dt>Studio</dt><dd><span class="linkish">Tidewater Pictures</span></dd>
+              <dt>Language</dt><dd>English</dd>
+              <dt>Collection</dt><dd><span class="linkish">The Northern Coast</span> · 2 of 3 here</dd>
+              <dt>Links</dt><dd><span class="linkish">TMDB ↗</span> · <span class="linkish">IMDb ↗</span></dd>
+            </dl>
+          </div>
+          <div class="quiet-group stack tight">
+            <div class="sechead"><span class="t-label" style="font-size:13px;color:var(--text)">How StayArrwhile handles it</span><span class="grow"></span><a class="btn sm">Edit</a></div>
+            <dl class="details">
+              <dt>Quality</dt><dd>Best quality, until Remux 2160p</dd>
+              <dt>Watching for</dt><dd>Upgrades: none needed</dd>
+              <dt>New releases</dt><dd>Usenet first, torrents after an hour</dd>
+              <dt>Last search</dt><dd>Fri 20 Nov, 10:58</dd>
+            </dl>
+          </div>
+        </div>
+      </div>
+      <div class="row pad-b">
+        <div class="row-head"><h3 class="t-section">More like this</h3></div>
+        <div class="rail" data-posters="glass|ok|In library;kestrel|ok|In library;quiet|ok|In library;halcyon|teal|On its way;marsh|teal|Asked by Sam;wren|teal|Asked;ferry|teal|Searching;kite|idle|Out Mon"></div>
+      </div>
+    </div></div>
+
+    <div class="below">
+      <ol class="notes">
+        <li><strong>You can read it over any backdrop.</strong> The scrim is on the text's side; the breadcrumb is a solid Back chip; the facts line is chips. The title shrinks for long names and never runs under a panel.</li>
+        <li><strong>One primary button.</strong> Play, in cream, when you have a copy. Add or Ask, in brass, when you don't. Search releases, Automatic search, Edit and Remove move under ⋯ and the Releases tab.</li>
+        <li><strong>"Your copy" says what the file is:</strong> resolution, source, codec, HDR, audio, languages, subtitles, size, group, when and where it came from, the file name and the folder with Copy. The verdict is in words ("Cutoff met"), with one small dial for the score.</li>
+        <li><strong>Cast and crew,</strong> director first. A face opens that person's page: their titles, yours first.</li>
+        <li><strong>Details are a list you can read,</strong> title facts first. How the app handles it is a quieter group underneath. No equal boxes, no filler.</li>
+        <li><strong>The owner's tools are tabs,</strong> not the page. Releases (interactive search with every rejection reason, unchanged inside), Subtitles and History. The household sees no tabs at all.</li>
+        <li><strong>One page for every title,</strong> owned or not. For a film you don't have, "Your copy" is replaced by where it stands: not out yet, asked, at sea with the harbour card.</li>
+      </ol>
+      <div class="framecap"><p class="framelabel">The film page on a phone</p>
+      <div class="stage"><div class="frame phone" role="img" aria-label="Mock-up of the Northlight page on a phone: a tall hero, the synopsis, the Your copy panel, and Play pinned above the tabs">
+        <div class="ptop"><a class="btn icon" style="background:var(--scrim-strong);border-radius:6px"><i data-ic="back"></i></a><span class="grow"></span><a class="btn icon"><i data-ic="search"></i></a></div>
+        <div class="hero" style="height:380px">
+          <div class="backdrop pan bd-north"></div>
+          <div class="inner">
+            <span class="pill ok onart"><span>●</span> In your library</span>
+            <h1 class="t-hero display">Northlight</h1>
+            <div class="chips"><span class="chip onart">2024</span><span class="chip onart">12A</span><span class="chip onart">1 h 52 min</span><span class="chip onart">★ 7.4</span></div>
+          </div>
+        </div>
+        <div class="row" style="margin-top:6px"><p style="font:400 15px/1.5 var(--font-sans)">A lighthouse keeper's last winter on the northern coast, as the light is automated.</p></div>
+        <div class="row" style="margin-top:18px">
+          <div class="row-head"><h3 class="t-section">Your copy</h3></div>
+          <div class="card copy" style="padding:14px">
+            <div class="head"><span class="pill ok"><span>●</span> Cutoff met</span><strong style="font-size:16px">Remux · 2160p</strong></div>
+            <div class="chips"><span class="chip fact">2160p</span><span class="chip fact">HEVC</span><span class="chip fact">Dolby Vision</span><span class="chip fact">TrueHD 7.1 Atmos</span><span class="chip fact">English</span></div>
+          </div>
+        </div>
+        <div class="actionbar"><a class="btn play"><i data-ic="play"></i>Play on Plex</a><a class="btn icon"><i data-ic="more"></i></a></div>
+        <nav class="tabbar"><a><i data-ic="home"></i>Home</a><a><i data-ic="discover"></i>Discover</a><a class="cur"><i data-ic="library"></i>Library</a><a><i data-ic="activity"></i>Activity<span class="dot">4</span></a><a><i data-ic="more"></i>More</a></nav>
+      </div></div></div>
+    </div>
+  </div>
+
+  <!-- ---------------------------------------------------------------- SERIES -->
+  <div class="screen" id="series">
+    <h3>A series page (F24): the next episode, seasons you can see, episodes you can read</h3>
+    <div class="stage"><div class="frame" role="img" aria-label="Mock-up of the Undertow series page on a computer: a hero, a next-episode banner, a season picker with three seasons, and an episode list with stills, states and file facts">
+      <div class="topbar">
+        <span class="wordmark"><img src="galleon.svg" alt=""><span>Stay<span class="arr">Arr</span>while</span></span>
+        <nav class="nav"><a>Home</a><a>Discover</a><a>Films</a><a class="cur">Series</a><a>Music</a><a>Coming up</a></nav>
+        <span class="grow"></span>
+        <span class="searchpill"><i data-ic="search"></i>Search<kbd>Ctrl K</kbd></span>
+        <span class="statuschip"><span class="teal">◐ 4 at sea</span><span class="warn">▲ 3 need you</span></span>
+        <a class="btn sm onart"><i data-ic="helm"></i>The bridge</a>
+        <span class="avatar">H</span>
+      </div>
+      <div class="hero short">
+        <div class="backdrop pan bd-undertow"></div>
+        <span class="backlink" style="position:absolute;z-index:2;left:40px;top:84px"><i data-ic="back"></i>Series</span>
+        <div class="heroposter" style="width:160px"><span class="art" data-art="undertow" style="display:block"></span></div>
+        <div class="inner with-poster" style="left:228px">
+          <span class="pill teal onart"><span>◐</span> Airing · Fridays at 21:00</span>
+          <h1 class="t-hero display">Undertow</h1>
+          <div class="chips"><span class="chip onart">2025 to now</span><span class="chip onart">15</span><span class="chip onart">52 min</span><span class="chip onart">Drama, mystery</span><span class="chip onart">★ 6.5</span><span class="chip onart">Channel North</span></div>
+          <div class="btnrow"><a class="btn play"><i data-ic="play"></i>Play on Plex</a><a class="btn onart">Trailer ↗</a><a class="btn icon onart"><i data-ic="more"></i></a></div>
+        </div>
+      </div>
+      <div class="tabs"><a class="cur">Episodes</a><a>Cast and details</a><span class="sep"></span><a>Releases</a><a>Subtitles</a><a>History</a></div>
+      <div class="page" style="gap:22px">
+        <div class="nextep"><span class="pill teal"><span>○</span> Tonight, 21:00</span><strong>Next: S2E5 · Low Water</strong><span class="t-small">It will be picked up automatically when it airs.</span></div>
+
+        <div class="btnrow" style="gap:10px;flex-wrap:nowrap">
+          <a class="btn sm icon" style="height:auto;align-self:stretch"><i data-ic="back"></i></a>
+          <div class="seasons">
+            <div class="season" style="--p:1"><b>Season 1</b><span>6 of 6 · ● complete</span><span class="mini"></span></div>
+            <div class="season on" style="--p:.375;--tone:var(--teal)"><b>Season 2</b><span>3 of 8 · ◐ airing</span><span class="mini"></span></div>
+            <div class="season" style="--p:0"><b>Specials</b><span>0 of 2 · ○ not followed</span><span class="mini"></span></div>
+          </div>
+          <a class="btn sm icon" style="height:auto;align-self:stretch"><i data-ic="next"></i></a>
+          <span class="grow"></span>
+          <span class="t-small" style="max-width:260px;text-align:right">Nothing is missing from season 2, so there is nothing to search for.</span>
+        </div>
+
+        <div>
+          <div class="sechead" style="margin-bottom:4px"><h3 class="t-section">Season 2</h3><span class="t-small">3 on disk · 1 at sea · 4 to come · WEB-DL 1080p, upgrading to Blu-ray 1080p</span></div>
+          <div class="ep"><span class="art" data-art="undertow" data-title="off" data-shape="disc"></span><div><h4><span>1</span>Spring Tide</h4><p class="t-small">23 October · 52 min</p><p class="syn">The trawler Maren fails to come home, and the harbour closes ranks.</p></div><div class="side"><span class="pill ok"><span>●</span> On disk</span><div class="chips"><span class="chip fact">WEB-DL 1080p</span><span class="chip fact">H.264</span><span class="chip fact">DD+ 5.1</span><span class="chip fact">Subs EN, CY</span></div></div></div>
+          <div class="ep"><span class="art" data-art="salt" data-title="off"></span><div><h4><span>2</span>The Breakwater</h4><p class="t-small">30 October · 51 min</p><p class="syn">Ffion finds the logbook, and a page that has been cut out of it.</p></div><div class="side"><span class="pill ok"><span>●</span> On disk</span><div class="chips"><span class="chip fact">WEB-DL 1080p</span><span class="chip fact">H.264</span><span class="chip fact">DD+ 5.1</span><span class="chip fact">Subs EN</span></div></div></div>
+          <div class="ep"><span class="art" data-art="paper" data-title="off"></span><div><h4><span>3</span>Salt in the Wiring</h4><p class="t-small">6 November · 53 min</p><p class="syn">The power fails across the quay on the night the insurers arrive.</p></div><div class="side"><span class="pill ok"><span>●</span> On disk</span><div class="chips"><span class="chip fact">WEB-DL 1080p</span><span class="chip fact">H.264</span><span class="chip fact">DD+ 5.1</span><span class="chip fact">Subs EN</span></div></div>
+            <div class="open"><dl class="facts"><div><dt>Size</dt><dd>2.2 GB</dd></div><div><dt>Release group · score</dt><dd>GULL · 92</dd></div><div><dt>Imported</dt><dd>Sat 7 Nov, 06:12 · from Harbour</dd></div><div class="wide"><dt>File</dt><dd class="file">Undertow (2025)/Season 02/Undertow - S02E03 - Salt in the Wiring [WEBDL-1080p].mkv</dd></div></dl></div>
+          </div>
+          <div class="ep"><span class="art" data-art="glass" data-title="off"></span><div><h4><span>4</span>Harbour Lights</h4><p class="t-small">13 November · 52 min</p><p class="syn">A light that should be dark is seen from the breakwater.</p></div><div class="side"><span class="pill teal"><span>◐</span> At sea · 62%</span><span class="seg" data-pct="62" style="width:220px"></span><span class="mono dim">18.2 MB/s · 48 min left</span></div></div>
+          <div class="ep upcoming"><span class="art" data-art="fathom" data-title="off"></span><div><h4><span>5</span>Low Water</h4><p class="t-small">Tonight at 21:00</p></div><div class="side"><span class="pill idle"><span>○</span> Airs tonight</span></div></div>
+          <div class="ep upcoming" style="border-bottom:0"><span class="art" data-art="orbit" data-title="off"></span><div><h4><span>6</span>Fog Bell</h4><p class="t-small">Friday 27 November</p></div><div class="side"><span class="pill idle"><span>○</span> In 7 days</span></div></div>
+        </div>
+      </div>
+    </div></div>
+
+    <div class="below">
+      <ol class="notes">
+        <li><strong>The season picker looks like a picker.</strong> Each season is a card with its name, a count in words and a progress line. The current one is outlined in brass. Arrows step through; long-running shows also get a "Season…" menu. Specials come last.</li>
+        <li><strong>The page opens on the season you're in,</strong> the newest one with episodes on disk or airing, not on Specials.</li>
+        <li><strong>The next episode is the first thing under the hero,</strong> or "Ended" with the finale's date.</li>
+        <li><strong>Episodes are rows, not a seven-column table.</strong> A still, number and title, the date, the state in a symbol and a word, and what the file is. Open one for the synopsis, size, group and file name. On a phone nothing scrolls sideways.</li>
+        <li><strong>A button that can't do anything says why.</strong> "Search this season" is replaced by the reason when nothing is missing. The coverage dial goes; the season cards already say it.</li>
+        <li><strong>History tells the truth for imported shows:</strong> "Imported from Sonarr on 21 Nov" instead of "nothing has happened".</li>
+      </ol>
+      <div class="framecap"><p class="framelabel">The series page on a phone</p>
+      <div class="stage"><div class="frame phone" role="img" aria-label="Mock-up of the Undertow page on a phone: a hero, the next episode, season cards that swipe sideways, and episode rows">
+        <div class="ptop"><a class="btn icon" style="background:var(--scrim-strong);border-radius:6px"><i data-ic="back"></i></a><span class="grow"></span><a class="btn icon"><i data-ic="search"></i></a></div>
+        <div class="hero" style="height:270px">
+          <div class="backdrop pan bd-undertow"></div>
+          <div class="inner"><h1 class="t-hero display">Undertow</h1><div class="chips"><span class="chip onart">2025 to now</span><span class="chip onart">15</span><span class="chip onart">★ 6.5</span></div></div>
+        </div>
+        <div class="row" style="margin-top:8px"><div class="nextep" style="padding:12px"><span class="pill teal"><span>○</span> Tonight, 21:00</span><strong>Next: S2E5 · Low Water</strong></div></div>
+        <div class="row" style="margin-top:16px"><div class="rail"><div class="seasons">
+          <div class="season" style="--p:1"><b>Season 1</b><span>6 of 6 · ●</span><span class="mini"></span></div>
+          <div class="season on" style="--p:.375;--tone:var(--teal)"><b>Season 2</b><span>3 of 8 · ◐ airing</span><span class="mini"></span></div>
+          <div class="season" style="--p:0"><b>Specials</b><span>0 of 2 · ○</span><span class="mini"></span></div>
+        </div></div></div>
+        <div class="row" style="margin-top:10px">
+          <div class="ep"><span class="art" data-art="paper" data-title="off"></span><div><h4><span>3</span>Salt in the Wiring</h4><p class="t-small">6 November · 53 min</p></div><div class="side"><span class="pill ok"><span>●</span> On disk</span><span class="chip fact">WEB-DL 1080p</span><span class="chip fact">Subs EN</span></div></div>
+          <div class="ep"><span class="art" data-art="glass" data-title="off"></span><div><h4><span>4</span>Harbour Lights</h4><p class="t-small">13 November · 52 min</p></div><div class="side"><span class="pill teal"><span>◐</span> At sea · 62%</span><span class="mono dim">48 min left</span></div></div>
+        </div>
+        <div class="actionbar"><a class="btn play"><i data-ic="play"></i>Play on Plex</a><a class="btn icon"><i data-ic="more"></i></a></div>
+        <nav class="tabbar"><a><i data-ic="home"></i>Home</a><a><i data-ic="discover"></i>Discover</a><a class="cur"><i data-ic="library"></i>Library</a><a><i data-ic="activity"></i>Activity<span class="dot">4</span></a><a><i data-ic="more"></i>More</a></nav>
+      </div></div></div>
+    </div>
+  </div>
+
+  <!-- ---------------------------------------------------------------- ADD -->
+  <div class="screen" id="add">
+    <h3>Add, and "Add with…" (item 56)</h3>
+    <div class="stage"><div class="frame" style="height:900px" role="img" aria-label="Mock-up of the Add with dialog over Discover: seasons to get with a switch each, then profile, folder, who it is for and search now">
+      <div class="topbar solid">
+        <span class="wordmark"><img src="galleon.svg" alt=""><span>Stay<span class="arr">Arr</span>while</span></span>
+        <nav class="nav"><a>Home</a><a class="cur">Discover</a><a>Films</a><a>Series</a><a>Music</a><a>Coming up</a></nav>
+      </div>
+      <div class="row"><div class="row-head"><h3 class="t-section">Trending this week</h3></div><div class="rail" data-posters="undertow|idle|Not here;north|ok|In library;fathom|idle|Out 26 Nov;halcyon|teal|On its way;kestrel|ok|In library;wren|teal|Asked;signal|idle|Not here;glass|ok|In library"></div></div>
+      <div class="row"><div class="row-head"><h3 class="t-section">On TV this week</h3></div><div class="rail" data-posters="signal|idle|Not here;salt|ok|In library;orbit|ok|In library;paper|teal|At sea;eleven|ok|In library;undertow|idle|Not here;kite|idle|Out Mon;quiet|ok|In library"></div></div>
+      <div class="overlay"></div>
+      <div class="dialog">
+        <header><span class="art" data-art="signal"></span><div><h3>Add Signal Fires</h3><p class="t-small">Series · 2023 to now · 2 seasons · Channel North</p></div><a class="btn sm quiet">Close</a></header>
+        <section>
+          <h4>What to get</h4><p>Seasons you already have are locked.</p>
+          <div class="srow"><span class="sw on"></span><b>Season 2</b><span class="t-small">9 episodes · airing now</span><span class="pill idle"><span>○</span> Not here</span></div>
+          <div class="srow locked"><span class="sw on off-locked"></span><b>Season 1</b><span class="t-small">10 episodes</span><span class="pill ok"><span>●</span> In library</span></div>
+          <div class="srow"><span class="sw"></span><b>Specials</b><span class="t-small">3 episodes</span><span class="pill idle"><span>○</span> Not here</span></div>
+          <div class="srow"><span class="sw on"></span><b>Future seasons</b><span class="t-small">Follow the series as it continues</span><span></span></div>
+        </section>
+        <section>
+          <h4>How to get it</h4><p>Filled in from last time. Only you and other admins see this half.</p>
+          <div class="formgrid">
+            <div class="field"><span class="lab">Quality profile</span><div class="select">TV HD-1080p<i data-ic="down"></i></div><p class="help">The default for series. <span class="linkish">Change the default</span></p></div>
+            <div class="field"><span class="lab">Folder</span><div class="select">/media/tv · 1.8 TB free<i data-ic="down"></i></div></div>
+            <div class="field"><span class="lab">Add it for</span><div class="select">Me (H)<i data-ic="down"></i></div><p class="help">Pick someone and it counts as theirs, and they're told when it's ready.</p></div>
+            <div class="field"><span class="lab">Search</span><div style="display:flex;gap:12px;align-items:center;min-height:44px"><span class="sw on"></span><span>Start looking as soon as it's added</span></div></div>
+          </div>
+        </section>
+        <footer><span class="t-small">9 episodes will be added.</span><span class="grow"></span><a class="btn">Cancel</a><a class="btn primary">Add season 2</a></footer>
+      </div>
+    </div></div>
+
+    <div class="below">
+      <ol class="notes">
+        <li><strong>One click still adds.</strong> Hands-off stays the default: the left half of the split button uses Profiles · Defaults, exactly as today.</li>
+        <li><strong>The arrow opens this dialog.</strong> It remembers your last choices for films and for series separately, and links to the defaults.</li>
+        <li><strong>Seasons are a switch each,</strong> with a status, as Seerr does it. Ones you have are locked on.</li>
+        <li><strong>Fields with only one choice are hidden.</strong> One root folder means no Folder field.</li>
+        <li><strong>"Add it for" is new:</strong> ask on Sam's behalf and it's Sam's request, against Sam's allowance if you want it to be.</li>
+        <li><strong>The household's version</strong> is the top half only, with Ask. Someone allowed several profiles gets the profile field too.</li>
+        <li><strong>The same dialog everywhere:</strong> Discover, title pages, search, and Approve's arrow on a request ("Approve with…").</li>
+      </ol>
+      <div class="framecap"><p class="framelabel">"Add with…" on a phone is a sheet</p>
+      <div class="stage"><div class="frame phone" role="img" aria-label="Mock-up of Add with on a phone: a sheet from the bottom with profile, folder, a search switch and an Add button">
+        <div class="ptop solid"><h1>Discover</h1></div>
+        <div class="row" style="margin-top:20px"><div class="rail" data-size="sm" data-posters="undertow|idle|Not here;north|ok|Here;fathom|idle|26 Nov;halcyon|teal|On its way"></div></div>
+        <div class="overlay"></div>
+        <div class="sheet">
+          <div style="display:grid;grid-template-columns:56px minmax(0,1fr);gap:14px;align-items:center;margin-bottom:18px"><span class="art" data-art="fathom" data-title="off" style="aspect-ratio:2/3"></span><div><h3 style="font:700 20px/1.15 var(--font-sans)">Add Fathom</h3><p class="t-small">Film · 2026 · out Thu 26 Nov</p></div></div>
+          <div class="stack" style="gap:16px">
+            <div class="field"><span class="lab">Quality profile</span><div class="select" style="height:48px">UHD-2160p<i data-ic="down"></i></div><p class="help">Not your default (HD-1080p). <span class="linkish">Make it the default</span></p></div>
+            <div class="field"><span class="lab">Add it for</span><div class="select" style="height:48px">Mia<i data-ic="down"></i></div></div>
+            <div style="display:flex;gap:12px;align-items:center;min-height:48px"><span class="sw on"></span><span>Start looking as soon as it's out</span></div>
+            <div class="btnrow"><a class="btn" style="flex:1">Cancel</a><a class="btn primary" style="flex:2">Add for Mia</a></div>
+          </div>
+        </div>
+      </div></div></div>
+    </div>
+  </div>
+
+  <!-- ---------------------------------------------------------------- ACTIVITY -->
+  <div class="screen" id="activity">
+    <h3>Activity, on the bridge</h3>
+    <div class="stage"><div class="frame" role="img" aria-label="Mock-up of Activity on a computer, on the bridge: a side list of admin pages, then a summary sentence, two Needs you cards, four downloads as cards, one waiting, and recent history">
+      <div class="topbar solid">
+        <span class="wordmark"><img src="galleon.svg" alt=""><span>Stay<span class="arr">Arr</span>while</span></span>
+        <nav class="nav"><a>Home</a><a>Discover</a><a>Films</a><a>Series</a><a>Music</a><a>Coming up</a></nav>
+        <span class="grow"></span>
+        <span class="searchpill" style="background:var(--panel);border-color:var(--line-strong)"><i data-ic="search"></i>Search<kbd>Ctrl K</kbd></span>
+        <a class="btn sm" style="border-color:var(--brass);color:var(--brass)"><i data-ic="helm"></i>The bridge</a>
+        <span class="avatar">H</span>
+      </div>
+      <div class="manage">
+        <aside class="side">
+          <p class="sidetitle"><i data-ic="helm"></i>The bridge</p>
+          <h5>Now</h5>
+          <a class="cur"><i data-ic="activity"></i>Activity<span class="n tone-teal">◐ 4</span></a>
+          <a><i data-ic="inbox"></i>Requests<span class="n tone-warn">▲ 1 waiting</span></a>
+          <h5>Set up</h5>
+          <a><i data-ic="radar"></i>Indexers<span class="n tone-warn">▲ 1 resting</span></a>
+          <a><i data-ic="link"></i>Connections</a>
+          <a><i data-ic="sliders"></i>Profiles</a>
+          <a><i data-ic="folder"></i>Files and naming</a>
+          <a><i data-ic="bell"></i>Notifications</a>
+          <a><i data-ic="users"></i>People</a>
+          <a><i data-ic="gear"></i>General</a>
+          <h5>Health</h5>
+          <a><i data-ic="server"></i>System<span class="n tone-warn">▲ 2 checks</span></a>
+        </aside>
+        <div class="page">
+          <div class="pagehead">
+            <div><h1 class="t-page display">Activity</h1><p class="lede">Four downloads are at sea at 52 MB/s. Two things need you.</p></div>
+            <div class="btnrow"><span class="spark" data-v="3,5,4,6,7,5,8,9,7,8,9,10" style="height:36px"></span><span class="mono-lg">52 MB/s</span><a class="btn sm">Pause all</a></div>
+          </div>
+          <div class="stack tight">
+            <div class="sechead"><h3 class="t-section">Needs you</h3><span class="t-small tone-warn">▲ 2</span></div>
+            <div class="grid2">
+              <div class="need"><span class="art" data-art="orbit"></span><div><h4>Low Orbit S1E6 can't be imported</h4><p>The download is a 48 MB sample, not the episode. Three other releases were in the wrong language.</p><div class="btnrow" style="margin-top:10px"><a class="btn sm primary">Block it, search again</a><a class="btn sm">Choose a release</a></div></div></div>
+              <div class="need"><span class="art" data-art="static"></span><div><h4>The Long Static has stalled</h4><p>Nothing from Lighthouse for 6 hours. Two other releases would beat the 720p copy you have.</p><div class="btnrow" style="margin-top:10px"><a class="btn sm primary">Try another release</a><a class="btn sm">Leave it</a></div></div></div>
+            </div>
+          </div>
+          <div class="stack tight">
+            <div class="sechead"><h3 class="t-section">At sea</h3><span class="t-small">4 downloads</span></div>
+            <div class="flight"><span class="art" data-art="undertow"></span><div class="mid"><span class="ttl">Undertow <span>· S2E4 Harbour Lights · WEB-DL 1080p</span></span><span class="seg" data-pct="62"></span><span class="read mono"><b>62%</b><span>1.43 of 2.30 GB</span><span>18.2 MB/s</span><span>48 min left</span><span>qBittorrent · Harbour · score 92</span></span><span class="rel">Undertow.S02E04.Harbour.Lights.1080p.WEB-DL.DDP5.1.H.264-GULL</span></div><div class="end"><span class="pill teal"><span>◐</span> At sea</span><a class="btn sm icon"><i data-ic="more"></i></a></div></div>
+            <div class="flight"><span class="art" data-art="copper"></span><div class="mid"><span class="ttl">Copper Moon <span>· film · Blu-ray 2160p</span></span><span class="seg" data-pct="18"></span><span class="read mono"><b>18%</b><span>5.6 of 31 GB</span><span>24 MB/s</span><span>12 h 10 min left</span><span>SABnzbd · Gull</span></span></div><div class="end"><span class="pill teal"><span>◐</span> At sea</span><a class="btn sm icon"><i data-ic="more"></i></a></div></div>
+            <div class="flight"><span class="art" data-art="paper"></span><div class="mid"><span class="ttl">Paper Planets <span>· S1E6 to 8</span></span><span class="seg" data-pct="87"></span><span class="read mono"><b>87%</b><span>6.1 MB/s</span><span>3 min left</span><span>qBittorrent · Harbour</span></span></div><div class="end"><span class="pill teal"><span>◐</span> At sea</span><a class="btn sm icon"><i data-ic="more"></i></a></div></div>
+            <div class="flight"><span class="art" data-art="bright"></span><div class="mid"><span class="ttl">Brightwater <span>· album · FLAC 24/96</span></span><span class="seg" data-pct="40"></span><span class="read mono"><b>40%</b><span>4 MB/s</span><span>5 min left</span><span>SABnzbd · Gull</span></span></div><div class="end"><span class="pill teal"><span>◐</span> At sea</span><a class="btn sm icon"><i data-ic="more"></i></a></div></div>
+          </div>
+          <div class="stack tight">
+            <div class="sechead"><h3 class="t-section">Waiting</h3></div>
+            <div class="flight"><span class="art" data-art="ferry"></span><div class="mid"><span class="ttl">Ferryman <span>· film · for Sam</span></span><span class="t-small">Nothing good enough yet: the best had 3 seeders and HD-1080p needs 20. Looking again at 13:00.</span></div><div class="end"><span class="pill idle"><span>○</span> Waiting</span><a class="btn sm">Search now</a></div></div>
+          </div>
+          <div class="stack tight">
+            <div class="sechead"><h3 class="t-section">Lately</h3><span class="grow"></span><a class="more t-small">All history ›</a></div>
+            <table class="table">
+              <thead><tr><th>When</th><th>What happened</th><th>Title</th><th>Detail</th></tr></thead>
+              <tbody>
+                <tr><td class="mono">10:58</td><td><span class="pill ok"><span>●</span> Docked</span></td><td><b style="font-weight:650">Glass Harbour</b></td><td class="dim">Blu-ray 1080p · 11.2 GB · from Harbour</td></tr>
+                <tr><td class="mono">09:14</td><td><span class="pill ok"><span>●</span> Upgraded</span></td><td><b style="font-weight:650">Northlight</b></td><td class="dim">WEB-DL 2160p to Remux 2160p · the old file is in the recycle bin</td></tr>
+                <tr><td class="mono">07:30</td><td><span class="pill err"><span>✕</span> Rejected</span></td><td><b style="font-weight:650">Low Orbit S1E6</b></td><td class="dim">3 releases in the wrong language</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div></div>
+
+    <div class="below">
+      <ol class="notes">
+        <li><strong>A sentence, then what needs you, then everything else.</strong> Today the page opens with gauges and a pipeline band, and Needs you is third.</li>
+        <li><strong>The same card as the harbour board,</strong> with more on it: sizes, client, indexer, score, and the release name underneath in small code type. The title leads, not the release name.</li>
+        <li><strong>The same words as the board.</strong> At sea, Unloading, Docked, Delayed, Waiting, on every page.</li>
+        <li><strong>Why something is waiting is said in full,</strong> with the fix beside it.</li>
+        <li><strong>The bridge has one side list</strong> for Activity, Requests, every settings page and System. The seven settings tabs go, and so do the two pages called Indexers and the two called Profiles.</li>
+      </ol>
+      <div class="framecap"><p class="framelabel">Activity on your phone</p>
+      <div class="stage"><div class="frame phone" role="img" aria-label="Mock-up of Activity on a phone: a summary sentence, one Needs you card and downloads as cards">
+        <div class="ptop solid"><h1>Activity</h1><span class="grow"></span><span class="mono" style="color:var(--teal)">52 MB/s</span><a class="btn icon"><i data-ic="search"></i></a></div>
+        <div class="page">
+          <p class="lede" style="margin:0;font-size:16px">Four downloads are at sea. Two things need you.</p>
+          <div class="need"><div><h4>Low Orbit S1E6 can't be imported</h4><p>The download is a 48 MB sample, not the episode.</p><div class="btnrow" style="margin-top:10px"><a class="btn sm primary" style="flex:1">Block it, search again</a><a class="btn sm">Look</a></div></div></div>
+          <div class="stack tight">
+            <h3 class="t-section">At sea</h3>
+            <div class="flight"><span class="art" data-art="undertow"></span><div class="mid"><span class="ttl">Undertow <span>· S2E4</span></span><span class="seg" data-pct="62"></span><span class="read mono"><b>62%</b><span>18.2 MB/s</span><span>48 min left</span></span></div><div class="end"><a class="btn sm icon" style="border-color:transparent"><i data-ic="more"></i></a></div></div>
+            <div class="flight"><span class="art" data-art="copper"></span><div class="mid"><span class="ttl">Copper Moon</span><span class="seg" data-pct="18"></span><span class="read mono"><b>18%</b><span>24 MB/s</span><span>12 h left</span></span></div><div class="end"><a class="btn sm icon" style="border-color:transparent"><i data-ic="more"></i></a></div></div>
+            <div class="flight"><span class="art" data-art="paper"></span><div class="mid"><span class="ttl">Paper Planets <span>· S1E6 to 8</span></span><span class="seg" data-pct="87"></span><span class="read mono"><b>87%</b><span>3 min left</span></span></div><div class="end"><a class="btn sm icon" style="border-color:transparent"><i data-ic="more"></i></a></div></div>
+          </div>
+        </div>
+        <nav class="tabbar"><a><i data-ic="home"></i>Home</a><a><i data-ic="discover"></i>Discover</a><a><i data-ic="library"></i>Library</a><a class="cur"><i data-ic="activity"></i>Activity<span class="dot">4</span></a><a><i data-ic="more"></i>More</a></nav>
+      </div></div></div>
+    </div>
+  </div>
+
+  <!-- ---------------------------------------------------------------- REQUESTS -->
+  <div class="screen" id="requests">
+    <h3>Requests</h3>
+    <div class="stage"><div class="frame" role="img" aria-label="Mock-up of Requests on a computer, on the bridge: one request waiting with Approve and Decline, three on their way as cards, arrivals as posters, and each person's allowance as a small dial">
+      <div class="topbar solid">
+        <span class="wordmark"><img src="galleon.svg" alt=""><span>Stay<span class="arr">Arr</span>while</span></span>
+        <nav class="nav"><a>Home</a><a>Discover</a><a>Films</a><a>Series</a><a>Music</a><a>Coming up</a></nav>
+        <span class="grow"></span>
+        <span class="searchpill" style="background:var(--panel);border-color:var(--line-strong)"><i data-ic="search"></i>Search<kbd>Ctrl K</kbd></span>
+        <a class="btn sm" style="border-color:var(--brass);color:var(--brass)"><i data-ic="helm"></i>The bridge</a>
+        <span class="avatar">H</span>
+      </div>
+      <div class="manage" style="min-height:0">
+        <aside class="side">
+          <p class="sidetitle"><i data-ic="helm"></i>The bridge</p>
+          <h5>Now</h5>
+          <a><i data-ic="activity"></i>Activity<span class="n tone-teal">◐ 4</span></a>
+          <a class="cur"><i data-ic="inbox"></i>Requests<span class="n tone-warn">▲ 1 waiting</span></a>
+          <h5>Set up</h5>
+          <a><i data-ic="radar"></i>Indexers<span class="n tone-warn">▲ 1 resting</span></a>
+          <a><i data-ic="link"></i>Connections</a>
+          <a><i data-ic="sliders"></i>Profiles</a>
+          <a><i data-ic="folder"></i>Files and naming</a>
+          <a><i data-ic="bell"></i>Notifications</a>
+          <a><i data-ic="users"></i>People</a>
+          <a><i data-ic="gear"></i>General</a>
+          <h5>Health</h5>
+          <a><i data-ic="server"></i>System<span class="n tone-warn">▲ 2 checks</span></a>
+        </aside>
+        <div class="page">
+          <div class="pagehead">
+            <div><h1 class="t-page display">Requests</h1><p class="lede">One request is waiting for you. Three are on their way, and twelve arrived this month.</p></div>
+            <a class="btn">Ask for something</a>
+          </div>
+          <div class="stack tight">
+            <div class="sechead"><h3 class="t-section">Waiting for you</h3></div>
+            <div class="reqcard"><span class="art" data-art="marsh"></span><div><h4>Saltmarsh</h4><p style="color:var(--text)">Film · 2026 · <strong>Sam</strong> asked 10 minutes ago</p><p>It's Sam's first of 3 films this week. It would use HD-1080p, the only profile Sam is allowed.</p></div><div class="btnrow"><span class="split"><a class="btn primary">Approve</a><a class="btn primary"><i data-ic="down"></i></a></span><a class="btn">Decline</a></div></div>
+          </div>
+          <div class="stack tight">
+            <div class="sechead"><h3 class="t-section">On their way</h3></div>
+            <div class="grid2">
+              <div class="flight"><span class="art" data-art="ferry"></span><div class="mid"><span class="ttl">Ferryman <span>· for Sam</span></span><span class="t-small">Nothing good enough yet. Looking again at 13:00.</span></div><div class="end"><span class="pill idle"><span>○</span> Waiting</span></div></div>
+              <div class="flight"><span class="art" data-art="halcyon"></span><div class="mid"><span class="ttl">Halcyon Road <span>· for Mia</span></span><span class="t-small">Out to download on Tue 24 Nov. <span class="tone-warn">▲ 4K is unlikely on day one.</span></span></div><div class="end"><a class="btn sm">See the fix</a></div></div>
+              <div class="flight"><span class="art" data-art="kite"></span><div class="mid"><span class="ttl">Kite Season <span>· for Mia</span></span><span class="t-small">The Blu-ray comes out on Mon 23 Nov.</span></div><div class="end"><span class="pill idle"><span>○</span> Not out yet</span></div></div>
+            </div>
+          </div>
+          <div class="stack tight">
+            <div class="sechead"><h3 class="t-section">This week's allowances</h3><span class="grow"></span><a class="more t-small">People ›</a></div>
+            <div class="grid3">
+              <div class="quota"><span class="dial sm" style="--v:.33"></span><div><b style="font-weight:650">Sam</b><p>Films 1 of 3 · Series 0 of 2</p></div></div>
+              <div class="quota"><span class="dial sm" style="--v:.66;--tone:var(--warn)"></span><div><b style="font-weight:650">Mia</b><p>Films 2 of 3 · Series 1 of 2</p></div></div>
+              <div class="quota"><span class="dial sm" style="--v:.5"></span><div><b style="font-weight:650">Theo</b><p>Kids · Films 1 of 2</p></div></div>
+            </div>
+          </div>
+          <div class="stack tight">
+            <div class="sechead"><h3 class="t-section">Arrived</h3><span class="grow"></span><a class="more t-small">All 12 ›</a></div>
+            <div class="rail" data-size="sm" data-posters="thunder|ok|Ready|For Theo · Mon;glass|ok|Ready|For Sam · today;eleven|ok|Ready|For Mia · yesterday;salt|ok|Ready|For Sam · Wed;quiet|ok|Ready|For Mia · Tue;kestrel|ok|Ready|For Sam · last week;moth|ok|Ready|For Mia;north|ok|Ready|For Sam"></div>
+          </div>
+        </div>
+      </div>
+    </div></div>
+
+    <div class="below">
+      <ol class="notes">
+        <li><strong>Approve is one click,</strong> here, on Home and from the notification. Its arrow opens "Approve with…" (the Add dialog) to change the profile or leave a note. Today every pending card shows the profile select and a note field open.</li>
+        <li><strong>Each waiting card says why it's waiting</strong> and what approving would do: whose allowance, which profile.</li>
+        <li><strong>The three count dials go.</strong> The sentence at the top says the same thing. The dials that stay are the allowances, which have limits.</li>
+        <li><strong>On their way uses the harbour card,</strong> so a request and its download are visibly the same thing. A storm warning shows on the card with its fix.</li>
+        <li><strong>The household sees "Your requests":</strong> the same cards with the steps spelled out, and Play when it's ready.</li>
+      </ol>
+      <div class="framecap"><p class="framelabel">Sam's phone: Your requests</p>
+      <div class="stage"><div class="frame phone" role="img" aria-label="Mock-up of a household member's requests on a phone: an Ask button and three requests with their steps">
+        <div class="ptop solid"><h1>Your requests</h1><span class="grow"></span><a class="btn icon"><i data-ic="search"></i></a><span class="avatar" style="border-color:var(--teal);color:var(--teal)">S</span></div>
+        <div class="page">
+          <a class="btn primary">Ask for something</a>
+          <p class="t-small" style="font-size:14.5px">You've asked for 1 of 3 films this week.</p>
+          <div class="flight"><span class="art" data-art="glass"></span><div class="mid"><span class="ttl">Glass Harbour</span><span class="steps"><span>Asked</span>›<span>Approved</span>›<span>At sea</span>›<b class="tone-ok">● Ready</b></span><a class="btn sm play" style="align-self:flex-start;margin-top:4px"><i data-ic="play"></i>Play on Plex</a></div><div class="end"></div></div>
+          <div class="flight"><span class="art" data-art="ferry"></span><div class="mid"><span class="ttl">Ferryman</span><span class="steps"><span>Asked</span>›<span>Approved</span>›<span class="now">◐ Being looked for</span>›<span>Ready</span></span><span class="t-small">No good copy yet. We'll keep looking.</span></div><div class="end"></div></div>
+          <div class="flight"><span class="art" data-art="marsh"></span><div class="mid"><span class="ttl">Saltmarsh</span><span class="steps"><span class="now">○ Waiting for H to say yes</span>›<span>Approved</span>›<span>Ready</span></span></div><div class="end"></div></div>
+        </div>
+        <nav class="tabbar"><a><i data-ic="home"></i>Home</a><a><i data-ic="discover"></i>Discover</a><a class="cur"><i data-ic="inbox"></i>Requests</a><a><i data-ic="calendar"></i>Coming up</a></nav>
+      </div></div></div>
+    </div>
+  </div>
+
+  <!-- ---------------------------------------------------------------- INDEXERS -->
+  <div class="screen" id="indexers">
+    <h3>An admin page: Indexers, laid out for clarity</h3>
+    <div class="stage"><div class="frame" role="img" aria-label="Mock-up of Indexers on a computer, on the bridge: a summary sentence, one table of five indexers with status, speed and last problem, then two settings groups with headings and plain help text">
+      <div class="topbar solid">
+        <span class="wordmark"><img src="galleon.svg" alt=""><span>Stay<span class="arr">Arr</span>while</span></span>
+        <nav class="nav"><a>Home</a><a>Discover</a><a>Films</a><a>Series</a><a>Music</a><a>Coming up</a></nav>
+        <span class="grow"></span>
+        <span class="searchpill" style="background:var(--panel);border-color:var(--line-strong)"><i data-ic="search"></i>Search<kbd>Ctrl K</kbd></span>
+        <a class="btn sm" style="border-color:var(--brass);color:var(--brass)"><i data-ic="helm"></i>The bridge</a>
+        <span class="avatar">H</span>
+      </div>
+      <div class="manage" style="min-height:0">
+        <aside class="side">
+          <p class="sidetitle"><i data-ic="helm"></i>The bridge</p>
+          <h5>Now</h5>
+          <a><i data-ic="activity"></i>Activity<span class="n tone-teal">◐ 4</span></a>
+          <a><i data-ic="inbox"></i>Requests<span class="n tone-warn">▲ 1 waiting</span></a>
+          <h5>Set up</h5>
+          <a class="cur"><i data-ic="radar"></i>Indexers<span class="n tone-warn">▲ 1 resting</span></a>
+          <a><i data-ic="link"></i>Connections</a>
+          <a><i data-ic="sliders"></i>Profiles</a>
+          <a><i data-ic="folder"></i>Files and naming</a>
+          <a><i data-ic="bell"></i>Notifications</a>
+          <a><i data-ic="users"></i>People</a>
+          <a><i data-ic="gear"></i>General</a>
+          <h5>Health</h5>
+          <a><i data-ic="server"></i>System<span class="n tone-warn">▲ 2 checks</span></a>
+        </aside>
+        <div class="page">
+          <div class="pagehead">
+            <div><h1 class="t-page display">Indexers</h1><p class="lede">Three of your five indexers are answering. Breakwater is resting until 14:20 after too many requests, and Pier is switched off.</p></div>
+            <a class="btn primary">Add an indexer</a>
+          </div>
+          <table class="table">
+            <thead><tr><th>Indexer</th><th>Status</th><th>Answers in</th><th class="num">Worked, 24 h</th><th class="num">Grabs today</th><th>Last problem</th><th></th></tr></thead>
+            <tbody>
+              <tr><td class="name"><b>Harbour</b><span>Newznab · usenet</span></td><td><span class="pill ok"><span>●</span> Healthy</span></td><td><span class="spark" data-v="3,2,3,2,2,3,2,2"></span> <span class="mono">210 ms</span></td><td class="num mono">99%</td><td class="num mono">14</td><td class="dim">None</td><td><a class="btn sm">Test</a></td></tr>
+              <tr><td class="name"><b>Gull</b><span>Newznab · usenet</span></td><td><span class="pill ok"><span>●</span> Healthy</span></td><td><span class="spark" data-v="3,4,3,4,3,3,4,3"></span> <span class="mono">340 ms</span></td><td class="num mono">97%</td><td class="num mono">6</td><td class="dim">None</td><td><a class="btn sm">Test</a></td></tr>
+              <tr><td class="name"><b>Lighthouse</b><span>Torznab · through FlareSolverr</span></td><td><span class="pill warn"><span>▲</span> Slow</span></td><td><span class="spark" data-v="6,8,7,10,9,8,10,9"></span> <span class="mono">2.1 s</span></td><td class="num mono">88%</td><td class="num mono">3</td><td>Timed out twice this morning</td><td><a class="btn sm">Test</a></td></tr>
+              <tr><td class="name"><b>Breakwater</b><span>Torznab · torrents</span></td><td><span class="pill warn"><span>▲</span> Resting till 14:20</span></td><td class="dim">Not asked</td><td class="num mono">61%</td><td class="num mono">0</td><td>It said "too many requests"</td><td><a class="btn sm">Try now</a></td></tr>
+              <tr><td class="name"><b>Pier</b><span>Torznab · torrents</span></td><td><span class="pill idle"><span>○</span> Switched off</span></td><td class="dim">Not asked</td><td class="num dim">–</td><td class="num dim">–</td><td class="dim">You turned it off on 12 Nov</td><td><a class="btn sm">Turn on</a></td></tr>
+            </tbody>
+          </table>
+          <div class="setgroup">
+            <div><h3 class="t-section">FlareSolverr</h3><p>Gets past the browser check some torrent sites put in front of their search. Only Lighthouse uses it.</p></div>
+            <div class="formgrid">
+              <div class="field"><label>Address</label><div class="input mono">http://192.0.2.20:8191</div><p class="help">Leave empty if you don't use it.</p></div>
+              <div class="field"><span class="lab">Right now</span><div style="display:flex;gap:12px;align-items:center;min-height:44px"><span class="pill ok"><span>●</span> Answering in 1.4 s</span><a class="btn sm">Test</a></div></div>
+            </div>
+          </div>
+          <div class="setgroup">
+            <div><h3 class="t-section">Feeds for other apps</h3><p>Other apps can search your indexers through StayArrwhile. Give them this address and your API key.</p></div>
+            <div class="field"><label>Torznab address</label><div style="display:flex;gap:10px"><div class="input mono" style="flex:1">http://stayarrwhile.lan:8080/api/torznab/all</div><a class="btn"><i data-ic="copy"></i>Copy</a></div></div>
+          </div>
+        </div>
+      </div>
+    </div></div>
+
+    <div class="below duo">
+      <ol class="notes">
+        <li><strong>The page opens with a sentence</strong> that says what "3/5" means and what's wrong, in place of four gauges.</li>
+        <li><strong>One table, one row per indexer,</strong> with the fix on the row: Test, Try now, Turn on. "Last problem" is in plain words; the code (429) is in the detail.</li>
+        <li><strong>Settings are groups with a real heading and a sentence of help</strong> in the reading font, beside their fields. This is the pattern for every settings page: Connections, Files and naming, Notifications, People, General.</li>
+        <li><strong>One page called Indexers.</strong> Today's Settings · Indexers folds in here; download clients live only in Connections.</li>
+        <li><strong>Profiles keeps its score band</strong> untouched. It gets the same side list and one editor pattern.</li>
+        <li><strong>On a phone</strong> the table becomes a card per indexer, and the bridge is reached from More.</li>
+      </ol>
+      <div class="framecap"><p class="framelabel">More, on your phone</p>
+      <div class="stage"><div class="frame phone" role="img" aria-label="Mock-up of the More sheet on a phone: Requests, Coming up, then The bridge: Indexers, Settings, System, and your account">
+        <div class="ptop solid"><span class="wordmark"><img src="galleon.svg" alt=""></span><span class="grow"></span><span class="avatar">H</span></div>
+        <div class="row" style="margin-top:20px"><div class="rail" data-size="sm" data-posters="glass|ok|Docked;eleven|ok|Docked;kestrel|ok|Docked;salt|ok|Docked"></div></div>
+        <div class="overlay"></div>
+        <div class="sheet" style="padding-bottom:96px">
+          <div class="morelist">
+            <a><i data-ic="inbox"></i>Requests<span class="n pill warn"><span>▲</span> 1 waiting</span></a>
+            <a><i data-ic="calendar"></i>Coming up<span class="n t-small">8 this week</span></a>
+          </div>
+          <p class="t-label" style="margin:18px 4px 4px">The bridge</p>
+          <div class="morelist">
+            <a><i data-ic="radar"></i>Indexers<span class="n pill warn"><span>▲</span> 1 resting</span></a>
+            <a><i data-ic="link"></i>Connections</a>
+            <a><i data-ic="sliders"></i>Profiles</a>
+            <a><i data-ic="gear"></i>All settings</a>
+            <a><i data-ic="server"></i>System<span class="n pill warn"><span>▲</span> 2 checks</span></a>
+          </div>
+        </div>
+        <nav class="tabbar" style="z-index:10"><a><i data-ic="home"></i>Home</a><a><i data-ic="discover"></i>Discover</a><a><i data-ic="library"></i>Library</a><a><i data-ic="activity"></i>Activity<span class="dot">4</span></a><a class="cur"><i data-ic="more"></i>More</a></nav>
+      </div></div></div>
+      <div class="framecap"><p class="framelabel">Indexers on a phone</p>
+      <div class="stage"><div class="frame phone" role="img" aria-label="Mock-up of Indexers on a phone: the summary sentence and a card per indexer">
+        <div class="ptop solid"><a class="btn icon"><i data-ic="back"></i></a><h1>Indexers</h1></div>
+        <div class="page">
+          <p class="lede" style="margin:0;font-size:16px">Three of five are answering. Breakwater is resting until 14:20. Pier is switched off.</p>
+          <div class="card" style="padding:14px"><div class="sechead"><b style="font-weight:650;font-size:16px">Harbour</b><span class="grow"></span><span class="pill ok"><span>●</span> Healthy</span></div><p class="t-small" style="margin-top:6px">Newznab · answers in 210 ms · worked 99% today</p></div>
+          <div class="card" style="padding:14px"><div class="sechead"><b style="font-weight:650;font-size:16px">Lighthouse</b><span class="grow"></span><span class="pill warn"><span>▲</span> Slow</span></div><p class="t-small" style="margin-top:6px">Torznab · 2.1 s · timed out twice this morning</p><a class="btn sm" style="margin-top:10px">Test</a></div>
+          <div class="card" style="padding:14px"><div class="sechead"><b style="font-weight:650;font-size:16px">Breakwater</b><span class="grow"></span><span class="pill warn"><span>▲</span> Resting till 14:20</span></div><p class="t-small" style="margin-top:6px">It said "too many requests".</p><a class="btn sm" style="margin-top:10px">Try now</a></div>
+          <div class="card" style="padding:14px"><div class="sechead"><b style="font-weight:650;font-size:16px">Pier</b><span class="grow"></span><span class="pill idle"><span>○</span> Switched off</span></div><a class="btn sm" style="margin-top:10px">Turn on</a></div>
+        </div>
+        <nav class="tabbar"><a><i data-ic="home"></i>Home</a><a><i data-ic="discover"></i>Discover</a><a><i data-ic="library"></i>Library</a><a><i data-ic="activity"></i>Activity<span class="dot">4</span></a><a class="cur"><i data-ic="more"></i>More</a></nav>
+      </div></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ accessibility + primitives -->
+<section id="access">
+  <div><p class="kicker">Part of done</p><h2>Accessibility, and the pieces the build needs</h2></div>
+  <div class="two">
+    <div class="box">
+      <h4>The rules, with what's new</h4>
+      <ul class="plain">
+        <li><strong>4.5 to 1 for all text, now including text on artwork.</strong> Text on a picture only ever sits on a scrim token, and a new test checks each scrim against white.</li>
+        <li><strong>A symbol and a word for every status.</strong> The episode colour strip and the Forecast's coloured squares go; the nav's bare numbers become "▲ 1 resting".</li>
+        <li><strong>44 px targets on a phone, 40 on a computer,</strong> 8 px apart. The v0.2.4 checks stay in CI and cover every new screen.</li>
+        <li><strong>Everything by keyboard.</strong> Arrow keys move along a row and Tab moves between rows, so 400 posters aren't 400 tab stops. Focus opens the preview. Escape and Back close sheets. Focus returns to the poster you came from.</li>
+        <li><strong>Headings in order,</strong> one h1 a page, real h2s for rows and sections.</li>
+        <li><strong>Reduced motion and the Animate switch</strong> turn off all four movements. Nothing is hidden behind hover: every preview fact is also on the title page.</li>
+        <li><strong>Screen readers</strong> hear a poster as "Fathom, 2026, film, not out yet, Thursday 26 November", and a harbour card as a sentence, not a row of fragments.</li>
+      </ul>
+    </div>
+    <div class="box">
+      <h4>New primitives (each gets a story)</h4>
+      <div class="tablewrap"><table class="spec">
+        <tbody>
+          <tr><td>Shell</td><td><code>TopBar</code>, <code>StatusChip</code> and its tray, <code>BridgeNav</code>, <code>TabBar</code> with <code>MoreSheet</code>, <code>Sheet</code></td></tr>
+          <tr><td>Browse</td><td><code>Hero</code> (scrims, pan, title or logo art), <code>Row</code> and <code>Rail</code>, <code>PosterCard</code> v2, <code>StillCard</code>, <code>TypeTile</code>, <code>PreviewCard</code>, <code>PeekSheet</code>, <code>Skeleton</code></td></tr>
+          <tr><td>Titles</td><td><code>MetaChips</code>, <code>CopyPanel</code>, <code>CastRow</code>, <code>DetailsList</code>, <code>SeasonPicker</code>, <code>EpisodeRow</code>, <code>NextEpisode</code></td></tr>
+          <tr><td>Doing things</td><td><code>SplitButton</code>, <code>AddDialog</code>, <code>FlightCard</code>, <code>NeedsYouCard</code>, <code>RequestCard</code>, <code>Steps</code></td></tr>
+          <tr><td>Admin</td><td><code>Lede</code> (the opening sentence), <code>SettingsGroup</code>, <code>InstrumentStrip</code></td></tr>
+          <tr><td>Kept as they are</td><td><code>Dial</code>, <code>SegmentedProgress</code>, <code>StatusPill</code>, <code>DataTable</code>, <code>ScoreBand</code>, <code>TokenTemplateEditor</code>, <code>WizardRail</code>, <code>ConnectionCard</code></td></tr>
+          <tr><td>Retired</td><td><code>HeroBackdrop</code> and <code>GlassPanel</code> (into <code>Hero</code>), the stat-tile strip, the sidebar</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ build -->
+<section id="build">
+  <div><p class="kicker">Approved, not started</p><h2>Three releases</h2></div>
+  <p class="prose">Each one ships whole, with before and after pictures, and leaves the app consistent enough to use between releases. The full plan, with risks and checks, is <code>docs/design/f25/plan.md</code>.</p>
+  <div class="two" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr))">
+    <div class="box release"><span class="ver">v0.3.0</span><h4>The shell, motion, Discover and the library</h4><ul class="plain"><li>Top bar, the bridge and its side list, the phone tabs and More</li><li>Home for the household, and everyone lands on it</li><li>The type scale, scrims and motion tokens</li><li>Hero, rows, preview card and peek sheet</li><li>Discover and Films, Series and Music as rows</li><li>Old pages keep working inside the new shell</li></ul></div>
+    <div class="box release"><span class="ver">v0.3.1</span><h4>Title pages and Add with…</h4><ul class="plain"><li>One film page and one series page (F24)</li><li>Your copy, which first needs the app to read each file's details</li><li>Cast and crew, people, the collection banner</li><li>The season picker and episode rows</li><li>The split Add button and its dialog (item 56)</li></ul></div>
+    <div class="box release"><span class="ver">v0.3.2</span><h4>Home, Activity, Requests and the admin pages</h4><ul class="plain"><li>Home, with Needs you and the harbour cards</li><li>Activity and Requests on the same card</li><li>Every settings page as groups with help</li><li>One Indexers page, one Profiles page</li><li>Coming up, Music's artist page and System brought into line</li></ul></div>
+  </div>
+  <div class="box">
+    <h4>One thing the audit turned up</h4>
+    <p class="prose">The "Your copy" panel assumes the app already stores each file's resolution, codec, HDR and audio. For most files it doesn't yet: films and episodes StayArrwhile imported itself have an empty record, and only files brought over from Radarr carry Radarr's. v0.3.1 therefore starts with a small server job that reads each file once with ffprobe (already used for music and subtitles) and fills the gaps in the background. It reads your library and writes only to the app's own database.</p>
+  </div>
+</section>
+
+<section id="questions">
+  <div><p class="kicker">Settled on 26 Nov</p><h2>Your three answers</h2></div>
+  <ul class="plain">
+    <li><strong>It's called The bridge.</strong> The admin side is "The bridge" in the bar, on its side list and in the phone's More sheet, with a ship's wheel for its icon. Its tooltip says "Settings and upkeep", and search finds it under "settings", "manage" and "admin", so nobody has to know the name.</li>
+    <li><strong>The bar says Coming up.</strong> "Forecast" goes from the navigation and the page title. "Storm warning" stays for the warnings themselves. The old address keeps working.</li>
+    <li><strong>Everyone lands on Home.</strong> The household gets its own Home (<a href="#home">drawn above</a>), built in v0.3.0 with the shell. When that release installs, each person's opening page becomes Home once, and Home is added to the pages they can open. You can still set a different opening page for one person in People.</li>
+  </ul>
+</section>
+
+<footer class="end">
+  <p>Mock-ups only: nothing on this page is live, and no app code has changed. Titles, people, studios and addresses are invented demo data. Research, the screen-by-screen audit and the build plan are in <code>docs/design/f25/</code>.</p>
+</footer>
+
+</div>
+<script src="mock.js"></script>
+</body>
+</html>

@@ -278,7 +278,7 @@ var droppable = map[string]string{
 	// When a title was last searched: lost, it is searched a little sooner.
 	"internal/acquire/acquire.go:(*Service).Auto:SetFilmSearched":                   searched,
 	"internal/acquire/acquire.go:(*Service).Manual:SetFilmSearched":                 searched,
-	"internal/acquire/music.go:(*Service).AutoAlbum:SetAlbumSearched":               searched,
+	"internal/acquire/music.go:(*Service).autoAlbum:SetAlbumSearched":               searched,
 	"internal/acquire/music.go:(*Service).ManualAlbum:SetAlbumSearched":             searched,
 	"internal/acquire/music.go:(*Service).ReleaseDaySearch:SetAlbumReleaseSearched": searched,
 	"internal/acquire/music.go:(*Service).SearchArtist:SetArtistSearched":           searched,
@@ -298,7 +298,7 @@ var droppable = map[string]string{
 	"internal/acquire/music.go:(*Service).processPendingAlbum:ClearPendingForItem":    heldRelease,
 	"internal/acquire/series.go:(*Service).processPendingEpisode:ClearPendingForItem": heldRelease,
 	"internal/library/series.go:(*Series).Delete:ClearPendingForItem":                 heldRelease,
-	"internal/downloads/service.go:(*Service).Grab:ClearPendingForItem":               "a held release for a title just grabbed: judged again when its wait ends, it is refused while this one is queued, or taken only as an upgrade, as it would have been",
+	"internal/downloads/grab.go:(*Service).Grab:ClearPendingForItem":                  "a held release for a title just grabbed: judged again when its wait ends, it is refused while this one is queued, or taken only as an upgrade, as it would have been",
 
 	// Last seen, last used: shown, not acted on.
 	"internal/auth/auth.go:(*Service).FromAPIKey:TouchAPIKey":     lastSeen,
@@ -335,9 +335,9 @@ var droppable = map[string]string{
 	"internal/subtitles/providers.go:(*Service).noteResult:SetSubtitleProviderStatus":          "a provider's state as it last answered: its next answer says it again",
 	"internal/subtitles/pipeline.go:(*Service).downloadAndPlace:CountSubtitleProviderDownload": "a count of today's downloads for the screen: the provider keeps its own",
 	"internal/subtitles/state.go:(*Service).jobResync:SetSubtitleSync":                         "the subtitle's sync state on its screen: the file is right either way, and the next resync records it",
-	"internal/downloads/service.go:(*Service).cleanUp:SetDownloadCleanup":                      "what became of a download after its import, as a note: the download itself is done",
-	"internal/downloads/service.go:(*Service).setCleanup:SetDownloadCleanup":                   "what became of a download after its import, as a note: the download itself is done",
-	"internal/downloads/service.go:(*Service).setCleanup:SetHistoryCleanup":                    "the same note on History's lines",
+	"internal/downloads/cleanup.go:(*Service).cleanUp:SetDownloadCleanup":                      "what became of a download after its import, as a note: the download itself is done",
+	"internal/downloads/cleanup.go:(*Service).setCleanup:SetDownloadCleanup":                   "what became of a download after its import, as a note: the download itself is done",
+	"internal/downloads/cleanup.go:(*Service).setCleanup:SetHistoryCleanup":                    "the same note on History's lines",
 	"internal/migrate/service.go:(*Service).runJob:SaveMigrateProgress":                        "the import's progress, saved every quarter second: the next one saves it",
 	"internal/autopilot/heal.go:(*Service).Imported:SetDownloadHeal":                           "an import's tries, after it imported: nothing books another",
 	"internal/autopilot/stalled.go:(*Service).resolveStalled:SetDownloadRescue":                "the card's state, just before the download is removed by the rescue",
@@ -346,16 +346,16 @@ var droppable = map[string]string{
 	"internal/forecast/storm.go:(*Service).Evaluate:DeleteOldStormWarnings":                    "tidying warnings older than a week: the next evaluation does",
 
 	// History lines: the record of what happened; the thing itself is done.
-	"internal/downloads/service.go:(*Service).failWith:AddHistory": history,
-	"internal/importer/importer.go:(*Importer).Import:AddHistory":  history,
-	"internal/found/found.go:(*Service).history:AddHistory":        history,
-	"internal/subtitles/history.go:(*Service).history:AddHistory":  history,
+	"internal/downloads/poll.go:(*Service).failWith:AddHistory":   history,
+	"internal/importer/importer.go:(*Importer).Import:AddHistory": history,
+	"internal/found/record.go:(*Service).history:AddHistory":      history,
+	"internal/subtitles/history.go:(*Service).history:AddHistory": history,
 
 	// Guard marks for torrents the VPN guard paused: a mark left only makes
 	// the guard resume a torrent that is running already.
-	"internal/autopilot/vpn.go:(*Service).resumeAll:DeleteVPNPaused":         vpnMark,
-	"internal/downloads/service.go:(*Service).PauseTorrent:DeleteVPNPaused":  vpnMark,
-	"internal/downloads/service.go:(*Service).PauseTorrents:DeleteVPNPaused": vpnMark,
+	"internal/autopilot/vpn.go:(*Service).resumeAll:DeleteVPNPaused":     vpnMark,
+	"internal/downloads/vpn.go:(*Service).PauseTorrent:DeleteVPNPaused":  vpnMark,
+	"internal/downloads/vpn.go:(*Service).PauseTorrents:DeleteVPNPaused": vpnMark,
 
 	// Subtitle rows for files no longer there: every refresh removes them.
 	"internal/subtitles/service.go:(*Service).refresh:DeleteSubtitleFile":            goneFile,

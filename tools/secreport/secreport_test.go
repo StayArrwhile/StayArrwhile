@@ -100,6 +100,83 @@ func TestBadInputIsAnError(t *testing.T) {
 	}
 }
 
+// What npm 11 printed on stdout (exit 1) for npm audit --json against a
+// registry that answered 503, and one it couldn't reach: npm's error, not a
+// report. npm audit also exits 1 when it finds something, so only the
+// document can tell the two apart.
+const (
+	npmAudit503 = `{
+  "message": "503 Service Unavailable - POST https://registry.npmjs.org/-/npm/v1/security/advisories/bulk",
+  "method": "POST",
+  "uri": "https://registry.npmjs.org/-/npm/v1/security/advisories/bulk",
+  "headers": {"content-type": ["text/plain"], "x-fetch-attempts": ["1"]},
+  "statusCode": 503,
+  "body": "Service Unavailable",
+  "error": {"summary": "", "detail": ""}
+}`
+	npmAuditUnreachable = `{
+  "message": "request to https://registry.npmjs.org/-/npm/v1/security/advisories/bulk failed, reason: connect ECONNREFUSED 192.0.2.1:443",
+  "error": {"summary": "", "detail": ""}
+}`
+)
+
+// A scanner that couldn't finish may still leave JSON: every parser refuses
+// what isn't its report, so the check fails rather than reading as clean.
+func TestNotAReportIsAnError(t *testing.T) {
+	docs := map[string]string{
+		"an error object":      `{"error": "the database could not be reached"}`,
+		"an empty object":      `{}`,
+		"npm's 503":            npmAudit503,
+		"npm's refused socket": npmAuditUnreachable,
+		"null":                 `null`,
+	}
+	for _, tool := range tools {
+		for what, doc := range docs {
+			if (tool.name == "gitleaks" || tool.name == "hadolint") && what == "null" {
+				continue // their reports are lists: null is an empty one
+			}
+			if _, err := parse(tool.name, []byte(doc)); err == nil {
+				t.Errorf("%s: %s read as a report", tool.name, what)
+			}
+		}
+	}
+	_, err := parse("npm-audit", []byte(npmAudit503))
+	if err == nil || !strings.Contains(err.Error(), "503 Service Unavailable") {
+		t.Errorf("npm's own words aren't in the error: %v", err)
+	}
+	// A govulncheck stream that never said its config: not a run.
+	if _, err := parse("govulncheck", []byte(`{"progress":{"message":"Scanning..."}}`)); err == nil {
+		t.Error("govulncheck: a stream with no config read as a report")
+	}
+}
+
+// The release's report says a check failed, not passed, when npm audit
+// never reached the registry.
+func TestNpmAuditThatNeverRanFails(t *testing.T) {
+	for name, body := range map[string]string{"registry answers 503": npmAudit503, "registry unreachable": npmAuditUnreachable} {
+		t.Run(name, func(t *testing.T) {
+			dir := t.TempDir()
+			for _, f := range []string{"npm-audit.json", "npm-audit-dev.json"} {
+				if err := os.WriteFile(filepath.Join(dir, f), []byte(body), 0o600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			res, err := evaluate(dir, nil, today, []string{"npm-audit", "npm-audit-dev"})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if res.Passed() {
+				t.Fatalf("passed: %s", res.Summary())
+			}
+			for _, c := range res.Checks {
+				if c.OK() || c.Err == "" {
+					t.Errorf("%s: ok=%v err=%q", c.Tool, c.OK(), c.Err)
+				}
+			}
+		})
+	}
+}
+
 func TestAllowlist(t *testing.T) {
 	yaml := `
 entries:

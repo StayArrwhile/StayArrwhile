@@ -14,8 +14,9 @@ import (
 // Rejection codes. Permanent ones first (DECISION-ENGINE §5).
 const (
 	CodeUnknownItem = "unknown_item"
-	// CodeAmbiguousItem: it may be this title, or another of the same name;
-	// never taken by itself, but the owner may Override (item 158 Q-4).
+	// CodeAmbiguousItem: it may be this title, or another of the same name
+	// (an album's year that fits two, item 158 Q-4; a film name with no
+	// year); never taken by itself, but the owner may Override.
 	CodeAmbiguousItem     = "ambiguous_item"
 	CodeQualityNotAllowed = "quality_not_allowed"
 	CodeNotUpgrade        = "not_upgrade"
@@ -70,7 +71,9 @@ type Queued struct {
 	QualityID int
 	Score     int
 	Revision  quality.Revision
-	Progress  float64
+	// Group is its release group ("" unknown).
+	Group    string
+	Progress float64
 }
 
 // Blocked is a blocklist entry that matched.
@@ -114,6 +117,9 @@ type Context struct {
 	FallbackEpisodes map[int64]bool
 	// Disk is the disk-aware stage at the title's root folder (F18).
 	Disk DiskStage
+	// Replace is a search for a copy that fits, over a file that doesn't
+	// (replace.go); nil for every other search.
+	Replace *Replace
 
 	preferred Protocol
 }
@@ -174,6 +180,9 @@ type evalState struct {
 	// minSeeders and seedersFrom: what a torrent needs, and who says so.
 	minSeeders  int
 	seedersFrom string
+	// replace: the release is judged as a copy to replace a file that
+	// doesn't fit (replace.go).
+	replace bool
 }
 
 type spec struct {
@@ -185,12 +194,13 @@ type spec struct {
 // specs run in this order; every one runs.
 var specs = []spec{
 	{CodeUnknownItem, true, checkIdentity},
-	{CodeAmbiguousItem, true, checkAlbumAmbiguity},
+	{CodeAmbiguousItem, true, checkAmbiguity},
 	{CodeQualityNotAllowed, true, checkQualityAllowed},
 	{CodeCutoffMet, true, checkCutoff},
 	{CodeNotUpgrade, true, checkUpgrade},
 	{CodeSizeTooSmall, true, checkSizeMin},
 	{CodeSizeTooLarge, true, checkSizeMax},
+	{CodeSizeUnknown, true, checkSizeKnown},
 	{CodeScoreBelowMin, true, checkMinScore},
 	{CodeRequiredFormat, true, checkRequiredFormats},
 	{CodeWrongLanguage, true, checkLanguage},
@@ -201,6 +211,8 @@ var specs = []spec{
 	{CodeSeasonPack, true, checkSeasonPack},
 	{CodeDiscography, true, checkDiscography},
 	{CodeWrongEdition, true, checkEdition},
+	{CodeLowerThanFile, true, checkLowerThanFile},
+	{CodeNoSpare, true, checkNoSpare},
 
 	{CodeInQueue, false, checkQueue},
 	{CodeIndexerUnavailable, false, checkIndexer},
@@ -269,10 +281,33 @@ func checkIdentity(s *evalState) string {
 	if s.parsed.Year != 0 && it.Year != 0 && s.parsed.Year != it.Year {
 		return fmt.Sprintf("Wrong year: %d, the film is %s", s.parsed.Year, name)
 	}
-	// A name with no year can't tell same-titled films apart. An indexer's
-	// TMDB or IMDb id, checked above, settles it either way.
-	if s.parsed.Year == 0 {
-		return YearlessAmbiguity(it, s.parsed.Title)
+	return ""
+}
+
+// checkAmbiguity refuses a release that may be this title or another of
+// the same name: an album's year that fits two (checkAlbumAmbiguity), or a
+// film name with no year when the library or TMDB knows another film of
+// that title, or TMDB can't be asked. It's never taken by itself, but the
+// owner knows which it is, so Override takes it, as for an album. (It was
+// unknown_item, which nothing can override, even with TMDB down.)
+func checkAmbiguity(s *evalState) string {
+	if s.item.IsAlbum() {
+		return checkAlbumAmbiguity(s)
+	}
+	return checkFilmAmbiguity(s)
+}
+
+// checkFilmAmbiguity: a film name with no year can't tell same-titled films
+// apart. An indexer's TMDB or IMDb id settles it either way (checkIdentity),
+// and a name that isn't this film's is unknown_item, not this.
+func checkFilmAmbiguity(s *evalState) string {
+	it := s.item
+	if it.IsEpisode() || s.parsed.Year != 0 ||
+		(s.cand.TMDbID != 0 && it.TMDbID != 0) || (s.cand.IMDbID != "" && it.IMDbID != "") || checkIdentity(s) != "" {
+		return ""
+	}
+	if why := YearlessAmbiguity(it, s.parsed.Title); why != "" {
+		return why + ". Override takes it for this one"
 	}
 	return ""
 }
@@ -317,29 +352,28 @@ func checkQualityAllowed(s *evalState) string {
 	return fmt.Sprintf("%s isn't allowed in profile %s", s.q.Name, s.ctx.Profile.Name)
 }
 
-func existingRank(s *evalState) int {
-	r, _ := s.ctx.Profile.rank(s.item.Existing.QualityID)
-	return r
-}
-
 func existingName(e *ExistingFile) string {
 	q, _ := quality.ByID(e.QualityID)
 	return q.Name
 }
 
-// CutoffMet reports whether an existing file satisfies the profile.
+// CutoffMet reports whether an existing file satisfies the profile. A 2160p
+// file whose source is a guess counts just below Bluray-1080p (rankAt). A
+// file a person keeps as it is satisfies it: nothing looks for another.
 func CutoffMet(p Profile, e *ExistingFile) bool {
 	if e == nil {
 		return false
 	}
-	r, _ := p.rank(e.QualityID)
-	return r >= p.cutoffRank() && e.CFScore >= p.CutoffFormatScore
+	return e.Kept || (p.existingAt(e) >= 2*p.cutoffRank() && e.CFScore >= p.CutoffFormatScore)
 }
 
 func checkCutoff(s *evalState) string {
 	e := s.item.Existing
-	if e == nil || !CutoffMet(s.ctx.Profile, e) {
+	if e == nil || s.replace || !CutoffMet(s.ctx.Profile, e) {
 		return ""
+	}
+	if e.Kept {
+		return fmt.Sprintf("You keep your %s as it is, so nothing replaces it: stop keeping it on its page to have it upgraded", existingName(e))
 	}
 	if s.ctx.Profile.CutoffFormatScore > 0 {
 		return fmt.Sprintf("Cutoff already met: you have %s scoring %d; the cutoff is %s at %d",
@@ -348,83 +382,184 @@ func checkCutoff(s *evalState) string {
 	return fmt.Sprintf("Cutoff already met: you have %s; the cutoff is %s", existingName(e), s.ctx.Profile.CutoffName())
 }
 
-// IsUpgrade applies DECISION-ENGINE §3 to a candidate over an existing file.
-func IsUpgrade(p Profile, e *ExistingFile, candRank, candScore int, candRev quality.Revision, propers string) bool {
-	if e == nil {
-		return true
+// IsUpgrade applies DECISION-ENGINE §3 to a candidate (at ladder position
+// candRank, its source named) over an existing file; a 2160p file whose
+// source is a guess counts just below Bluray-1080p (rankAt). candGroup is
+// the candidate's release group ("" unknown); anime says the title is an
+// anime series, where a new version (v2) is its own group's fix.
+func IsUpgrade(p Profile, e *ExistingFile, candRank, candScore int, candRev quality.Revision, candGroup string, anime bool, propers string) bool {
+	return isUpgradeAt(p, e, 2*candRank, candScore, candRev, candGroup, anime, propers)
+}
+
+// guessedOverKnown is a 2160p release that names no source over a file
+// whose source is known. Its quality is a guess from the resolution alone
+// ("2160p.x265" reads as HDTV-2160p, which ranks above a Remux-1080p), and
+// a fake 4K hides behind such names, so it may fill a title with no file,
+// or replace a file whose quality is a guess too, but it doesn't replace a
+// known source. At 1080p and below a guess upgrades as before: fansub
+// groups name no source, and their 1080p is worth taking over a 720p.
+func guessedOverKnown(s *evalState, e *ExistingFile) bool {
+	return s.parsed.Quality.SourceGuessed && s.q.Resolution >= 2160 && !e.SourceGuessed
+}
+
+// RevisionWhyNot says why a candidate's newer revision of the file's own
+// quality (a proper, repack or v2) doesn't replace the file by being one,
+// for the engine's and the import's "not an upgrade"; "" when it does, or
+// when the candidate isn't a newer revision or the setting leaves
+// revisions out.
+func RevisionWhyNot(e *ExistingFile, rev quality.Revision, score int, group string, anime bool, propers string) string {
+	if e == nil || propers == PropersDoNotUpgrade || propers == PropersDoNotPrefer || rev.Compare(e.Revision) <= 0 {
+		return ""
 	}
-	exRank, _ := p.rank(e.QualityID)
-	cutoff := p.cutoffRank()
+	return revisionWhyNot(e, rev, score, group, anime)
+}
+
+// revisionWhyNot says why a proper, repack or new version of the file's own
+// quality doesn't replace the file by being one, or "" when it does. As in
+// Radarr, a repack is a group's fix of its own release, so only one by the
+// file's own group counts; a proper fixes another group's release, so any
+// group's does. On an anime series a new version (v2) is a group's fix of
+// its own release too, as in Sonarr: [Erai-raws]'s 19v2 isn't a fix of
+// [SubsPlease]'s 19. And none counts with a lower custom-format score
+// than the file's: a proper by a group the profile scores down replaced a
+// file that scored far better. One that doesn't count may still be an
+// upgrade on its score, as any release of the same quality is.
+func revisionWhyNot(e *ExistingFile, rev quality.Revision, score int, group string, anime bool) string {
+	what, own := "proper", rev.IsRepack
 	switch {
-	case candRank > exRank:
-		return exRank < cutoff
-	case candRank < exRank:
-		return false
+	case rev.IsRepack:
+		what = "repack"
+	case anime && rev.Version > e.Revision.Version:
+		what, own = fmt.Sprintf("v%d", rev.Version), true
 	}
-	// Same quality: a proper or repack, or a better custom-format score.
-	if propers != PropersDoNotUpgrade && candRev.Compare(e.Revision) > 0 {
-		return true
+	switch {
+	case score < e.CFScore:
+		return fmt.Sprintf("a %s scoring %d, under your file's %d", what, score, e.CFScore)
+	case !own:
+		return ""
+	case e.ReleaseGroup == "":
+		return fmt.Sprintf("a %s, and your file's release group isn't known", what)
+	case group == "":
+		return fmt.Sprintf("a %s by a group that isn't named", what)
+	case !strings.EqualFold(group, e.ReleaseGroup):
+		return fmt.Sprintf("a %s by %s, not by %s, whose release you have", what, group, e.ReleaseGroup)
 	}
-	if candRev.Compare(e.Revision) < 0 {
-		return false
-	}
-	return e.CFScore < p.CutoffFormatScore && candScore >= e.CFScore+max(p.MinUpgradeFormatScore, 1)
+	return ""
 }
 
 func checkUpgrade(s *evalState) string {
 	e := s.item.Existing
-	if e == nil || CutoffMet(s.ctx.Profile, e) {
+	if e == nil || s.replace || CutoffMet(s.ctx.Profile, e) {
 		return "" // no file, or the cutoff rule already explained it
 	}
 	if !s.ctx.Profile.UpgradeAllowed {
 		return fmt.Sprintf("You already have %s and upgrades are off in profile %s", existingName(e), s.ctx.Profile.Name)
 	}
-	if IsUpgrade(s.ctx.Profile, e, s.rank, s.score, s.rev, s.ctx.Settings.PropersAndRepacks) {
+	if upgradeOver(s, e) {
 		return ""
 	}
-	exRank := existingRank(s)
+	candAt, exAt := candidateAt(s), s.ctx.Profile.existingAt(e)
 	switch {
-	case s.rank < exRank:
+	case guessedOverKnown(s, e) && isUpgradeAt(s.ctx.Profile, e, candAt, s.score, s.rev, s.parsed.ReleaseGroup, s.item.IsAnime(), s.ctx.Settings.PropersAndRepacks):
+		return fmt.Sprintf("Not an upgrade: the name doesn't say where it came from, so %s is only a guess from its resolution, and your %s's source is known",
+			s.q.Name, existingName(e))
+	case candAt < exAt && s.parsed.Quality.SourceGuessed && s.q.Resolution >= 2160:
+		return fmt.Sprintf("Not an upgrade: the name doesn't say where it came from, so %s is only a guess from its resolution and counts below your %s",
+			s.q.Name, existingName(e))
+	case candAt < exAt:
 		return fmt.Sprintf("Not an upgrade: %s is lower than your %s", s.q.Name, existingName(e))
-	case s.rank > exRank:
+	case candAt > exAt:
 		return fmt.Sprintf("Not an upgrade: your %s already meets the cutoff %s", existingName(e), s.ctx.Profile.CutoffName())
 	}
 	need := e.CFScore + max(s.ctx.Profile.MinUpgradeFormatScore, 1)
+	if why := RevisionWhyNot(e, s.rev, s.score, s.parsed.ReleaseGroup, s.item.IsAnime(), s.ctx.Settings.PropersAndRepacks); why != "" {
+		return fmt.Sprintf("Not an upgrade: %s, and as %s its score %d doesn't reach %d", why, s.q.Name, s.score, need)
+	}
 	return fmt.Sprintf("Not an upgrade: same quality (%s) and score %d doesn't reach %d", s.q.Name, s.score, need)
 }
 
-func sizeLimits(s *evalState) (minB, maxB float64, ok bool) {
-	def, found := s.ctx.Definitions[s.q.ID]
-	if !found || s.item.RuntimeMin <= 0 {
+// sizeLimits are the quality's size limits for a release, in bytes, with
+// the playing time each was judged on ("a 112-minute film"). With the
+// runtime known they are SizeLimits'. A film or episode whose runtime
+// isn't known yet is judged over the runtimes it likely has
+// (runtimeRange): it once had no size limits at all.
+func sizeLimits(s *evalState) (minB, maxB float64, minOn, maxOn string, ok bool) {
+	return releaseSizeLimits(s.ctx, s.item, s.q.ID)
+}
+
+// releaseSizeLimits are sizeLimits for an item and a quality: the ones a
+// release is held to, at its grab and when the size check judges its
+// download (FileFacts.Release).
+func releaseSizeLimits(ctx *Context, item Item, qualityID int) (minB, maxB float64, minOn, maxOn string, ok bool) {
+	if item.RuntimeMin > 0 {
+		minB, maxB, ok = SizeLimits(ctx, item, qualityID)
+		return minB, maxB, sizeSubject(item), sizeSubject(item), ok
+	}
+	def, found := ctx.Definitions[qualityID]
+	if !found || item.IsAlbum() {
+		return 0, 0, "", "", false
+	}
+	lo, hi, minOn, maxOn := runtimeRange(item)
+	return def.MinSize * lo * (1 << 20), def.MaxSize * hi * (1 << 20), minOn, maxOn, true
+}
+
+// SizeLimits are a quality's size limits in bytes for an item's runtime (a
+// limit of 0 is none); ok is false when there are none to judge by. A
+// release and a file in place (the fit check) are held to the same ones
+// while the runtime is known; with none, a release is judged over the
+// runtimes it likely has (releaseSizeLimits) and a file in place isn't
+// judged.
+func SizeLimits(ctx *Context, item Item, qualityID int) (minB, maxB float64, ok bool) {
+	def, found := ctx.Definitions[qualityID]
+	if !found || item.RuntimeMin <= 0 {
 		return 0, 0, false
 	}
-	rt := float64(s.item.RuntimeMin)
+	rt := float64(item.RuntimeMin)
 	return def.MinSize * rt * (1 << 20), def.MaxSize * rt * (1 << 20), true
 }
 
 func checkSizeMin(s *evalState) string {
-	minB, _, ok := sizeLimits(s)
+	minB, _, on, _, ok := sizeLimits(s)
 	if !ok || s.cand.Size <= 0 || minB <= 0 || float64(s.cand.Size) >= minB {
 		return ""
 	}
 	return fmt.Sprintf("Too small: %s is under the %s minimum for %s on %s",
-		FormatBytes(s.cand.Size), FormatBytes(int64(minB)), s.q.Name, sizeSubject(s.item))
+		FormatBytes(s.cand.Size), FormatBytes(int64(minB)), s.q.Name, on)
 }
 
 func checkSizeMax(s *evalState) string {
-	_, maxB, ok := sizeLimits(s)
+	_, maxB, _, on, ok := sizeLimits(s)
 	if !ok || s.cand.Size <= 0 || maxB <= 0 || float64(s.cand.Size) <= maxB {
 		return ""
 	}
 	return fmt.Sprintf("Too large: %s is over the %s limit for %s on %s",
-		FormatBytes(s.cand.Size), FormatBytes(int64(maxB)), s.q.Name, sizeSubject(s.item))
+		FormatBytes(s.cand.Size), FormatBytes(int64(maxB)), s.q.Name, on)
 }
 
+// checkMinScore names the formats that pulled the score down, and the next
+// step where a built-in one may have refused what the owner wants (a film
+// shot at 60 fps whose name doesn't say HFR).
 func checkMinScore(s *evalState) string {
 	if s.score >= s.ctx.Profile.MinFormatScore {
 		return ""
 	}
-	return fmt.Sprintf("Custom format score %d is below the profile minimum of %d", s.score, s.ctx.Profile.MinFormatScore)
+	msg := fmt.Sprintf("Custom format score %d is below the profile minimum of %d", s.score, s.ctx.Profile.MinFormatScore)
+	var by, hints []string
+	for _, f := range s.formats {
+		if f.Score < 0 {
+			by = append(by, fmt.Sprintf("%s %d", f.Name, f.Score))
+			if h, ok := formatHints[f.Name]; ok {
+				hints = append(hints, h)
+			}
+		}
+	}
+	if len(by) > 0 {
+		msg += " (" + strings.Join(by, ", ") + ")"
+	}
+	if len(hints) > 0 {
+		msg += ". " + strings.Join(hints, ". ")
+	}
+	return msg
 }
 
 func checkRequiredFormats(s *evalState) string {
@@ -537,9 +672,12 @@ func checkQueue(s *evalState) string {
 	// Sonarr's queue rule): only a real upgrade over it, under the cutoff
 	// and the minimum score step, is grabbed beside it. A merely higher rank
 	// or score was let through before, and the importer then turned that
-	// download down as "not an upgrade any more" (audit R1-2).
-	queued := &ExistingFile{QualityID: q.QualityID, CFScore: q.Score, Revision: q.Revision}
-	if s.ctx.Profile.UpgradeAllowed && IsUpgrade(s.ctx.Profile, queued, s.rank, s.score, s.rev, s.ctx.Settings.PropersAndRepacks) {
+	// download down as "not an upgrade any more" (audit R1-2). It is the
+	// importer's own rule (upgradeOver), a guessed 2160p beside a known
+	// source included.
+	queued := &ExistingFile{QualityID: q.QualityID, CFScore: q.Score, Revision: q.Revision, ReleaseGroup: q.Group,
+		SourceGuessed: ParseFor(s.item, q.Title).Quality.SourceGuessed}
+	if s.ctx.Profile.UpgradeAllowed && upgradeOver(s, queued) {
 		return ""
 	}
 	return fmt.Sprintf("Already downloading %s (%d%%)", q.Title, int(q.Progress*100))
@@ -626,38 +764,6 @@ func checkAvailability(s *evalState) string {
 		return ""
 	}
 	return fmt.Sprintf("Not available yet: counts as released from %s", s.item.AvailableFrom.Format("Mon 2 Jan 2006"))
-}
-
-func checkFreeSpace(s *evalState) string {
-	if s.ctx.FreeSpace < 0 || s.ctx.Settings.FreeSpaceFloor <= 0 {
-		return ""
-	}
-	after := s.ctx.FreeSpace - s.cand.Size
-	if after >= s.ctx.Settings.FreeSpaceFloor {
-		return ""
-	}
-	where := s.ctx.Location
-	if where == "" {
-		where = "the library disk"
-	}
-	return fmt.Sprintf("Only %s would be left on %s; the floor is %s", FormatBytes(max(after, 0)), where, FormatBytes(s.ctx.Settings.FreeSpaceFloor))
-}
-
-// checkUpgradesPaused holds a release that would replace the title's file
-// while the disk is filling up (F18). Only real upgrades are held: one the
-// other specs refuse anyway gets no second reason.
-func checkUpgradesPaused(s *evalState) string {
-	e := s.item.Existing
-	if !s.ctx.Disk.PauseUpgrades || e == nil || !s.allowed || !s.ctx.Profile.UpgradeAllowed || CutoffMet(s.ctx.Profile, e) {
-		return ""
-	}
-	if !IsUpgrade(s.ctx.Profile, e, s.rank, s.score, s.rev, s.ctx.Settings.PropersAndRepacks) {
-		return ""
-	}
-	if s.ctx.Disk.Why == "" {
-		return "Upgrades are paused while the disk fills up; titles with no file are still grabbed"
-	}
-	return fmt.Sprintf("Upgrades are paused while the disk fills up (%s); titles with no file are still grabbed", s.ctx.Disk.Why)
 }
 
 // FormatBytes renders sizes the way the UI does: "11.2 GB".

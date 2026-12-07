@@ -1,6 +1,12 @@
 package decision
 
-import "testing"
+import (
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
 
 // defaultCtx builds a context for a v0.2.1 default profile with the
 // default video formats (ids 101…) and their scores resolved.
@@ -138,5 +144,51 @@ func TestDefaultProfilesBehave(t *testing.T) {
 	d := one(t, defaultCtx(t, ProfileHD1080p), northlight, cand("Northlight.2024.1080p.BluRay.x264-SPARKS", size(12), torrent(3)))
 	if !d.Has(CodeMinSeeders) {
 		t.Errorf("a 3-seed torrent passed HD-1080p: %v", d.Rejections)
+	}
+}
+
+// TestAlteredFormatsAgreeWithParser: the default Upscaled and Interpolated
+// formats read a name as the parser's flags do, line by line over the
+// parser corpus's upscaled.jsonl (Interpolated for films, where the parser
+// reads a frame rate).
+func TestAlteredFormatsAgreeWithParser(t *testing.T) {
+	formats := map[string]*CustomFormat{}
+	fs := DefaultVideoFormats()
+	for i := range fs {
+		formats[fs[i].Name] = &fs[i]
+	}
+	raw, err := os.ReadFile(filepath.Join("..", "..", "testdata", "parser", "upscaled.jsonl"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	n := 0
+	for _, line := range strings.Split(strings.TrimSpace(string(raw)), "\n") {
+		var c struct {
+			Title    string `json:"title"`
+			Kind     string `json:"kind"`
+			Expected struct {
+				Upscaled     *bool `json:"upscaled"`
+				Interpolated *bool `json:"interpolated"`
+			} `json:"expected"`
+		}
+		if err := json.Unmarshal([]byte(line), &c); err != nil {
+			t.Fatal(err)
+		}
+		in := FormatInput{Title: c.Title, Parsed: ParseFor(Item{Kind: map[bool]string{true: "episode", false: "film"}[c.Kind == "tv"]}, c.Title)}
+		if w := c.Expected.Upscaled; w != nil {
+			n++
+			if got := formats[FormatUpscaled].Matches(in); got != *w {
+				t.Errorf("%s: Upscaled format %v, the parser says %v", c.Title, got, *w)
+			}
+		}
+		if w := c.Expected.Interpolated; w != nil && c.Kind == "film" {
+			n++
+			if got := formats[FormatInterpolated].Matches(in); got != *w {
+				t.Errorf("%s: Interpolated format %v, the parser says %v", c.Title, got, *w)
+			}
+		}
+	}
+	if n < 30 {
+		t.Errorf("only %d names compared", n)
 	}
 }

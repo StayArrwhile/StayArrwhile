@@ -69,6 +69,11 @@ func ResolveLanguages(langs []string, original string) []string {
 }
 
 func evaluateOne(ctx *Context, item Item, c Candidate) Decision {
+	if !item.IsAlbum() && c.Size > 0 && c.Size < MinVideoSize {
+		// A misread size, from any path (RSS matches a film by its title,
+		// whatever the release's categories): unknown, not a few bytes.
+		c.Size = 0
+	}
 	p := ParseFor(item, c.Title)
 	langs := p.Languages
 	if len(c.Languages) > 0 {
@@ -78,6 +83,7 @@ func evaluateOne(ctx *Context, item Item, c Candidate) Decision {
 	langs = ResolveLanguages(langs, item.OriginalLanguage)
 	s := &evalState{ctx: ctx, item: item, cand: c, parsed: p, q: p.Quality.Quality, rev: p.Quality.Revision, langs: langs, named: named}
 	s.rank, s.allowed = ctx.Profile.rank(s.q.ID)
+	s.replace = replacing(ctx, item)
 	fallback, byFallback := ctx.fallbackFor(item), false
 	if !s.allowed && fallback && s.rank >= 0 && ctx.Profile.Fallback.Allows(s.q.ID) {
 		s.allowed, byFallback = true, true
@@ -97,7 +103,7 @@ func evaluateOne(ctx *Context, item Item, c Candidate) Decision {
 		s.minSeeders, s.seedersFrom, seeds = ctx.seedersFor(c, fallback)
 		d.MinSeeders, byFallback = s.minSeeders, byFallback || seeds
 	}
-	d.Fallback = byFallback
+	d.Fallback, d.Replace = byFallback, s.replace
 	for _, sp := range specs {
 		if msg := sp.check(s); msg != "" {
 			d.Rejections = append(d.Rejections, Rejection{Code: sp.code, Message: msg, Permanent: sp.permanent})
@@ -163,8 +169,10 @@ func better(ctx *Context, a, b Decision) bool {
 	if a.Fallback != b.Fallback && a.Accepted() {
 		return !a.Fallback
 	}
-	if a.QualityRank != b.QualityRank {
-		return a.QualityRank > b.QualityRank
+	// A 2160p that names no source ranks just below a named Bluray-1080p
+	// (rankAt); every other quality where the ladder puts it.
+	if ra, rb := ctx.Profile.decisionAt(a), ctx.Profile.decisionAt(b); ra != rb {
+		return ra > rb
 	}
 	// While the disk fills up, a much smaller release of the same quality
 	// goes first, ahead of the score (F18).
@@ -222,11 +230,12 @@ func seedBucket(n int) int {
 
 // sizeBucket compares sizes on a log scale, each bucket half again the one
 // below it: 28 and 30 GB tie, 28 and 60 GB don't. A pack is compared by its
-// size per episode.
+// size per episode. An unknown size ranks last, not as the smallest: while
+// the disk fills up, a release nobody can measure isn't preferred.
 func sizeBucket(d Decision) int {
 	n := d.Candidate.Size / int64(max(episodeCount(d), 1))
 	if n <= 0 {
-		return 0
+		return math.MaxInt
 	}
 	return int(math.Round(math.Log(float64(n)) / math.Log(1.5)))
 }
@@ -283,7 +292,7 @@ func DelayProfileFor(profiles []DelayProfile, tags []int) *DelayProfile {
 }
 
 func applyDelay(ctx *Context, item Item, ds []Decision) {
-	if ctx.Search == "manual" || len(ds) == 0 || !ds[0].Recommended {
+	if ctx.Search == "manual" || ctx.Replace != nil || len(ds) == 0 || !ds[0].Recommended {
 		return
 	}
 	if until, pending := PendingUntil(ctx, item, ds[0]); pending {

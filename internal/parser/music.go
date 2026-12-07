@@ -65,7 +65,7 @@ func ParseMusic(title string) (r Release) {
 		return r
 	}
 	r.IsDiscography = discographyRe.is(clean)
-	artist, album, year := splitMusic(clean)
+	artist, album, year := splitMusic(trackerShape(clean))
 	r.Year = year
 	if r.Year == 0 {
 		if m := musicYearRe.find(clean); m.ok() && !r.IsDiscography {

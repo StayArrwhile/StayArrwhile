@@ -182,6 +182,11 @@ export function useLiveEvents(enabled: boolean): LiveState {
     // An artist's albums, tracks or files changed (a refresh, an import).
     es.addEventListener('music.changed', () => void qc.invalidateQueries(stateOf(musicKeys.all)))
     es.addEventListener('storm.warning', () => void qc.invalidateQueries({ queryKey: ['forecast'] }))
+    // v0.4.5: whether titles' files fit their profile changed (a profile edit, a check, a replace).
+    es.addEventListener('fit.changed', () => {
+      void qc.invalidateQueries(stateOf(['films']))
+      void qc.invalidateQueries(stateOf(['series']))
+    })
     es.addEventListener('import.blocked', () => void qc.invalidateQueries({ queryKey: filmKeys.queue }))
     // v0.4.0: the autopilot's log and cards (stalled rescue, healing, VPN).
     es.addEventListener('autopilot.changed', () => {
@@ -194,6 +199,11 @@ export function useLiveEvents(enabled: boolean): LiveState {
       void qc.invalidateQueries({ queryKey: ['found'] })
       void qc.invalidateQueries({ queryKey: ['overview'] })
       void qc.invalidateQueries({ queryKey: keys.summary })
+    })
+    // The music inbox: a look, a filing, an undo.
+    es.addEventListener('inbox.changed', () => {
+      void qc.invalidateQueries({ queryKey: ['inbox'] })
+      void qc.invalidateQueries({ queryKey: ['overview'] })
     })
     es.addEventListener('indexer.status', () => {
       void qc.invalidateQueries({ queryKey: ['indexers'] })

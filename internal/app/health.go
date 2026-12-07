@@ -261,9 +261,9 @@ func (a *App) probeFolders(ctx context.Context) {
 		}
 		out = append(out, fs)
 	}
-	a.probed.mu.Lock()
-	a.probed.folders = out
-	a.probed.mu.Unlock()
+	// Kept for the health checks, free space read as grabs read it, and a
+	// root folder that crossed the free-space floor is logged (floorlog.go).
+	a.keepProbed(ctx, out)
 }
 
 func (a *App) folderChecks(ctx context.Context) []health.Check {

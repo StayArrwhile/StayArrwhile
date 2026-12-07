@@ -25,7 +25,7 @@ import { ErrorPanel, InlineProblem } from '@/features/shell/ErrorPanel'
 import { PlaceIcon } from '@/features/shell/pageIcons'
 import { usePageTitle } from '@/features/shell/usePageTitle'
 import { formatBytes } from '@/lib/format'
-import { modeItems, vpnModeItems, vpnWords } from '@/features/autopilot/words'
+import { fitModeItems, modeItems, vpnModeItems, vpnWords } from '@/features/autopilot/words'
 
 type Group = keyof AutopilotSettings
 
@@ -42,11 +42,21 @@ export function AutopilotPage() {
   usePageTitle('Autopilot')
   const q = useQuery(autopilotSettingsQuery)
   const d = q.data
-  const on = d
-    ? [d.stalled.mode, d.imports.mode, d.vpn.mode, d.leftovers.mode, d.fallback.mode, d.disk.mode].filter(
-        (m) => m !== 'off',
-      ).length
-    : 0
+  // Every group's mode: how many are on is said out of these, so a new
+  // group can't leave the total behind.
+  const modes = d
+    ? [
+        d.stalled.mode,
+        d.size.mode,
+        d.imports.mode,
+        d.vpn.mode,
+        d.leftovers.mode,
+        d.fallback.mode,
+        d.disk.mode,
+        d.fit.mode,
+      ]
+    : []
+  const on = modes.filter((m) => m !== 'off').length
   return (
     <Page>
       <PageHead
@@ -59,7 +69,11 @@ export function AutopilotPage() {
               Activity
             </Link>{' '}
             with its reason, and anything it can't fix waits for you in Needs you with what it tried.{' '}
-            {d ? <StatusText tone={on ? 'ok' : 'idle'}>{on} of 6 on</StatusText> : null}
+            {d ? (
+              <StatusText tone={on ? 'ok' : 'idle'}>
+                {on} of {modes.length} on
+              </StatusText>
+            ) : null}
           </>
         }
         saves="Each group saves on its own."
@@ -113,11 +127,13 @@ function Groups({ initial }: { initial: AutopilotSettings }) {
     <OnThisPageLayout
       items={[
         { id: 'stalled', label: 'Stuck downloads' },
+        { id: 'size', label: 'Sizes the indexer got wrong' },
         { id: 'imports', label: 'Held-up imports' },
         { id: 'vpn', label: 'VPN guard' },
         { id: 'leftovers', label: 'Left in the download folder' },
         { id: 'fallback', label: 'Lower the bar' },
         { id: 'disk', label: 'Save disk space' },
+        { id: 'fit', label: "Files that don't fit" },
       ]}
     >
       <SettingsGroup
@@ -192,6 +208,31 @@ function Groups({ initial }: { initial: AutopilotSettings }) {
           help="Their torrents count towards your ratio, and one removed there can't always be got back."
           checked={st.skipPrivate}
           onCheckedChange={(v) => set('stalled', { skipPrivate: v })}
+        />
+      </SettingsGroup>
+
+      <SettingsGroup
+        id="size"
+        title="Sizes the indexer got wrong"
+        status={<ModePill mode={initial.size.mode} />}
+        help={
+          <>
+            An indexer's page can show the wrong size, and a release your profile turns down at its real size
+            gets grabbed. Once the download client says how big a download really is, it is checked against
+            its profile again, and one the profile refuses is stopped before it downloads. Automatic removes
+            it with its data, blocklists the release and searches again: it's your own profile refusing it.
+            After three of one title in 30 days, for a private tracker's torrent when Stuck downloads leaves
+            those alone, or for one you grabbed by hand, it asks instead. Ask me pauses it and asks in Needs
+            you. Off leaves it to the import, which checks every file.
+          </>
+        }
+        actions={actions('size')}
+      >
+        <SegmentedControl
+          label="Sizes the indexer got wrong"
+          items={[...modeItems]}
+          value={f.size.mode}
+          onChange={(m) => set('size', { mode: m })}
         />
       </SettingsGroup>
 
@@ -403,6 +444,29 @@ function Groups({ initial }: { initial: AutopilotSettings }) {
           onCheckedChange={(v) => set('disk', { pauseUpgrades: v })}
         />
         <DiskStages />
+      </SettingsGroup>
+
+      <SettingsGroup
+        id="fit"
+        title="Files that don't fit"
+        status={<ModePill mode={initial.fit.mode} />}
+        help={
+          <>
+            A film's or an episode's file that breaks its profile as the profile stands today: a size format
+            or a format like Upscaled scoring it under the minimum, a size well over its quality's limit, or a
+            quality above anything the profile takes. Ask me tells you in Needs you, with one card naming them
+            and a link to them; Off says nothing. Films and Series filter on them, and every title page has
+            Replace and Keep this file. Replacing many at once, or by itself, comes in a later release.
+          </>
+        }
+        actions={actions('fit')}
+      >
+        <SegmentedControl
+          label="Files that don't fit"
+          items={[...fitModeItems]}
+          value={f.fit.mode}
+          onChange={(m) => set('fit', { mode: m })}
+        />
       </SettingsGroup>
     </OnThisPageLayout>
   )

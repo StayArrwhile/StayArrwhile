@@ -33,6 +33,10 @@ type Jobs struct {
 	MissingBatch int
 	// AfterRefresh runs after metadata refreshes (storm-warning evaluation).
 	AfterRefresh func(ctx context.Context)
+	// Refreshed follows a refresh of a film's or a series' metadata (kind
+	// "" and id 0: every film and series), whose runtimes their files are
+	// held to.
+	Refreshed func(ctx context.Context, kind string, id int64)
 	// FoundOnDisk lists the root folders for what no title owns (v0.4.1,
 	// item 97) and says what it found, for the scan's summary.
 	FoundOnDisk func(ctx context.Context) string
@@ -54,7 +58,9 @@ func (j *Jobs) Register(q *jobs.Queue) {
 	q.Register(jobs.Kind{Name: "refresh_metadata", Label: "Refresh metadata", Pool: "metadata", Handler: j.refreshMetadata})
 	q.Register(jobs.Kind{Name: "disk_scan", Label: "Disk scan", Pool: "import", Handler: j.diskScan})
 	q.Register(jobs.Kind{Name: "film_search", Label: "Film search", Pool: "search", Handler: j.filmSearch, Rerun: true})
-	q.Register(jobs.Kind{Name: "import", Label: "Import", Pool: "import", Handler: j.importDownload})
+	// An import asked for while one for the download runs (an answer given as
+	// its card comes up) runs again: that run has read the download already.
+	q.Register(jobs.Kind{Name: "import", Label: "Import", Pool: "import", Handler: j.importDownload, Rerun: true})
 	q.Register(jobs.Kind{Name: "refresh_film", Label: "Refresh film", Pool: "metadata", Handler: j.refreshFilm})
 	j.registerSeries(q)
 	j.registerMusic(q)
@@ -160,7 +166,7 @@ func (j *Jobs) upgradeSearch(ctx context.Context, r *jobs.Run) error {
 		if !p.UpgradeAllowed {
 			continue
 		}
-		if !decision.CutoffMet(p, &decision.ExistingFile{QualityID: int(f.FileQualityID), CFScore: int(f.FileCfScore)}) {
+		if !decision.CutoffMet(p, library.FilmRowExisting(f)) {
 			below = append(below, f)
 		}
 	}
@@ -243,6 +249,7 @@ func (j *Jobs) refreshMetadata(ctx context.Context, r *jobs.Run) error {
 		}
 	}
 	j.afterRefresh(ctx)
+	j.refreshed(ctx, "", 0)
 	msg := fmt.Sprintf("Refreshed %d films and %d series from TMDB", len(films)-failed, int(nSeries)-seriesFailed)
 	if nArtists > 0 {
 		msg += fmt.Sprintf(" · %d artists from MusicBrainz", int(nArtists)-artistsFailed)
@@ -266,6 +273,7 @@ func (j *Jobs) refreshFilm(ctx context.Context, r *jobs.Run) error {
 	if err != nil {
 		return err
 	}
+	j.refreshed(ctx, "film", a.FilmID)
 	r.Progress(ctx, 1, "Refreshed "+f.Title)
 	return nil
 }
@@ -310,16 +318,18 @@ func (j *Jobs) filmSearch(ctx context.Context, r *jobs.Run) error {
 }
 
 func (j *Jobs) importDownload(ctx context.Context, r *jobs.Run) error {
+	// The download carries a person's answers (importer.Options); an import
+	// queued before it did brings its own.
 	var a struct {
-		DownloadID int64 `json:"downloadId"`
-		Force      bool  `json:"force"`
-		DeleteOld  bool  `json:"deleteOld"`
+		DownloadID int64    `json:"downloadId"`
+		DeleteOld  bool     `json:"deleteOld"`
+		Answered   []string `json:"answered"`
 	}
 	if err := r.Args(&a); err != nil {
 		return err
 	}
 	r.Progress(ctx, 0.1, "Importing")
-	if err := j.Importer.Import(ctx, a.DownloadID, importer.Options{Force: a.Force, DeleteOld: a.DeleteOld}); err != nil {
+	if err := j.Importer.Import(ctx, a.DownloadID, importer.Options{DeleteOld: a.DeleteOld, Answered: a.Answered}); err != nil {
 		return err
 	}
 	d, err := j.S.DB.Q.GetDownload(ctx, a.DownloadID)

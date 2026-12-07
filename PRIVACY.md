@@ -15,7 +15,7 @@ StayArrwhile only connects to the services **you** set up. Each one is listed be
 | ● Today | **Checked at every release** | Security linting, race detection and a secret scan run on every release, and nothing ships if they fail. |
 | ● Today | **Verified, not promised** | Every release runs StayArrwhile with the network locked down and captures every packet: a new install sends nothing at all, and once set up it reaches only what you configured. Anything else fails the release. |
 | ● Today | **Zero known vulnerabilities** | Code, dependencies and the Docker image are scanned for known vulnerabilities on every release, and a finding stops it. The report comes with each release, beside the Windows bundle and inside it. |
-| ● Today | **Signed and listed** | Every release comes with a checksum file signed with the project's own key ([`cosign.pub`](cosign.pub)) and a full bill of materials (SBOM). You can see exactly what's inside and [prove it's ours](README.md#check-a-download). |
+| ● Today | **Signed and listed** | Every release comes with a checksum file signed with the project's own key ([`cosign.pub`](deploy/cosign.pub)) and a full bill of materials (SBOM). You can see exactly what's inside and [prove it's ours](README.md#check-a-download). |
 | ○ Planned | **See it for yourself** *(by v0.7.0)* | An in-app **Outbound connections** page lists every outside host StayArrwhile contacted in the last 24 hours. Don't trust us: watch it. |
 | ● Today | **Open source** | Read every line. GPL-3.0. |
 
@@ -71,4 +71,4 @@ Importing from Radarr, Sonarr, Lidarr, Prowlarr, Bazarr and Seerr is **read-only
 
 ## Reporting a problem
 
-If you find a privacy or security problem, please tell me privately rather than opening an issue. [SECURITY.md](SECURITY.md) says how.
+If you find a privacy or security problem, please tell me privately rather than opening an issue. [SECURITY.md](.github/SECURITY.md) says how.

@@ -17,8 +17,6 @@ import (
 	"sync"
 	"time"
 
-	"golang.org/x/text/encoding/htmlindex"
-
 	"github.com/stayarrwhile/stayarrwhile/internal/httpx"
 	"github.com/stayarrwhile/stayarrwhile/internal/indexers/newznab"
 )
@@ -176,13 +174,13 @@ func (p *page) doc() *Node { return ParseHTML(string(p.body)) }
 func (e *Engine) request(ctx context.Context, method, rawURL string, form url.Values, headers map[string]StringList, vars map[string]any) (*page, error) {
 	var body io.Reader
 	if strings.EqualFold(method, http.MethodPost) {
-		body = strings.NewReader(form.Encode())
+		body = strings.NewReader(e.encodeValues(form))
 	} else if len(form) > 0 {
 		sep := "?"
 		if strings.Contains(rawURL, "?") {
 			sep = "&"
 		}
-		rawURL += sep + form.Encode()
+		rawURL += sep + e.encodeValues(form)
 	}
 	if method == "" {
 		method = http.MethodGet
@@ -214,14 +212,7 @@ func (e *Engine) request(ctx context.Context, method, rawURL string, form url.Va
 	if err != nil {
 		return nil, fmt.Errorf("read response: %w", err)
 	}
-	if enc := strings.TrimSpace(e.Def.Encoding); enc != "" && !strings.EqualFold(enc, "utf-8") && !strings.EqualFold(enc, "utf8") {
-		if en, err := htmlindex.Get(enc); err == nil {
-			if d, err := en.NewDecoder().Bytes(b); err == nil {
-				b = d
-			}
-		}
-	}
-	return &page{body: b, url: resp.Request.URL, status: resp.StatusCode, header: resp.Header}, nil
+	return &page{body: e.fromSite(b), url: resp.Request.URL, status: resp.StatusCode, header: resp.Header}, nil
 }
 
 func (e *Engine) loginURL(p string) string { return e.resolve(p, nil) }
@@ -317,15 +308,8 @@ func (e *Engine) login(ctx context.Context) error {
 		}
 		var doc *Node
 		if landing != nil {
-			doc = landing.doc()
-			if c := l.Captcha; c != nil {
-				sel := c.Selector
-				if sel == "" {
-					sel = "img[src*=captcha]"
-				}
-				if s, err := Compile(sel); err == nil && s.First(doc) != nil {
-					return &LoginError{Reason: "captcha", Msg: e.Name + " asks for a captcha at sign-in, which StayArrwhile can't answer: sign in in your browser and paste the site's cookie into its settings"}
-				}
+			if doc = landing.doc(); e.captchaShown(doc) != nil {
+				return e.captchaShown(doc)
 			}
 		}
 		form := url.Values{}
@@ -399,6 +383,9 @@ func (e *Engine) login(ctx context.Context) error {
 	}
 	if resp != nil {
 		doc := resp.doc()
+		if err := e.captchaShown(doc); err != nil {
+			return err // asked in the answer, not on the sign-in page
+		}
 		for _, eb := range l.Error {
 			s, err := compileT(eb.Selector, vars)
 			if err != nil {
@@ -683,7 +670,7 @@ func overlaps(a, b []string) bool {
 }
 
 func (e *Engine) searchPath(ctx context.Context, sp SearchPath, vars map[string]any) ([]newznab.Release, error) {
-	p, err := Render(sp.Path, pathVars(vars))
+	p, err := Render(sp.Path, pathVars(vars, e.queryEscape))
 	if err != nil {
 		return nil, err
 	}
@@ -714,7 +701,7 @@ func (e *Engine) searchPath(ctx context.Context, sp SearchPath, vars map[string]
 	}
 	method := strings.ToUpper(firstNonEmpty(sp.Method, http.MethodGet))
 	if raw != "" && method == http.MethodGet {
-		enc := form.Encode()
+		enc := e.encodeValues(form)
 		sep := "?"
 		if strings.Contains(target, "?") {
 			sep = "&"
@@ -758,7 +745,7 @@ func (e *Engine) parseHTML(pg *page, vars map[string]any) ([]newznab.Release, er
 					msg = v
 				}
 			}
-			return nil, fmt.Errorf("the site said: %s", msg)
+			return nil, &SiteError{Msg: msg}
 		}
 	}
 	if e.Def.Login != nil && e.Def.Login.Test != nil && e.Def.Login.Test.Selector != "" && e.Def.Login.Method != "cookie" {
@@ -849,7 +836,7 @@ func isOptional(f Field) bool {
 }
 
 func copyVars(v map[string]any) map[string]any {
-	out := make(map[string]any, len(v)+1)
+	out := make(map[string]any, len(v)) // the seven search variables' table holds .Result too
 	for k, x := range v {
 		out[k] = x
 	}
@@ -1065,7 +1052,7 @@ func (e *Engine) release(res map[string]any, pageURL *url.URL) (newznab.Release,
 	}
 	// As Jackett: the download link identifies a release (a details page can list several).
 	r.GUID = firstNonEmpty(r.Link, r.MagnetURL, r.InfoURL)
-	r.Size = ParseSize(get("size"))
+	r.Size, r.SizeText, r.SizeStandIn = e.pageSize(get("size"))
 	r.Grabs = ParseInt(get("grabs"))
 	r.Seeders = ParseInt(get("seeders"))
 	leech := ParseInt(get("leechers"))
@@ -1281,12 +1268,13 @@ func compileT(sel string, vars map[string]any) (*Selector, error) {
 
 // pathVars URL-encodes the search values a path template inserts (as
 // Jackett does for paths): keywords, query values and categories. The
-// owner's settings (an API host, say) are left as they are.
-func pathVars(vars map[string]any) map[string]any {
+// owner's settings (an API host, say) are left as they are. esc writes in
+// the site's character set (queryEscape).
+func pathVars(vars map[string]any, esc func(string) string) map[string]any {
 	out := copyVars(vars)
 	enc := func(v any) any {
 		if s, ok := v.(string); ok {
-			return url.QueryEscape(s)
+			return esc(s)
 		}
 		return v
 	}
@@ -1301,7 +1289,7 @@ func pathVars(vars map[string]any) map[string]any {
 	if cs, ok := vars["Categories"].([]string); ok {
 		cc := make([]string, len(cs))
 		for i, c := range cs {
-			cc[i] = url.QueryEscape(c)
+			cc[i] = esc(c)
 		}
 		out["Categories"] = cc
 	}

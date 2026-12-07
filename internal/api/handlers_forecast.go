@@ -20,6 +20,7 @@ import (
 	"github.com/stayarrwhile/stayarrwhile/internal/decision"
 	"github.com/stayarrwhile/stayarrwhile/internal/downloads"
 	"github.com/stayarrwhile/stayarrwhile/internal/forecast"
+	"github.com/stayarrwhile/stayarrwhile/internal/library"
 	"github.com/stayarrwhile/stayarrwhile/internal/quality"
 	"github.com/stayarrwhile/stayarrwhile/internal/requests"
 	"github.com/stayarrwhile/stayarrwhile/internal/subtitles"
@@ -162,7 +163,7 @@ func (s *Server) publicBase(r *http.Request) string {
 		return g.Server.PublicURL
 	}
 	scheme := "http"
-	if r.TLS != nil {
+	if s.isHTTPS(r) {
 		scheme = "https"
 	}
 	return scheme + "://" + r.Host
@@ -597,6 +598,16 @@ func (s *Server) needsYou(ctx context.Context, queue []downloads.QueueItem, pend
 			add(apigen.NeedsItemKindFound, n, plural(n, "title found on disk", "titles found on disk"), detail, "/library/found")
 		}
 	}
+	if s.Inbox != nil {
+		// The music inbox: albums to pick a match for, file, or ignore.
+		if n, first := s.Inbox.NeedsYou(ctx); n > 0 {
+			detail := first
+			if n > 1 {
+				detail += fmt.Sprintf(" · and %d more", n-1)
+			}
+			add(apigen.NeedsItemKindInbox, n, plural(n, "album in the music inbox needs you", "albums in the music inbox need you"), detail, "/music/inbox")
+		}
+	}
 	add(apigen.NeedsItemKindRequests, pending, plural(pending, "request waits for approval", "requests wait for approval"),
 		"From the household · approve or decline", "/requests")
 	return out
@@ -729,7 +740,7 @@ func (s *Server) pressure(ctx context.Context, now time.Time) apigen.Pressure {
 	if withFiles, err := s.DB.Q.ListFilmsWithFiles(ctx); err == nil {
 		for _, f := range withFiles {
 			pr, ok := prof(f.ProfileID)
-			if ok && pr.UpgradeAllowed && !decision.CutoffMet(pr, &decision.ExistingFile{QualityID: int(f.FileQualityID), CFScore: int(f.FileCfScore)}) {
+			if ok && pr.UpgradeAllowed && !decision.CutoffMet(pr, library.FilmRowExisting(f)) {
 				p.CutoffUnmet++
 			}
 		}
