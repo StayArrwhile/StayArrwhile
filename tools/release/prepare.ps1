@@ -4,10 +4,10 @@
 #
 # Run it on the release's branch, work/release-vX.Y.Z, made from main, once
 # the release notes are written there:
-#   docs/release-notes-X.Y.Z.md     the full notes
-#   release/vX.Y.Z/notes.md         the GitHub release's text: the link to
-#                                   the full notes, then Added and Fixed,
-#                                   one plain line per public issue
+#   docs/release-notes-X.Y.Z.md       the full notes
+#   docs/releases/vX.Y.Z/notes.md     the GitHub release's text: the link to
+#                                     the full notes, then Added and Fixed,
+#                                     one plain line per public issue
 # It writes the version everywhere it is named, commits that, pushes the
 # branch and opens the pull request (or says it is already open).
 
@@ -22,7 +22,7 @@ function Get-FullNotesUrl([string]$version) {
 # $then: the next step, where it runs.
 function Test-NotesLink([string]$text, [string]$version, [string]$then = '') {
   $url = Get-FullNotesUrl $version
-  $file = "release/$version/notes.md"
+  $file = "docs/releases/$version/notes.md"
   $first = "$(@($text.TrimStart([char]0xFEFF) -split '\r?\n' | Where-Object { $_.Trim() })[0])".Trim()
   $links = @([regex]::Matches($first, '\]\(([^)\s]+)\)') | ForEach-Object { $_.Groups[1].Value })
   if ($links -ccontains $url) { Passed "$file starts with the link to the full notes, at the tag ($url)"; return }
@@ -76,10 +76,10 @@ function Invoke-Prepare([string]$version) {
   Check ($LASTEXITCODE -eq 0) "The branch has main's newest commit" "Merge main into it first: git merge $Remote/main"
   $dirty = Git-Out status --porcelain
   Check (-not $dirty) 'Nothing is left uncommitted' "Commit the notes (or remove these) first:`n$dirty"
-  foreach ($notes in @("docs/release-notes-$plain.md", "release/$version/notes.md")) {
+  foreach ($notes in @("docs/release-notes-$plain.md", "docs/releases/$version/notes.md")) {
     Check (Test-Path (Join-Path $repo $notes)) "$notes is written" 'Write it on this branch and commit it, then run this again (docs\releasing.md says what goes in each).'
   }
-  Test-NotesLink ([IO.File]::ReadAllText((Join-Path $repo "release/$version/notes.md"))) $version 'Commit that on this branch, then run this again.'
+  Test-NotesLink ([IO.File]::ReadAllText((Join-Path $repo "docs/releases/$version/notes.md"))) $version 'Commit that on this branch, then run this again.'
   $previous = Git-Out describe --tags --abbrev=0 --match 'v[0-9]*' HEAD
   $changed = Set-ReleaseVersion $repo $version $previous
   if ($changed.Count) {

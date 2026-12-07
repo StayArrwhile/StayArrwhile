@@ -26,7 +26,7 @@
 //                             makes the app's icons from it, and make media writes the README's screens there
 //   docs/release-notes-*.md   the Windows bundle copies it into the zip (deploy/windows/build-bundle.ps1),
 //                             and the release command checks it
-//   release/                  the release command's notes and asset lists
+//   docs/releases/            the release command's notes and asset lists
 //   internal/                 Markdown there is in the binary (the indexer definitions' README and
 //                             NOTICE: //go:embed definitions own)
 //   deploy/                   the Windows bundle ships deploy/windows/README.md; the Dockerfiles
@@ -41,7 +41,7 @@ export const DOCUMENTATION = [/\.md$/i, /^docs\//, /^assets\//]
 export const READ_BY_BUILD_OR_TESTS = [
   /^docs\/brand\//,
   /^docs\/release-notes-[^/]*\.md$/i,
-  /^release\//,
+  /^docs\/releases\//,
   /^internal\//,
   /^indexer-definitions\//, // copied whole into the image (deploy/Dockerfile), its README and NOTICE too
   /^deploy\//,

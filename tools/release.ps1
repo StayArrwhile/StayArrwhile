@@ -209,14 +209,14 @@ try {
   Check ((& $at 'Makefile') -match "(?m)^RELEASE\s*:=\s*$([regex]::Escape($Version))\s*$") "Makefile says RELEASE := $Version" 'Run -Prepare: the version goes in through the release''s pull request.'
   Check ((& $at 'deploy/Dockerfile') -notmatch ('ARG VERSION=(?!' + [regex]::Escape($Version) + '\s)')) "deploy\Dockerfile's VERSION defaults say $Version"
   Check ([bool](@((& $at 'internal/api/openapi.yaml') -split "`n" | Select-Object -First 12) -match "^\s*version:\s*`"?$([regex]::Escape($plain))`"?\s*$")) "The API description says version $plain"
-  foreach ($n in @("docs/release-notes-$plain.md", "release/$Version/notes.md")) {
+  foreach ($n in @("docs/release-notes-$plain.md", "docs/releases/$Version/notes.md")) {
     $null = Quiet { git -C $repo cat-file -e "${head}:$n" }
     Check ($LASTEXITCODE -eq 0) "$n exists"
   }
   $notesThen = 'On main that takes a pull request: the release is the commit after it.'
   if ($Rehearse) { $notesThen = "Commit that on $branch and push it, then run this again." }
   if ($resume) { $notesThen = "The tag $tag can't be moved: leave it unpublished and release the next patch." }
-  Test-NotesLink (& $at "release/$Version/notes.md") $Version $notesThen
+  Test-NotesLink (& $at "docs/releases/$Version/notes.md") $Version $notesThen
   if (-not $Previous) { $Previous = Get-PreviousRelease $tag $head }
   Check ([bool]$Previous -and $Previous -ne $tag) "The previous release is $Previous (the newest with a published release)" 'No earlier version has a published release here: pass -Previous.'
   if (-not $Rehearse -and -not $resume) {
@@ -234,8 +234,8 @@ try {
   New-Item -ItemType Directory -Force -Path $outDir | Out-Null
   # The release's notes as its commit has them, byte for byte, for the draft.
   $notes = Join-Path $created.Temp 'notes.md'
-  $notesBytes = Read-GitBlob $head "release/$Version/notes.md"
-  Check ($null -ne $notesBytes) "release/$Version/notes.md read from $short"
+  $notesBytes = Read-GitBlob $head "docs/releases/$Version/notes.md"
+  Check ($null -ne $notesBytes) "docs/releases/$Version/notes.md read from $short"
   [IO.File]::WriteAllBytes($notes, $notesBytes)
 
   # 2. Secrets and the owner's details (before anything is tagged).

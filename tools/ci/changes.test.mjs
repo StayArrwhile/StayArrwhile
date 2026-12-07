@@ -29,7 +29,7 @@ test('documentation a build or a test reads runs everything: docs/brand, embedde
     'docs/brand/README.md',
     'internal/indexers/cardigann/definitions/NOTICE.md', // go:embed
     'docs/release-notes-0.4.5.md', // the Windows bundle copies it
-    'release/v0.4.5/notes.md',
+    'docs/releases/v0.4.5/notes.md',
     'deploy/windows/README.md', // the bundle ships it
     'testdata/parser/README.md',
     'web/README.md',
