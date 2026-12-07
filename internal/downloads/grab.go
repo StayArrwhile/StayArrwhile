@@ -225,6 +225,9 @@ func (s *Service) Grab(ctx context.Context, g GrabRequest) (dbgen.Download, erro
 			add.Data, add.FileName = data, name
 		}
 	}
+	if err := s.checkClientLink(ctx, c.IndexerID, add); err != nil {
+		return dbgen.Download{}, &FetchError{Indexer: c.Indexer, Err: err}
+	}
 	if err := s.sameFailedTorrent(ctx, g, add); err != nil {
 		return dbgen.Download{}, err
 	}
@@ -353,7 +356,8 @@ func (s *Service) fetchRelease(ctx context.Context, link string) (data []byte, n
 		}
 		return nil
 	}
-	tr := hc.Transport
+	// A link no indexer fetched for us reaches no local address (fetchguard).
+	tr := s.guards.For(hc.Transport)
 	hc.Transport = roundTripFunc(func(req *http.Request) (*http.Response, error) {
 		resp, err := tr.RoundTrip(req)
 		if err != nil {
@@ -391,6 +395,19 @@ func (s *Service) fetchRelease(ctx context.Context, link string) (data []byte, n
 		name = strings.Trim(strings.SplitN(cd, "filename=", 2)[1], `"; `)
 	}
 	return b, name, "", nil
+}
+
+// checkClientLink holds a link the download client will fetch itself
+// (nothing was fetched for it here, and it isn't a magnet) to the rule a
+// fetch of it here keeps: no local address but the indexer's own.
+func (s *Service) checkClientLink(ctx context.Context, indexerID int, add client.Add) error {
+	if len(add.Data) > 0 || add.URL == "" || strings.HasPrefix(strings.ToLower(add.URL), "magnet:") {
+		return nil
+	}
+	if s.CheckLink != nil && indexerID > 0 {
+		return s.CheckLink(ctx, int64(indexerID), add.URL)
+	}
+	return s.guards.Check(ctx, add.URL)
 }
 
 type magnetRedirect string

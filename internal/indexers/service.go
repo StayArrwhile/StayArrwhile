@@ -23,6 +23,7 @@ import (
 	"github.com/stayarrwhile/stayarrwhile/internal/db"
 	dbgen "github.com/stayarrwhile/stayarrwhile/internal/db/gen"
 	"github.com/stayarrwhile/stayarrwhile/internal/events"
+	"github.com/stayarrwhile/stayarrwhile/internal/fetchguard"
 	"github.com/stayarrwhile/stayarrwhile/internal/httpx"
 	"github.com/stayarrwhile/stayarrwhile/internal/indexers/cardigann"
 	"github.com/stayarrwhile/stayarrwhile/internal/indexers/flaresolverr"
@@ -176,7 +177,8 @@ type Service struct {
 	defs    *cardigann.Library
 	engines map[int64]*engineEntry
 	ping    pingCache
-	sizes   sizeNotes // sizeguard.go
+	sizes   sizeNotes             // sizeguard.go
+	guards  fetchguard.Transports // guard.go: each indexer's own transport
 }
 
 // New returns a service with the SSRF-guarded client.
@@ -618,13 +620,11 @@ func (s *Service) Delete(ctx context.Context, id int64) error {
 	return nil
 }
 
-// client is the HTTP client for one indexer: the SSRF-guarded transport,
-// through FlareSolverr when the indexer uses it.
-func (s *Service) client(fs bool) *http.Client {
-	base := s.HTTP.Transport
-	if base == nil {
-		base = http.DefaultTransport
-	}
+// client is the HTTP client for one indexer: the SSRF-guarded transport, through
+// FlareSolverr when the indexer uses it. A link it hands out, or a redirect,
+// reaches the local network only at its own addresses (own; guard.go).
+func (s *Service) client(fs bool, own ...string) *http.Client {
+	base := s.guards.For(s.HTTP.Transport, own...)
 	timeout := s.HTTP.Timeout
 	if fs {
 		// Behind FlareSolverr a request may wait its turn and then for a
@@ -649,7 +649,7 @@ func (c cardigannSearcher) Search(ctx context.Context, q newznab.Query) ([]newzn
 
 func (s *Service) newznabClient(ctx context.Context, r dbgen.Indexer) *newznab.Client {
 	key, _ := s.Secrets.Get(ctx, r.SecretRef)
-	c := &newznab.Client{BaseURL: r.Url, APIPath: r.ApiPath, APIKey: key, Torznab: r.Kind == "torznab", HTTP: s.client(r.Flaresolverr != 0),
+	c := &newznab.Client{BaseURL: r.Url, APIPath: r.ApiPath, APIKey: key, Torznab: r.Kind == "torznab", HTTP: s.client(r.Flaresolverr != 0, r.Url),
 		Limiter: s.Limiter, Key: "ix:" + strconv.FormatInt(r.ID, 10)}
 	if r.Auth == "cookie" {
 		c.Cookie, _ = s.Secrets.Get(ctx, cookieRef(r.ID))
@@ -679,7 +679,7 @@ func (s *Service) engine(ctx context.Context, r dbgen.Indexer) (*cardigann.Engin
 			}
 		}
 	}
-	e := cardigann.New(def, r.Name, r.Url, cfg, s.client(r.Flaresolverr != 0))
+	e := cardigann.New(def, r.Name, r.Url, cfg, s.client(r.Flaresolverr != 0, ownAddrs(r.Url, def)...))
 	e.Limiter, e.LimitKey, e.Now = s.Limiter, "ix:"+strconv.FormatInt(r.ID, 10), s.Clock.Now
 	e.Session, _ = s.Secrets.Get(ctx, sessionRef(r.ID))
 	id := r.ID
@@ -720,7 +720,7 @@ func (s *Service) testInput(ctx context.Context, in Input, def *cardigann.Defini
 	cctx, cancel, _ := s.withBudget(ctx, dbgen.Indexer{Flaresolverr: b2i(in.FlareSolverr), SearchTimeoutS: int64(in.SearchTimeoutS)}, s.searchTimeout(ctx))
 	defer cancel()
 	if def != nil {
-		e := cardigann.New(def, in.Name, in.URL, in.Settings, s.client(in.FlareSolverr))
+		e := cardigann.New(def, in.Name, in.URL, in.Settings, s.client(in.FlareSolverr, ownAddrs(in.URL, def)...))
 		e.Now = s.Clock.Now
 		if browserSession(def) {
 			e.Session = strings.TrimSpace(in.Cookie)
@@ -730,7 +730,7 @@ func (s *Service) testInput(ctx context.Context, in Input, def *cardigann.Defini
 		}
 		return e.Caps(), nil
 	}
-	c := &newznab.Client{BaseURL: in.URL, APIPath: in.APIPath, APIKey: in.APIKey, Torznab: in.Kind == "torznab", HTTP: s.client(in.FlareSolverr),
+	c := &newznab.Client{BaseURL: in.URL, APIPath: in.APIPath, APIKey: in.APIKey, Torznab: in.Kind == "torznab", HTTP: s.client(in.FlareSolverr, in.URL),
 		Limiter: s.Limiter, Key: "test"}
 	if in.Auth == "cookie" {
 		c.Cookie = in.Cookie
