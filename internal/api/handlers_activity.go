@@ -11,6 +11,7 @@ import (
 
 	apigen "github.com/stayarrwhile/stayarrwhile/internal/api/gen"
 	dbgen "github.com/stayarrwhile/stayarrwhile/internal/db/gen"
+	"github.com/stayarrwhile/stayarrwhile/internal/downloads"
 	"github.com/stayarrwhile/stayarrwhile/internal/jobs"
 	"github.com/stayarrwhile/stayarrwhile/internal/quality"
 )
@@ -177,8 +178,18 @@ func (s *Server) ResolveQueueItem(w http.ResponseWriter, r *http.Request, id int
 		// file answer the card: its code joins the answers the download
 		// carries, and each settles its own card's check on every later try
 		// of the import (Try again's, the autopilot's, one after a restart),
-		// and nothing else.
-		if ok, rerr := s.Downloads.RetryImport(ctx, id, in.Action != apigen.Retry); rerr != nil {
+		// and nothing else. Only a button the card on record offers answers
+		// it: one pressed on a card that has changed since (another device,
+		// an old page) answers nothing.
+		answer := string(in.Action)
+		if in.Action == apigen.Retry {
+			answer = ""
+		}
+		if ok, rerr := s.Downloads.RetryImport(ctx, id, answer); errors.Is(rerr, downloads.ErrNotOffered) {
+			problem(w, http.StatusUnprocessableEntity, "Not one of the card's choices", "That isn't one of the offered choices: the card has changed since it was shown.",
+				"Refresh Activity to see the card as it is now.")
+			return
+		} else if rerr != nil {
 			s.fail(w, r, "queue the import", rerr)
 			return
 		} else if !ok {

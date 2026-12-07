@@ -2,6 +2,7 @@ package downloads
 
 import (
 	"context"
+	"errors"
 	"slices"
 	"testing"
 
@@ -20,7 +21,8 @@ func TestADownloadKeepsItsAnswersUntilItIsImported(t *testing.T) {
 	q := jobs.New(s.DB, s.Bus, s.Clock, s.Log, nil)
 	q.Register(jobs.Kind{Name: "import", Pool: "import", Handler: func(context.Context, *jobs.Run) error { return nil }})
 	s.Jobs = q
-	card := `{"code":"recycle_failed","title":"Import paused: couldn't move the old file aside","answered":["doesnt_fit"]}`
+	card := `{"code":"recycle_failed","title":"Import paused: couldn't move the old file aside","answered":["doesnt_fit"],` +
+		`"choices":[{"action":"retry"},{"action":"replace_delete"},{"action":"remove"}]}`
 	if _, err := s.DB.SQL.ExecContext(ctx, `UPDATE downloads SET blocked_json = ? WHERE id = 1`, card); err != nil {
 		t.Fatal(err)
 	}
@@ -38,7 +40,7 @@ func TestADownloadKeepsItsAnswersUntilItIsImported(t *testing.T) {
 		}
 	}
 	// The autopilot's retry (no answer of its own).
-	if ok, err := s.RetryImport(ctx, 1, false); err != nil || !ok {
+	if ok, err := s.RetryImport(ctx, 1, ""); err != nil || !ok {
 		t.Fatalf("retry: %v %v", ok, err)
 	}
 	answers("the autopilot's retry", "doesnt_fit")
@@ -56,8 +58,14 @@ func TestADownloadKeepsItsAnswersUntilItIsImported(t *testing.T) {
 	if _, err := s.ImportOutcome(ctx, 1, "blocked", "", card); err != nil {
 		t.Fatal(err)
 	}
+	// A button the card doesn't offer (one pressed on the doesn't-fit card it
+	// was before) answers nothing, and leaves the download held.
+	if ok, err := s.RetryImport(ctx, 1, "import_anyway"); !errors.Is(err, ErrNotOffered) || ok || statusOf(t, s) != "blocked" {
+		t.Fatalf("Import anyway on the recycle card: %v %v, status %s; want ErrNotOffered, still held", ok, err, statusOf(t, s))
+	}
+	answers("a button the card doesn't offer", "doesnt_fit")
 	// Replace without keeping the old file answers the recycle card.
-	if ok, err := s.RetryImport(ctx, 1, true); err != nil || !ok {
+	if ok, err := s.RetryImport(ctx, 1, "replace_delete"); err != nil || !ok {
 		t.Fatalf("answer: %v %v", ok, err)
 	}
 	answers("Replace without keeping the old file", "doesnt_fit", "recycle_failed")

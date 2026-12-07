@@ -189,7 +189,7 @@ func TestAnAnswerOutlivesTheAutopilotsRetry(t *testing.T) {
 	// What the autopilot's retry does (app.retryImport): back in the queue,
 	// and an import with nothing but the download.
 	ctx := context.Background()
-	if ok, err := w.h.app.Downloads.RetryImport(ctx, dl, false); err != nil || !ok {
+	if ok, err := w.h.app.Downloads.RetryImport(ctx, dl, ""); err != nil || !ok {
 		t.Fatalf("retry: %v %v", ok, err)
 	}
 	if _, _, err := w.h.app.Jobs.Enqueue(ctx, "import", map[string]any{"downloadId": dl}, jobs.EnqueueOptions{Trigger: jobs.TriggerSystem, Priority: 5}); err != nil {
@@ -319,4 +319,44 @@ func TestAnAnswerGivenWhileItsImportFinishesIsntLost(t *testing.T) {
 		w.c.do("GET", fmt.Sprintf("/api/v1/films/%d", id), nil, &film)
 		return film["state"] == "ondisk"
 	})
+}
+
+// A card's button sent to another card (a second device, a page drawn
+// before the card changed) was taken as that card's answer: Import anyway
+// landing on the recycle card deleted the old file for good, though only
+// "Replace without keeping the old file", with its confirm, says to. A
+// button the card on record doesn't offer is refused, and answers nothing.
+func TestImportAnywayOnTheRecycleCardIsRefused(t *testing.T) {
+	t.Parallel()
+	w, id, dl, first := heldUpgrade(t)
+	var old string
+	_ = w.h.app.DB.SQL.QueryRow(`SELECT path FROM media_files WHERE kind = 'film' AND item_id = ?`, id).Scan(&old)
+	if status, code := answer(t, w, dl, "import_anyway"); status != "blocked" || code != "recycle_failed" {
+		t.Fatalf("setup: after Import anyway the download is %s %q, want held as recycle_failed", status, code)
+	}
+	resp := w.c.do("POST", fmt.Sprintf("/api/v1/queue/%d/resolve", dl), map[string]string{"action": "import_anyway"}, nil)
+	importDecided(t, w, dl, "the download left as it was")
+	code, answered, _ := cardOf(t, w, dl)
+	if resp.StatusCode != http.StatusUnprocessableEntity || code != "recycle_failed" || len(answered) != 1 {
+		t.Errorf("Import anyway sent to the recycle card: HTTP %d, card %q, answered %v; want 422, the recycle card, [doesnt_fit]", resp.StatusCode, code, answered)
+	}
+	if _, err := os.Stat(filepath.FromSlash(old)); err != nil {
+		t.Fatalf("the old file %s is gone: %v", first, err)
+	}
+}
+
+// The other way round: Replace without keeping the old file sent to the
+// doesn't-fit card let the file that doesn't fit in, kept.
+func TestReplaceDeleteOnTheDoesntFitCardIsRefused(t *testing.T) {
+	t.Parallel()
+	w, id, dl, first := heldUpgrade(t)
+	resp := w.c.do("POST", fmt.Sprintf("/api/v1/queue/%d/resolve", dl), map[string]string{"action": "replace_delete"}, nil)
+	importDecided(t, w, dl, "the download left as it was")
+	code, answered, _ := cardOf(t, w, dl)
+	if resp.StatusCode != http.StatusUnprocessableEntity || code != "doesnt_fit" || len(answered) != 0 {
+		t.Errorf("Replace without keeping sent to the doesn't-fit card: HTTP %d, card %q, answered %v; want 422, the doesn't-fit card, none", resp.StatusCode, code, answered)
+	}
+	if file, _ := fileFitOf(t, w, id); file["sceneName"] != first {
+		t.Fatalf("the file that doesn't fit went in: the film's file is %v", file["sceneName"])
+	}
 }

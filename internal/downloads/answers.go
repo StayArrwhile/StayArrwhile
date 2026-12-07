@@ -2,6 +2,7 @@ package downloads
 
 import (
 	"encoding/json"
+	"errors"
 	"slices"
 
 	dbgen "github.com/stayarrwhile/stayarrwhile/internal/db/gen"
@@ -41,14 +42,39 @@ func WithAnswer(answered []string, code string) []string {
 	return append(slices.Clip(answered), code)
 }
 
-// carried is the blocked_json d carries into its next try: the card's
-// answers, and the card's own code when a person answered it (answer).
-func carried(d dbgen.Download, answer bool) string {
+// ErrNotOffered is a button that isn't one of the choices of the card the
+// download is held on now: the card changed since it was shown (another
+// device answered it, or a try since raised another card). Nothing is
+// answered: a button pressed on one card never answers another.
+var ErrNotOffered = errors.New("that isn't one of the choices on the download's card")
+
+// carried is the blocked_json d carries into its next try: its answers,
+// and, when a person pressed one of its card's buttons (action), that
+// card's code. ErrNotOffered when the card on record doesn't offer action.
+func carried(d dbgen.Download, action string) (string, error) {
 	answered := Answered(d)
-	if answer && d.Status == "blocked" {
-		var b struct{ Code string }
+	if action != "" {
+		var b card
 		_ = json.Unmarshal([]byte(d.BlockedJson), &b)
+		if d.Status != "blocked" || b.Code == "" || !b.offers(action) {
+			return "", ErrNotOffered
+		}
 		answered = WithAnswer(answered, b.Code)
 	}
-	return Answers(answered)
+	return Answers(answered), nil
+}
+
+// card is a held download's card, as carried reads it.
+type card struct {
+	Code    string   `json:"code"`
+	Choices []choice `json:"choices"`
+}
+
+type choice struct {
+	Action string `json:"action"`
+}
+
+// offers reports whether the card has a button for action.
+func (c card) offers(action string) bool {
+	return slices.ContainsFunc(c.Choices, func(ch choice) bool { return ch.Action == action })
 }

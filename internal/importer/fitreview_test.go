@@ -174,8 +174,18 @@ func TestFitGuardDoesntHoldAQualityTheGrabTook(t *testing.T) {
 // settling the name, upgrade and audio checks all at once).
 func TestEachAnswerSettlesItsOwnCheckOnly(t *testing.T) {
 	checks := []string{CodeDoesntFit, CodeKeptFile, CodeNotUpgrade, CodeNameMismatch, CodeWrongAudio, CodeLowConfidence, CodeRecycleFailed}
+	// The checks themselves: a file that doesn't fit ("Size: over 10 GB"),
+	// a copy that isn't an upgrade over the file (a better one came first),
+	// and a copy over a file a person keeps.
+	dctx := guardCtx(map[string]int{decision.FormatOver10GB: -10000})
+	title := "Northlight.2024.1080p.WEB-DL.DDP5.1.H.264-GRP"
+	grabbed := guardGrab(dctx, title, 8<<30)
+	big := decision.FileFacts{Title: title, QualityID: grabbed.Quality.ID, Size: 12 << 30}
+	webdl := parser.QualityResult{Quality: grabbed.Quality, Revision: quality.Revision{Version: 1}}
+	better := &decision.ExistingFile{QualityID: quality.Bluray1080p.ID, Revision: quality.Revision{Version: 1}}
+	kept := &decision.ExistingFile{QualityID: quality.WEBDL720p.ID, Revision: quality.Revision{Version: 1}, Kept: true}
 	for _, answered := range [][]string{nil, {CodeDoesntFit}, {CodeNameMismatch, CodeDoesntFit}, {CodeDoesntFit, CodeWrongAudio},
-		{CodeNameMismatch}, {CodeWrongAudio}, {CodeKeptFile}, {CodeRecycleFailed}} {
+		{CodeNameMismatch}, {CodeWrongAudio}, {CodeKeptFile}, {CodeNotUpgrade}, {CodeRecycleFailed}} {
 		o := Options{}.with(answered) // carried by the download into a try with no answers of its own
 		for _, code := range checks {
 			if got, want := o.settled(code), slices.Contains(answered, code); got != want {
@@ -184,6 +194,16 @@ func TestEachAnswerSettlesItsOwnCheckOnly(t *testing.T) {
 		}
 		if o.DeleteOld != slices.Contains(answered, CodeRecycleFailed) {
 			t.Errorf("answered %v: the old file deleted for good %v", answered, o.DeleteOld)
+		}
+		if _, hold := fitVerdict(dctx, guardFilm, big, grabbed, o, 0); hold == slices.Contains(answered, CodeDoesntFit) {
+			t.Errorf("answered %v: a file that doesn't fit held %v", answered, hold)
+		}
+		if b := notUpgrade(dctx, better, webdl, 0, "GRP", false, nil, o); (b == nil) != slices.Contains(answered, CodeNotUpgrade) {
+			t.Errorf("answered %v: a copy that isn't an upgrade held %+v", answered, b)
+		}
+		b := notUpgrade(dctx, kept, webdl, 0, "GRP", false, nil, o)
+		if (b == nil) != slices.Contains(answered, CodeKeptFile) || (b != nil && b.Code != CodeKeptFile) {
+			t.Errorf("answered %v: a copy over a kept file held %+v", answered, b)
 		}
 	}
 	// The download's answers and the try's own are one list, each once.
