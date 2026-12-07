@@ -61,7 +61,7 @@ dev: hooks ## Go API with live reload + Vite dev server (proxies /api)
 
 dev-api:
 	STAYARR_DEV=1 STAYARR_CONFIG=$(DEV_CONFIG) STAYARR_MEDIA=$(DEV_CONFIG)/media STAYARR_BIND=127.0.0.1 \
-		$(GOBIN)/air -c .air.toml
+		$(GOBIN)/air -c tools/.air.toml
 
 dev-web:
 	cd web && $(NPM) run dev
@@ -95,7 +95,7 @@ lint-docs:
 	node tools/ci/docs-check.mjs
 
 gen: ## sqlc + OpenAPI → Go server types and TS client
-	$(GOBIN)/sqlc generate
+	$(GOBIN)/sqlc generate -f internal/db/sqlc.yaml
 	$(GOBIN)/oapi-codegen -config internal/api/oapi-codegen.yaml internal/api/openapi.yaml
 	cd web && $(NPM) run gen
 	gofmt -w internal/db/gen internal/api/gen

@@ -9,7 +9,7 @@
 // Then what the scripts and workflows must keep true.
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { KEYLESS_IDENTITY } from './publish-images.mjs'
@@ -217,10 +217,14 @@ test("a function whose result is used doesn't return a program's output with it"
 test("the release's gitleaks reads the commit's own .gitleaks.toml", () => {
   // Its clone has no files checked out: without --config, gitleaks fell back to
   // its defaults and flagged the tests' invented values the file allows.
+  // The file lives in .github/; commits from before the root was tidied have
+  // it at the root, so that's read when .github/ has none.
   const checks = read('tools/release/checks.ps1')
+  assert.match(checks, /git -C \$repo show "\$\{commit\}:\.github\/\.gitleaks\.toml"/)
   assert.match(checks, /git -C \$repo show "\$\{commit\}:\.gitleaks\.toml"/)
   assert.match(checks, /\$script:gitleaksImage git \/repo @glConfig --log-opts=/)
-  assert.match(read('.gitleaks.toml'), /^\[\[allowlists\]\]$/m)
+  assert.match(read('.github/.gitleaks.toml'), /^\[\[allowlists\]\]$/m)
+  assert.ok(!existsSync(file('.gitleaks.toml')), 'one .gitleaks.toml, in .github/')
 })
 
 test('where.sh lets each stage run only where it belongs', { skip: spawnSync('sh', ['-c', 'true']).status !== 0 && 'no sh here' }, () => {

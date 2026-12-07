@@ -66,5 +66,5 @@ entries:
     reviewed: 2026-11-27
     expires: 2027-02-27
   # gitleaks: the tests' invented values (the fake SABnzbd's key and the
-  # like) are allowed by exact value in .gitleaks.toml, which the release's
+  # like) are allowed by exact value in .github/.gitleaks.toml, which the release's
   # scan reads, so they need no entry here.

@@ -480,7 +480,7 @@ Yes. The code is here: see <a href="#build-it-yourself">Build it yourself</a>.
 
 ## Check a download
 
-Each release has a `SHA256SUMS` file covering both zips, the security report, the SBOMs and the image digest, and a signature for it (`.sigstore.json`), made with the key in this repo: [`cosign.pub`](cosign.pub). The signing is offline, so there's no public log to check against; `--insecure-ignore-tlog` says just that.
+Each release has a `SHA256SUMS` file covering both zips, the security report, the SBOMs and the image digest, and a signature for it (`.sigstore.json`), made with the key in this repo: [`cosign.pub`](deploy/cosign.pub). The signing is offline, so there's no public log to check against; `--insecure-ignore-tlog` says just that.
 
 Put the files you downloaded and `cosign.pub` in one folder, then:
 
