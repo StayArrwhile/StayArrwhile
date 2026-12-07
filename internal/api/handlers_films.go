@@ -89,7 +89,7 @@ func (s *Server) filmDetail(ctx context.Context, f dbgen.Film) (apigen.FilmDetai
 		d.Cutoff = prof.CutoffName()
 	}
 	if f.FileID != nil {
-		if mf, err := s.DB.Q.GetMediaFile(ctx, *f.FileID); err == nil {
+		if mf, ok := s.filmFile(ctx, &f); ok {
 			file := mediaFile(mf)
 			file.Fit, file.Replaced = s.fileFit(ctx, mf.ID), s.fileReplaced(ctx, "film", f.ID, mf.ID)
 			d.File = &file
