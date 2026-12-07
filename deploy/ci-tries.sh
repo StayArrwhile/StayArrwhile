@@ -5,7 +5,7 @@
 # Runs the command up to $TRIES times (3), until it exits with one of the
 # codes given, pausing $TRIES_PAUSE seconds (15), then twice that, between
 # tries. Returns 0 once it has, or the last exit code. For the security
-# scanners that read an online database (govulncheck, OSV-Scanner): one
+# scanners that read an online database (govulncheck, OSV-Scanner, npm audit): one
 # dropped connection or a busy server used to end their step, and a scanner
 # that stopped part way could leave JSON that read as clean.
 # Tested by tools/ci/ci-tries.test.mjs.
