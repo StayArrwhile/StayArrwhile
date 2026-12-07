@@ -1,7 +1,7 @@
 # Dependency updates (field notes F35, item 3). Weekly, one grouped pull
 # request per ecosystem for minor and patch updates; a major update gets a
-# pull request of its own. CI runs on Dependabot's branches (dependabot/**,
-# .github/workflows/ci.yml) without secrets: none of CI needs one.
+# pull request of its own. CI runs on Dependabot's pull requests
+# (.github/workflows/ci.yml) without secrets: none of CI needs one.
 #
 # Security updates are switched on in the repo's settings and opened at once,
 # one per advisory: the groups below apply to version updates only

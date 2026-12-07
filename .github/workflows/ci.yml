@@ -19,13 +19,16 @@
 # once (60 on its Team plan), and a Full is a dozen or more, so Full runs
 # only where a verdict is needed:
 #   a push to main                Quick and Full
-#   a push to a work/ or
-#     dependabot/ branch          Quick only (Full comes with its pull request)
-#   a pull request into main      Quick and Full, once it is ready for review
-#     (from a branch or a fork)   (a draft runs nothing; marking it ready
-#                                 starts both: the ready_for_review event)
+#   a pull request into main      Quick from its first push, draft or not, and
+#     (from a branch or a fork,   Full once it is ready for review (marking a
+#     Dependabot's too)           draft ready starts both: ready_for_review)
 #   a merge group (main's queue)  Quick and Full, on GitHub's runners only
 #   a manual run                  as chosen (Run workflow)
+# A push to any other branch runs nothing: a branch's CI comes with its pull
+# request, so each commit runs Quick once, not once for the push and again
+# for the pull request. Iterate on a draft pull request (Quick only), and
+# mark it ready for Full. A branch with no pull request can still be run by
+# hand (Actions, CI, Run workflow).
 # main's ruleset requires the checks "Quick (GitHub's runners)" and "Full (in
 # parts)" (tools/ci/go-public.mjs). Each is one job's name, and the name says
 # the required words exactly when the job's own if says it runs: a skipped
@@ -102,18 +105,15 @@
 name: CI
 
 on:
+  # main only: a branch's runs come with its pull request (the table above).
   push:
-    # Work branches are work/<topic>.
-    branches:
-      - main
-      - 'work/**'
-      - 'dependabot/**'
-    # Every push runs, docs-only ones too: main's ruleset requires the Quick
-    # check on every pull request, and a skipped run never reports it.
+    branches: [main]
   # Pull requests into main, from a branch or a fork, on GitHub's runners
-  # only: Quick and Full once ready for review (ready_for_review starts them
-  # when a draft is marked ready). Never pull_request_target: it would hand a
-  # fork's code this repo's token.
+  # only: Quick on every push, a draft's too, and Full once ready for review
+  # (ready_for_review starts both when a draft is marked ready). Every push
+  # runs, documentation-only ones too: main's ruleset requires the Quick
+  # check on every pull request, and a skipped run never reports it. Never
+  # pull_request_target: it would hand a fork's code this repo's token.
   pull_request:
     branches: [main]
     types: [opened, synchronize, reopened, ready_for_review]
@@ -155,7 +155,7 @@ on:
 permissions:
   contents: read
 
-# A newer push to a work/ or dependabot/ branch, or to a pull request,
+# A newer push to a pull request (or a manual run on the same branch)
 # cancels the older run. On main nothing is cancelled: every commit there
 # needs a verdict (a release needs green on the tagged commit), so each main
 # run is a group of its own (GitHub keeps only one pending run per group and
@@ -169,12 +169,12 @@ concurrency:
 jobs:
   quick:
     # A required check (tools/ci/go-public.mjs): named so exactly when it runs.
-    # The merge queue and a ready pull request: always, and always here.
-    # A draft: not yet. A push or a manual run: QUICK_RUNNER, or the run's choice.
-    name: ${{ (github.event_name == 'merge_group' || inputs.simulate == 'merge-group' || github.event_name == 'pull_request' && !github.event.pull_request.draft || github.event_name != 'pull_request' && ((inputs.quick_runner && inputs.quick_runner != 'default') && inputs.quick_runner || vars.QUICK_RUNNER) != 'pc') && 'Quick (GitHub''s runners)' || 'Quick (not run here)' }}
+    # The merge queue and a pull request, a draft's too: always, and always
+    # here. A push or a manual run: QUICK_RUNNER, or the run's choice.
+    name: ${{ (github.event_name == 'merge_group' || inputs.simulate == 'merge-group' || github.event_name == 'pull_request' || github.event_name != 'pull_request' && ((inputs.quick_runner && inputs.quick_runner != 'default') && inputs.quick_runner || vars.QUICK_RUNNER) != 'pc') && 'Quick (GitHub''s runners)' || 'Quick (not run here)' }}
     if: >-
       ${{ github.event_name == 'merge_group' || inputs.simulate == 'merge-group'
-      || github.event_name == 'pull_request' && !github.event.pull_request.draft
+      || github.event_name == 'pull_request'
       || github.event_name != 'pull_request' && ((inputs.quick_runner && inputs.quick_runner != 'default') && inputs.quick_runner || vars.QUICK_RUNNER) != 'pc' }}
     runs-on: ubuntu-latest
     permissions:

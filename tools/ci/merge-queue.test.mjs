@@ -47,15 +47,31 @@ test('Full runs where a verdict is needed: main, a ready pull request, a merge g
   // A pull request: once ready for review; ready_for_review starts it when a draft is marked ready.
   assert.match(ci, /^ {2}pull_request:\n {4}branches: \[main\]\n {4}types: \[opened, synchronize, reopened, ready_for_review\]$/m)
   assert.match(full, /github\.event_name == 'pull_request' && !github\.event\.pull_request\.draft/)
-  // A push: only to main (a work/ or dependabot/ branch's push runs Quick only).
+  // A push: only to main.
   assert.match(full, /\(github\.event_name == 'push' && github\.ref == 'refs\/heads\/main' \|\| github\.event_name == 'workflow_dispatch'\) && /)
   assert.doesNotMatch(full, /refs\/heads\/work|dependabot/)
-  // Quick: every push, a ready pull request (from a branch or a fork), a merge group.
+  // Quick: main's push, every pull request (from a branch or a fork, a draft
+  // too, so a draft iterates on Quick alone), a merge group.
   const quick = ifOf(job('quick'))
-  assert.match(quick, /github\.event_name == 'pull_request' && !github\.event\.pull_request\.draft/)
-  assert.doesNotMatch(quick, /head\.repo\.full_name/, "a branch's pull request runs Quick too: its push run no longer runs Full")
+  assert.match(quick, /\|\| github\.event_name == 'pull_request' \|\|/)
+  assert.doesNotMatch(quick, /draft/, 'a draft pull request runs Quick')
+  assert.doesNotMatch(quick, /head\.repo\.full_name/, "a branch's pull request runs Quick too")
   // The Dependabot stand-in job is gone: nothing on a branch push stands for Full.
   assert.ok(!ci.includes('\n  full-waits:\n'))
+})
+
+test("a branch's commit runs Quick once: through its pull request, never its push as well", () => {
+  // The push trigger is main alone: a work/ or dependabot/ branch's push ran
+  // Quick, and its pull request ran it again on the same commit.
+  assert.match(ci, /^ {2}push:\n {4}branches: \[main\]\n/m)
+  assert.doesNotMatch(ci.slice(0, ci.indexOf('\njobs:\n')), /work\/\*\*|dependabot\/\*\*|branches-ignore|tags:/)
+  // A draft runs Quick (under its required name) and nothing of Full: Full's
+  // verdict is named otherwise there, so a skipped one never stands in.
+  assert.match(job('quick'), /name: \$\{\{ \(github\.event_name == 'merge_group' \|\| inputs\.simulate == 'merge-group' \|\| github\.event_name == 'pull_request' \|\|/)
+  for (const id of ['changes', 'full-base', 'full-windows', 'full-part', 'full-split']) {
+    assert.match(ifOf(job(id)), /github\.event_name == 'pull_request' && !github\.event\.pull_request\.draft/, id)
+  }
+  assert.deepEqual(auditWorkflow(ci).filter((x) => /required/.test(x)), [])
 })
 
 test('no job reaches the build PC in a merge group, a pull request, or the trial', () => {
