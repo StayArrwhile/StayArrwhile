@@ -129,3 +129,14 @@
 {"title": "Northlight.2003.2160p.TopazAI_Proteus.WEB-DL.x265-GRP", "kind": "film", "expected": {"upscaled": true}, "src": "invented: Topaz AI with its model's name"}
 {"title": "Northlight.2003.2160p.Native.4K.No.ESRGAN.WEB-DL.x265-GRP", "kind": "film", "expected": {"upscaled": false}, "src": "near-miss, invented: says it isn't"}
 {"title": "Topaz.Aisle.2003.1080p.BluRay.x264-GRP", "kind": "film", "expected": {"title": "Topaz Aisle", "upscaled": false}, "src": "near-miss, invented: Topaz and a word starting AI in a film's title"}
+{"title": "Northlight.2003.2160p.AI_Upscaled_x2.WEB-DL.x265-GRP", "kind": "film", "expected": {"upscaled": true}, "src": "review: joined by underscores"}
+{"title": "Northlight_2003_2160p_AI_Upscaled_WEB-DL_x265-GRP", "kind": "film", "expected": {"upscaled": true}, "src": "review: a name joined by underscores"}
+{"title": "Northlight_2003_2160p_Topaz_AI_WEB-DL_x265-GRP", "kind": "film", "expected": {"upscaled": true}, "src": "review: Topaz AI joined by underscores"}
+{"title": "Northlight_2003_2160p_Upscaled_WEB-DL_x265-GRP", "kind": "film", "expected": {"upscaled": true}, "src": "invented: the bare word after the resolution, joined by underscores"}
+{"title": "Northlight_2003_1080p_BluRay_60fps_x264-GRP", "kind": "film", "expected": {"interpolated": true}, "src": "invented: a frame rate joined by underscores"}
+{"title": "Northlight_2003_1080p_BluRay_Interpolated_x264-GRP", "kind": "film", "expected": {"interpolated": true}, "src": "invented: joined by underscores"}
+{"title": "Northlight.S01E01.2160p.AI_Upscaled.WEB-DL.x265-GRP", "kind": "tv", "expected": {"upscaled": true}, "src": "invented: an episode"}
+{"title": "Northlight_2003_2160p_Not_Upscaled_WEB-DL_x265-GRP", "kind": "film", "expected": {"upscaled": false}, "src": "near-miss, invented: a denial joined by underscores"}
+{"title": "Upscale_Living_2019_1080p_BluRay_x264-GRP", "kind": "film", "expected": {"upscaled": false}, "src": "near-miss, invented: the word in a film's title, joined by underscores"}
+{"title": "Northlight_S01E05_The_Upscale_Hotel_720p_HDTV_x264-GRP", "kind": "tv", "expected": {"upscaled": false}, "src": "near-miss, invented: an episode's title, joined by underscores"}
+{"title": "Northlight_2003_1080p_BluRay_x264-Upscale", "kind": "film", "expected": {"upscaled": false}, "src": "near-miss, invented: a group called Upscale"}

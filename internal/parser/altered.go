@@ -68,7 +68,9 @@ func Altered(name string, episode bool) (upscaled, interpolated bool) {
 	if len(name) > 1024 {
 		name = name[:1024]
 	}
-	name = NormalizeText(name)
+	// An underscore parts words, as the quality parser reads it
+	// ("Northlight_2003_2160p_AI_Upscaled"): to the patterns it is a letter.
+	name = strings.ReplaceAll(NormalizeText(name), "_", " ")
 	// A word a title can hold isn't a tag as the release group either:
 	// "x264-Upscale" names its group. Words that only ever mean an
 	// upscale, or a frame rate, still count there ("x265.AI-Upscaled" reads
