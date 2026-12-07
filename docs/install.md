@@ -4,16 +4,28 @@ StayArrwhile is one Docker image holding one program: the API, the web app, the 
 
 | | |
 |---|---|
-| Image | `stayarrwhile` (built from this repository; Alpine, runs as user 1000, about 166 MiB of files with ffmpeg and alass) |
+| Image | `stayarrwhile/stayarrwhile` on Docker Hub, and `ghcr.io/stayarrwhile/stayarrwhile` on GitHub's registry (Alpine, runs as user 1000, about 166 MiB of files with ffmpeg and alass) |
 | Architectures | `linux/amd64` and `linux/arm64` (Raspberry Pi 4/5 and other 64-bit ARM boards) |
 | Port | `6262` (web app and every API) |
 | `/config` | the database, `secret.key`, `config.yaml`, logs, backups, the artwork cache |
 | `/media` | your library *and* your downloads, on one filesystem, so imports can hardlink |
 | Memory | about 25 MB at start, under 150 MB with a 10,000-title library |
 
-## 1. Build the image
+## 1. Get the image
 
-There is no public registry: build it on the machine that runs it, or on another and copy it over.
+Every release is published on Docker Hub as `stayarrwhile/stayarrwhile`, and on GitHub's registry as `ghcr.io/stayarrwhile/stayarrwhile`, for `linux/amd64` and `linux/arm64`, signed by the project's own workflow. Docker downloads it the first time you start it, so there's nothing to do here.
+
+| Tag | What it is |
+|---|---|
+| `latest` | The newest release |
+| `X.Y` | The newest release of that line |
+| `vX.Y.Z` and `X.Y.Z` | Exactly that release: pin one to choose when you upgrade |
+
+**On Windows with a NAS share**, the release's bundle can set it all up instead: double-click `install.cmd`, which mounts the share over SMB and pulls the image by its exact digest. See [deploy/windows/README.md](../deploy/windows/README.md).
+
+### Or build it yourself
+
+Build it on the machine that runs it, or on another and copy it over:
 
 ```bash
 make docker                     # this machine's architecture → stayarrwhile:<version> and :latest
@@ -28,39 +40,103 @@ docker save stayarrwhile:latest | gzip > stayarrwhile.tar.gz
 gunzip -c stayarrwhile.tar.gz | docker load
 ```
 
-For a Raspberry Pi, build `linux/arm64` (`docker buildx build --platform linux/arm64 -f deploy/Dockerfile -t stayarrwhile:latest --load .`), then save and load it as above.
-
-**On Windows with Docker Desktop**, use the bundle instead. `deploy/windows/build-bundle.ps1` packs the release into one zip. On the other PC, double-click `install.cmd` to install or upgrade, with the media share mounted over SMB. See [deploy/windows/README.md](../deploy/windows/README.md).
+For a Raspberry Pi, build `linux/arm64` (`docker buildx build --platform linux/arm64 -f deploy/Dockerfile -t stayarrwhile:latest --load .`), then save and load it as above. [deploy/docker-compose.yml](../deploy/docker-compose.yml) builds it from this repository and starts it in one go: `docker compose -f deploy/docker-compose.yml up -d`.
 
 ## 2. Run it with Compose
 
-Start from [deploy/docker-compose.yml](../deploy/docker-compose.yml):
+Save one of these as `docker-compose.yml` in a folder of its own. With an image you built, use `image: stayarrwhile:latest`.
+
+### Media on this machine
+
+Change `/path/to/media` to the folder that holds your library and your finished downloads (on Windows, a folder such as `D:\Media`).
 
 ```yaml
 services:
   stayarrwhile:
-    image: stayarrwhile:latest
+    image: stayarrwhile/stayarrwhile:latest
     container_name: stayarrwhile
     restart: unless-stopped
-    user: "1000:1000"            # the user that owns your media
     ports:
       - "6262:6262"
     environment:
-      TZ: Europe/London
+      TZ: Europe/London          # your time zone
     volumes:
-      - ./config:/config
-      - /srv/media:/media        # library and downloads under one mount
+      - config:/config           # settings, database and backups
+      - /path/to/media:/media    # your library and finished downloads
+    mem_limit: 512m
+
+volumes:
+  config:
+    name: stayarrwhile-config
 ```
 
+One folder for both lets imports hardlink instead of copying. StayArrwhile runs as user `1000`, which must be able to write that folder.
+
+### Media on a NAS share
+
+Use this file for a share: Docker mounts it from the details below, so there's nothing to mount on the machine first, and it works on Docker Desktop too. Put your share's path in `device`.
+
+```yaml
+services:
+  stayarrwhile:
+    image: stayarrwhile/stayarrwhile:latest
+    container_name: stayarrwhile
+    restart: unless-stopped
+    ports:
+      - "6262:6262"
+    environment:
+      TZ: Europe/London          # your time zone
+    volumes:
+      - config:/config           # settings, database and backups
+      - media:/media             # your NAS share
+    mem_limit: 512m
+
+volumes:
+  config:
+    name: stayarrwhile-config
+  media:
+    driver: local
+    driver_opts:
+      type: cifs
+      device: //nas/share/Media  # the share that holds your Movies, TV and Music
+      o: "username=${NAS_USER},password=${NAS_PASSWORD},vers=3.0,uid=1000,gid=1000,file_mode=0664,dir_mode=0775"
+```
+
+Then save the share's login, the one File Explorer or Finder uses, beside it in a file called `.env`:
+
+```text
+NAS_USER=your-share-user
+NAS_PASSWORD=your-share-password
+```
+
+- **Keep `.env` to yourself:** it holds the password. A password with a comma in it won't work.
+- **On Windows,** the [installer](../deploy/windows/README.md) can do all of this for you, and keeps the password in Docker instead of a file.
+
+<sub>On Windows, save the files from Notepad as **All files**, so they don't end in `.txt`.</sub>
+
+### Start it
+
 ```bash
-docker compose -f deploy/docker-compose.yml up -d
+docker compose up -d
 ```
 
 Open `http://<host>:6262`. A fresh install goes straight to **first-run setup**: the owner account, media servers (Jellyfin, Plex), download clients, bringing an existing *arr library over (read-only), and paths and naming. Every step after the first can be skipped and done later in Settings.
 
+**Without Compose,** one command does the same with the media on the machine itself:
+
+```bash
+docker run -d --name stayarrwhile --restart unless-stopped -p 6262:6262 -v stayarrwhile-config:/config -v /path/to/media:/media stayarrwhile/stayarrwhile:latest
+```
+
+Docker Desktop's own **Run** button keeps `/config` in a volume with no name, which the next version's container won't use: give it the named volume, as here.
+
+### Update
+
+`docker compose pull`, then `docker compose up -d`. Without Compose: `docker pull stayarrwhile/stayarrwhile:latest`, then `docker rm -f stayarrwhile` and the same `docker run`. Settings stay in the `stayarrwhile-config` volume, and StayArrwhile saves a "Before update" backup before any change to its database ([upgrade-and-backup.md](upgrade-and-backup.md)). `latest` follows the newest release; pin a `vX.Y.Z` tag to choose when you update.
+
 ### Users and permissions
 
-- The container runs as `1000:1000` unless you set `user:`. It must be able to read and write `/config`, and to write your root folders (imports rename and hardlink there).
+- The container runs as `1000:1000`. It must be able to read and write `/config` (the named volume above starts out owned by that user), and to write your root folders (imports rename and hardlink there). To run it as another user, set `user:` and give it a `/config` folder that user owns, such as `./config:/config`, instead of the volume.
 - `/media` should hold both the library and the download clients' folders on **one filesystem**: then an import is a hardlink (instant, no extra space). Across filesystems StayArrwhile copies and checks the size instead. System · Health says which you have ("hardlinks OK").
 - If a download client runs in another container and sees its downloads under another path, add a remote path mapping in Settings · Connections.
 
