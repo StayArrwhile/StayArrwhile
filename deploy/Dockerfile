@@ -28,7 +28,7 @@ COPY internal/ internal/
 # The fake ffprobe (development and the e2e suite) answers with these recordings (v0.3.2).
 COPY testdata/ffprobe/ testdata/ffprobe/
 COPY --from=web /src/internal/webui/dist internal/webui/dist
-ARG VERSION=v0.4.4
+ARG VERSION=v0.4.5
 ARG COMMIT=none
 ARG TARGETOS TARGETARCH
 RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH \
@@ -82,7 +82,7 @@ USER stayarr
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
   CMD ["/usr/local/bin/stayarrwhile", "healthcheck"]
 # Labels last, so a new version doesn't rebuild the layers above.
-ARG VERSION=v0.4.4
+ARG VERSION=v0.4.5
 ARG COMMIT=none
 LABEL org.opencontainers.image.title="StayArrwhile" \
       org.opencontainers.image.description="Self-hosted manager for films, series and music: replaces Radarr, Sonarr, Lidarr, Prowlarr, Bazarr and Seerr" \

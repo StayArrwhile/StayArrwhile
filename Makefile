@@ -10,7 +10,7 @@ GOBIN       ?= $(shell $(GO) env GOPATH)/bin
 # tag: a pre-release for real-world testing (1.0 comes after that). Builds
 # report the tag, or `git describe` after it (v0.2.6-3-g1a2b3c4); before any
 # tag exists, RELEASE (with -dirty for uncommitted changes).
-RELEASE     := v0.4.4
+RELEASE     := v0.4.5
 VERSION     ?= $(shell git describe --tags --match 'v[0-9]*' --dirty 2>/dev/null || echo $(RELEASE)$(git diff --quiet HEAD -- 2>/dev/null || echo -dirty))
 COMMIT      ?= $(shell git rev-parse --short HEAD 2>/dev/null || echo none)
 # The image's apk upgrade runs again on every build (deploy/Dockerfile).
