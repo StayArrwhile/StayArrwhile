@@ -12,10 +12,11 @@ import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { KEYLESS_IDENTITY } from './publish-images.mjs'
+import { findShell, runPs } from './pwsh.mjs'
 
 const file = (p) => fileURLToPath(new URL(`../../${p}`, import.meta.url))
 const read = (p) => readFileSync(file(p), 'utf8').replaceAll('\r\n', '\n')
-const shell = ['pwsh', 'powershell'].find((s) => spawnSync(s, ['-NoProfile', '-Command', '$PSVersionTable.PSVersion.Major'], { encoding: 'utf8' }).status === 0)
+const shell = findShell()
 
 // The release command and what it dot-sources: everything that runs on the release PC.
 const LOCAL = ['tools/release.ps1', 'tools/release/common.ps1', 'tools/release/github.ps1', 'tools/release/assets.ps1', 'tools/release/before-tag.ps1', 'tools/release/prepare.ps1']
@@ -23,7 +24,7 @@ const LOCAL = ['tools/release.ps1', 'tools/release/common.ps1', 'tools/release/g
 const RUNNER = ['tools/release/build.ps1', 'tools/release/checks.ps1']
 
 test('the release command: private folder, version, verdicts, files, draft (release.test.ps1)', { skip: !shell && 'no PowerShell here' }, () => {
-  const r = spawnSync(shell, ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', file('tools/release/release.test.ps1')], { encoding: 'utf8' })
+  const r = runPs(shell, ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', file('tools/release/release.test.ps1')])
   assert.equal(r.status, 0, r.stdout + r.stderr)
   assert.match(r.stdout, /release tools: all passed/)
 })
