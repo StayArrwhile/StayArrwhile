@@ -115,7 +115,7 @@ func TestRemoveWorksWhenThePollChangedItsStatus(t *testing.T) {
 	if _, err := w.h.app.DB.SQL.ExecContext(ctx, "UPDATE downloads SET status = ? WHERE id = ?", other, stale.ID); err != nil {
 		t.Fatal(err)
 	}
-	done, err := w.h.app.Downloads.Refuse(ctx, stale, "Refused at its real size by you")
+	done, err := w.h.app.Downloads.Refuse(ctx, stale, "Refused at its real size by you", true)
 	if !done || err != nil || len(removedWithData(w.qbit)) != 1 {
 		t.Fatalf("read as %s, now %s: refused %v, err %v, removed %v", stale.Status, other, done, err, removedWithData(w.qbit))
 	}

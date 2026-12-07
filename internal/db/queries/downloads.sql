@@ -158,6 +158,16 @@ UPDATE downloads SET status = @status, error = @error, blocked_json = @blocked_j
     finished_at = max(finished_at, CAST(@finished_at AS INTEGER))
 WHERE id = @id AND status = @from_status;
 
+-- name: SetDownloadStatusFromUnchosen :execrows
+-- SetDownloadStatusFrom for a removal the owner didn't ask for (the size
+-- check's Automatic): it doesn't apply once the owner has chosen the
+-- download's release (MarkDownloadChosen: a grab by hand), however late
+-- that mark lands.
+UPDATE downloads SET status = @status, error = @error, blocked_json = @blocked_json, updated_at = @now,
+    finished_at = max(finished_at, CAST(@finished_at AS INTEGER))
+WHERE id = @id AND status = @from_status
+    AND CASE WHEN json_valid(release_json) THEN coalesce(json_type(release_json, '$.ownerChose'), '') <> 'true' ELSE 1 END;
+
 -- name: SetDownloadStatus :exec
 UPDATE downloads SET status = @status, error = @error, blocked_json = @blocked_json, updated_at = @now,
     finished_at = max(finished_at, CAST(@finished_at AS INTEGER))

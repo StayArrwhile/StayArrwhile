@@ -1637,6 +1637,43 @@ func (q *Queries) SetDownloadStatusFrom(ctx context.Context, arg SetDownloadStat
 	return result.RowsAffected()
 }
 
+const setDownloadStatusFromUnchosen = `-- name: SetDownloadStatusFromUnchosen :execrows
+UPDATE downloads SET status = ?1, error = ?2, blocked_json = ?3, updated_at = ?4,
+    finished_at = max(finished_at, CAST(?5 AS INTEGER))
+WHERE id = ?6 AND status = ?7
+    AND CASE WHEN json_valid(release_json) THEN coalesce(json_type(release_json, '$.ownerChose'), '') <> 'true' ELSE 1 END
+`
+
+type SetDownloadStatusFromUnchosenParams struct {
+	Status      string
+	Error       string
+	BlockedJson string
+	Now         int64
+	FinishedAt  int64
+	ID          int64
+	FromStatus  string
+}
+
+// SetDownloadStatusFrom for a removal the owner didn't ask for (the size
+// check's Automatic): it doesn't apply once the owner has chosen the
+// download's release (MarkDownloadChosen: a grab by hand), however late
+// that mark lands.
+func (q *Queries) SetDownloadStatusFromUnchosen(ctx context.Context, arg SetDownloadStatusFromUnchosenParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, setDownloadStatusFromUnchosen,
+		arg.Status,
+		arg.Error,
+		arg.BlockedJson,
+		arg.Now,
+		arg.FinishedAt,
+		arg.ID,
+		arg.FromStatus,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
 const setHistoryCleanup = `-- name: SetHistoryCleanup :exec
 UPDATE history SET data_json = json_set(CASE WHEN json_valid(data_json) THEN data_json ELSE '{}' END, '$.cleanup', CAST(?1 AS TEXT))
 WHERE download_id = ?2 AND event IN ('imported', 'upgraded') AND at >= ?3

@@ -143,8 +143,13 @@ func (s *Service) judgeSize(ctx context.Context, mode string, d dbgen.Download, 
 		if err := s.refuseSize(ctx, d, title, realSizeWords(size, rs.Was), refusedWords(rs), false); err != nil {
 			// Still in the queue and not removed: the owner is asked instead.
 			rs.Note = "It couldn't be removed automatically: remove it by hand, or try again."
-			if errors.Is(err, downloads.ErrKeptChanging) {
+			switch {
+			case errors.Is(err, downloads.ErrKeptChanging):
 				rs.Note = "It couldn't be removed automatically because it kept changing in the download client: remove it by hand, or try again."
+			case errors.Is(err, downloads.ErrChosen):
+				// A grab by hand marked it after chosenNow looked: the
+				// removal didn't apply (#192's last window).
+				rs.Note = "You chose it yourself, so it waits for you rather than being removed."
 			}
 			s.askSize(ctx, d, title, rs)
 		}
@@ -160,7 +165,9 @@ func (s *Service) asking(ctx context.Context, d dbgen.Download) bool {
 
 // chosenNow reports whether the owner has chosen the download's release by
 // now (a Keep downloading since the poll read it), or whether that can't be
-// told: it is read again right before a removal.
+// told: it is read again right before a removal. A mark that lands after
+// this look (a grab by hand) still stops the removal: Refuse fails the
+// download only while its release isn't chosen, and answers ErrChosen.
 func (s *Service) chosenNow(ctx context.Context, d dbgen.Download) bool {
 	cur, err := s.DB.Q.GetDownload(ctx, d.ID)
 	return err != nil || downloads.ReleaseOf(cur).OwnerChose
@@ -272,7 +279,7 @@ func (s *Service) refuseSize(ctx context.Context, d dbgen.Download, title, size,
 		reason = "Refused at its real size by you, " + size
 		detail += " · by you"
 	}
-	done, err := s.Downloads.Refuse(ctx, d, reason)
+	done, err := s.Downloads.Refuse(ctx, d, reason, byHand)
 	if !done {
 		if err != nil {
 			s.Log.Warn("a download its profile refuses at its real size wasn't removed", "download_id", d.ID, "title", d.Title, "err", err)

@@ -2,9 +2,11 @@ package autopilot
 
 import (
 	"context"
+	"errors"
 	"strings"
 
 	dbgen "github.com/stayarrwhile/stayarrwhile/internal/db/gen"
+	"github.com/stayarrwhile/stayarrwhile/internal/downloads"
 	"github.com/stayarrwhile/stayarrwhile/internal/importer"
 )
 
@@ -22,7 +24,18 @@ func (s *Service) searchAgain(ctx context.Context, d dbgen.Download, b *importer
 	if s.Downloads == nil {
 		return
 	}
-	if err := s.Downloads.Remove(ctx, d.ID, true, true, true); err != nil {
+	err := s.Downloads.RemoveOwing(ctx, d.ID, true, true, true)
+	var owed *downloads.NotRemoved
+	switch {
+	case errors.As(err, &owed):
+		// Blocklisted and searched again, but its client didn't remove it:
+		// owed, tried at every poll, and a card says so (as a rescue's).
+		e.Outcome, e.Detail = Failed, d.Title+" · "+err.Error()
+		e.Reason = removedWords(false, err) + ": " + strings.TrimSuffix(why, ".") + "."
+		s.note(ctx, e)
+		s.unremoved(ctx, AreaImports, d, e.Title, err)
+		return
+	case err != nil:
 		e.Outcome, e.Detail = Failed, d.Title+" · "+err.Error()
 	}
 	s.note(ctx, e)
