@@ -221,7 +221,7 @@ func (s *Service) expireOverrides(ctx context.Context) {
 			continue
 		}
 		p, err := s.Profiles.Get(ctx, f.ProfileID)
-		if err == nil && decision.CutoffMet(p, library.Existing(mf)) {
+		if err == nil && decision.CutoffMet(p, library.Existing(ctx, s.DB.Q, mf)) {
 			_ = s.Profiles.ClearOverride(ctx, "film", f.ID)
 			s.Log.Info("temporary profile override ended: cutoff met", "film_id", f.ID, "title", f.Title)
 		}

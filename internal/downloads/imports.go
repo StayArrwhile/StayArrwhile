@@ -81,12 +81,13 @@ func (s *Service) importProgress(id int64) (ImportProgress, bool) {
 // D3): a job that reads "importing" has met another job's claim, and one
 // that reads removed, failed or downloading has nothing to import. An
 // import cut short by a restart is put back to completed by ResumeImports.
+// The download keeps its answers (answers.go).
 func (s *Service) ClaimImport(ctx context.Context, d dbgen.Download) (bool, error) {
 	if d.Status != "completed" && d.Status != "blocked" {
 		return false, nil
 	}
 	n, err := s.DB.Q.SetDownloadStatusFrom(ctx, dbgen.SetDownloadStatusFromParams{ID: d.ID, Status: "importing",
-		Now: s.Clock.Now().UnixMilli(), FromStatus: d.Status})
+		BlockedJson: carried(d, false), Now: s.Clock.Now().UnixMilli(), FromStatus: d.Status})
 	if err != nil {
 		return false, fmt.Errorf("claim the download for import: %w", err)
 	}
@@ -122,10 +123,12 @@ const importOutcomeWait = 10 * time.Minute
 
 // RetryImport puts a blocked (or failed-and-waiting) download back to
 // completed so an import job can claim it: Try again, Import anyway and
-// Replace. false means it isn't waiting to be imported any more (it is
-// being imported right now, or was removed), so no second import must be
-// queued (v0.2.3, hardening D5).
-func (s *Service) RetryImport(ctx context.Context, id int64) (bool, error) {
+// Replace. answer: a person answered the card it is held on (Import anyway,
+// Replace anyway, Replace without keeping the old file), so the card's code
+// joins the answers the download carries (answers.go). false means it
+// isn't waiting to be imported any more (it is being imported right now, or
+// was removed), so no second import must be queued (v0.2.3, hardening D5).
+func (s *Service) RetryImport(ctx context.Context, id int64, answer bool) (bool, error) {
 	d, err := s.DB.Q.GetDownload(ctx, id)
 	if err != nil {
 		return false, err
@@ -134,7 +137,7 @@ func (s *Service) RetryImport(ctx context.Context, id int64) (bool, error) {
 		return false, nil
 	}
 	n, err := s.DB.Q.SetDownloadStatusFrom(ctx, dbgen.SetDownloadStatusFromParams{ID: id, Status: "completed",
-		Now: s.Clock.Now().UnixMilli(), FromStatus: d.Status})
+		BlockedJson: carried(d, answer), Now: s.Clock.Now().UnixMilli(), FromStatus: d.Status})
 	if err != nil {
 		return false, fmt.Errorf("queue the import again: %w", err)
 	}
@@ -144,8 +147,8 @@ func (s *Service) RetryImport(ctx context.Context, id int64) (bool, error) {
 // ResumeImports runs once at start, before the job workers: a download
 // still marked importing was being imported when the app stopped. It goes
 // back to completed and its import is queued again (the interrupted job is
-// re-queued as well; whichever starts first claims it). It returns how many
-// it found.
+// re-queued as well; whichever starts first claims it), with the answers it
+// carries. It returns how many it found.
 func (s *Service) ResumeImports(ctx context.Context) (int, error) {
 	rows, err := s.DB.Q.ListActiveDownloads(ctx)
 	if err != nil {
@@ -157,7 +160,7 @@ func (s *Service) ResumeImports(ctx context.Context) (int, error) {
 			continue
 		}
 		changed, err := s.DB.Q.SetDownloadStatusFrom(ctx, dbgen.SetDownloadStatusFromParams{ID: d.ID, Status: "completed",
-			Now: s.Clock.Now().UnixMilli(), FromStatus: "importing"})
+			BlockedJson: carried(d, false), Now: s.Clock.Now().UnixMilli(), FromStatus: "importing"})
 		if err != nil {
 			return n, fmt.Errorf("resume import of download %d: %w", d.ID, err)
 		}

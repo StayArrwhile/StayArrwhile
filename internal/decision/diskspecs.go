@@ -31,8 +31,7 @@ func checkUpgradesPaused(s *evalState) string {
 		(s.replace && s.cand.Size > 0 && s.cand.Size < e.Size) { // a smaller copy over a file that doesn't fit saves space
 		return ""
 	}
-	if !isUpgradeAt(s.ctx.Profile, e, candidateAt(s), s.score, s.rev, s.parsed.ReleaseGroup, s.item.IsAnime(), s.ctx.Settings.PropersAndRepacks) ||
-		guessedOverKnown(s, e) {
+	if !upgradeOver(s, e) {
 		return ""
 	}
 	if s.ctx.Disk.Why == "" {

@@ -240,6 +240,11 @@ type ExistingFile struct {
 	// ReleaseGroup is the group whose release the file is ("" unknown): a
 	// repack replaces only its own group's release.
 	ReleaseGroup string `json:"releaseGroup,omitempty"`
+	// Kept: a person keeps the file as it is while it doesn't fit its
+	// profile (Keep this file, Import anyway, a grab by hand despite the same
+	// reasons, Found on disk). It meets the cutoff and nothing is an upgrade
+	// over it: only a person's Replace anyway takes a copy over it.
+	Kept bool `json:"kept,omitempty"`
 }
 
 // Item is what a release is evaluated for: a film here; episodes and albums

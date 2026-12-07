@@ -22,14 +22,14 @@ const CodeWrongAudio = "wrong_audio"
 // right. It holds the import (b) only when every audio track names a
 // language and none is one the profile wants: a track that isn't tagged
 // ("und") says nothing, commentary doesn't count, and a file ffprobe
-// can't read (or no ffprobe) isn't held. Force (Import anyway) skips it.
+// can't read (or no ffprobe) isn't held. Its own card's answer (settled) skips it.
 // release is the grabbed release's name, for what it said.
 //
 // What it read (read) is the file's facts, stored for it once it is
 // placed (Importer.KnownFacts), so a file is still read once per version.
-func (im *Importer) audioCheck(ctx context.Context, p decision.Profile, it decision.Item, video, release string, force bool) (read *mediainfo.Facts, b *Blocked) {
+func (im *Importer) audioCheck(ctx context.Context, p decision.Profile, it decision.Item, video, release string, settled bool) (read *mediainfo.Facts, b *Blocked) {
 	want := decision.WantedAudio(p, it)
-	if force || im.Probe == nil || len(want) == 0 {
+	if settled || im.Probe == nil || len(want) == 0 {
 		return nil, nil
 	}
 	facts, err := im.Probe(ctx, video)

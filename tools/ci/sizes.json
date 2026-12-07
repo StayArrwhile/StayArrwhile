@@ -9,7 +9,7 @@
     "internal/indexers/cardigann/engine.go": 1329,
     "internal/indexers/service.go": 928,
     "internal/library/music.go": 1540,
-    "internal/library/series.go": 952,
+    "internal/library/series.go": 924,
     "internal/mediaserver/service.go": 1776,
     "internal/migrate/fixturegen/main.go": 936,
     "internal/migrate/plan.go": 2131,

@@ -41,10 +41,12 @@ func candidateAt(s *evalState) int {
 }
 
 // IsUpgradeOf is the engine's upgrade rule for a release known by its
-// quality and whether its source is only a guess, as the importer checks a
-// finished download: a guessed 2160p counts just below Bluray-1080p
-// (rankAt), and doesn't replace a file whose source is known
-// (guessedOverKnown). candGroup and anime are as for IsUpgrade.
+// quality and whether its source is only a guess: a guessed 2160p counts
+// just below Bluray-1080p (rankAt), and doesn't replace a file whose source
+// is known (guessedOverKnown). The importer checks a finished download with
+// it, and the engine judges a release over a file, or beside a queued
+// release, with it (upgradeOver), so the two never disagree. candGroup and
+// anime are as for IsUpgrade.
 func IsUpgradeOf(p Profile, e *ExistingFile, qualityID int, guessed bool, candScore int, candRev quality.Revision, candGroup string, anime bool,
 	propers string) bool {
 	if q, ok := quality.ByID(qualityID); ok && guessed && q.Resolution >= 2160 && e != nil && !e.SourceGuessed {
@@ -53,11 +55,23 @@ func IsUpgradeOf(p Profile, e *ExistingFile, qualityID int, guessed bool, candSc
 	return isUpgradeAt(p, e, p.rankAt(qualityID, guessed), candScore, candRev, candGroup, anime, propers)
 }
 
+// upgradeOver is IsUpgradeOf for the release being judged, over e: the
+// title's file, or a release already downloading for it, judged as if it
+// were the file (checkQueue).
+func upgradeOver(s *evalState, e *ExistingFile) bool {
+	return IsUpgradeOf(s.ctx.Profile, e, s.q.ID, s.parsed.Quality.SourceGuessed, s.score, s.rev, s.parsed.ReleaseGroup, s.item.IsAnime(),
+		s.ctx.Settings.PropersAndRepacks)
+}
+
 // isUpgradeAt is IsUpgrade with the candidate's place on the doubled scale
-// (rankAt).
+// (rankAt). Nothing is an upgrade over a file a person keeps as it is
+// (ExistingFile.Kept): only their Replace anyway takes a copy over it.
 func isUpgradeAt(p Profile, e *ExistingFile, candAt, candScore int, candRev quality.Revision, candGroup string, anime bool, propers string) bool {
 	if e == nil {
 		return true
+	}
+	if e.Kept {
+		return false
 	}
 	exAt := p.existingAt(e)
 	switch {

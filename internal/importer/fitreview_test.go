@@ -6,6 +6,7 @@ package importer
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -81,11 +82,11 @@ func TestFitGuardLetsAFileInOnlyFromItsOwnCard(t *testing.T) {
 	grabbed := guardGrab(dctx, title, 8<<30)
 	f := decision.FileFacts{Title: title, QualityID: grabbed.Quality.ID, Size: 12 << 30}
 	for _, answered := range []string{"", "name_mismatch", "not_upgrade", CodeWrongAudio} {
-		if keep, hold := fitVerdict(dctx, guardFilm, f, grabbed, Options{Force: true, Answered: []string{answered}}, 0); !hold {
+		if keep, hold := fitVerdict(dctx, guardFilm, f, grabbed, Options{Answered: []string{answered}}, 0); !hold {
 			t.Errorf("Import anyway on the %q card lets in a file that doesn't fit: %+v", answered, keep)
 		}
 	}
-	keep, hold := fitVerdict(dctx, guardFilm, f, grabbed, Options{Force: true, Answered: []string{"name_mismatch", CodeDoesntFit}}, 0)
+	keep, hold := fitVerdict(dctx, guardFilm, f, grabbed, Options{Answered: []string{"name_mismatch", CodeDoesntFit}}, 0)
 	if hold || len(keep) == 0 {
 		t.Fatalf("Import anyway on the doesn't-fit card: held %v, kept %+v", hold, keep)
 	}
@@ -166,24 +167,28 @@ func TestFitGuardDoesntHoldAQualityTheGrabTook(t *testing.T) {
 }
 
 // "Import anyway" on the doesn't-fit card skipped the audio check after
-// it: that card says nothing of the audio. Every other card's answer
-// settles it as before, and the audio card's own does.
-func TestFitGuardsAnswerLeavesTheAudioCheck(t *testing.T) {
-	for _, c := range []struct {
-		o    Options
-		skip bool
-	}{
-		{Options{}, false},
-		{Options{Force: true}, true}, // an import queued before cards were remembered
-		{Options{Force: true, Answered: []string{CodeDoesntFit}}, false},
-		{Options{Force: true, Answered: []string{"name_mismatch", CodeDoesntFit}}, false},
-		{Options{Force: true, Answered: []string{CodeDoesntFit, CodeWrongAudio}}, true},
-		{Options{Force: true, Answered: []string{"name_mismatch"}}, true},
-		{Options{Answered: []string{CodeWrongAudio}}, false},
-	} {
-		if got := c.o.skipsAudio(); got != c.skip {
-			t.Errorf("%+v: skips the audio check %v, want %v", c.o, got, c.skip)
+// it: that card says nothing of the audio. Every card's answer settles its
+// own check and no other, whatever the order the cards came in, and
+// whichever try of the import carries it (the release review found an
+// answer counted only on the try its button queued, and one card's answer
+// settling the name, upgrade and audio checks all at once).
+func TestEachAnswerSettlesItsOwnCheckOnly(t *testing.T) {
+	checks := []string{CodeDoesntFit, CodeKeptFile, CodeNotUpgrade, CodeNameMismatch, CodeWrongAudio, CodeLowConfidence, CodeRecycleFailed}
+	for _, answered := range [][]string{nil, {CodeDoesntFit}, {CodeNameMismatch, CodeDoesntFit}, {CodeDoesntFit, CodeWrongAudio},
+		{CodeNameMismatch}, {CodeWrongAudio}, {CodeKeptFile}, {CodeRecycleFailed}} {
+		o := Options{}.with(answered) // carried by the download into a try with no answers of its own
+		for _, code := range checks {
+			if got, want := o.settled(code), slices.Contains(answered, code); got != want {
+				t.Errorf("answered %v: the %s check settled %v, want %v", answered, code, got, want)
+			}
 		}
+		if o.DeleteOld != slices.Contains(answered, CodeRecycleFailed) {
+			t.Errorf("answered %v: the old file deleted for good %v", answered, o.DeleteOld)
+		}
+	}
+	// The download's answers and the try's own are one list, each once.
+	if o := (Options{Answered: []string{CodeDoesntFit, CodeWrongAudio}}).with([]string{CodeDoesntFit}); !slices.Equal(o.Answered, []string{CodeDoesntFit, CodeWrongAudio}) {
+		t.Errorf("answers %v", o.Answered)
 	}
 }
 

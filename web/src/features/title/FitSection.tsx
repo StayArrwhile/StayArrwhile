@@ -12,8 +12,9 @@ import { ReplaceDialog } from './ReplaceDialog'
 /**
  * A film's file that doesn't fit its profile (v0.4.5), on its page: why, in
  * words, what has been done about it, and the two ways on: Replace with a
- * copy that fits (the dialog) and Keep this file. A file that came in by a
- * replace says when, and from what. Owners and admins only.
+ * copy that fits (the dialog) and Keep this file. A kept file is never
+ * offered for a replace: Stop keeping it is its one way on. A file that came
+ * in by a replace says when, and from what. Owners and admins only.
  */
 export function FilmFitSection({ film, name }: { film: FilmDetail; name: string }) {
   const clock = useClock()
@@ -42,9 +43,11 @@ export function FilmFitSection({ film, name }: { film: FilmDetail; name: string 
         {standing ? <p className="t-small m-0">{standing}</p> : null}
         {file.replaced ? <p className="t-small m-0">{replacedLine(file.replaced, clock)}</p> : null}
         <div className="flex flex-wrap gap-2.5">
-          <Button variant="secondary" onClick={() => setOpen(true)}>
-            Replace with a copy that fits…
-          </Button>
+          {fit.kept ? null : (
+            <Button variant="secondary" onClick={() => setOpen(true)}>
+              Replace with a copy that fits…
+            </Button>
+          )}
           <Button
             variant="quiet"
             busy={keep.isPending}
@@ -108,9 +111,11 @@ export function EpisodeFit({ e, series }: { e: Episode; series: string }) {
       </ul>
       {standing ? <p className="t-small m-0">{standing}</p> : null}
       <div className="flex flex-wrap gap-2.5">
-        <Button variant="secondary" size="sm" onClick={() => setOpen(true)}>
-          Replace with a copy that fits…
-        </Button>
+        {fit.kept ? null : (
+          <Button variant="secondary" size="sm" onClick={() => setOpen(true)}>
+            Replace with a copy that fits…
+          </Button>
+        )}
         <Button
           variant="quiet"
           size="sm"

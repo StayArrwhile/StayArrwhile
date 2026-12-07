@@ -58,7 +58,9 @@ func (j *Jobs) Register(q *jobs.Queue) {
 	q.Register(jobs.Kind{Name: "refresh_metadata", Label: "Refresh metadata", Pool: "metadata", Handler: j.refreshMetadata})
 	q.Register(jobs.Kind{Name: "disk_scan", Label: "Disk scan", Pool: "import", Handler: j.diskScan})
 	q.Register(jobs.Kind{Name: "film_search", Label: "Film search", Pool: "search", Handler: j.filmSearch, Rerun: true})
-	q.Register(jobs.Kind{Name: "import", Label: "Import", Pool: "import", Handler: j.importDownload})
+	// An import asked for while one for the download runs (an answer given as
+	// its card comes up) runs again: that run has read the download already.
+	q.Register(jobs.Kind{Name: "import", Label: "Import", Pool: "import", Handler: j.importDownload, Rerun: true})
 	q.Register(jobs.Kind{Name: "refresh_film", Label: "Refresh film", Pool: "metadata", Handler: j.refreshFilm})
 	j.registerSeries(q)
 	j.registerMusic(q)
@@ -164,8 +166,7 @@ func (j *Jobs) upgradeSearch(ctx context.Context, r *jobs.Run) error {
 		if !p.UpgradeAllowed {
 			continue
 		}
-		if !decision.CutoffMet(p, &decision.ExistingFile{QualityID: int(f.FileQualityID), CFScore: int(f.FileCfScore),
-			SourceGuessed: library.CutoffSourceGuessed("film", f.FileSceneName, f.FilePath, f.FileQualityID)}) {
+		if !decision.CutoffMet(p, library.FilmRowExisting(f)) {
 			below = append(below, f)
 		}
 	}
@@ -317,9 +318,10 @@ func (j *Jobs) filmSearch(ctx context.Context, r *jobs.Run) error {
 }
 
 func (j *Jobs) importDownload(ctx context.Context, r *jobs.Run) error {
+	// The download carries a person's answers (importer.Options); an import
+	// queued before it did brings its own.
 	var a struct {
 		DownloadID int64    `json:"downloadId"`
-		Force      bool     `json:"force"`
 		DeleteOld  bool     `json:"deleteOld"`
 		Answered   []string `json:"answered"`
 	}
@@ -327,7 +329,7 @@ func (j *Jobs) importDownload(ctx context.Context, r *jobs.Run) error {
 		return err
 	}
 	r.Progress(ctx, 0.1, "Importing")
-	if err := j.Importer.Import(ctx, a.DownloadID, importer.Options{Force: a.Force, DeleteOld: a.DeleteOld, Answered: a.Answered}); err != nil {
+	if err := j.Importer.Import(ctx, a.DownloadID, importer.Options{DeleteOld: a.DeleteOld, Answered: a.Answered}); err != nil {
 		return err
 	}
 	d, err := j.S.DB.Q.GetDownload(ctx, a.DownloadID)

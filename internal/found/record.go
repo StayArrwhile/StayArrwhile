@@ -21,9 +21,11 @@ func (s *Service) history(ctx context.Context, kind string, id int64, title stri
 
 // keep tells Keep that a person added a film's or a series' files from
 // Found on disk: they chose those files, so one that doesn't fit its
-// profile is kept as it is, never offered for a replace.
-func (s *Service) keep(ctx context.Context, kind string, res AddResult) {
-	if s.Keep != nil && (kind == "film" || kind == "series") {
-		s.Keep(ctx, kind, res.ID)
+// profile is kept as it is, never offered for a replace. It goes by what
+// was added (res.Kind: film or series), not by the found row's kind (a
+// series' is "tv").
+func (s *Service) keep(ctx context.Context, res AddResult) {
+	if s.Keep != nil && (res.Kind == "film" || res.Kind == "series") {
+		s.Keep(ctx, res.Kind, res.ID)
 	}
 }

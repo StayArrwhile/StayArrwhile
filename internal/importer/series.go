@@ -181,8 +181,9 @@ func (im *Importer) importSeries(ctx context.Context, d dbgen.Download, o Option
 			continue
 		}
 		// A pack's file names its own episodes; files for episodes the
-		// grab didn't cover are left alone (unless a person forced it).
-		if len(expected) > 0 && !o.Force {
+		// grab didn't cover are left alone (unless a person answered that
+		// this download is the series anyway).
+		if len(expected) > 0 && !o.settled(CodeNameMismatch) {
 			var keep []dbgen.Episode
 			for _, e := range eps {
 				if slices.Contains(expected, e.ID) {
@@ -196,9 +197,9 @@ func (im *Importer) importSeries(ctx context.Context, d dbgen.Download, o Option
 			}
 			eps = keep
 		}
-		if !o.Force && !seriesIDMatch(grabbed.Candidate, sr) && p.Title != "" && !decision.SeriesTitleMatches(p.Title, sr.Title, int(sr.Year), library.AltTitleNames(sr)) &&
+		if !o.settled(CodeNameMismatch) && !seriesIDMatch(grabbed.Candidate, sr) && p.Title != "" && !decision.SeriesTitleMatches(p.Title, sr.Title, int(sr.Year), library.AltTitleNames(sr)) &&
 			!decision.SeriesTitleMatches(releaseParsed.Title, sr.Title, int(sr.Year), library.AltTitleNames(sr)) {
-			return &Blocked{Code: "name_mismatch", Title: "Import blocked: doesn't look like this series",
+			return &Blocked{Code: CodeNameMismatch, Title: "Import blocked: doesn't look like this series",
 				Detail: fmt.Sprintf("%s reads as %q, not %s.", filepath.Base(v.Name), p.Title, sr.Title), Files: files,
 				Choices: []Choice{{Action: "import_anyway", Label: "Import anyway", Primary: true}, {Action: "blocklist_search", Label: "Block and search again"},
 					{Action: "inspect", Label: "Inspect files"}}}
@@ -247,18 +248,20 @@ func (im *Importer) importSeries(ctx context.Context, d dbgen.Download, o Option
 		if err != nil {
 			return err
 		}
-		if !o.settled(CodeKeptFile) && im.keptOver(ctx, grabbed, fileIDsOf(ef.eps)...) {
-			ef.note = "you keep the file this was to replace"
-			skipped = append(skipped, fmt.Sprintf("%s (%s)", filepath.Base(ef.video.Name), ef.note))
-			kept++
-			continue
-		}
+		// Nothing is an upgrade over a file a person keeps (existing.Kept):
+		// only Replace anyway on its own card takes a copy over it.
 		if allOver(ef.eps, overs) {
 			ef.over = firstOver(ef.eps, overs)
-		} else if existing != nil && !o.Force {
+		} else if existing != nil && (!existing.Kept || !o.settled(CodeKeptFile)) {
 			guessed := !sourceNamed(true, filepath.Base(ef.video.Name), d.Title, grabbed.Candidate.Title)
 			if !decision.IsUpgradeOf(dctx.Profile, existing, ef.quality.Quality.ID, guessed, ef.score, ef.quality.Revision, releaseGroup(grabbed, ef.parsed),
-				sr.SeriesType == "anime", dctx.Settings.PropersAndRepacks) {
+				sr.SeriesType == "anime", dctx.Settings.PropersAndRepacks) && (existing.Kept || !o.settled(CodeNotUpgrade)) {
+				if existing.Kept {
+					ef.note = "you keep the file this was to replace"
+					skipped = append(skipped, fmt.Sprintf("%s (%s)", filepath.Base(ef.video.Name), ef.note))
+					kept++
+					continue
+				}
 				have, _ := quality.ByID(existing.QualityID)
 				ef.note = fmt.Sprintf("you have %s already", have.Name)
 				if why := decision.RevisionWhyNot(existing, ef.quality.Revision, ef.score, releaseGroup(grabbed, ef.parsed), sr.SeriesType == "anime", dctx.Settings.PropersAndRepacks); why != "" {
@@ -296,7 +299,7 @@ func (im *Importer) importSeries(ctx context.Context, d dbgen.Download, o Option
 	srItem := decision.Item{Kind: "episode", Title: sr.Title, OriginalLanguage: sr.OriginalLanguage,
 		SpokenLanguages: library.SpokenLanguages(sr.SpokenLanguagesJson)}
 	var held *Blocked
-	if todo[0].read, held = im.audioCheck(ctx, dctx.Profile, srItem, todo[0].video.Name, d.Title, o.skipsAudio()); held != nil {
+	if todo[0].read, held = im.audioCheck(ctx, dctx.Profile, srItem, todo[0].video.Name, d.Title, o.settled(CodeWrongAudio)); held != nil {
 		held.Files = files
 		return held
 	}

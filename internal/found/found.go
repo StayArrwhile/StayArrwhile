@@ -538,7 +538,7 @@ func (s *Service) Add(ctx context.Context, id int64, in AddInput) (AddResult, er
 	if err != nil {
 		return res, err
 	}
-	s.keep(ctx, r.Kind, res)
+	s.keep(ctx, res)
 	if !res.keep {
 		if err := s.DB.Q.DeleteFound(ctx, r.ID); err != nil {
 			s.Log.Warn("found on disk: added, but still listed; the next look tidies it", "path", r.Path, "err", err)

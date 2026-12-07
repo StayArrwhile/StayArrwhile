@@ -2,7 +2,6 @@ package library
 
 import (
 	"context"
-	"database/sql"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -908,33 +907,6 @@ func uniqueEpisodes(in []dbgen.Episode) []dbgen.Episode {
 
 // ParseFor parses a release or file name the way a series reads it.
 func ParseFor(title string) parser.Release { return parser.ParseEpisode(title) }
-
-// ExistingFor returns the best file among episodes (the one a release must
-// beat to be an upgrade), or nil when none has a file.
-func (s *Series) ExistingFor(ctx context.Context, pr decision.Profile, eps []dbgen.Episode) (*decision.ExistingFile, error) {
-	var best *decision.ExistingFile
-	bestRank := -2
-	seen := map[int64]bool{}
-	for _, e := range eps {
-		if e.FileID == nil || seen[*e.FileID] {
-			continue
-		}
-		seen[*e.FileID] = true
-		mf, err := s.DB.Q.GetMediaFile(ctx, *e.FileID)
-		if errors.Is(err, sql.ErrNoRows) {
-			continue
-		}
-		if err != nil {
-			return nil, err
-		}
-		ef := ExistingFromRow(mf)
-		r, _ := pr.Rank(ef.QualityID)
-		if best == nil || r > bestRank || (r == bestRank && ef.CFScore > best.CFScore) {
-			best, bestRank = &ef, r
-		}
-	}
-	return best, nil
-}
 
 // EpisodeNumbers splits episodes into season, seasons and numbers.
 func EpisodeNumbers(eps []dbgen.Episode) (season int, seasons []int, numbers []int, ids []int64) {

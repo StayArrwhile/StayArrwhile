@@ -5,6 +5,7 @@ import (
 
 	dbgen "github.com/stayarrwhile/stayarrwhile/internal/db/gen"
 	"github.com/stayarrwhile/stayarrwhile/internal/decision"
+	"github.com/stayarrwhile/stayarrwhile/internal/parser"
 	"github.com/stayarrwhile/stayarrwhile/internal/quality"
 )
 
@@ -48,8 +49,21 @@ func TestExistingSourceGuessed(t *testing.T) {
 			SceneName: "Northlight.2024.2160p.x265-GRP", QualityID: q(quality.WEBDL2160p)}, false},
 		{"renamed, no release name (an *arr import)", dbgen.MediaFile{Kind: "film", Path: "/films/Northlight (2024)/Northlight (2024) [HDTV-2160p].mkv",
 			QualityID: q(quality.HDTV2160p)}, false},
+		// Found on disk reads a file's quality from its whole name, its
+		// extension too, and keeps the name without it: while the file still
+		// has that name, its extension is read with it.
+		{"added from Found on disk, the quality its extension guesses", dbgen.MediaFile{Kind: "film", Path: "/films/Northlight (2024)/Northlight.2024.2160p.x265-GRP.mkv",
+			SceneName: "Northlight.2024.2160p.x265-GRP", QualityID: q(quality.WEBDL2160p)}, true},
+		{"added from Found on disk, an episode", dbgen.MediaFile{Kind: "episode", Path: "/tv/Undertow/Season 01/Undertow.S01E01.2160p.x265-GRP.mkv",
+			SceneName: "Undertow.S01E01.2160p.x265-GRP", QualityID: int64(parser.ParseEpisodeQuality("Undertow.S01E01.2160p.x265-GRP.mkv").Quality.ID)}, true},
+		{"added from Found on disk, a quality from its folder", dbgen.MediaFile{Kind: "film", Path: "/films/Northlight (2024)/Northlight.2024.2160p.x265-GRP.mkv",
+			SceneName: "Northlight.2024.2160p.x265-GRP", QualityID: q(quality.Bluray2160p)}, false},
+		// A download with no grab record keeps its title, an extension and
+		// all: its quality is read without the extension.
+		{"a release name that ends in its extension", dbgen.MediaFile{Kind: "film", Path: "/films/Northlight (2024)/Northlight (2024) [HDTV-2160p].mkv",
+			SceneName: "Northlight.2024.2160p.x265-GRP.mkv", QualityID: q(quality.HDTV2160p)}, true},
 	} {
-		if got := ExistingFromRow(c.mf).SourceGuessed; got != c.guessed {
+		if got := existingFromRow(c.mf).SourceGuessed; got != c.guessed {
 			t.Errorf("%s: source guessed %v, want %v", c.name, got, c.guessed)
 		}
 	}
@@ -70,7 +84,7 @@ func TestGuessedFileBelowCutoff(t *testing.T) {
 	for _, path := range []string{"Northlight.2024.2160p.x265-GRP.mkv", "Northlight (2024) [HDTV-2160p].mkv"} {
 		guessed := dbgen.MediaFile{Kind: "film", Path: "/films/Northlight (2024)/" + path,
 			SceneName: "Northlight.2024.2160p.x265-GRP", QualityID: int64(quality.HDTV2160p.ID)}
-		if decision.CutoffMet(anyProfile, Existing(guessed)) {
+		if decision.CutoffMet(anyProfile, ptr(existingFromRow(guessed))) {
 			t.Errorf("a guessed 2160p file, %s, meets Any's Bluray-1080p cutoff", path)
 		}
 		if !CutoffSourceGuessed("film", guessed.SceneName, guessed.Path, guessed.QualityID) {
@@ -82,7 +96,9 @@ func TestGuessedFileBelowCutoff(t *testing.T) {
 	}
 	named := dbgen.MediaFile{Kind: "film", Path: "/films/Northlight (2024)/Northlight (2024) [WEBDL-2160p].mkv",
 		SceneName: "Northlight.2024.2160p.WEB-DL.DDP5.1.H.265-FLUX", QualityID: int64(quality.WEBDL2160p.ID)}
-	if !decision.CutoffMet(anyProfile, Existing(named)) {
+	if !decision.CutoffMet(anyProfile, ptr(existingFromRow(named))) {
 		t.Error("a named WEBDL-2160p file doesn't meet Any's Bluray-1080p cutoff")
 	}
 }
+
+func ptr[T any](v T) *T { return &v }

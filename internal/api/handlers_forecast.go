@@ -740,8 +740,7 @@ func (s *Server) pressure(ctx context.Context, now time.Time) apigen.Pressure {
 	if withFiles, err := s.DB.Q.ListFilmsWithFiles(ctx); err == nil {
 		for _, f := range withFiles {
 			pr, ok := prof(f.ProfileID)
-			if ok && pr.UpgradeAllowed && !decision.CutoffMet(pr, &decision.ExistingFile{QualityID: int(f.FileQualityID), CFScore: int(f.FileCfScore),
-				SourceGuessed: library.CutoffSourceGuessed("film", f.FileSceneName, f.FilePath, f.FileQualityID)}) {
+			if ok && pr.UpgradeAllowed && !decision.CutoffMet(pr, library.FilmRowExisting(f)) {
 				p.CutoffUnmet++
 			}
 		}

@@ -20,6 +20,11 @@ func TestEveryJobThatReevaluatesOnChangeIsARerunJob(t *testing.T) {
 		// TestSearchDecidesOnTheFileAsItIsNow).
 		"film_search": true, "series_search": true, "season_search": true, "episode_search": true,
 		"album_search": true, "artist_search": true,
+		// An import asked for while one for the download runs (Import anyway
+		// pressed as its card comes up): it joined the run that raised the card,
+		// which had read the download already, and was lost
+		// (TestAnAnswerGivenWhileItsImportFinishesIsntLost).
+		"import": true,
 	}
 	for _, k := range h.app.Jobs.Kinds() {
 		if want[k.Name] != k.Rerun {

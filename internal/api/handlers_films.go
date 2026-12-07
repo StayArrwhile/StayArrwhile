@@ -93,8 +93,7 @@ func (s *Server) filmDetail(ctx context.Context, f dbgen.Film) (apigen.FilmDetai
 			file := mediaFile(mf)
 			file.Fit, file.Replaced = s.fileFit(ctx, mf.ID), s.fileReplaced(ctx, "film", f.ID, mf.ID)
 			d.File = &file
-			ef := library.ExistingFromRow(mf)
-			d.CutoffMet = decision.CutoffMet(prof, &ef)
+			d.CutoffMet = decision.CutoffMet(prof, library.Existing(ctx, s.DB.Q, mf))
 			// "Your copy" (v0.3.2).
 			d.Copy = s.fileCopy(ctx, mf, d.CutoffMet)
 		}

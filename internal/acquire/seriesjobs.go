@@ -206,7 +206,7 @@ func (j *Jobs) upgradeSeries(ctx context.Context) (checked, grabbed int, err err
 			if err != nil {
 				continue
 			}
-			if !decision.CutoffMet(p, library.Existing(mf)) {
+			if !decision.CutoffMet(p, library.Existing(ctx, j.S.DB.Q, mf)) {
 				below = append(below, upgradeEpisode{series: sr.ID, episode: e.ID, searched: e.LastSearchAt})
 			}
 		}

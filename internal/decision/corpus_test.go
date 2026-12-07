@@ -64,13 +64,21 @@ type corpusCase struct {
 	// as the library scores a file.
 	ExistingRelease string `json:"existingRelease"`
 	// ExistingFile says more of that file: its release group, custom-format
-	// score and revision (a proper or repack, version 2).
+	// score and revision (a proper or repack, version 2), and whether a
+	// person keeps it as it is.
 	ExistingFile *struct {
 		Group   string `json:"group"`
 		Score   int    `json:"score"`
 		Version int    `json:"version"`
 		Repack  bool   `json:"repack"`
+		Kept    bool   `json:"kept"`
 	} `json:"existingFile"`
+	// Queued is a release already downloading for the title, by its name
+	// (its quality as the name reads, unless Quality names one).
+	Queued *struct {
+		Title   string `json:"title"`
+		Quality string `json:"quality"`
+	} `json:"queued"`
 	// OtherFilms are the years of other films TMDB knows by the title
 	// (item 149); OtherFilmsError makes that lookup fail. SameTitleYears are
 	// the library's other films of the title (audit R1-10).
@@ -259,7 +267,16 @@ func corpusContext(t *testing.T, c corpusCase) (*Context, Item) {
 		if f := c.ExistingFile; f != nil {
 			it.Existing.ReleaseGroup, it.Existing.CFScore = f.Group, f.Score
 			it.Existing.Revision = quality.Revision{Version: max(f.Version, 1), IsRepack: f.Repack}
+			it.Existing.Kept = f.Kept
 		}
+	}
+	if c.Queued != nil {
+		p := ParseFor(it, c.Queued.Title)
+		q := Queued{Title: c.Queued.Title, QualityID: p.Quality.Quality.ID, Revision: p.Quality.Revision, Group: p.ReleaseGroup, Progress: 0.4}
+		if c.Queued.Quality != "" {
+			q.QualityID = qualityID(t, c.Queued.Quality)
+		}
+		ctx.InQueue = func(Item) *Queued { return &q }
 	}
 	if c.ExistingRelease != "" {
 		p := ParseFor(it, c.ExistingRelease)
