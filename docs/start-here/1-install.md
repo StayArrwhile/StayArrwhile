@@ -1,17 +1,17 @@
 # 1 · Install
 
-**In short:** StayArrwhile is one Docker container. On Windows, an installer sets it up for you; on any other Docker host, you load the image and start it with the bundle's compose file. At the end, StayArrwhile is running and its page opens at `http://localhost:6262`.
+**In short:** StayArrwhile is one Docker container. On Windows, an installer sets it up for you; on any other Docker host, you start it with the bundle's compose file and Docker downloads the image. At the end, StayArrwhile is running and its page opens at `http://localhost:6262`.
 
-You'll need Docker (Docker Desktop on Windows 10 or 11), a 64-bit x86 machine and about 1 GB of free disk. The full list is in [Before you start](../../README.md#before-you-start).
+You'll need Docker (Docker Desktop on Windows 10 or 11), a 64-bit machine (x86, or ARM such as a Raspberry Pi 4 or 5 on a Docker host) and about 1 GB of free disk. The full list is in [Before you start](../../README.md#before-you-start).
 
 ## Steps
 
 ### On Windows
 
-1. Download `stayarrwhile-<version>-windows-amd64.zip` from the [latest release](../../../../releases). You can [check the download](../../README.md#check-a-download) first.
+1. Download `stayarrwhile-<version>-windows-amd64.zip` from the [latest release](../../../../releases). You can [check the download](../../README.md#check-a-download) first. It's small: the installer downloads StayArrwhile itself. No internet on this PC? Take `stayarrwhile-<version>-windows-amd64-offline.zip` instead, which carries the image.
 2. Start **Docker Desktop** and wait until it says it's running.
 3. Unzip the bundle anywhere, for example in Downloads.
-4. Double-click **`install.cmd`**. It checks Docker, checks the image file and loads it, then asks:
+4. Double-click **`install.cmd`**. It checks Docker, then downloads the image from Docker Hub (or GitHub's registry if Docker Hub doesn't answer) by the release's exact digest; from the offline zip, it checks the image file and loads it instead. Then it asks:
    - **your media folder**, as a network path that holds `Movies`, `TV` and `Music`, for example `//nas/share/Media`;
    - the **port** (6262) and your **time zone**;
    - the folder your download client saves **finished downloads** to, if it's on this PC (you can leave it empty: [page 2](2-folders.md) explains);
@@ -20,19 +20,20 @@ You'll need Docker (Docker Desktop on Windows 10 or 11), a 64-bit x86 machine an
 
 ### On any other Docker host
 
-1. Unzip the bundle and load the image:
+1. Unzip the bundle:
    ```sh
    unzip stayarrwhile-<version>-windows-amd64.zip -d stayarrwhile
    cd stayarrwhile
-   docker load -i stayarrwhile-<version>-windows-amd64.tar.gz
    ```
+   No internet on the host? Unzip the offline zip instead (64-bit x86 only), and load its image: `docker load -i stayarrwhile-<version>-windows-amd64.tar.gz`.
 2. Make a `.env` file beside `docker-compose.yml`, and a volume for your media (change `/srv/media` to your own folder):
    ```sh
    mkdir -p backups
-   printf 'STAYARR_IMAGE=stayarrwhile:<version>\nSTAYARR_BACKUPS_DIR=./backups\nTZ=Europe/London\n' > .env
+   printf 'STAYARR_IMAGE=stayarrwhile/stayarrwhile:<version>\nSTAYARR_BACKUPS_DIR=./backups\nTZ=Europe/London\n' > .env
    docker volume create --driver local --opt type=none --opt o=bind --opt device=/srv/media stayarrwhile-media
    ```
-3. Start it:
+   With the offline zip, the image you loaded is `stayarrwhile:<version>`: use `STAYARR_IMAGE=stayarrwhile:<version>` instead.
+3. Start it. The first start downloads the image (about 73 MB), unless you loaded it from the offline zip:
    ```sh
    docker compose -p stayarrwhile --env-file .env up -d
    ```

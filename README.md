@@ -268,8 +268,7 @@ Your phone apps, Recyclarr, Home Assistant and request tools keep working: StayA
 Honest limits for an alpha. Anything with a version is on [the roadmap](ROADMAP.md).
 
 - **Play anything.** By design: **Play** hands off to Plex or Jellyfin.
-- **A published image to pull, and ARM** (a Raspberry Pi, say). v0.4.5, on Docker Hub and GitHub's registry. Until then, use the release bundle (64-bit x86), or [build it yourself](#build-it-yourself).
-- **A weekly autopilot report, or download windows.** v0.4.6.
+- **A weekly autopilot report, or download windows.** v0.4.7.
 - **Clean up the library by what's been watched.** v0.5.0.
 - **Sync TRaSH Guides by itself.** v0.5.1. Recyclarr works today, through the Radarr v3 API.
 - **Import lists, or a Discord bot.** v0.6.0.
@@ -315,9 +314,9 @@ About 15 minutes. At the end, StayArrwhile is open in your browser, asking you t
 ### On Windows
 
 1. **Start Docker Desktop**, and wait until it says the engine is running.
-2. **Download** `stayarrwhile-v0.4.4-windows-amd64.zip` from the [latest release](../../releases) (under **Assets**). You can [check it](#check-a-download) first.
+2. **Download** `stayarrwhile-v0.4.5-windows-amd64.zip` from the [latest release](../../releases) (under **Assets**). You can [check it](#check-a-download) first. It's small: the installer downloads StayArrwhile itself. **No internet on this PC?** Take `stayarrwhile-v0.4.5-windows-amd64-offline.zip` instead (73 MB): it carries StayArrwhile inside, and downloads nothing.
 3. **Unzip it:** right-click the zip, choose **Extract All…**, then **Extract**.
-4. **Double-click `install.cmd`** in the new folder. It checks Docker and the download, then asks:
+4. **Double-click `install.cmd`** in the new folder. It checks Docker, then downloads StayArrwhile from Docker Hub, or GitHub's registry if Docker Hub doesn't answer, by the release's exact digest, so Docker checks every byte (from the offline zip, it checks the image file and loads it instead). Then it asks:
 
    | It asks for | Type |
    |---|---|
@@ -333,28 +332,29 @@ About 15 minutes. At the end, StayArrwhile is open in your browser, asking you t
 
 ### On Linux, a NAS or another Docker host
 
-Copy the zip to your server, and open a terminal in the folder where it is.
+Copy the zip to your server, and open a terminal in the folder where it is. The zip holds the compose file; Docker downloads StayArrwhile itself from Docker Hub when it starts, for 64-bit x86 or ARM (a Raspberry Pi 4 or 5, say).
 
-1. **Unzip it and load StayArrwhile into Docker:**
+1. **Unzip it:**
    ```sh
-   unzip stayarrwhile-v0.4.4-windows-amd64.zip -d stayarrwhile
+   unzip stayarrwhile-v0.4.5-windows-amd64.zip -d stayarrwhile
    cd stayarrwhile
-   docker load -i stayarrwhile-v0.4.4-windows-amd64.tar.gz
    ```
+   **No internet on the server?** Unzip `stayarrwhile-v0.4.5-windows-amd64-offline.zip` instead (64-bit x86 only), and load the image it carries: `docker load -i stayarrwhile-v0.4.5-windows-amd64.tar.gz`.
 2. **Make its settings file**, `.env`, and a folder for backups. Change `Europe/London` to your time zone:
    ```sh
    mkdir -p backups
    cat > .env <<'EOF'
-   STAYARR_IMAGE=stayarrwhile:v0.4.4
+   STAYARR_IMAGE=stayarrwhile/stayarrwhile:v0.4.5
    STAYARR_BACKUPS_DIR=./backups
    TZ=Europe/London
    EOF
    ```
+   With the offline zip, the image you loaded is `stayarrwhile:v0.4.5`: write `STAYARR_IMAGE=stayarrwhile:v0.4.5` instead.
 3. **Point it at your media.** Change `/srv/media` to the folder that holds your `Movies`, `TV` and `Music`:
    ```sh
    docker volume create --driver local --opt type=none --opt o=bind --opt device=/srv/media stayarrwhile-media
    ```
-4. **Start it:**
+4. **Start it.** The first start downloads the image (73 MB), unless you loaded it from the offline zip:
    ```sh
    docker compose -p stayarrwhile --env-file .env up -d
    ```
@@ -382,6 +382,7 @@ Add your TMDB key when it asks. Then press <kbd>Ctrl</kbd> <kbd>K</kbd>, type a 
 | If you see | Try this |
 |---|---|
 | The installer says Docker isn't running | Open Docker Desktop, wait until it says the engine is running, then double-click `install.cmd` again. |
+| The installer couldn't download the image | It says why. Check the PC is online (behind a proxy: Docker Desktop's Settings · Resources · Proxies), then double-click `install.cmd` again. Or use the offline zip, which downloads nothing. |
 | Nothing at `localhost:6262` | Give it 30 seconds; `docker ps` shows `healthy` when it's ready. If the port is taken, pick another with `install.cmd -Reconfigure` (Windows) or `STAYARR_HOST_PORT` in `.env`. |
 | "Docker could not open the share", or "Permission denied" | The share's user name or password is wrong: try them in File Explorer, then run `install.cmd -Reconfigure`. On a Docker host, let user `1000` write the media folders. |
 
@@ -391,8 +392,8 @@ More in [If it doesn't work](#if-it-doesnt-work) below, and on [Start here's ins
 
 Your settings, library and history stay as they are, and before any upgrade that touches the database, StayArrwhile saves a "Before update" backup.
 
-- **Windows:** unzip the new bundle and double-click its `install.cmd`. It sees the old install, asks nothing, loads the new version and restarts. To change your answers later, run `install.cmd -Reconfigure`.
-- **Docker host:** `docker load` the new image, copy the new `docker-compose.yml` over the old one, set `STAYARR_IMAGE` in `.env` to the new version, then `docker compose -p stayarrwhile --env-file .env up -d`.
+- **Windows:** unzip the new bundle and double-click its `install.cmd`. It sees the old install, asks nothing, gets the new version (downloaded, or from the offline zip) and restarts. To change your answers later, run `install.cmd -Reconfigure`.
+- **Docker host:** copy the new `docker-compose.yml` over the old one, set `STAYARR_IMAGE` in `.env` to the new version, such as `stayarrwhile/stayarrwhile:v0.4.5` (from the offline zip, `docker load` its image first and use `stayarrwhile:v0.4.5`), then `docker compose -p stayarrwhile --env-file .env up -d`.
 
 ### Forgot the owner password?
 
@@ -466,7 +467,7 @@ The database, <code>secret.key</code>, logs and the artwork cache are in the Doc
 <details>
 <summary><b>How big is it?</b></summary>
 <br>
-A 73 MB download (the v0.4.4 image, compressed), 264 MB unpacked with ffmpeg, ffprobe and alass inside, and about 24 MiB of memory at rest. Measured on 4 Dec 2026 on a Windows 11 PC with Docker Desktop; your library's size changes the memory figure.
+A 73.4 MB download (the v0.4.5 image, compressed), 267 MB unpacked with ffmpeg, ffprobe and alass inside, and about 18 MiB of memory at rest. Measured on 7 Dec 2026 on GitHub's runner (linux/amd64); your library's size changes the memory figure.
 </details>
 
 <details>
@@ -479,22 +480,30 @@ Yes. The code is here: see <a href="#build-it-yourself">Build it yourself</a>.
 
 ## Check a download
 
-Each release has a `SHA256SUMS` file covering the zip, the security report, the SBOMs and the image digest, and a signature for it (`.sigstore.json`), made with the key in this repo: [`cosign.pub`](cosign.pub). The signing is offline, so there's no public log to check against; `--insecure-ignore-tlog` says just that.
+Each release has a `SHA256SUMS` file covering both zips, the security report, the SBOMs and the image digest, and a signature for it (`.sigstore.json`), made with the key in this repo: [`cosign.pub`](cosign.pub). The signing is offline, so there's no public log to check against; `--insecure-ignore-tlog` says just that.
 
 Put the files you downloaded and `cosign.pub` in one folder, then:
 
 ```sh
 # 1. The checksums file is signed by StayArrwhile's key
 cosign verify-blob --key cosign.pub \
-  --bundle stayarrwhile-v0.4.4-windows-amd64-SHA256SUMS.txt.sigstore.json \
+  --bundle stayarrwhile-v0.4.5-windows-amd64-SHA256SUMS.txt.sigstore.json \
   --insecure-ignore-tlog=true \
-  stayarrwhile-v0.4.4-windows-amd64-SHA256SUMS.txt
+  stayarrwhile-v0.4.5-windows-amd64-SHA256SUMS.txt
 
 # 2. Your files match it (--ignore-missing skips files you didn't download)
-sha256sum -c --ignore-missing stayarrwhile-v0.4.4-windows-amd64-SHA256SUMS.txt
+sha256sum -c --ignore-missing stayarrwhile-v0.4.5-windows-amd64-SHA256SUMS.txt
 ```
 
-You want `Verified OK`, then `OK` beside each file. On Windows, Git Bash has `sha256sum`; or compare `Get-FileHash .\stayarrwhile-v0.4.4-windows-amd64.zip` with the zip's line in the file. The Windows installer also checks the image file inside the zip before loading it.
+You want `Verified OK`, then `OK` beside each file. On Windows, Git Bash has `sha256sum`; or compare `Get-FileHash .\stayarrwhile-v0.4.5-windows-amd64.zip` with the zip's line in the file. The Windows installer also checks the image: one it downloads against the release's exact digest, and the offline zip's image file against its checksum before loading it.
+
+The images on Docker Hub and GitHub's registry are signed too, keyless, by this repository's Images workflow:
+
+```sh
+cosign verify docker.io/stayarrwhile/stayarrwhile:v0.4.5 \
+  --certificate-identity-regexp '^https://github\.com/StayArrwhile/StayArrwhile/\.github/workflows/images\.yml@refs/(heads/main|tags/v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z][0-9A-Za-z.-]*)?)$' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com
+```
 
 <br>
 
