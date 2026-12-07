@@ -358,18 +358,22 @@ func existingName(e *ExistingFile) string {
 }
 
 // CutoffMet reports whether an existing file satisfies the profile. A 2160p
-// file whose source is a guess counts just below Bluray-1080p (rankAt).
+// file whose source is a guess counts just below Bluray-1080p (rankAt). A
+// file a person keeps as it is satisfies it: nothing looks for another.
 func CutoffMet(p Profile, e *ExistingFile) bool {
 	if e == nil {
 		return false
 	}
-	return p.existingAt(e) >= 2*p.cutoffRank() && e.CFScore >= p.CutoffFormatScore
+	return e.Kept || (p.existingAt(e) >= 2*p.cutoffRank() && e.CFScore >= p.CutoffFormatScore)
 }
 
 func checkCutoff(s *evalState) string {
 	e := s.item.Existing
 	if e == nil || s.replace || !CutoffMet(s.ctx.Profile, e) {
 		return ""
+	}
+	if e.Kept {
+		return fmt.Sprintf("You keep your %s as it is, so nothing replaces it: stop keeping it on its page to have it upgraded", existingName(e))
 	}
 	if s.ctx.Profile.CutoffFormatScore > 0 {
 		return fmt.Sprintf("Cutoff already met: you have %s scoring %d; the cutoff is %s at %d",
@@ -451,16 +455,14 @@ func checkUpgrade(s *evalState) string {
 	if !s.ctx.Profile.UpgradeAllowed {
 		return fmt.Sprintf("You already have %s and upgrades are off in profile %s", existingName(e), s.ctx.Profile.Name)
 	}
-	candAt := candidateAt(s)
-	if isUpgradeAt(s.ctx.Profile, e, candAt, s.score, s.rev, s.parsed.ReleaseGroup, s.item.IsAnime(), s.ctx.Settings.PropersAndRepacks) {
-		if guessedOverKnown(s, e) {
-			return fmt.Sprintf("Not an upgrade: the name doesn't say where it came from, so %s is only a guess from its resolution, and your %s's source is known",
-				s.q.Name, existingName(e))
-		}
+	if upgradeOver(s, e) {
 		return ""
 	}
-	exAt := s.ctx.Profile.existingAt(e)
+	candAt, exAt := candidateAt(s), s.ctx.Profile.existingAt(e)
 	switch {
+	case guessedOverKnown(s, e) && isUpgradeAt(s.ctx.Profile, e, candAt, s.score, s.rev, s.parsed.ReleaseGroup, s.item.IsAnime(), s.ctx.Settings.PropersAndRepacks):
+		return fmt.Sprintf("Not an upgrade: the name doesn't say where it came from, so %s is only a guess from its resolution, and your %s's source is known",
+			s.q.Name, existingName(e))
 	case candAt < exAt && s.parsed.Quality.SourceGuessed && s.q.Resolution >= 2160:
 		return fmt.Sprintf("Not an upgrade: the name doesn't say where it came from, so %s is only a guess from its resolution and counts below your %s",
 			s.q.Name, existingName(e))
@@ -670,11 +672,12 @@ func checkQueue(s *evalState) string {
 	// Sonarr's queue rule): only a real upgrade over it, under the cutoff
 	// and the minimum score step, is grabbed beside it. A merely higher rank
 	// or score was let through before, and the importer then turned that
-	// download down as "not an upgrade any more" (audit R1-2).
+	// download down as "not an upgrade any more" (audit R1-2). It is the
+	// importer's own rule (upgradeOver), a guessed 2160p beside a known
+	// source included.
 	queued := &ExistingFile{QualityID: q.QualityID, CFScore: q.Score, Revision: q.Revision, ReleaseGroup: q.Group,
 		SourceGuessed: ParseFor(s.item, q.Title).Quality.SourceGuessed}
-	if s.ctx.Profile.UpgradeAllowed && isUpgradeAt(s.ctx.Profile, queued, candidateAt(s), s.score, s.rev, s.parsed.ReleaseGroup, s.item.IsAnime(),
-		s.ctx.Settings.PropersAndRepacks) {
+	if s.ctx.Profile.UpgradeAllowed && upgradeOver(s, queued) {
 		return ""
 	}
 	return fmt.Sprintf("Already downloading %s (%d%%)", q.Title, int(q.Progress*100))

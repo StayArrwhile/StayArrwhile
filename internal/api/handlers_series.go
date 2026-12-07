@@ -281,7 +281,7 @@ func (s *Server) seriesDetail(ctx context.Context, sr dbgen.Series) (apigen.Seri
 					seenFile[mf.ID] = true
 					ss.SizeOnDisk += mf.Size
 				}
-				if err == nil && !decision.CutoffMet(prof, library.Existing(mf)) {
+				if err == nil && !decision.CutoffMet(prof, library.Existing(ctx, s.DB.Q, mf)) {
 					ss.CutoffMet = false
 				}
 			}
@@ -302,14 +302,14 @@ func (s *Server) seriesDetail(ctx context.Context, sr dbgen.Series) (apigen.Seri
 			}
 		}
 		if d.Next == nil && e.AirDateUtc > now && e.SeasonNumber > 0 {
-			ep := s.episodeOut(sr, e, files, byEp, prof)
+			ep := s.episodeOut(ctx, sr, e, files, byEp, prof)
 			d.Next = &ep
 		}
 	}
 	// The next episode is the soonest, not the first in season order.
 	for _, e := range eps {
 		if e.AirDateUtc > now && e.SeasonNumber > 0 && d.Next != nil && e.AirDateUtc < d.Next.AirDateUtc {
-			ep := s.episodeOut(sr, e, files, byEp, prof)
+			ep := s.episodeOut(ctx, sr, e, files, byEp, prof)
 			d.Next = &ep
 		}
 	}
@@ -333,7 +333,7 @@ func (s *Server) seriesDetail(ctx context.Context, sr dbgen.Series) (apigen.Seri
 	return d, nil
 }
 
-func (s *Server) episodeOut(sr dbgen.Series, e dbgen.Episode, files map[int64]dbgen.MediaFile, byEp map[int64]apigen.QueueItem, prof decision.Profile) apigen.Episode {
+func (s *Server) episodeOut(ctx context.Context, sr dbgen.Series, e dbgen.Episode, files map[int64]dbgen.MediaFile, byEp map[int64]apigen.QueueItem, prof decision.Profile) apigen.Episode {
 	now := s.Clock.Now()
 	out := apigen.Episode{
 		Id: e.ID, SeriesId: e.SeriesID, SeasonNumber: e.SeasonNumber, EpisodeNumber: e.EpisodeNumber, AbsoluteNumber: e.AbsoluteNumber,
@@ -349,7 +349,7 @@ func (s *Server) episodeOut(sr dbgen.Series, e dbgen.Episode, files map[int64]db
 		if mf, ok := files[*e.FileID]; ok {
 			q, _ := quality.ByID(int(mf.QualityID))
 			out.File = &apigen.EpisodeFile{Id: mf.ID, Path: mf.Path, Size: mf.Size, Quality: q.Name, Score: mf.CfScore,
-				CutoffMet: decision.CutoffMet(prof, library.Existing(mf))}
+				CutoffMet: decision.CutoffMet(prof, library.Existing(ctx, s.DB.Q, mf))}
 		}
 	}
 	if q, ok := byEp[e.ID]; ok {
@@ -502,7 +502,7 @@ func (s *Server) ListEpisodes(w http.ResponseWriter, r *http.Request, id int64) 
 	_, byEp := s.seriesQueue(ctx)
 	out := make([]apigen.Episode, 0, len(eps))
 	for _, e := range eps {
-		out = append(out, s.episodeOut(sr, e, files, byEp, prof))
+		out = append(out, s.episodeOut(ctx, sr, e, files, byEp, prof))
 	}
 	// "Your copy" of every episode file (v0.3.2), read once for the series.
 	s.episodeCopies(ctx, sr.ID, out, files)
@@ -574,7 +574,7 @@ func (s *Server) UpdateEpisode(w http.ResponseWriter, r *http.Request, id int64)
 		}
 	}
 	_, byEp := s.seriesQueue(r.Context())
-	out := s.episodeOut(sr, e, files, byEp, prof)
+	out := s.episodeOut(r.Context(), sr, e, files, byEp, prof)
 	if out.File != nil {
 		if mf, ok := files[out.File.Id]; ok {
 			out.Copy = s.fileCopy(r.Context(), mf, out.File.CutoffMet) // "your copy" (v0.3.2)

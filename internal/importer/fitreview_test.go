@@ -6,6 +6,7 @@ package importer
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -81,11 +82,11 @@ func TestFitGuardLetsAFileInOnlyFromItsOwnCard(t *testing.T) {
 	grabbed := guardGrab(dctx, title, 8<<30)
 	f := decision.FileFacts{Title: title, QualityID: grabbed.Quality.ID, Size: 12 << 30}
 	for _, answered := range []string{"", "name_mismatch", "not_upgrade", CodeWrongAudio} {
-		if keep, hold := fitVerdict(dctx, guardFilm, f, grabbed, Options{Force: true, Answered: []string{answered}}, 0); !hold {
+		if keep, hold := fitVerdict(dctx, guardFilm, f, grabbed, Options{Answered: []string{answered}}, 0); !hold {
 			t.Errorf("Import anyway on the %q card lets in a file that doesn't fit: %+v", answered, keep)
 		}
 	}
-	keep, hold := fitVerdict(dctx, guardFilm, f, grabbed, Options{Force: true, Answered: []string{"name_mismatch", CodeDoesntFit}}, 0)
+	keep, hold := fitVerdict(dctx, guardFilm, f, grabbed, Options{Answered: []string{"name_mismatch", CodeDoesntFit}}, 0)
 	if hold || len(keep) == 0 {
 		t.Fatalf("Import anyway on the doesn't-fit card: held %v, kept %+v", hold, keep)
 	}
@@ -166,24 +167,48 @@ func TestFitGuardDoesntHoldAQualityTheGrabTook(t *testing.T) {
 }
 
 // "Import anyway" on the doesn't-fit card skipped the audio check after
-// it: that card says nothing of the audio. Every other card's answer
-// settles it as before, and the audio card's own does.
-func TestFitGuardsAnswerLeavesTheAudioCheck(t *testing.T) {
-	for _, c := range []struct {
-		o    Options
-		skip bool
-	}{
-		{Options{}, false},
-		{Options{Force: true}, true}, // an import queued before cards were remembered
-		{Options{Force: true, Answered: []string{CodeDoesntFit}}, false},
-		{Options{Force: true, Answered: []string{"name_mismatch", CodeDoesntFit}}, false},
-		{Options{Force: true, Answered: []string{CodeDoesntFit, CodeWrongAudio}}, true},
-		{Options{Force: true, Answered: []string{"name_mismatch"}}, true},
-		{Options{Answered: []string{CodeWrongAudio}}, false},
-	} {
-		if got := c.o.skipsAudio(); got != c.skip {
-			t.Errorf("%+v: skips the audio check %v, want %v", c.o, got, c.skip)
+// it: that card says nothing of the audio. Every card's answer settles its
+// own check and no other, whatever the order the cards came in, and
+// whichever try of the import carries it (the release review found an
+// answer counted only on the try its button queued, and one card's answer
+// settling the name, upgrade and audio checks all at once).
+func TestEachAnswerSettlesItsOwnCheckOnly(t *testing.T) {
+	checks := []string{CodeDoesntFit, CodeKeptFile, CodeNotUpgrade, CodeNameMismatch, CodeWrongAudio, CodeLowConfidence, CodeRecycleFailed}
+	// The checks themselves: a file that doesn't fit ("Size: over 10 GB"),
+	// a copy that isn't an upgrade over the file (a better one came first),
+	// and a copy over a file a person keeps.
+	dctx := guardCtx(map[string]int{decision.FormatOver10GB: -10000})
+	title := "Northlight.2024.1080p.WEB-DL.DDP5.1.H.264-GRP"
+	grabbed := guardGrab(dctx, title, 8<<30)
+	big := decision.FileFacts{Title: title, QualityID: grabbed.Quality.ID, Size: 12 << 30}
+	webdl := parser.QualityResult{Quality: grabbed.Quality, Revision: quality.Revision{Version: 1}}
+	better := &decision.ExistingFile{QualityID: quality.Bluray1080p.ID, Revision: quality.Revision{Version: 1}}
+	kept := &decision.ExistingFile{QualityID: quality.WEBDL720p.ID, Revision: quality.Revision{Version: 1}, Kept: true}
+	for _, answered := range [][]string{nil, {CodeDoesntFit}, {CodeNameMismatch, CodeDoesntFit}, {CodeDoesntFit, CodeWrongAudio},
+		{CodeNameMismatch}, {CodeWrongAudio}, {CodeKeptFile}, {CodeNotUpgrade}, {CodeRecycleFailed}} {
+		o := Options{}.with(answered) // carried by the download into a try with no answers of its own
+		for _, code := range checks {
+			if got, want := o.settled(code), slices.Contains(answered, code); got != want {
+				t.Errorf("answered %v: the %s check settled %v, want %v", answered, code, got, want)
+			}
 		}
+		if o.DeleteOld != slices.Contains(answered, CodeRecycleFailed) {
+			t.Errorf("answered %v: the old file deleted for good %v", answered, o.DeleteOld)
+		}
+		if _, hold := fitVerdict(dctx, guardFilm, big, grabbed, o, 0); hold == slices.Contains(answered, CodeDoesntFit) {
+			t.Errorf("answered %v: a file that doesn't fit held %v", answered, hold)
+		}
+		if b := notUpgrade(dctx, better, webdl, 0, "GRP", false, nil, o); (b == nil) != slices.Contains(answered, CodeNotUpgrade) {
+			t.Errorf("answered %v: a copy that isn't an upgrade held %+v", answered, b)
+		}
+		b := notUpgrade(dctx, kept, webdl, 0, "GRP", false, nil, o)
+		if (b == nil) != slices.Contains(answered, CodeKeptFile) || (b != nil && b.Code != CodeKeptFile) {
+			t.Errorf("answered %v: a copy over a kept file held %+v", answered, b)
+		}
+	}
+	// The download's answers and the try's own are one list, each once.
+	if o := (Options{Answered: []string{CodeDoesntFit, CodeWrongAudio}}).with([]string{CodeDoesntFit}); !slices.Equal(o.Answered, []string{CodeDoesntFit, CodeWrongAudio}) {
+		t.Errorf("answers %v", o.Answered)
 	}
 }
 

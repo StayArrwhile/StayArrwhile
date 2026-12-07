@@ -50,9 +50,10 @@ func (a *App) searchTitle(ctx context.Context, kind string, id int64) error {
 }
 
 // retryImport puts a held-up import back in the import queue, as Try
-// again does; one being imported or removed meanwhile is left as it is.
+// again does, with the answers the download carries; one being imported or
+// removed meanwhile is left as it is.
 func (a *App) retryImport(ctx context.Context, id int64) error {
-	ok, err := a.Downloads.RetryImport(ctx, id)
+	ok, err := a.Downloads.RetryImport(ctx, id, "")
 	if err != nil || !ok {
 		return err
 	}

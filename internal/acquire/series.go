@@ -210,7 +210,11 @@ func (s *Service) seriesItem(ctx context.Context, st seriesState, p parser.Relea
 		}
 	}
 	it.RuntimeMin = runtime * len(eps)
-	if it.Existing, err = s.Series.ExistingFor(ctx, st.profile, eps); err != nil {
+	existing := s.Series.ExistingFor
+	if pack {
+		existing = s.Series.PackExisting // a kept episode's file is left out of a pack's import
+	}
+	if it.Existing, err = existing(ctx, st.profile, eps); err != nil {
 		return it, err
 	}
 	for _, e := range eps {

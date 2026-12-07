@@ -172,7 +172,7 @@ func (s *Service) recheck(ctx context.Context, a followArgs) string {
 			}
 			profiles[f.ProfileID] = p
 		}
-		if decision.CutoffMet(p, library.Existing(mf)) || !p.UpgradeAllowed {
+		if decision.CutoffMet(p, library.Existing(ctx, s.DB.Q, mf)) || !p.UpgradeAllowed {
 			meets++
 			continue
 		}

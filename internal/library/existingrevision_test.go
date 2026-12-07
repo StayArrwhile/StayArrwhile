@@ -34,7 +34,7 @@ func TestAFileRecordedAsAProperFromATitleWord(t *testing.T) {
 		{"no release name", dbgen.MediaFile{Kind: "film", RevisionVersion: 2, Path: "/films/The Proper Film (2024)/The Proper Film (2024).mkv"}, 2, false},
 		{"version 1", dbgen.MediaFile{Kind: "film", RevisionVersion: 1, SceneName: "The.Proper.Film.2024.1080p.WEB-DL.DDP5.1.H.264-GRP"}, 1, false},
 	} {
-		got := ExistingFromRow(c.mf).Revision
+		got := existingFromRow(c.mf).Revision
 		if got.Version != c.version || got.IsRepack != c.repack || (c.mf.RevisionReal > 0 && got.Real != 0) {
 			t.Errorf("%s: revision %+v, want version %d (repack %v)", c.name, got, c.version, c.repack)
 		}

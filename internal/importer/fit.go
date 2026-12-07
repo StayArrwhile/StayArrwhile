@@ -11,6 +11,7 @@ import (
 
 	dbgen "github.com/stayarrwhile/stayarrwhile/internal/db/gen"
 	"github.com/stayarrwhile/stayarrwhile/internal/decision"
+	"github.com/stayarrwhile/stayarrwhile/internal/downloads"
 	"github.com/stayarrwhile/stayarrwhile/internal/parser"
 	"github.com/stayarrwhile/stayarrwhile/internal/quality"
 )
@@ -169,22 +170,35 @@ func fileLanguages(item decision.Item, release string, grabbed decision.Decision
 	return decision.NamedLanguages(named, grabbed.Candidate.Languages, fromFile)
 }
 
+// The codes of the other cards a person can answer for a download (Import
+// anyway, Replace anyway, Replace without keeping the old file).
+const (
+	CodeNameMismatch  = "name_mismatch"
+	CodeNotUpgrade    = "not_upgrade"
+	CodeLowConfidence = "low_confidence"
+	CodeRecycleFailed = "recycle_failed"
+)
+
 // settled reports whether a person answered a card of this code for the
-// download with Import anyway (or Replace anyway): only that card's own
-// answer settles its check.
+// download. An answer belongs to the download, so every later try of its
+// import has it (Try again's, the autopilot's, one after a restart), and it
+// settles its own card's check and nothing else: Import anyway on the
+// doesn't-fit card lets in the files that card named, not one left out as
+// not an upgrade, nor audio that isn't wanted.
 func (o Options) settled(code string) bool {
-	return o.Force && slices.Contains(o.Answered, code)
+	return slices.Contains(o.Answered, code)
 }
 
-// skipsAudio says whether the audio check is settled by a person's Import
-// anyway: on its own card, or on any card but the doesn't-fit one, which
-// says nothing of the audio (the check still runs after it).
-func (o Options) skipsAudio() bool {
-	if !o.Force {
-		return false
+// with is o with the answers the download carries (downloads.Answered)
+// added, and DeleteOld when the recycle card's answer is among them.
+func (o Options) with(carried []string) Options {
+	answered := slices.Clone(carried)
+	for _, c := range o.Answered {
+		answered = downloads.WithAnswer(answered, c)
 	}
-	n := len(o.Answered)
-	return n == 0 || o.Answered[n-1] != CodeDoesntFit || slices.Contains(o.Answered, CodeWrongAudio)
+	o.Answered = answered
+	o.DeleteOld = o.DeleteOld || o.settled(CodeRecycleFailed)
+	return o
 }
 
 // grabbedQuality is the grabbed release's quality, as the decision judged
@@ -238,34 +252,41 @@ func keepMisfit(ctx context.Context, q *dbgen.Queries, fileID int64, keep []deci
 // file it now has (another import may have come first). group is the
 // release's group (releaseGroup): a repack replaces only its own group's.
 // guessed: none of the download's names gives its source, so a 2160p ranks
-// as the engine ranked it, below a named Bluray-1080p (v0.4.5).
+// as the engine ranked it, below a named Bluray-1080p (v0.4.5). Nothing is
+// an upgrade over a file a person keeps as it is: that is held on its own
+// card, which only Replace anyway on it settles (not Replace anyway on a
+// not-upgrade card the download had before).
 func notUpgrade(dctx *decision.Context, existing *decision.ExistingFile, q parser.QualityResult, score int, group string, guessed bool, files []FileInfo,
 	o Options) *Blocked {
-	if existing == nil || o.Force {
+	if existing == nil || (existing.Kept && o.settled(CodeKeptFile)) {
 		return nil
 	}
 	propers := dctx.Settings.PropersAndRepacks
 	if decision.IsUpgradeOf(dctx.Profile, existing, q.Quality.ID, guessed, score, q.Revision, group, false, propers) {
 		return nil
 	}
+	if existing.Kept {
+		return keptHold(files)
+	}
+	if o.settled(CodeNotUpgrade) {
+		return nil
+	}
 	have, _ := quality.ByID(existing.QualityID)
-	return &Blocked{Code: "not_upgrade", Title: "Import blocked: not an upgrade any more",
+	return &Blocked{Code: CodeNotUpgrade, Title: "Import blocked: not an upgrade any more",
 		Detail:  notUpgradeDetail(have.Name, existing, q, score, group, propers),
 		Files:   files,
 		Choices: []Choice{{Action: "remove", Label: "Remove download", Primary: true}, {Action: "import_anyway", Label: "Replace anyway"}}}
 }
 
 // filmChecks are a film import's checks before anything moves: it is still
-// an upgrade over the file it has, or a replace over a file that still
-// doesn't fit (fitreplace.go); and the new file fits. It returns what a
-// replace goes over and why a file that goes in anyway is kept.
+// an upgrade over the file it has (never over one a person keeps), or a
+// replace over a file that still doesn't fit (fitreplace.go); and the new
+// file fits. It returns what a replace goes over and why a file that goes
+// in anyway is kept.
 func (im *Importer) filmChecks(ctx context.Context, dctx *decision.Context, film dbgen.Film, item decision.Item, d dbgen.Download,
 	q parser.QualityResult, score int, group string, langs []string, video FileInfo, grabbed decision.Decision, files []FileInfo,
 	o Options) (*replaceOver, []decision.Misfit, *Blocked) {
 	over := im.overMisfit(ctx, grabbed, film.FileID)
-	if over == nil && !o.settled(CodeKeptFile) && im.keptOver(ctx, grabbed, film.FileID) {
-		return nil, nil, keptHold(files)
-	}
 	if over == nil {
 		guessed := !sourceNamed(false, filepath.Base(video.Name), d.Title, grabbed.Candidate.Title)
 		if held := notUpgrade(dctx, item.Existing, q, score, group, guessed, files, o); held != nil {

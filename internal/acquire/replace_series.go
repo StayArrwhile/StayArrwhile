@@ -17,13 +17,16 @@ import (
 // only with a release covering both, and never an episode whose file fits
 // (decision.Replace.Covers). A season pack does, when its episodes' files
 // are all ones that don't fit (or missing). A file a person keeps as it is
-// counts as one that fits: a release over it is judged by the upgrade rule.
+// counts as one that fits, and nothing replaces it: the upgrade rule takes
+// nothing over it either (decision.ExistingFile.Kept).
 
 // seriesReplace is the replace mode over a series' episode files that don't
 // fit, checked again now. Each file has its own floor (its resolution, or
 // one step down), and a release is held to the highest among the files it
 // replaces. The info is for the dialog: one episode's own file
-// (episodeID), else the highest-resolution file. ErrFits: none left.
+// (episodeID), else the highest-resolution file. ErrKept: the episode asked
+// about has a file a person keeps, or every file that doesn't fit is kept.
+// ErrFits: none left.
 func (s *Service) seriesReplace(ctx context.Context, sr dbgen.Series, episodeID int64, opts ReplaceOptions) (*decision.Replace, ReplaceInfo, error) {
 	if _, err := s.Profiles.CheckTitle(ctx, "series", sr.ID); err != nil {
 		return nil, ReplaceInfo{}, err
@@ -32,18 +35,23 @@ func (s *Service) seriesReplace(ctx context.Context, sr dbgen.Series, episodeID 
 	if err != nil {
 		return nil, ReplaceInfo{}, err
 	}
+	if f, bad := fits[episodeID]; bad && f.Kept {
+		return nil, ReplaceInfo{}, ErrKept
+	}
 	eps, err := s.DB.Q.ListEpisodes(ctx, sr.ID)
 	if err != nil {
 		return nil, ReplaceInfo{}, err
 	}
 	r := &decision.Replace{Episodes: map[int64]int64{}, FileEpisodes: map[int64][]int64{}, Fitting: map[int64]bool{}, FileFloor: map[int64]int{}}
 	res := map[int64]int{}
+	kept := false
 	for _, e := range eps {
 		if e.FileID == nil {
 			continue
 		}
 		if f, bad := fits[e.ID]; !bad || f.Kept {
 			r.Fitting[e.ID] = true
+			kept = kept || bad
 			continue
 		}
 		r.Episodes[e.ID] = *e.FileID
@@ -54,6 +62,9 @@ func (s *Service) seriesReplace(ctx context.Context, sr dbgen.Series, episodeID 
 			}
 		}
 		r.FileEpisodes[*e.FileID] = append(r.FileEpisodes[*e.FileID], e.ID)
+	}
+	if len(r.Episodes) == 0 && kept {
+		return nil, ReplaceInfo{}, ErrKept
 	}
 	if len(r.Episodes) == 0 {
 		return nil, ReplaceInfo{}, ErrFits

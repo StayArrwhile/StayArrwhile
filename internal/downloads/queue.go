@@ -56,7 +56,9 @@ func (s *Service) item(d dbgen.Download, names map[int64]string) QueueItem {
 	if qq, ok := qualityName(d.QualityID); ok {
 		q.Quality = qq
 	}
-	if d.BlockedJson != "" {
+	// Only a held download has a card: one tried again carries its answers
+	// alone in blocked_json (answers.go).
+	if d.Status == "blocked" && d.BlockedJson != "" {
 		q.Blocked = json.RawMessage(d.BlockedJson)
 	}
 	// Completed too: the client reports a finished torrent before it moves

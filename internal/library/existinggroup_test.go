@@ -21,7 +21,7 @@ func TestAFilesGroupFallsBackToItsRelease(t *testing.T) {
 		{"an episode's, from its pack", dbgen.MediaFile{Kind: "episode", SceneName: "Undertow.S01.1080p.WEB-DL.DDP5.1.H.264-GRP"}, "GRP"},
 		{"none to go by", dbgen.MediaFile{Kind: "film"}, ""},
 	} {
-		if got := ExistingFromRow(c.mf).ReleaseGroup; got != c.want {
+		if got := existingFromRow(c.mf).ReleaseGroup; got != c.want {
 			t.Errorf("%s: group %q, want %q", c.name, got, c.want)
 		}
 	}

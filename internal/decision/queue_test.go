@@ -57,26 +57,39 @@ func TestQueueJudgesTheQueuedReleaseAsTheFile(t *testing.T) {
 		{"a Bluray-1080p over a queued WEBDL-720p below the cutoff (Any)", ProfileAny,
 			Queued{Title: "Film.2010.720p.WEB-DL.x264-GRP", QualityID: quality.WEBDL720p.ID, Revision: quality.Revision{Version: 1}, Progress: 0.4},
 			"Film.2010.1080p.BluRay.x264-GRP2", 10, true},
+		// A 2160p whose name gives no source counts just below Bluray-1080p,
+		// a place above the queued WEB-DL and under the cutoff, but it never
+		// replaces a known source: the importer turns it down once the WEB-DL
+		// is the file, so it isn't grabbed beside it.
+		{"a 2160p that names no source beside a queued WEBDL-1080p (Any)", ProfileAny,
+			Queued{Title: "Film.2010.1080p.WEB-DL.DDP5.1.H.264-FLUX", QualityID: quality.WEBDL1080p.ID, Revision: quality.Revision{Version: 1}, Group: "FLUX", Progress: 0.4},
+			"Film.2010.2160p.x265-GRP", 12, false},
+		{"a Bluray-1080p beside a queued 2160p that names no source (Any)", ProfileAny,
+			Queued{Title: "Film.2010.2160p.x265-GRP", QualityID: quality.HDTV2160p.ID, Revision: quality.Revision{Version: 1}, Group: "GRP", Progress: 0.4},
+			"Film.2010.1080p.BluRay.x264-GRP2", 10, true},
 	} {
-		t.Run(c.name, func(t *testing.T) {
-			p, fs := defaultProfile(t, c.profile)
-			ctx := &Context{Now: now, Profile: p, Definitions: defs(), Formats: fs,
-				DelayProfiles: []DelayProfile{DefaultDelayProfile()}, Settings: DefaultSettings(), Search: "auto", FreeSpace: -1}
-			q := c.queued
-			ctx.InQueue = func(Item) *Queued { return &q }
-			d := one(t, ctx, film, cand(c.release, size(c.gb)))
-			if d.Accepted() != c.want {
-				t.Fatalf("accepted %v, want %v: %s score %d, %v", d.Accepted(), c.want, d.Quality.Name, d.Score, codes(d))
-			}
-			if d.Accepted() {
-				// What the importer will ask once the queued one is the file.
-				ex := &ExistingFile{QualityID: q.QualityID, Revision: q.Revision, CFScore: q.Score, ReleaseGroup: q.Group}
-				rank, _ := p.Rank(d.Quality.ID)
-				if !IsUpgrade(p, ex, rank, d.Score, d.Revision, d.Parsed.ReleaseGroup, false, ctx.Settings.PropersAndRepacks) {
-					t.Errorf("grabbed beside the queued release, but the importer will turn it down")
+		for _, search := range []string{"auto", "rss"} {
+			t.Run(c.name+" ("+search+")", func(t *testing.T) {
+				p, fs := defaultProfile(t, c.profile)
+				ctx := &Context{Now: now, Profile: p, Definitions: defs(), Formats: fs,
+					DelayProfiles: []DelayProfile{DefaultDelayProfile()}, Settings: DefaultSettings(), Search: search, FreeSpace: -1}
+				q := c.queued
+				ctx.InQueue = func(Item) *Queued { return &q }
+				d := one(t, ctx, film, cand(c.release, size(c.gb)))
+				if d.Accepted() != c.want {
+					t.Fatalf("accepted %v, want %v: %s score %d, %v", d.Accepted(), c.want, d.Quality.Name, d.Score, codes(d))
 				}
-			}
-		})
+				// What the importer asks once the queued one is the file
+				// (importer.notUpgrade): the two agree, both ways.
+				ex := &ExistingFile{QualityID: q.QualityID, Revision: q.Revision, CFScore: q.Score, ReleaseGroup: q.Group,
+					SourceGuessed: ParseFor(film, q.Title).Quality.SourceGuessed}
+				imports := IsUpgradeOf(p, ex, d.Quality.ID, d.Parsed.Quality.SourceGuessed, d.Score, d.Revision, d.Parsed.ReleaseGroup, false,
+					ctx.Settings.PropersAndRepacks)
+				if d.Accepted() != imports {
+					t.Errorf("grabbed beside the queued release: %v; the importer takes it over that release: %v", d.Accepted(), imports)
+				}
+			})
+		}
 	}
 }
 

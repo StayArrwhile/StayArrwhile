@@ -155,14 +155,13 @@ func (im *Importer) afterFiles(ctx context.Context, ids ...int64) {
 	}
 }
 
-// Options for one import.
+// Options for one import. Import adds the answers the download carries.
 type Options struct {
-	// Force skips the name and upgrade checks (a person said "import anyway").
-	Force bool
-	// Answered are the cards a person answered on the way, in order (fit.go).
+	// Answered are the cards a person answered for the download, by code:
+	// each settles its own card's check, and nothing else (fit.go).
 	Answered []string
 	// DeleteOld deletes the files being replaced instead of recycling them
-	// (a person chose "Replace without keeping the old file").
+	// ("Replace without keeping the old file", whose answer sets it too).
 	DeleteOld bool
 }
 
@@ -192,6 +191,7 @@ func (im *Importer) Import(ctx context.Context, id int64, o Options) error {
 	if d.ItemKind != "film" && d.ItemKind != "series" && d.ItemKind != "album" {
 		return fmt.Errorf("download %d is for %s, which StayArrwhile doesn't import", id, d.ItemKind)
 	}
+	o = o.with(downloads.Answered(d))
 	// Ask the client where the files are now: it may have moved them since
 	// the download finished or was blocked (field notes item 13).
 	d, ready := im.Downloads.Refresh(ctx, d)
@@ -244,7 +244,7 @@ func (im *Importer) Import(ctx context.Context, id int64, o Options) error {
 		}
 		return nil
 	case err != nil:
-		if _, werr := im.Downloads.ImportOutcome(bg, d.ID, "completed", err.Error(), ""); werr != nil {
+		if _, werr := im.Downloads.ImportOutcome(bg, d.ID, "completed", err.Error(), downloads.Answers(o.Answered)); werr != nil {
 			im.Log.Warn("record failed import", "download_id", d.ID, "err", werr)
 		}
 		return err
@@ -440,13 +440,13 @@ func (im *Importer) importFilm(ctx context.Context, d dbgen.Download, o Options)
 	// a title TMDB doesn't list); the name check blocked it (audit R3-6).
 	c := grabbed.Candidate
 	idMatch := (c.TMDbID != 0 && int64(c.TMDbID) == film.TmdbID) || (c.IMDbID != "" && strings.EqualFold(c.IMDbID, film.ImdbID))
-	if !o.Force && !idMatch {
+	if !o.settled(CodeNameMismatch) && !idMatch {
 		ok := parser.CleanTitle(parsed.Title) == film.CleanTitle || matchesAlt(film, parsed.Title)
 		if ok && parsed.Year != 0 && film.Year != 0 && int64(parsed.Year) != film.Year {
 			ok = false
 		}
 		if !ok {
-			return &Blocked{Code: "name_mismatch", Title: "Import blocked: doesn't look like this film",
+			return &Blocked{Code: CodeNameMismatch, Title: "Import blocked: doesn't look like this film",
 				Detail: fmt.Sprintf("%s reads as %q (%d), not %s (%d).", filepath.Base(video.Name), parsed.Title, parsed.Year, film.Title, film.Year),
 				Files:  files,
 				Choices: []Choice{{Action: "import_anyway", Label: "Import anyway", Primary: true}, {Action: "blocklist_search", Label: "Block and search again"},
@@ -485,7 +485,7 @@ func (im *Importer) importFilm(ctx context.Context, d dbgen.Download, o Options)
 	if held != nil {
 		return held
 	}
-	read, held := im.audioCheck(ctx, dctx.Profile, item, video.Name, d.Title, o.skipsAudio())
+	read, held := im.audioCheck(ctx, dctx.Profile, item, video.Name, d.Title, o.settled(CodeWrongAudio))
 	if held != nil {
 		held.Files = files
 		return held

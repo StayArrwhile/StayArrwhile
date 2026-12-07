@@ -81,7 +81,10 @@ ORDER BY f.last_search_at ASC, f.added_at DESC
 LIMIT @lim;
 
 -- name: ListFilmsWithFiles :many
-SELECT f.*, mf.quality_id AS file_quality_id, mf.cf_score AS file_cf_score, mf.path AS file_path, mf.scene_name AS file_scene_name
+-- file_kept: a person keeps the file as it is while it doesn't fit
+-- (library.FileKept), so it meets its cutoff.
+SELECT f.*, mf.quality_id AS file_quality_id, mf.cf_score AS file_cf_score, mf.path AS file_path, mf.scene_name AS file_scene_name,
+    CAST(EXISTS (SELECT 1 FROM misfit_files mi WHERE mi.file_id = mf.id AND mi.kept = 1 AND mi.reasons_json <> '[]') AS INTEGER) AS file_kept
 FROM films f JOIN media_files mf ON mf.id = f.file_id
 WHERE f.monitored = 1
 ORDER BY f.last_search_at ASC;

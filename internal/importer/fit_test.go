@@ -75,7 +75,7 @@ func TestTheGuardTakesWhatTheOwnerTookAtThatSizeAndScore(t *testing.T) {
 	} {
 		o := Options{}
 		if c.force {
-			o = Options{Force: true, Answered: []string{CodeDoesntFit}}
+			o = Options{Answered: []string{CodeDoesntFit}}
 		}
 		keep, held := fitVerdict(ctx, film, file(c.size), c.grabbed, o, 0)
 		if held != c.held || len(keep) == 0 {
