@@ -7,7 +7,7 @@ import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const here = dirname(fileURLToPath(import.meta.url))
-const refs = join(here, '..', '..', 'design', 'reference')
+const refs = join(here, '..', '..', 'docs', 'design', 'reference')
 const port = Number(process.argv[2] ?? 6290)
 
 const page = (name) => `<!doctype html><html lang="en"><head><meta charset="utf-8">

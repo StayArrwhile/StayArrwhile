@@ -1,4 +1,4 @@
-// A small viewer for the D2 reference screens (design/reference/*.dc.html),
+// A small viewer for the D2 reference screens (docs/design/reference/*.dc.html),
 // written in phase 9 to review the screens against the build without the
 // design canvas. It reads a screen's <x-dc> markup and its renderVals()
 // script and renders them: {{path}} holes, <sc-for list as>, <sc-if

@@ -14,7 +14,7 @@ import {
 
 // v0.3.2 (F25 phase 2): one page per title (field notes F24), "Add with…"
 // (item 56), the Collections row and "Read file details". These are the
-// checks of design/f25/plan.md's title-pages section. Runs after the phase
+// checks of docs/design/f25/plan.md's title-pages section. Runs after the phase
 // specs, so Northlight has been grabbed and imported, the fixture *arr
 // library (Undertow, Glass Harbour…) has moved in and the media servers
 // exist.

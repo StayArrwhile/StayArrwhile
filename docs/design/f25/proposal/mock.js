@@ -1,5 +1,5 @@
 /* F25 proposal · fills the mock screens and runs the motion demo.
-   All titles and people are the invented ones from design/fixtures.md.
+   All titles and people are the invented ones from docs/design/fixtures.md.
    Artwork is CSS geometry: there are no images. */
 (function () {
   'use strict'

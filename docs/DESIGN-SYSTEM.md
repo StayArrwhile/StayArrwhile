@@ -1,12 +1,12 @@
 # StayArrwhile — design system (D2 · Barometer Cinematic, version 2 from v0.3.0)
 
-> **Version 2 (F25) is complete as of v0.3.3.** The owner approved a re-work of the whole interface on 26 Nov 2026: `design/f25/` (the proposal: open `design/f25/proposal/index.html`). It was built in three releases. **v0.3.0 moved the shell, Home for the household, Discover and Films, Series and Music. v0.3.2 moved the title pages** (one page per film or series, with the person and collection pages and the "Add with…" dialog). **v0.3.3 moved the rest:** the owner's Home, the status tray, Activity, Requests, Indexers (with the Add indexer picker), Profiles, every settings page, System, Coming up and the artist page (§11). Setup, Import and Sign-in keep D2's structure with version 2's calmer type. §4 and §6 below describe D2 and are **superseded** for every moved screen.
+> **Version 2 (F25) is complete as of v0.3.3.** The owner approved a re-work of the whole interface on 26 Nov 2026: `docs/design/f25/` (the proposal: open `docs/design/f25/proposal/index.html`). It was built in three releases. **v0.3.0 moved the shell, Home for the household, Discover and Films, Series and Music. v0.3.2 moved the title pages** (one page per film or series, with the person and collection pages and the "Add with…" dialog). **v0.3.3 moved the rest:** the owner's Home, the status tray, Activity, Requests, Indexers (with the Add indexer picker), Profiles, every settings page, System, Coming up and the artist page (§11). Setup, Import and Sign-in keep D2's structure with version 2's calmer type. §4 and §6 below describe D2 and are **superseded** for every moved screen.
 >
 > **How the two live together.** Version 2's tokens, type utilities and primitives are added beside D2's; nothing of D2's was renamed or removed. A screen moves over whole: nothing is half old and half new inside one screen. In this document, "version 2" marks what a moved screen uses; everything else is D2 and still correct for the screens that haven't moved.
 >
 > **What stays (decision 2):** the palette, brass, the galleon (since F28, the anchored sofa), the sea words (Docked, At sea, Unloading, Delayed), storm warnings, ● ◐ ○ ▲ ✕ with a word, and dials where something has a limit. **What changes:** softer corners, calmer type (mono only for what a machine wrote), fewer dials that only show a count, and artwork first with the instruments beside it.
 
-Chosen 20 Nov 2026. The reference screens are in `design/reference/D2<Screen>.dc.html`. You can also view them rendered with `node tools/design-viewer/serve.mjs`, then `/view/D2<Screen>`. Starter token files are in `design/tokens.css`, which holds the CSS variables and the Tailwind v4 `@theme` mapping.
+Chosen 20 Nov 2026. The reference screens are in `docs/design/reference/D2<Screen>.dc.html`. You can also view them rendered with `node tools/design-viewer/serve.mjs`, then `/view/D2<Screen>`. Starter token files are in `docs/design/tokens.css`, which holds the CSS variables and the Tailwind v4 `@theme` mapping.
 
 **The idea:** an instrument panel laid over a cinema screen.
 - **Big, artwork-led pages** (Overview, Series, Film, Artist) open with a full-width backdrop. Instruments sit on top of it in dark glass panels.
@@ -221,7 +221,7 @@ Version 2 adds (v0.3.0):
 
 ## 6. Screen inventory (reference files)
 
-> **Superseded (v0.3.3):** the reference screens are D2's drawings. Version 2's reference is `design/f25/proposal/` and §9 to §11; only Setup, Import and Sign-in still follow these files' structure.
+> **Superseded (v0.3.3):** the reference screens are D2's drawings. Version 2's reference is `docs/design/f25/proposal/` and §9 to §11; only Setup, Import and Sign-in still follow these files' structure.
 All 21 D2 reference screens are drawn.
 
 **Core screens (12):**
@@ -292,7 +292,7 @@ Below 640 px is a phone: bottom tabs, one column. CI checks every route at 360 a
 - **Safe areas:** `viewport-fit=cover`, and anything fixed to an edge (the tab bar, sheets) adds `env(safe-area-inset-*)`.
 
 ## 9. The shell and the browse screens (version 2, v0.3.0)
-The reference for these is `design/f25/proposal/` (Shell, Home, Discover, Films, Library, More), with the rulings in `docs/DESIGN-DEVIATIONS.md` (v0.3.0).
+The reference for these is `docs/design/f25/proposal/` (Shell, Home, Discover, Films, Library, More), with the rulings in `docs/DESIGN-DEVIATIONS.md` (v0.3.0).
 
 **Shell.** A top bar for everyone and The bridge behind one door (owners and admins): the bar's "The bridge" (a ship's wheel; tooltip "Settings and upkeep"; found in search under "settings", "manage" and "admin"). The bar shows only the pages the signed-in person may open, in this order: Home, Discover, Films, Series, Music, Requests (the household only: admins have it on the bridge), Coming up. Nothing in the navigation or a page title says Overview, Forecast or Manage.
 
@@ -307,7 +307,7 @@ The reference for these is `design/f25/proposal/` (Shell, Home, Discover, Films,
 **Every other screen** moved in v0.3.3 (§11), except Setup, Import and Sign-in, which keep D2's structure with version 2's calmer type.
 
 ## 10. The title pages (version 2, v0.3.2)
-The reference is `design/f25/proposal/` (Film, Series, Add), `design/f25/plan.md` (its "v0.3.1 · Title pages" section, released as v0.3.2) and field notes F24 and item 56, with the rulings in `docs/DESIGN-DEVIATIONS.md` (v0.3.2).
+The reference is `docs/design/f25/proposal/` (Film, Series, Add), `docs/design/f25/plan.md` (its "v0.3.1 · Title pages" section, released as v0.3.2) and field notes F24 and item 56, with the rulings in `docs/DESIGN-DEVIATIONS.md` (v0.3.2).
 
 **One page per title.** A film or series has one address, by its TMDB id: `/title/film/812001`. It is the same page whether the library has it or not. From any poster it opens over the page you are on (a sheet; the address bar shows the title's address) and Back returns to the same place with focus on the same poster; opened directly or reloaded it is a full page. `/films/12`, `/series/7`, `/discover/title/film/812001` and `?title=film-812001` all redirect to it. Anyone with Discover may open any title; a title the library has is also open to whoever has that library page.
 
@@ -328,7 +328,7 @@ The reference is `design/f25/proposal/` (Film, Series, Add), `design/f25/plan.md
 **A person** (`/person/:id`): a round photograph, what they are known for, a few lines clamped with More, then "In your library" as a row and the rest of their work as a grid. **A collection** (`/collection/:id`): its films in release order, as the usual posters. On Films, the **Collections** row lists the collections the library has two or more films of ("2 of 3", "All 2", with "films in the library" under the name; never "here", which means there is a file), the fullest first. A kids account, and an account without Discover, see only the titles they may: the server sends nothing else.
 
 ## 11. Home, the harbour and the bridge (version 2, v0.3.3)
-The reference is `design/f25/proposal/` (Home, Activity, Requests, Indexers), `design/f25/plan.md` (its "v0.3.2 · Home, Activity, Requests and the admin pages" section, released as v0.3.3) and field notes F25 and item 62, with the reviewer's rulings in `docs/DESIGN-DEVIATIONS.md` (v0.3.3). This completes version 2.
+The reference is `docs/design/f25/proposal/` (Home, Activity, Requests, Indexers), `docs/design/f25/plan.md` (its "v0.3.2 · Home, Activity, Requests and the admin pages" section, released as v0.3.3) and field notes F25 and item 62, with the reviewer's rulings in `docs/DESIGN-DEVIATIONS.md` (v0.3.3). This completes version 2.
 
 **One card for anything in flight.** A download, an import or a request that is on its way is a **Flight** (the API's one shape), shown by one **FlightCard** wherever it appears: Home's harbour board, the status tray, Activity, Requests, the household's Home and a title's "Where it stands". Its state is decided on the server in one place (`internal/downloads/harbour.go`) and its words are made in one module (`components/v2/flight.ts`); `testdata/flight/cases.json` is read by both the Go and the web tests. The harbour words, with their symbols: ○ Waiting, ◐ At sea (with its share, or "paused"), ◐ Unloading, ▲ Delayed, ● Docked, ✕ Lost (only when nothing will try again). "Downloading", "importing" and "stalled" are never status words. A member's flight leaves out the client, the indexer, the score and the release name.
 

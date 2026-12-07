@@ -9,7 +9,7 @@
 // Then what the scripts and workflows must keep true.
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { KEYLESS_IDENTITY } from './publish-images.mjs'
@@ -59,16 +59,16 @@ test('the release refuses without CI and the Nightly green, and has no way round
 })
 
 test("the GitHub release's text starts with the link to the full notes: -Prepare, a rehearsal and the release check it", () => {
-  // The release page shows only release/vX.Y.Z/notes.md: without the link,
+  // The release page shows only docs/releases/vX.Y.Z/notes.md: without the link,
   // what changes on its own (only the full notes say it) was missing there.
   // Step 1 checks it in every mode (not inside a branch for one), as the commit holds it, before anything is pushed.
   const release = read('tools/release.ps1')
-  const call = release.indexOf('\n  Test-NotesLink (& $at "release/$Version/notes.md") $Version $notesThen\n')
+  const call = release.indexOf('\n  Test-NotesLink (& $at "docs/releases/$Version/notes.md") $Version $notesThen\n')
   assert.ok(call > release.indexOf("Step '1. Checks'"), 'tools/release.ps1 checks the link in step 1, for a rehearsal and a release alike')
   assert.ok(call < release.indexOf('    Test-PublishReady $tag\n') && call < release.indexOf('git -C $repo push $Remote'), 'before the tag')
   // -Prepare: before the version commit and the push, so the pull request can't open without it.
   const prepare = read('tools/release/prepare.ps1')
-  const check = prepare.indexOf('\n  Test-NotesLink ([IO.File]::ReadAllText((Join-Path $repo "release/$version/notes.md"))) $version ')
+  const check = prepare.indexOf('\n  Test-NotesLink ([IO.File]::ReadAllText((Join-Path $repo "docs/releases/$version/notes.md"))) $version ')
   assert.ok(check > prepare.indexOf('function Invoke-Prepare') && check < prepare.indexOf('Set-ReleaseVersion $repo') && check < prepare.indexOf('git -C $repo push'), '-Prepare checks it before it pushes')
   // And every release's own text from v0.4.5 on, the first with the rule, so a pull request can't go green without it.
   const atLeast = (v, min) => {
@@ -76,12 +76,12 @@ test("the GitHub release's text starts with the link to the full notes: -Prepare
     const i = a.findIndex((n, j) => n !== b[j])
     return i < 0 || a[i] > b[i]
   }
-  const versions = readdirSync(file('release')).filter((d) => /^v\d+\.\d+\.\d+$/.test(d) && atLeast(d, 'v0.4.5'))
-  assert.ok(versions.length > 0, 'release/v0.4.5 is there')
+  const versions = readdirSync(file('docs/releases')).filter((d) => /^v\d+\.\d+\.\d+$/.test(d) && atLeast(d, 'v0.4.5'))
+  assert.ok(versions.length > 0, 'docs/releases/v0.4.5 is there')
   for (const v of versions) {
     const url = `https://github.com/StayArrwhile/StayArrwhile/blob/${v}/docs/release-notes-${v.slice(1)}.md`
-    const first = read(`release/${v}/notes.md`).replace(/^\uFEFF/, '').split('\n').find((l) => l.trim())
-    assert.ok(first?.includes(`](${url})`), `release/${v}/notes.md starts with the link to its full notes, ${url}`)
+    const first = read(`docs/releases/${v}/notes.md`).replace(/^\uFEFF/, '').split('\n').find((l) => l.trim())
+    assert.ok(first?.includes(`](${url})`), `docs/releases/${v}/notes.md starts with the link to its full notes, ${url}`)
   }
 })
 
@@ -217,10 +217,14 @@ test("a function whose result is used doesn't return a program's output with it"
 test("the release's gitleaks reads the commit's own .gitleaks.toml", () => {
   // Its clone has no files checked out: without --config, gitleaks fell back to
   // its defaults and flagged the tests' invented values the file allows.
+  // The file lives in .github/; commits from before the root was tidied have
+  // it at the root, so that's read when .github/ has none.
   const checks = read('tools/release/checks.ps1')
+  assert.match(checks, /git -C \$repo show "\$\{commit\}:\.github\/\.gitleaks\.toml"/)
   assert.match(checks, /git -C \$repo show "\$\{commit\}:\.gitleaks\.toml"/)
   assert.match(checks, /\$script:gitleaksImage git \/repo @glConfig --log-opts=/)
-  assert.match(read('.gitleaks.toml'), /^\[\[allowlists\]\]$/m)
+  assert.match(read('.github/.gitleaks.toml'), /^\[\[allowlists\]\]$/m)
+  assert.ok(!existsSync(file('.gitleaks.toml')), 'one .gitleaks.toml, in .github/')
 })
 
 test('where.sh lets each stage run only where it belongs', { skip: spawnSync('sh', ['-c', 'true']).status !== 0 && 'no sh here' }, () => {
@@ -261,7 +265,7 @@ test("before the tag, which can't be taken back: Images will publish it, where a
   assert.match(release, /\$at = \{ param\(\$path\) Read-GitText \$head \$path \}/)
   assert.doesNotMatch(release, /\$Previous\.\.HEAD|Get-Content \(Join-Path \$repo 'Makefile'\)/)
   // The draft's notes are the commit's bytes: never through the console, whose code page (850) broke "e acute".
-  assert.match(release, /\$notesBytes = Read-GitBlob \$head "release\/\$Version\/notes\.md"[\s\S]{0,200}\[IO\.File\]::WriteAllBytes\(\$notes, \$notesBytes\)/)
+  assert.match(release, /\$notesBytes = Read-GitBlob \$head "docs\/releases\/\$Version\/notes\.md"[\s\S]{0,200}\[IO\.File\]::WriteAllBytes\(\$notes, \$notesBytes\)/)
   assert.doesNotMatch(release, /git -C \$repo show/)
   const common = read('tools/release/common.ps1')
   const blob = common.slice(common.indexOf('function Read-GitBlob'), common.indexOf('function Read-GitText'))

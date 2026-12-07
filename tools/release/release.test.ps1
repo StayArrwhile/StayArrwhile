@@ -85,7 +85,7 @@ try {
   Expect-Throw { Test-NotesLink $body 'v9.9.9' 'Commit that on this branch, then run this again.' } 'run this again\.$' 'and ends with the next step where it runs'
   $script:passed.Clear()
   Test-NotesLink ($lead + "`n`n" + $body) 'v9.9.9'
-  Expect (@($script:passed | Where-Object { $_ -eq "release/v9.9.9/notes.md starts with the link to the full notes, at the tag ($url)" }).Count -eq 1) 'the link to this version''s full notes at its tag, first: it passes'
+  Expect (@($script:passed | Where-Object { $_ -eq "docs/releases/v9.9.9/notes.md starts with the link to the full notes, at the tag ($url)" }).Count -eq 1) 'the link to this version''s full notes at its tag, first: it passes'
   $script:passed.Clear()
   Test-NotesLink ([string][char]0xFEFF + "`r`n" + $lead + "`r`n`r`n" + $body.Replace("`n", "`r`n")) 'v9.9.9'
   Expect ($script:passed.Count -eq 1) 'and with a byte-order mark, a blank line before it and CRLF line ends'
@@ -586,14 +586,14 @@ try {
   $assetFiles = @((Join-Path $files "$name.zip"), (Join-Path $files "$name-image-digest.txt"))
   $script:ghRelease = $null
   $script:ghCalls.Clear()
-  Publish-Draft 'v9.9.9' 'release/v9.9.9/notes.md' $assetFiles
-  Expect (@($script:ghCalls | Where-Object { $_ -like 'release create v9.9.9 -R StayArrwhile/StayArrwhile --draft --prerelease --verify-tag --title StayArrwhile v9.9.9 - `[Alpha`] --notes-file release/v9.9.9/notes.md *' }).Count -eq 1) 'none yet: a draft pre-release, from the tag, with the notes and every file'
+  Publish-Draft 'v9.9.9' 'docs/releases/v9.9.9/notes.md' $assetFiles
+  Expect (@($script:ghCalls | Where-Object { $_ -like 'release create v9.9.9 -R StayArrwhile/StayArrwhile --draft --prerelease --verify-tag --title StayArrwhile v9.9.9 - `[Alpha`] --notes-file docs/releases/v9.9.9/notes.md *' }).Count -eq 1) 'none yet: a draft pre-release, from the tag, with the notes and every file'
   # A draft is there already (an earlier run's create stopped half way): its text again, every file again.
   $script:ghRelease = [pscustomobject]@{ isDraft = $true; assets = @([pscustomobject]@{ name = "$name.zip" }) }
   $script:ghCalls.Clear()
-  Publish-Draft 'v9.9.9' 'release/v9.9.9/notes.md' $assetFiles
+  Publish-Draft 'v9.9.9' 'docs/releases/v9.9.9/notes.md' $assetFiles
   Expect (@($script:ghCalls | Where-Object { $_ -like 'release create*' }).Count -eq 0) 'a draft there already: not made again'
-  Expect (@($script:ghCalls | Where-Object { $_ -like 'release edit v9.9.9 *--draft --prerelease*--notes-file release/v9.9.9/notes.md' }).Count -eq 1) 'its title and notes set again'
+  Expect (@($script:ghCalls | Where-Object { $_ -like 'release edit v9.9.9 *--draft --prerelease*--notes-file docs/releases/v9.9.9/notes.md' }).Count -eq 1) 'its title and notes set again'
   Expect (@($script:ghCalls | Where-Object { $_ -like 'release upload v9.9.9 -R StayArrwhile/StayArrwhile --clobber *' }).Count -eq 1) 'every file uploaded again, replacing those there'
   $script:ghRelease = [pscustomobject]@{ isDraft = $false; assets = @() }
   Expect-Throw { Publish-Draft 'v9.9.9' 'notes.md' $assetFiles } 'already published' 'a published release stops it'

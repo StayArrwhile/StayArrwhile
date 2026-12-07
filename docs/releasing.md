@@ -59,7 +59,7 @@ The Nightly's call of `images.yml` runs those same jobs, which take the Environm
 1. Make the branch from main: `git switch -c work/release-vX.Y.Z origin/main`.
 2. Write, and commit:
    - `docs/release-notes-X.Y.Z.md`: the full notes.
-   - `release/vX.Y.Z/notes.md`: the GitHub release's text. It starts with the link to the full notes, pinned to the release's tag, then a blank line:
+   - `docs/releases/vX.Y.Z/notes.md`: the GitHub release's text. It starts with the link to the full notes, pinned to the release's tag, then a blank line:
 
      ```markdown
      **Before you upgrade, read the [full release notes](https://github.com/StayArrwhile/StayArrwhile/blob/vX.Y.Z/docs/release-notes-X.Y.Z.md): what changes on its own, and everything else in this release.**
@@ -90,7 +90,7 @@ It takes about two hours, almost all of it waiting for GitHub. Each step prints 
 | 6. The assets | GitHub's runners | Starts the Release workflow's **assets** on the tag and waits for it: the digest read from both registries as anyone would (the same in each), the image says this commit, its keyless signature was made by `images.yml` at this tag (in at least one registry; in the other, a copy signed by `images.yml` on main is accepted, below); `deploy/windows/build-bundle.ps1 -ImageRef` from that exact digest makes `stayarrwhile-vX.Y.Z-windows-amd64.zip`, whose `install.cmd` downloads the image by its digest (Docker Hub, then ghcr.io), and `…-offline.zip`, which holds it; the smoke test on the published image, a fresh install from each zip (the small one must download the image by its digest, the offline one must load its own file), the upgrade, the security checks and their report (inside both zips and beside them, with the SBOMs), and "By the numbers". The files go into the run's `release-vX.Y.Z` artifact with `release.json`: the digest, each file's SHA-256 and size, the numbers and the checks that passed. | The run fails. |
 | 7. The files | here | Downloads them into `dist\`; each must have the SHA-256 the run recorded, with nothing missing or extra; both zips' `bundle.json` and the digest file must name the digest that both registries hold for the tag, read here over HTTPS without signing in; and the privacy check on every file (zips opened) and the image's binary and config. | Any of them doesn't hold. |
 | 8. Signing | here | `SHA256SUMS` of everything that ships, signed with the project's key, offline. | The key is missing, or the signature doesn't check with `deploy\cosign.pub`. |
-| 9. The draft | GitHub | A draft pre-release, "StayArrwhile vX.Y.Z - [Alpha]", with `release/vX.Y.Z/notes.md` and every file, then checked to hold them all. Nothing anyone pulls by name has moved yet: `latest` and `X.Y` still name the previous release. | `gh` fails (run it again, below). |
+| 9. The draft | GitHub | A draft pre-release, "StayArrwhile vX.Y.Z - [Alpha]", with `docs/releases/vX.Y.Z/notes.md` and every file, then checked to hold them all. Nothing anyone pulls by name has moved yet: `latest` and `X.Y` still name the previous release. | `gh` fails (run it again, below). |
 
 The summary lists every file with its size and SHA-256 (for `assets.txt`), the measurements for the README, the runs' links, every check that passed, and the time each step took. Each run's page on GitHub has its own summary too.
 
@@ -120,9 +120,9 @@ Either run can be started by hand too: Actions → Release → Run workflow (sta
 2. **The after-release pull request**, `work/after-vX.Y.Z`:
    - `README.md`: the version badge, the install file names and image examples (search for the previous version), "What it doesn't do yet", and "By the numbers" from the summary;
    - `ROADMAP.md`, "⛵ The course ahead": the release's row becomes ✅ Docked, the next queued one ⚓ (or 🔨 when it's being built), with any change of order. Keep the symbol-and-word legend;
-   - `THIRD-PARTY.md`, rebuilt from the release's SBOMs;
-   - `release/vX.Y.Z/assets.txt`: the summary's list of files, sizes and SHA-256;
-   - the pictures, if they were retaken: copy them to `assets/showcase/`.
+   - `docs/THIRD-PARTY.md`, rebuilt from the release's SBOMs;
+   - `docs/releases/vX.Y.Z/assets.txt`: the summary's list of files, sizes and SHA-256;
+   - the pictures, if they were retaken: copy them to `docs/assets/showcase/`.
    Check every changed file and picture for personal details (192.0.2.x, `//nas/share/Media` and `C:\Users\you` are the examples to use) and that every link and picture resolves on GitHub.
 3. **The update address.** Installs whose update check reads a version file (a gist holding `{"version": "vX.Y.Z"}`) learn of the release once it says the new version: `gh api -X PATCH gists/<id> -f "files[stayarrwhile-version.json][content]={\"version\": \"vX.Y.Z\"}"`, then read the raw file back. Only a published release moves it. The update check reads this repo's releases from v0.7.1, and this step goes.
 

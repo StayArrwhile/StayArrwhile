@@ -19,14 +19,14 @@
 // change's CI calls this copy with them.
 //
 // Documentation: Markdown anywhere, everything under docs/, and the
-// README's pictures (assets/). Except what a build or a test reads, found
+// README's pictures (docs/assets/). Except what a build or a test reads, found
 // by searching the repo (go:embed, every read of a file in Go, the web
 // app's tests and its build, the Dockerfiles, the release tools):
 //   docs/brand/               the web app's tests read the wordmark (Wordmark.test.tsx), tools/icons
 //                             makes the app's icons from it, and make media writes the README's screens there
 //   docs/release-notes-*.md   the Windows bundle copies it into the zip (deploy/windows/build-bundle.ps1),
 //                             and the release command checks it
-//   release/                  the release command's notes and asset lists
+//   docs/releases/            the release command's notes and asset lists
 //   internal/                 Markdown there is in the binary (the indexer definitions' README and
 //                             NOTICE: //go:embed definitions own)
 //   deploy/                   the Windows bundle ships deploy/windows/README.md; the Dockerfiles
@@ -37,11 +37,11 @@ import { writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 
-export const DOCUMENTATION = [/\.md$/i, /^docs\//, /^assets\//]
+export const DOCUMENTATION = [/\.md$/i, /^docs\//]
 export const READ_BY_BUILD_OR_TESTS = [
   /^docs\/brand\//,
   /^docs\/release-notes-[^/]*\.md$/i,
-  /^release\//,
+  /^docs\/releases\//,
   /^internal\//,
   /^indexer-definitions\//, // copied whole into the image (deploy/Dockerfile), its README and NOTICE too
   /^deploy\//,

@@ -22,7 +22,7 @@ import {
 // cast and crew, the details list, the season picker and episode row, the
 // next episode, the request's steps, the collection banner, and the split
 // button with the fields of "Add with…". Titles and people are the
-// invented ones from design/fixtures.md.
+// invented ones from docs/design/fixtures.md.
 const meta: Meta = { title: 'Version 2/Title', parameters: { layout: 'padded' } }
 export default meta
 type Story = StoryObj

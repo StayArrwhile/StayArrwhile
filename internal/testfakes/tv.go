@@ -80,7 +80,7 @@ func numbered(first string, n int) []Ep {
 	return out
 }
 
-// Shows are the fixture series (design/fixtures.md; all invented). Today in
+// Shows are the fixture series (docs/design/fixtures.md; all invented). Today in
 // the fixtures is Friday 20 November 2026.
 var Shows = []Show{
 	{ID: 91001, TVDbID: 401001, IMDb: "tt9910010", Name: "Undertow", First: "2025-10-03", Status: "Returning Series", Type: "Scripted",

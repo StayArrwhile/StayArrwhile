@@ -47,7 +47,7 @@ Every release comes with a security report (`stayarrwhile-<version>-security.md`
 - a test that a new install contacts nothing at all, and that a set-up one reaches only the services it was given;
 - checks that it runs as a non-root user, on a read-only root filesystem, with every Linux capability dropped.
 
-A finding fails the release unless it's been reviewed and listed with a reason and an expiry date, and those are in the report. Releases are signed: see [Check a download](README.md#check-a-download).
+A finding fails the release unless it's been reviewed and listed with a reason and an expiry date, and those are in the report. Releases are signed: see [Check a download](../README.md#check-a-download).
 
 ## Keeping your install safe
 
@@ -55,4 +55,4 @@ A finding fails the release unless it's been reviewed and listed with a reason a
 - It's safest kept on your home network and reached from outside through Tailscale or another VPN. If it must face the internet, front it with HTTPS through a reverse proxy.
 - API keys and passwords you give it are stored encrypted, and hidden in its logs and in exported settings.
 - Backups hold the key that opens your saved passwords, so keep downloaded backups private.
-- [Check each download](README.md#check-a-download) against the signed checksums.
+- [Check each download](../README.md#check-a-download) against the signed checksums.

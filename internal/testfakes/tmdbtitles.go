@@ -19,7 +19,7 @@ const (
 	CreatorID  = 7900003 // Wyn Carrow (series)
 )
 
-// Today is the fixtures' day (design/fixtures.md), for "last aired".
+// Today is the fixtures' day (docs/design/fixtures.md), for "last aired".
 const Today = "2026-11-20"
 
 // LightLogo and DarkLogo are the two fixture titles with logo art: Glass

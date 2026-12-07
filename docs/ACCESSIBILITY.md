@@ -25,10 +25,10 @@ The current versions of Chrome, Edge, Firefox and Safari on desktop, and Safari 
 
 - **Automated checks catch most problems, not all.** Testing with screen readers (NVDA, VoiceOver, TalkBack) is done by hand and isn't yet routine for every release.
 - **One dark interface.** There's no light theme or high-contrast theme yet.
-- **English only** for now; other languages are on the [roadmap](ROADMAP.md).
+- **English only** for now; other languages are on the [roadmap](../ROADMAP.md).
 - **Artwork** (posters, backdrops, album covers) comes from TMDB and the Cover Art Archive. It's labelled with the title it shows, not described.
 - **Pictures and clips in the README** have text alternatives, but the clips show the app moving and have no audio description.
 
 ## Report a barrier
 
-If something gets in your way, it's a bug: please [open an issue](../../issues/new/choose) with the Bug report form and say what you were trying to do, what you use (browser, screen reader, zoom, keyboard only) and what happened. If you'd rather not post publicly, e-mail **stayarrwhile@pm.me**. Barriers are fixed with the same priority as other bugs that stop someone using the app.
+If something gets in your way, it's a bug: please [open an issue](../../../issues/new/choose) with the Bug report form and say what you were trying to do, what you use (browser, screen reader, zoom, keyboard only) and what happened. If you'd rather not post publicly, e-mail **stayarrwhile@pm.me**. Barriers are fixed with the same priority as other bugs that stop someone using the app.

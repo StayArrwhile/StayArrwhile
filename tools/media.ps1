@@ -5,7 +5,7 @@
 .DESCRIPTION
   Builds the web app, then runs the Playwright suite against the fakes: it
   sets up a fresh install in a temp folder, imports the fixture *arr stack
-  (design/fixtures.md and testdata/fixtures: invented titles, people and
+  (docs/design/fixtures.md and testdata/fixtures: invented titles, people and
   servers only) and, at the end, saves the screens at fixed sizes as WebP
   into docs/brand/readme/screens/:
 

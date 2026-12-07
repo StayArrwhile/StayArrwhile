@@ -20,7 +20,7 @@ const meta: Meta = { title: 'Version 2/Browse', parameters: { layout: 'padded' }
 export default meta
 type Story = StoryObj
 
-// Titles from design/fixtures.md (all invented).
+// Titles from docs/design/fixtures.md (all invented).
 const titles = [
   'Undertow',
   'Northlight',

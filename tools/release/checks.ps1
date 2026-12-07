@@ -149,10 +149,12 @@ function Test-Upgrade([string]$previousZip, [string]$previous, [string]$bundleDi
   Remove-TestInstall $name
 }
 
-# gitleaks' --config for the commit's own .gitleaks.toml, written to $file
-# (in the folder mounted at /out); none when the commit has no such file.
+# gitleaks' --config for the commit's own .github/.gitleaks.toml (at the
+# root before the root was tidied, so older commits are read too), written
+# to $file (in the folder mounted at /out); none when the commit has neither.
 function Get-GitleaksConfig([string]$commit, [string]$file) {
-  $text = Quiet { git -C $repo show "${commit}:.gitleaks.toml" }
+  $text = Quiet { git -C $repo show "${commit}:.github/.gitleaks.toml" }
+  if ($LASTEXITCODE -ne 0 -or -not "$text") { $text = Quiet { git -C $repo show "${commit}:.gitleaks.toml" } }
   if ($LASTEXITCODE -ne 0 -or -not "$text") { return @() }
   [IO.File]::WriteAllText($file, ((@($text) -join "`n") + "`n"))
   return @('--config', "/out/$(Split-Path $file -Leaf)")

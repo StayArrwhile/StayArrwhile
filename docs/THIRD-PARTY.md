@@ -228,7 +228,7 @@ All four fonts are under the **SIL Open Font License 1.1**, served by the progra
 
 - StayArrwhile ships **558 Cardigann indexer definitions** from the **Prowlarr/Indexers** project (`https://github.com/Prowlarr/Indexers`, commit `3c0b044b0b6b03e36c51dfe87b454e62a5d681a0`, folder `definitions/v11`), byte-for-byte unchanged. 27 adult-only definitions were left out.
 - Prowlarr/Indexers has no licence file; its README says the definitions are synced, with some differences, from **Jackett** (`https://github.com/Jackett/Jackett`), which is **GPL-2.0**. They keep their authors' terms; StayArrwhile makes no claim to them.
-- They ship as their own files, with their own licence, beside the program rather than built into it: [`indexer-definitions/`](indexer-definitions) in the source (its `LICENSE` is the GPL-2.0, its `NOTICE.md` the source and commit), `/usr/share/stayarrwhile/indexer-definitions` in the Docker image. StayArrwhile reads them as data; a definition placed in `/config/definitions` with the same id replaces one of them.
+- They ship as their own files, with their own licence, beside the program rather than built into it: [`indexer-definitions/`](../indexer-definitions) in the source (its `LICENSE` is the GPL-2.0, its `NOTICE.md` the source and commit), `/usr/share/stayarrwhile/indexer-definitions` in the Docker image. StayArrwhile reads them as data; a definition placed in `/config/definitions` with the same id replaces one of them.
 - Written and maintained by the contributors of Jackett and Prowlarr. Thank you.
 - One more definition (EXT) is StayArrwhile's own, built into the program.
 
