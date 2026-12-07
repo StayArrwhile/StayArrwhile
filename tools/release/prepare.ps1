@@ -5,10 +5,33 @@
 # Run it on the release's branch, work/release-vX.Y.Z, made from main, once
 # the release notes are written there:
 #   docs/release-notes-X.Y.Z.md     the full notes
-#   release/vX.Y.Z/notes.md         the GitHub release's text: Added and
-#                                   Fixed, one plain line per public issue
+#   release/vX.Y.Z/notes.md         the GitHub release's text: the link to
+#                                   the full notes, then Added and Fixed,
+#                                   one plain line per public issue
 # It writes the version everywhere it is named, commits that, pushes the
 # branch and opens the pull request (or says it is already open).
+
+# Where a release's full notes are, pinned to its tag.
+function Get-FullNotesUrl([string]$version) {
+  return "https://github.com/$($script:GhRepo)/blob/$version/docs/release-notes-$($version.Substring(1)).md"
+}
+# The GitHub release's text starts with the link to the full notes, above
+# Added and Fixed. The release page shows only that text: without the link,
+# what changes on its own (only the full notes say it) was missing there for
+# anyone upgrading from it. -Prepare, a rehearsal and the release check it.
+# $then: the next step, where it runs.
+function Test-NotesLink([string]$text, [string]$version, [string]$then = '') {
+  $url = Get-FullNotesUrl $version
+  $file = "release/$version/notes.md"
+  $first = "$(@($text.TrimStart([char]0xFEFF) -split '\r?\n' | Where-Object { $_.Trim() })[0])".Trim()
+  $links = @([regex]::Matches($first, '\]\(([^)\s]+)\)') | ForEach-Object { $_.Groups[1].Value })
+  if ($links -ccontains $url) { Passed "$file starts with the link to the full notes, at the tag ($url)"; return }
+  $why = if (-not $first) { 'It is empty.' } elseif ($links.Count) { "Its first line links $($links -join ', '), not $version's full notes at its tag." } else { "Its first line is '$first', with no link to the full notes." }
+  Stop-Release "Failed: $file starts with the link to the full notes, at the tag. $why" `
+    ("Start it with this line, then a blank line, then ## Added and ## Fixed (docs\releasing.md, section 1):`n" +
+    "  **Before you upgrade, read the [full release notes]($url): what changes on its own, and everything else in this release.**" +
+    $(if ($then) { "`n  $then" }))
+}
 
 # The files that name the version, and how each line looks.
 function Get-VersionEdits([string]$version) {
@@ -56,6 +79,7 @@ function Invoke-Prepare([string]$version) {
   foreach ($notes in @("docs/release-notes-$plain.md", "release/$version/notes.md")) {
     Check (Test-Path (Join-Path $repo $notes)) "$notes is written" 'Write it on this branch and commit it, then run this again (docs\releasing.md says what goes in each).'
   }
+  Test-NotesLink ([IO.File]::ReadAllText((Join-Path $repo "release/$version/notes.md"))) $version 'Commit that on this branch, then run this again.'
   $previous = Git-Out describe --tags --abbrev=0 --match 'v[0-9]*' HEAD
   $changed = Set-ReleaseVersion $repo $version $previous
   if ($changed.Count) {
