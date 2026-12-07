@@ -369,7 +369,7 @@ func (e *Engine) login(ctx context.Context) error {
 			}
 			form.Set(name, v)
 		}
-		p, err := e.request(ctx, postMethod, submit, form, l.Headers, vars)
+		p, err := e.submitLogin(ctx, postMethod, submit, form, l.Headers, vars)
 		if err != nil {
 			var se *httpx.StatusError
 			if errors.As(err, &se) && (se.Code == 401 || se.Code == 403) {
