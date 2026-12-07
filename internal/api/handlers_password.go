@@ -42,11 +42,12 @@ func (s *Server) ChangePassword(w http.ResponseWriter, r *http.Request) {
 }
 
 // SetUserPassword implements POST /users/{id}/password: the owner or an
-// admin sets a new one for someone who forgot theirs. Only the owner sets
-// an admin's; the owner's own, and your own, change in Your account, which
-// asks for the current one.
+// admin, signed in, sets a new one for someone who forgot theirs (never
+// the API key, which would then know it). Only the owner sets an admin's;
+// the owner's own, and your own, change in Your account, which asks for
+// the current one.
 func (s *Server) SetUserPassword(w http.ResponseWriter, r *http.Request, id int64) {
-	p, ok := requireAdmin(w, r)
+	p, ok := requireAdminPerson(w, r, keyPersonDetail, "Sign in as the owner or an admin to set their password.")
 	if !ok {
 		return
 	}
@@ -60,13 +61,13 @@ func (s *Server) SetUserPassword(w http.ResponseWriter, r *http.Request, id int6
 		return
 	}
 	switch {
-	case p.Via != "apikey" && target.ID == p.UserID:
+	case target.ID == p.UserID:
 		problem(w, http.StatusForbidden, "Change your own in Your account", "Your own password changes in Your account, which asks for the current one.", "")
 		return
 	case target.Role == auth.RoleOwner:
 		problem(w, http.StatusForbidden, "Only the owner can do that", "The owner changes their own password in Your account, or with reset-owner on the box.", "")
 		return
-	case target.Role == auth.RoleAdmin && (p.Role != auth.RoleOwner || p.Via == "apikey"):
+	case target.Role == auth.RoleAdmin && p.Role != auth.RoleOwner:
 		problem(w, http.StatusForbidden, "Only the owner can do that", "Only the owner sets an admin's password.", "Ask the owner.")
 		return
 	}

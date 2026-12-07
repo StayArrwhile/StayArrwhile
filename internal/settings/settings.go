@@ -461,11 +461,19 @@ func (s *Store) General(ctx context.Context) (General, error) {
 	return g, err
 }
 
-// SaveGeneral validates and stores g.
-func (s *Store) SaveGeneral(ctx context.Context, g General) error {
+// Tidied is g as SaveGeneral stores it: the name and addresses trimmed,
+// and the trusted proxies tidied.
+func (g General) Tidied() General {
 	g.Server.InstanceName = strings.TrimSpace(g.Server.InstanceName)
+	g.Server.Bind = strings.TrimSpace(g.Server.Bind)
 	g.Server.PublicURL = strings.TrimRight(strings.TrimSpace(g.Server.PublicURL), "/")
 	g.Security.TrustedProxies = proxytrust.Tidy(g.Security.TrustedProxies)
+	return g
+}
+
+// SaveGeneral validates and stores g, tidied.
+func (s *Store) SaveGeneral(ctx context.Context, g General) error {
+	g = g.Tidied()
 	if err := g.Validate(); err != nil {
 		return err
 	}

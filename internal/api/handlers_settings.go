@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"database/sql"
 	"errors"
 	"net/http"
@@ -71,11 +72,11 @@ func options(m map[string]string) []apigen.Option {
 	return out
 }
 
-func (s *Server) generalResponse(r *http.Request) (apigen.GeneralSettingsResponse, error) {
-	g, err := s.Settings.General(r.Context())
-	if err != nil {
-		return apigen.GeneralSettingsResponse{}, err
-	}
+// generalInEffect is General as it is in effect, which is how Settings
+// shows it: a value an environment variable fixes is the environment's
+// (overrides names those), and until General is first saved (saved false)
+// the address and port are the ones StayArrwhile listens on.
+func (s *Server) generalInEffect(g settings.General, saved bool) (settings.General, map[string]string) {
 	overrides := map[string]string{}
 	if env, ok := s.cfg.FromEnv["port"]; ok {
 		overrides["server.port"] = env
@@ -89,14 +90,31 @@ func (s *Server) generalResponse(r *http.Request) (apigen.GeneralSettingsRespons
 		overrides["security.trustedProxies"] = env
 		g.Security.TrustedProxies = s.cfg.TrustedProxies
 	}
-	savedAt, err := s.DB.Q.GetSettingUpdatedAt(r.Context(), settings.KeyGeneral)
-	if err != nil && !errors.Is(err, sql.ErrNoRows) {
-		return apigen.GeneralSettingsResponse{}, err
-	}
-	if savedAt == 0 {
-		// Never saved: show what the process is actually listening on.
+	if !saved {
 		g.Server.Port, g.Server.Bind = s.cfg.Port, s.cfg.Bind
 	}
+	return g, overrides
+}
+
+// generalSavedAt is when General was last saved, or 0 if it never was.
+func (s *Server) generalSavedAt(ctx context.Context) (int64, error) {
+	savedAt, err := s.DB.Q.GetSettingUpdatedAt(ctx, settings.KeyGeneral)
+	if errors.Is(err, sql.ErrNoRows) {
+		return 0, nil
+	}
+	return savedAt, err
+}
+
+func (s *Server) generalResponse(r *http.Request) (apigen.GeneralSettingsResponse, error) {
+	g, err := s.Settings.General(r.Context())
+	if err != nil {
+		return apigen.GeneralSettingsResponse{}, err
+	}
+	savedAt, err := s.generalSavedAt(r.Context())
+	if err != nil {
+		return apigen.GeneralSettingsResponse{}, err
+	}
+	g, overrides := s.generalInEffect(g, savedAt > 0)
 	resp := apigen.GeneralSettingsResponse{
 		Settings:        toAPIGeneral(g),
 		Overrides:       overrides,
@@ -134,8 +152,7 @@ func (s *Server) PutGeneralSettings(w http.ResponseWriter, r *http.Request) {
 	}
 	g := fromAPIGeneral(in)
 	// Values fixed by environment variables keep their stored value.
-	cur, err := s.Settings.General(r.Context())
-	if err == nil {
+	if cur, err := s.Settings.General(r.Context()); err == nil {
 		if _, ok := s.cfg.FromEnv["port"]; ok {
 			g.Server.Port = cur.Server.Port
 		}
@@ -147,9 +164,9 @@ func (s *Server) PutGeneralSettings(w http.ResponseWriter, r *http.Request) {
 			g.Security.TrustedProxies = cur.Security.TrustedProxies
 		}
 	}
-	// Security, the public address and the listening address are a
-	// signed-in person's to change (keytrust.go); unread, they count as changed.
-	if keyMayNotChangeTrust(w, p, err != nil || generalTrustChanges(cur, g), "Settings · General") {
+	// Security, the public address and where StayArrwhile listens are a
+	// signed-in person's to change (keytrust.go).
+	if p.Via == "apikey" && keyMayNotChangeTrust(w, p, s.generalTrustChanges(r.Context(), g), "Settings · General") {
 		return
 	}
 	if err := s.Settings.SaveGeneral(r.Context(), g); err != nil {

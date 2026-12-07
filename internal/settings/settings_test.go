@@ -24,6 +24,7 @@ func TestGeneralRoundTripAndCache(t *testing.T) {
 	s.OnChange(func(k string) { changed = append(changed, k) })
 
 	g.Server.InstanceName = "  Harbour House  "
+	g.Server.Bind = " 127.0.0.1 "
 	g.Server.PublicURL = "https://stayarr.home.lan/"
 	g.Interface.Accent = "teal"
 	g.Interface.Clock24 = false
@@ -32,9 +33,14 @@ func TestGeneralRoundTripAndCache(t *testing.T) {
 		t.Fatal(err)
 	}
 	got, _ := s.General(ctx)
-	if got.Server.InstanceName != "Harbour House" || got.Server.PublicURL != "https://stayarr.home.lan" || got.Interface.Accent != "teal" || got.Interface.Clock24 ||
-		strings.Join(got.Security.TrustedProxies, " ") != "172.18.0.0/16 192.0.2.10" {
+	if got.Server.InstanceName != "Harbour House" || got.Server.Bind != "127.0.0.1" || got.Server.PublicURL != "https://stayarr.home.lan" ||
+		got.Interface.Accent != "teal" || got.Interface.Clock24 || strings.Join(got.Security.TrustedProxies, " ") != "172.18.0.0/16 192.0.2.10" {
 		t.Fatalf("saved = %+v", got)
+	}
+	// What is saved is Tidied, exactly: the API key's check compares a save
+	// with what is in effect through it (internal/api/keytrust.go).
+	if !reflect.DeepEqual(got, g.Tidied()) {
+		t.Fatalf("saved %+v, Tidied %+v", got, g.Tidied())
 	}
 	if len(changed) != 1 || changed[0] != KeyGeneral {
 		t.Fatalf("change hooks = %v", changed)

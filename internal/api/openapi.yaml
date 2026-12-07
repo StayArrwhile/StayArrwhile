@@ -8,9 +8,12 @@ info:
 
     Authentication: a session cookie (`stayarr_session`) or an API key in the
     `X-Api-Key` header (or `?apikey=`). The API key acts as an admin: it
-    never passes the owner's own checks (backups, admins' roles) and has no
-    account of its own (`/users/me`). Errors use `application/problem+json`
-    with a plain-words `detail` and a `fix` hint.
+    never passes the owner's own checks (backups, admins' roles and
+    suspensions) and has no account of its own (`/users/me`). It doesn't add
+    people, set passwords, link accounts or import (`adminPerson`), and a
+    save that changes who is trusted or how people sign in gets a 403 (the
+    operation says which). Errors use `application/problem+json` with a
+    plain-words `detail` and a `fix` hint.
 
     Who may call each operation is its `x-access` (the permission matrix,
     checked as every kind of caller by internal/app's TestPermissionMatrix;
@@ -212,6 +215,12 @@ paths:
     put:
       operationId: putGeneralSettings
       x-access: admin
+      description: >-
+        With the API key, a save that changes the Security group, the public
+        URL, or the address or port StayArrwhile listens on gets a 403 and
+        saves nothing: who is trusted changes only when someone is signed in.
+        They're compared as GET shows them, so the form sent back as it is
+        still saves.
       requestBody:
         required: true
         content:
@@ -2575,7 +2584,7 @@ paths:
         "403": { $ref: "#/components/responses/Problem" }
     put:
       operationId: saveMigrateSources
-      x-access: admin
+      x-access: adminPerson
       summary: Save the host, each app's address and API keys (stored encrypted)
       requestBody:
         required: true
@@ -2588,6 +2597,7 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/MigrateSources" }
+        "403": { $ref: "#/components/responses/Problem" }
         "422": { $ref: "#/components/responses/Problem" }
 
   /migrate/probe:
@@ -2607,7 +2617,7 @@ paths:
   /migrate/scan:
     post:
       operationId: startMigrateScan
-      x-access: admin
+      x-access: adminPerson
       summary: Read the old apps (GET only) and plan a dry run
       responses:
         "202":
@@ -2615,6 +2625,7 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/MigrateRun" }
+        "403": { $ref: "#/components/responses/Problem" }
         "409": { $ref: "#/components/responses/Problem" }
 
   /migrate/latest:
@@ -2649,7 +2660,7 @@ paths:
       - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
     put:
       operationId: decideMigrateRun
-      x-access: admin
+      x-access: adminPerson
       summary: Answer conflicts and map root folders; returns the updated dry run
       requestBody:
         required: true
@@ -2662,6 +2673,7 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/MigratePlan" }
+        "403": { $ref: "#/components/responses/Problem" }
         "409": { $ref: "#/components/responses/Problem" }
 
   /migrate/runs/{id}/start:
@@ -2669,8 +2681,11 @@ paths:
       - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
     post:
       operationId: startMigrateRun
-      x-access: admin
+      x-access: adminPerson
       summary: Confirm the dry run and start the import (resumable)
+      description: >-
+        Seerr's users come in as members, its admins too: only the owner makes
+        admins, in People.
       requestBody:
         required: true
         content:
@@ -2682,6 +2697,7 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/MigrateRun" }
+        "403": { $ref: "#/components/responses/Problem" }
         "409": { $ref: "#/components/responses/Problem" }
         "422": { $ref: "#/components/responses/Problem" }
 
@@ -3206,7 +3222,7 @@ paths:
         "403": { $ref: "#/components/responses/Problem" }
     post:
       operationId: createUser
-      x-access: admin
+      x-access: adminPerson
       summary: Invite someone (a local account, or a media server account)
       requestBody:
         required: true
@@ -3319,6 +3335,9 @@ paths:
       operationId: patchUser
       x-access: admin
       summary: Change roles, permissions, profiles, quotas, notifications, suspension
+      description: >-
+        Only the owner makes someone an admin or unmakes one, and suspends or
+        reinstates an admin; anyone else, the API key included, gets a 403.
       requestBody:
         required: true
         content:
@@ -3345,7 +3364,7 @@ paths:
       - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
     post:
       operationId: linkUser
-      x-access: admin
+      x-access: adminPerson
       summary: Link a user to a Jellyfin account on a connected server
       requestBody:
         required: true
@@ -3363,6 +3382,7 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/HouseholdUser" }
+        "403": { $ref: "#/components/responses/Problem" }
         "409": { $ref: "#/components/responses/Problem" }
 
   /users/{id}/links/{serverId}:
@@ -3385,10 +3405,10 @@ paths:
       - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
     post:
       operationId: setUserPassword
-      x-access: admin
+      x-access: adminPerson
       summary: >-
-        Set a new password for someone with a local password (owner and admins;
-        only the owner for an admin, never the owner's); their sessions end
+        Set a new password for someone with a local password (owner and admins,
+        signed in; only the owner for an admin, never the owner's); their sessions end
       requestBody:
         required: true
         content:
@@ -3667,6 +3687,10 @@ paths:
       operationId: putMediaServerSettings
       x-access: admin
       summary: Where Play hands off, and whether the household signs in with server accounts
+      description: >-
+        With the API key, a save that turns household sign-in on or off gets a
+        403 and saves nothing: how people sign in changes only when someone is
+        signed in.
       requestBody:
         required: true
         content:
@@ -3678,6 +3702,7 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/MediaServerSettings" }
+        "403": { $ref: "#/components/responses/Problem" }
 
   /mediaservers/jellyfin:
     post:
@@ -3771,6 +3796,10 @@ paths:
       operationId: patchMediaServer
       x-access: admin
       summary: Rename, re-address, re-key or switch options
+      description: >-
+        With the API key, a patch that changes the address, the sign-in switch
+        or the on/off switch gets a 403 and saves nothing: how people sign in
+        changes only when someone is signed in.
       requestBody:
         required: true
         content:
@@ -3782,6 +3811,7 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/MediaServer" }
+        "403": { $ref: "#/components/responses/Problem" }
         "422": { $ref: "#/components/responses/Problem" }
     delete:
       operationId: deleteMediaServer

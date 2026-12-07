@@ -1773,10 +1773,10 @@ func (b *builder) seerr() {
 	for _, raw := range users {
 		var u seerrUser
 		_ = json.Unmarshal(raw, &u)
+		// Everyone comes in as a member, Seerr's admins too: only the owner
+		// makes admins here, and promotes whoever should be one once the
+		// import is done.
 		mapTo, role := "new", "member"
-		if u.Permissions&seerrAdmin != 0 {
-			role = "admin"
-		}
 		if u.ID == 1 {
 			// Seerr's first user set it up: that's the owner.
 			mapTo, role = "owner", "owner"

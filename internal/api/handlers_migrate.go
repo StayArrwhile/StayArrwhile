@@ -39,9 +39,14 @@ func (s *Server) GetMigrateSources(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, src)
 }
 
+// importFix is where a signed-in person imports: saving the apps, scanning,
+// deciding and starting are a person's (keytrust.go), as an import brings
+// people in.
+const importFix = "Sign in as the owner or an admin, then import in System · Import from *arr."
+
 // SaveMigrateSources implements PUT /migrate/sources.
 func (s *Server) SaveMigrateSources(w http.ResponseWriter, r *http.Request) {
-	if _, ok := requireAdmin(w, r); !ok {
+	if _, ok := requireAdminPerson(w, r, keyPersonDetail, importFix); !ok {
 		return
 	}
 	var in apigen.MigrateSourcesInput
@@ -80,7 +85,7 @@ func (s *Server) ProbeMigrateSources(w http.ResponseWriter, r *http.Request) {
 
 // StartMigrateScan implements POST /migrate/scan.
 func (s *Server) StartMigrateScan(w http.ResponseWriter, r *http.Request) {
-	if _, ok := requireAdmin(w, r); !ok {
+	if _, ok := requireAdminPerson(w, r, keyPersonDetail, importFix); !ok {
 		return
 	}
 	run, _, err := s.Migrate.Scan(r.Context())
@@ -128,7 +133,7 @@ func decisionsFrom(in apigen.MigrateDecisions) migrate.Decisions {
 
 // DecideMigrateRun implements PUT /migrate/runs/{id}/decisions.
 func (s *Server) DecideMigrateRun(w http.ResponseWriter, r *http.Request, id int64) {
-	if _, ok := requireAdmin(w, r); !ok {
+	if _, ok := requireAdminPerson(w, r, keyPersonDetail, importFix); !ok {
 		return
 	}
 	var in apigen.MigrateDecisions
@@ -145,7 +150,7 @@ func (s *Server) DecideMigrateRun(w http.ResponseWriter, r *http.Request, id int
 
 // StartMigrateRun implements POST /migrate/runs/{id}/start.
 func (s *Server) StartMigrateRun(w http.ResponseWriter, r *http.Request, id int64) {
-	if _, ok := requireAdmin(w, r); !ok {
+	if _, ok := requireAdminPerson(w, r, keyPersonDetail, importFix); !ok {
 		return
 	}
 	var in apigen.MigrateDecisions
