@@ -1,6 +1,7 @@
 // node --test tools/githooks tools/ci   (CI's Quick tier runs these)
 // The release's own tests: tools/release/release.test.ps1 (the private
-// folder, the version written everywhere it is named, CI's, the Nightly's
+// folder, the version written everywhere it is named, the GitHub release's
+// text starting with the link to the full notes, CI's, the Nightly's
 // and the Release workflow's verdicts from a stand-in for gh, the registry
 // read as anyone, the downloaded files' checks and the draft), run with
 // whichever PowerShell is here: pwsh on GitHub's runners (Quick), Windows
@@ -8,7 +9,7 @@
 // Then what the scripts and workflows must keep true.
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { KEYLESS_IDENTITY } from './publish-images.mjs'
@@ -55,6 +56,33 @@ test('the release refuses without CI and the Nightly green, and has no way round
   const resume = release.slice(release.indexOf('} elseif ($resume) {'), release.indexOf('} else {', release.indexOf('} elseif ($resume) {')))
   assert.match(resume, /\$candRun = Get-PassedReleaseRun \$head 'main' \$tag 'candidate'\s+if \(-not \$candRun\) \{\s+Stop-Release /)
   assert.doesNotMatch(resume, /Invoke-ReleaseRun|Skipped/)
+})
+
+test("the GitHub release's text starts with the link to the full notes: -Prepare, a rehearsal and the release check it", () => {
+  // The release page shows only release/vX.Y.Z/notes.md: without the link,
+  // what changes on its own (only the full notes say it) was missing there.
+  // Step 1 checks it in every mode (not inside a branch for one), as the commit holds it, before anything is pushed.
+  const release = read('tools/release.ps1')
+  const call = release.indexOf('\n  Test-NotesLink (& $at "release/$Version/notes.md") $Version $notesThen\n')
+  assert.ok(call > release.indexOf("Step '1. Checks'"), 'tools/release.ps1 checks the link in step 1, for a rehearsal and a release alike')
+  assert.ok(call < release.indexOf('    Test-PublishReady $tag\n') && call < release.indexOf('git -C $repo push $Remote'), 'before the tag')
+  // -Prepare: before the version commit and the push, so the pull request can't open without it.
+  const prepare = read('tools/release/prepare.ps1')
+  const check = prepare.indexOf('\n  Test-NotesLink ([IO.File]::ReadAllText((Join-Path $repo "release/$version/notes.md"))) $version ')
+  assert.ok(check > prepare.indexOf('function Invoke-Prepare') && check < prepare.indexOf('Set-ReleaseVersion $repo') && check < prepare.indexOf('git -C $repo push'), '-Prepare checks it before it pushes')
+  // And every release's own text from v0.4.5 on, the first with the rule, so a pull request can't go green without it.
+  const atLeast = (v, min) => {
+    const [a, b] = [v, min].map((x) => x.slice(1).split('.').map(Number))
+    const i = a.findIndex((n, j) => n !== b[j])
+    return i < 0 || a[i] > b[i]
+  }
+  const versions = readdirSync(file('release')).filter((d) => /^v\d+\.\d+\.\d+$/.test(d) && atLeast(d, 'v0.4.5'))
+  assert.ok(versions.length > 0, 'release/v0.4.5 is there')
+  for (const v of versions) {
+    const url = `https://github.com/StayArrwhile/StayArrwhile/blob/${v}/docs/release-notes-${v.slice(1)}.md`
+    const first = read(`release/${v}/notes.md`).replace(/^\uFEFF/, '').split('\n').find((l) => l.trim())
+    assert.ok(first?.includes(`](${url})`), `release/${v}/notes.md starts with the link to its full notes, ${url}`)
+  }
 })
 
 test('nothing is built or run on the release PC: GitHub runs it, the PC signs', () => {

@@ -1,3 +1,5 @@
+**Before you upgrade, read the [full release notes](https://github.com/StayArrwhile/StayArrwhile/blob/v0.4.5/docs/release-notes-0.4.5.md): what changes on its own, and everything else in this release.**
+
 ## Added
 
 - Files that don't fit their profile are found, with the reason, and can be replaced one title at a time with a copy that does. (#195)

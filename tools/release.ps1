@@ -17,7 +17,8 @@
   The release, in order (docs\releasing.md has the detail):
 
     1. Checks: gh, Docker (for the signing), a clean tree, main equal to the
-       remote, the version and notes, a new tag, the previous release (the
+       remote, the version and notes (the GitHub release's text starting
+       with the link to the full notes), a new tag, the previous release (the
        newest with a published release), the private folder; and before a
        new tag, the repo variable PUBLISH_IMAGES true and both registries
        readable by anyone (or, their own APIs say, not there yet).
@@ -212,6 +213,10 @@ try {
     $null = Quiet { git -C $repo cat-file -e "${head}:$n" }
     Check ($LASTEXITCODE -eq 0) "$n exists"
   }
+  $notesThen = 'On main that takes a pull request: the release is the commit after it.'
+  if ($Rehearse) { $notesThen = "Commit that on $branch and push it, then run this again." }
+  if ($resume) { $notesThen = "The tag $tag can't be moved: leave it unpublished and release the next patch." }
+  Test-NotesLink (& $at "release/$Version/notes.md") $Version $notesThen
   if (-not $Previous) { $Previous = Get-PreviousRelease $tag $head }
   Check ([bool]$Previous -and $Previous -ne $tag) "The previous release is $Previous (the newest with a published release)" 'No earlier version has a published release here: pass -Previous.'
   if (-not $Rehearse -and -not $resume) {

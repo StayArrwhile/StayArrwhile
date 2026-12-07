@@ -71,6 +71,25 @@ try {
   Expect (-not ([IO.File]::ReadAllText((Join-Path $copy 'deploy/windows/README.md')).Contains($before))) 'the Windows bundle''s examples'
   Expect ((Set-ReleaseVersion $copy 'v9.9.9' $before).Count -eq 0) 'run again, it changes nothing'
 
+  # --- the GitHub release's text: the link to the full notes first ----------------------
+  Write-Host "The GitHub release's text starts with the link to the full notes, at the tag"
+  $url = 'https://github.com/StayArrwhile/StayArrwhile/blob/v9.9.9/docs/release-notes-9.9.9.md'
+  Expect ((Get-FullNotesUrl 'v9.9.9') -eq $url) 'the full notes'' address: this repo, pinned to the tag'
+  $lead = "**Before you upgrade, read the [full release notes]($url): what changes on its own, and everything else in this release.**"
+  $body = "## Added`n`n- Something new. (#1)`n`n## Fixed`n`n- Something mended. (#2)`n"
+  Expect-Throw { Test-NotesLink $body 'v9.9.9' } "first line is '## Added', with no link[\s\S]*Start it with this line[\s\S]*\[full release notes\]\(https://github\.com/StayArrwhile/StayArrwhile/blob/v9\.9\.9/docs/release-notes-9\.9\.9\.md\)" 'missing: it stops, and gives the line to start with'
+  Expect-Throw { Test-NotesLink ($lead.Replace('9.9.9', '9.9.8') + "`n`n" + $body) 'v9.9.9' } 'links https://github\.com/StayArrwhile/StayArrwhile/blob/v9\.9\.8/docs/release-notes-9\.9\.8\.md, not v9\.9\.9''s' 'a link to another version''s notes (copied from the last release): it stops, naming it'
+  Expect-Throw { Test-NotesLink ($lead.Replace('/blob/v9.9.9/', '/blob/main/') + "`n`n" + $body) 'v9.9.9' } 'links https://github\.com/StayArrwhile/StayArrwhile/blob/main/' 'a link to main''s copy, not the tag''s: it stops'
+  Expect-Throw { Test-NotesLink ($body + "`n" + $lead + "`n") 'v9.9.9' } "first line is '## Added'" 'the link below Added and Fixed: it stops (it comes first)'
+  Expect-Throw { Test-NotesLink '' 'v9.9.9' } 'at the tag\. It is empty\.' 'empty: it stops'
+  Expect-Throw { Test-NotesLink $body 'v9.9.9' 'Commit that on this branch, then run this again.' } 'run this again\.$' 'and ends with the next step where it runs'
+  $script:passed.Clear()
+  Test-NotesLink ($lead + "`n`n" + $body) 'v9.9.9'
+  Expect (@($script:passed | Where-Object { $_ -eq "release/v9.9.9/notes.md starts with the link to the full notes, at the tag ($url)" }).Count -eq 1) 'the link to this version''s full notes at its tag, first: it passes'
+  $script:passed.Clear()
+  Test-NotesLink ([string][char]0xFEFF + "`r`n" + $lead + "`r`n`r`n" + $body.Replace("`n", "`r`n")) 'v9.9.9'
+  Expect ($script:passed.Count -eq 1) 'and with a byte-order mark, a blank line before it and CRLF line ends'
+
   # --- CI's verdicts, from a stand-in for gh ---------------------------------------------
   Write-Host "CI's verdicts"
   $sha = 'a' * 40
