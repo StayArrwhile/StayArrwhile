@@ -134,13 +134,14 @@ function Get-DocsOnlyCiVerdict([string]$sha, $tipRun, [switch]$NoWait) {
     return "CI on $short didn't pass ($($tipRun.conclusion); not passed: $(if ($bad.Count) { $bad -join ', ' } else { 'none' })): $($tipRun.url)"
   }
   $what = "main's tip, $short, is documentation only, so its CI ran no Full"
-  $onMain = @(Gh-Json @('run', 'list', '-R', $script:GhRepo, '--workflow', 'ci.yml', '--event', 'push', '--branch', 'main', '--limit', '100',
-      '--json', 'databaseId,status,conclusion,event,headSha,headBranch,url') | Where-Object { $_ -and $_.headBranch -eq 'main' })
   $before = @((Git-Out rev-list --first-parent "--max-count=$($script:DocsOnlyWalk)" "$sha~1") -split "`n" | Where-Object { $_ })
+  if (-not $before.Count) { return "${what}, and git names no commit before it here to look for the newest Full in (is main fetched?)." }
   foreach ($c in $before) {
+    $listed = @(Get-Runs 'ci.yml' $c 'push' 'main') | Select-Object -First 1
+    # gh failing is never taken for "no run" (which would walk past a Full that failed).
+    if ($LASTEXITCODE -ne 0) { return "${what}, and gh couldn't list CI's runs on $($c.Substring(0,7)) to find the newest Full before it. Check gh auth status and the network, then run this again." }
     # A commit with no push run of its own came in a push with others (a
     # merge queue's group): the classifier below judges what it changed.
-    $listed = @($onMain | Where-Object { $_.headSha -eq $c }) | Select-Object -First 1
     if (-not $listed) { continue }
     $got = Get-FinishedCiRun $listed $c -NoWait:$NoWait
     if ($got.Why) { return "${what}; $($got.Why)" }

@@ -218,6 +218,12 @@ try {
     # The newest Full before it still running: a rehearsal (no waiting) says so.
     $script:ghRuns['ci.yml'] = @((& $onMain 63 $c3), (& $onMain 61 $c1), (& $onMain 60 $c0 'in_progress'))
     Expect ((Get-CiVerdict $c3 -NoWait) -match "still running on $($c0.Substring(0,7))") 'the Full before it still running, without waiting: says so'
+    # gh can't list a commit's runs on the way: it says so, rather than walking past it.
+    $script:ghRuns['ci.yml'] = @((& $onMain 63 $c3), (& $onMain 61 $c1), (& $onMain 60 $c0))
+    $script:ghFail = @("run list*--commit $c1*")
+    $why = Get-CiVerdict $c3
+    Expect ($why -match "gh couldn't list CI's runs on $($c1.Substring(0,7))" -and $why -notmatch 'none of') "gh failing on the way: says so, not that no Full ran ($why)"
+    $script:ghFail = @()
     # No run before it ran Full.
     $script:ghRuns['ci.yml'] = @((& $onMain 63 $c3), (& $onMain 61 $c1))
     Expect ((Get-CiVerdict $c3) -match 'none of the 3 commits before it on main has a CI run that ran Full') 'no Full before it: not green'
