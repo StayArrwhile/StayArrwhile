@@ -97,3 +97,34 @@ describe('Autopilot settings (137 W1-14)', () => {
     expect(server.puts[1]!.vpn.mode).toBe('auto')
   })
 })
+
+describe('Autopilot settings: how many groups are on', () => {
+  // The count ran over eight groups but said "of 7": a fresh install (every
+  // group on but the VPN guard) read "7 of 7 on", as if all were.
+  it('counts every group, out of every group', async () => {
+    const all = (vpn: 'off' | 'auto'): AutopilotSettings => ({
+      ...structuredClone(start),
+      vpn: { ...start.vpn, mode: vpn },
+    })
+    for (const [settings, words] of [
+      [all('auto'), '8 of 8 on'],
+      [all('off'), '7 of 8 on'],
+    ] as const) {
+      server.settings = structuredClone(settings)
+      const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+      const router = createRouter({
+        routeTree: createRootRoute({ component: AutopilotPage }),
+        history: createMemoryHistory({ initialEntries: ['/settings/autopilot'] }),
+      })
+      await router.load()
+      qc.setQueryData(['autopilot', 'settings'], structuredClone(settings))
+      const { unmount } = render(
+        <QueryClientProvider client={qc}>
+          <RouterProvider router={router} />
+        </QueryClientProvider>,
+      )
+      expect(await screen.findByText(words)).toBeTruthy()
+      unmount()
+    }
+  })
+})
