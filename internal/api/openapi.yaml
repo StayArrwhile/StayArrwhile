@@ -7609,7 +7609,10 @@ components:
           required: [signInMethods, requireSignInOnLan, trustProxyHeaders]
           properties:
             signInMethods: { type: string, enum: ["local+media", local, jellyfin, plex] }
-            requireSignInOnLan: { type: boolean }
+            requireSignInOnLan:
+              type: boolean
+              deprecated: true
+              description: "Not used: StayArrwhile never skips sign-in by network, so everyone signs in, on the local network too. Kept so API clients that send it still work."
             trustProxyHeaders: { type: boolean }
             trustedProxies:
               type: array
