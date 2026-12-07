@@ -6,6 +6,8 @@
 
 <p align="center">
   <a href="../../releases"><img alt="The latest release" src="https://img.shields.io/github/v/release/StayArrwhile/StayArrwhile?include_prereleases&label=release&color=e8b04b&labelColor=111815"></a>
+  <a href="https://hub.docker.com/r/stayarrwhile/stayarrwhile"><img alt="Docker image: the newest version on Docker Hub" src="https://img.shields.io/docker/v/stayarrwhile/stayarrwhile?sort=semver&logo=docker&logoColor=white&label=version&color=6fd6c8&labelColor=111815"></a>
+  <a href="https://hub.docker.com/r/stayarrwhile/stayarrwhile"><img alt="Docker Hub pulls: every download of the image, by people and machines alike" src="https://img.shields.io/docker/pulls/stayarrwhile/stayarrwhile?logo=docker&logoColor=white&label=pulls&color=6fd6c8&labelColor=111815"></a>
   <a href="../../actions/workflows/ci.yml"><img alt="Build: the CI workflow on main" src="https://github.com/StayArrwhile/StayArrwhile/actions/workflows/ci.yml/badge.svg?branch=main"></a>
   <a href="LICENSE"><img alt="Licence: GPL-3.0" src="https://img.shields.io/badge/licence-GPL--3.0-6fd6c8?style=flat&labelColor=111815"></a>
   <a href="PRIVACY.md"><img alt="Telemetry: none. Read the privacy promises." src="https://img.shields.io/badge/telemetry-none-6fd6c8?style=flat&labelColor=111815"></a>
