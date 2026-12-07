@@ -170,6 +170,22 @@ jobs:
           fetch-depth: 0 # the Nightly's version is git describe's; a manual run reads its tag's commit
           persist-credentials: false
 
+      # A release's tag goes on a commit main holds (tools/release.ps1 tags
+      # main). The Environment admits any v* tag, so a stray one (an owner's
+      # git push --tags, a tag on a work branch's commit) stops here, before
+      # anything is signed in to, pushed or signed. This runs the tag's own
+      # copy of the file, so it guards against a slip; the repo's tag rules
+      # (only the organisation's owners create a v* tag) against intent. A
+      # manual run or the Nightly is main's commit, which passes.
+      - name: Is this commit on main?
+        run: |
+          git fetch --quiet --no-tags origin +refs/heads/main:refs/remotes/origin/main
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::$GITHUB_REF_NAME is on $GITHUB_SHA, which main doesn't hold: nothing was published. A release's tag goes on a commit of main (tools/release.ps1 tags it there). If this tag was pushed by mistake, an owner can delete it (git push origin :refs/tags/$GITHUB_REF_NAME); then release from main."
+            exit 1
+          fi
+          echo "$GITHUB_SHA is on main."
+
       - name: Sign in to ghcr.io
         env:
           TOKEN: ${{ github.token }}

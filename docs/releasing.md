@@ -45,7 +45,7 @@ The first push creates each repository, which must then be public for anyone (an
 
 ### The `registries` Environment
 
-The Docker Hub secrets live only in an Environment called `registries`, so that only runs on main and on a release's tag can ever read them, whatever a workflow file on another branch says. The two jobs of `images.yml` that publish (Images, and Images (latest)) name it, and `tools/ci/workflow-guards.mjs` fails any other job that reads those secrets. A `v*` tag reaches them too, so only an org admin may create one (the repo's rules, `tools/ci/go-public.mjs`). In the repo's Settings, as it is set up:
+The Docker Hub secrets live only in an Environment called `registries`, so that only runs on main and on a release's tag can ever read them, whatever a workflow file on another branch says. The two jobs of `images.yml` that publish (Images, and Images (latest)) name it, and `tools/ci/workflow-guards.mjs` fails any other job that reads those secrets. A `v*` tag reaches them too, so only an org admin may create one (the repo's rules, `tools/ci/go-public.mjs`), and Images stops before it signs in anywhere unless main holds the tag's commit. In the repo's Settings, as it is set up:
 
 1. **Environments → `registries`**.
 2. **Deployment branches and tags → Selected branches and tags**: the branch rule `main` and the tag rule `v*`. Reviewers and the wait timer are off: a release's tag push must publish without anyone clicking.
