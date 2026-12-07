@@ -47,12 +47,12 @@ Where StayArrwhile has been, and where it's sailing next. Every automation on th
 | 🌊 | **v0.6.0** | Import lists and automation profiles (follow an actor, or "rated 8 and up"), smarter auto-approve, **a native Discord bot** |
 | 🌊 | **v0.6.1** | Collections and finishing franchises |
 | 🌊 | **v0.6.2** | StayArrwhile in your language (English and Hungarian first, then most of Europe), and downloads in it: your language's audio, or its subtitles when there's no dub |
-| 🌊 | **v0.7.0** | "When this happens, do that" rules, and two release tracks: **Stable** every week or two, **Nightly** for the newest, and the OpenSSF Best Practices **silver** badge. **The public beta** |
+| 🌊 | **v0.7.0** | "When this happens, do that" rules, and the OpenSSF Best Practices **silver** badge. **The public beta** |
 
 ### Open waters
 
 | | Version | What's coming aboard |
 |:-:|---|---|
-| 🌊 | **v1.0.0** | The stable release |
+| 🌊 | **v1.0.0** | The stable release, and two release tracks: **Stable** every week or two, **Nightly** for the newest |
 
 <sub>Each release ticks its row here when it's shared. What isn't aboard yet, today, is in the [README](README.md#not-aboard-yet).</sub>
