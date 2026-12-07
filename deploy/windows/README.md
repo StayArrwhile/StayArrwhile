@@ -10,12 +10,12 @@ From the repository folder, in PowerShell:
 powershell -ExecutionPolicy Bypass -File deploy\windows\build-bundle.ps1
 ```
 
-This packs the newest release (for example `v0.4.5`) into `dist\stayarrwhile-v0.4.5-windows-amd64.zip`, about 65 MB. It uses the image `stayarrwhile:v0.4.5` if it's already built. If not, it builds it, but only from a checkout that is exactly on that tag. Nothing is uploaded anywhere.
+This packs the newest release (for example `v0.4.5`) into `dist\stayarrwhile-v0.4.5-windows-amd64.zip`, about 73 MB. It uses the image `stayarrwhile:v0.4.5` if it's already built. If not, it builds it, but only from a checkout that is exactly on that tag. Nothing is uploaded anywhere.
 
 Once the images are published on Docker Hub and ghcr.io, a release passes `-ImageRef` with the published image's exact digest, and two zips are made:
 
-- `stayarrwhile-vX.Y.Z-windows-amd64.zip`, a few hundred KB: the installer without the image. `install.cmd` downloads the image from Docker Hub, or from ghcr.io if Docker Hub doesn't answer, by that exact digest, never by a tag, so Docker checks every byte against it.
-- `stayarrwhile-vX.Y.Z-windows-amd64-offline.zip`, about 65 MB: the same with the image file, for a PC that can't download it. Its checksum is checked as before, and nothing is downloaded.
+- `stayarrwhile-vX.Y.Z-windows-amd64.zip`, about 50 KB: the installer without the image. `install.cmd` downloads the image from Docker Hub, or from ghcr.io if Docker Hub doesn't answer, by that exact digest, never by a tag, so Docker checks every byte against it.
+- `stayarrwhile-vX.Y.Z-windows-amd64-offline.zip`, about 73 MB: the same with the image file, for a PC that can't download it. Its checksum is checked as before, and nothing is downloaded.
 
 ## 2. Copy the zip to the other PC
 
