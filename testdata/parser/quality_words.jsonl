@@ -17,3 +17,27 @@
 {"title": "Northlight.2024.4K-UHD.BluRay.x265-GRP", "kind": "film", "expected": {"quality": "Bluray-2160p"}, "src": "review"}
 {"title": "Northlight (2024) - UHD BluRay x265-GRP", "kind": "film", "expected": {"quality": "Bluray-2160p"}, "src": "review"}
 {"title": "Film.1999.BluRay.x264-UHD.mkv", "kind": "film", "expected": {"quality": "Bluray-720p"}, "src": "a release group called UHD, as a file name"}
+{"title": "Undertow.S02E03.A.Proper.Send.Off.1080p.WEB.h264-OTHER", "kind": "tv", "expected": {"season": 2, "episodes": [3], "quality": "WEBDL-1080p", "version": 1, "repack": false}, "src": "review: a word of an episode's title isn't a proper"}
+{"title": "Undertow.S02E03.The.Proper.Way.720p.HDTV.x264-GRP", "kind": "tv", "expected": {"season": 2, "episodes": [3], "quality": "HDTV-720p", "version": 1}, "src": "invented: an episode's title"}
+{"title": "Undertow.S02E03.Repack.and.Run.1080p.WEB-DL.DDP5.1.H.264-GRP", "kind": "tv", "expected": {"season": 2, "episodes": [3], "version": 1, "repack": false}, "src": "invented: an episode's title word isn't a repack"}
+{"title": "Undertow.S02E03.The.Rerip.Room.1080p.WEB-DL.DDP5.1.H.264-GRP", "kind": "tv", "expected": {"season": 2, "episodes": [3], "version": 1, "repack": false}, "src": "invented: nor a rerip"}
+{"title": "Undertow.S02E03.A.Proper.Send.Off.PROPER.1080p.WEB.h264-OTHER", "kind": "tv", "expected": {"season": 2, "episodes": [3], "version": 2}, "src": "invented: the tag after the episode's title still is"}
+{"title": "Undertow.S02E03.The.Proper.Way.REPACK.720p.HDTV.x264-GRP", "kind": "tv", "expected": {"season": 2, "episodes": [3], "version": 2, "repack": true}, "src": "invented: the tag after the episode's title still is"}
+{"title": "Undertow.S02E03.The.Proper.Way.REPACK2.720p.HDTV.x264-GRP", "kind": "tv", "expected": {"version": 3, "repack": true}, "src": "invented: REPACK2 after the episode's title"}
+{"title": "Undertow.S02E03.Pilot.Proper.720p.HDTV.x264-GRP", "kind": "tv", "expected": {"season": 2, "episodes": [3], "version": 2}, "src": "invented: the word ending the episode's title is where a tag goes, as for a film's title"}
+{"title": "Undertow.S02E03.Proper.720p.HDTV.x264-GRP", "kind": "tv", "expected": {"season": 2, "episodes": [3], "version": 2}, "src": "invented: one word after the numbering is a tag"}
+{"title": "Undertow.S02E03.Keep.It.Real.1080p.WEB.h264-GRP", "kind": "tv", "expected": {"real": 0}, "src": "invented: Real in an episode's title isn't REAL"}
+{"title": "Undertow.S02E03.Keep.It.Real.REAL.1080p.WEB.h264-GRP", "kind": "tv", "expected": {"real": 1}, "src": "invented: REAL after the episode's title still is"}
+{"title": "Undertow - S02E03 - A Proper Send Off [WEBDL-1080p].mkv", "kind": "tv", "expected": {"season": 2, "episodes": [3], "quality": "WEBDL-1080p", "version": 1}, "src": "invented: a library file named by its episode's title"}
+{"title": "Undertow - S02E03 - A Proper Send Off [WEBDL-1080p Proper].mkv", "kind": "tv", "expected": {"season": 2, "episodes": [3], "quality": "WEBDL-1080p", "version": 2}, "src": "invented: a proper as the app names one"}
+{"title": "The.Evening.Tide.2026.11.19.The.Proper.Way.720p.HDTV.x264-FGT", "kind": "tv", "expected": {"airDate": "2026-11-19", "version": 1}, "src": "invented: a daily episode's title"}
+{"title": "Proper.Manors.S01E01.720p.WEB-DL.DD5.1.H.264-GRP", "kind": "tv", "expected": {"title": "Proper Manors", "season": 1, "episodes": [1], "version": 1}, "src": "invented: a word of the series' title isn't a proper"}
+{"title": "Repack.Island.S01E01.720p.WEB-DL.DD5.1.H.264-GRP", "kind": "tv", "expected": {"title": "Repack Island", "version": 1, "repack": false}, "src": "invented: nor a repack"}
+{"title": "Proper.Manors.S01E01.PROPER.720p.WEB-DL.DD5.1.H.264-GRP", "kind": "tv", "expected": {"title": "Proper Manors", "version": 2}, "src": "invented: the tag after the numbering still is"}
+{"title": "Proper.Manors.S01.720p.WEB-DL.DD5.1.H.264-GRP", "kind": "tv", "expected": {"title": "Proper Manors", "season": 1, "fullSeason": true, "version": 1}, "src": "invented: a season pack of the series"}
+{"title": "The.Proper.Film.2024.1080p.WEB-DL.H.264-GRP.mkv", "kind": "film", "expected": {"title": "The Proper Film", "year": 2024, "quality": "WEBDL-1080p", "version": 1}, "src": "invented: the film's file, named as its release"}
+{"title": "The Proper Film (2024) [WEBDL-1080p].mkv", "kind": "film", "expected": {"title": "The Proper Film", "year": 2024, "quality": "WEBDL-1080p", "version": 1}, "src": "invented: a library file named by the film's title"}
+{"title": "The Proper Film (2024) [WEBDL-1080p Proper].mkv", "kind": "film", "expected": {"title": "The Proper Film", "year": 2024, "version": 2}, "src": "invented: a proper as the app names one"}
+{"title": "The.Rerip.Years.2019.1080p.BluRay.x264-GRP", "kind": "film", "expected": {"title": "The Rerip Years", "year": 2019, "version": 1, "repack": false}, "src": "invented: a film's title word isn't a rerip"}
+{"title": "The.Rerip.Years.2019.RERIP.1080p.BluRay.x264-GRP", "kind": "film", "expected": {"title": "The Rerip Years", "year": 2019, "version": 2, "repack": true}, "src": "invented: the tag after the title still is"}
+{"title": "The.Proper.Film.2024.v2.1080p.BluRay.x264-GRP", "kind": "film", "expected": {"title": "The Proper Film", "year": 2024, "version": 2}, "src": "invented: v2 after a title holding Proper is version 2, not 3"}

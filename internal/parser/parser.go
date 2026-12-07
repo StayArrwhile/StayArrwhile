@@ -235,12 +235,14 @@ func parse(title string, tryTV, tryFilm bool) (r Release, matched bool) {
 			}
 			if matched {
 				// The episode title is masked, as a film's is, so its words
-				// aren't read as languages or a sample (audit R1-5).
+				// aren't read as languages or a sample (audit R1-5), nor
+				// the titles' words as a revision (revision.go).
 				masked := maskEpisodeTitle(r.releaseTokens)
 				r.Languages = ParseEpisodeLanguages(masked)
 				if masked != r.releaseTokens && r.Flags.Sample {
 					r.Flags.Sample = sampleRe.is(strings.Replace(title, r.releaseTokens, masked, 1))
 				}
+				r.Quality.Revision = episodeRevision(title, r)
 			} else {
 				r.Languages = ParseEpisodeLanguages(title)
 			}
@@ -249,11 +251,7 @@ func parse(title string, tryTV, tryFilm bool) (r Release, matched bool) {
 			// aren't read as tags, then the group is masked ("RlsGrp").
 			simple := simpleReleaseTitle.replace(title, "")
 			masked := maskTitle(simple, r.Title)
-			head := "" // the title without its last word
-			if i := strings.LastIndex(r.Title, " "); i > 0 {
-				head = r.Title[:i]
-			}
-			if masked != simple && r.Year > 0 && (properRe.is(head) || repackRe.is(head) || realRe.is(head)) {
+			if masked != simple && r.Year > 0 && revisionWord(titleHead(r.Title)) {
 				// StayArrwhile's own: a word of the title ("The Proper
 				// Film", "REAL STEEL") isn't a proper or a REAL. Only a
 				// title the year ends is trusted for this, and not its last
