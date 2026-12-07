@@ -42,6 +42,9 @@ func downloadStates(t *testing.T, w *filmWorld) string {
 		_ = rows.Scan(&title, &status)
 		out += title + "=" + status + "; "
 	}
+	if err := rows.Err(); err != nil {
+		t.Fatal(err)
+	}
 	return out
 }
 
