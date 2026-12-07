@@ -1,0 +1,25 @@
+# StayArrwhile v0.4.5: the release's assets, for the GitHub release
+# Tag v0.4.5 (commit 71ebe73), title "StayArrwhile v0.4.5 - [Alpha]",
+# notes from release/v0.4.5/notes.md.
+#
+# Every path is in the dev checkout's dist folder. All but SHA256SUMS and its
+# signature are listed in SHA256SUMS; `sha256sum -c` passed on all seven on
+# 7 Dec 2026, the signature verified with cosign.pub, and the file ends in a
+# Unix line ending (no CR anywhere).
+#
+# sha256                                                            bytes     file
+1c09767f2ced02ac5439240ab5af58949c53b8642a2051ac5846e781b706a19a     46129  dist\stayarrwhile-v0.4.5-windows-amd64.zip
+1fe4ea07543561174e53abc29881777c9926ff1bc2068db979919d721f0bad52  73342013  dist\stayarrwhile-v0.4.5-windows-amd64-offline.zip
+5a6384d82e4dc0a6bcd8dd971e8075b2c13ae178d9d363474b2a160ca33a4eea       772  dist\stayarrwhile-v0.4.5-windows-amd64-SHA256SUMS.txt
+6bfd64bc69721758721e0f6346a32b92dbb7d33ce7fbfc1fd3ab2c388f1a3f89       383  dist\stayarrwhile-v0.4.5-windows-amd64-SHA256SUMS.txt.sigstore.json
+2279f53ecffbbb2bb478731e496fda6d7a86b62542cbcd3d7035efbb09388680      5566  dist\stayarrwhile-v0.4.5-security.md
+b2f690f65e18a46379498048bf80153ad6334ecad2196dbf8cce06ed34b62ea2     11519  dist\stayarrwhile-v0.4.5-security.json
+1a1a2170ee44ae724c59a6c9909518208cd1c0c33ad7f3a82de5f10a03f8ac0e    790003  dist\stayarrwhile-v0.4.5-windows-amd64-sbom-image.cdx.json
+3b22920de6cdebbe41a25e995af7dc20f7d96ca9aa8c496e13bf02b3a5e016bc     20336  dist\stayarrwhile-v0.4.5-windows-amd64-sbom-binary.cdx.json
+f738d88f0d263e300f84f0e9ac04d81dbf361b7d1869c669771eb1ef9fd34373       214  dist\stayarrwhile-v0.4.5-windows-amd64-image-digest.txt
+#
+# The image: stayarrwhile/stayarrwhile on Docker Hub and ghcr.io, tagged v0.4.5,
+# 0.4.5, 0.4 and latest (linux/amd64 and linux/arm64, signed keyless), digest
+# sha256:03458cc89d63c3d11b8354272b7b8a706fb6e1a0d0c43d2e25a27d2785791e7b.
+# The zip downloads it by that digest; the offline zip carries its amd64 image
+# as stayarrwhile:v0.4.5.

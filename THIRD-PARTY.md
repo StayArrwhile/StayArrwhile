@@ -1,6 +1,6 @@
 # Credits and licences
 
-StayArrwhile stands on a lot of other people's work. This page lists what each release ships and under which licence, built from the release's SBOMs (software bills of materials), which are attached to every release. It describes **v0.4.4**. It's a careful reading, not legal advice; if something here is wrong or missing, please open an issue.
+StayArrwhile stands on a lot of other people's work. This page lists what each release ships and under which licence, built from the release's SBOMs (software bills of materials), which are attached to every release. It describes **v0.4.5**. It's a careful reading, not legal advice; if something here is wrong or missing, please open an issue.
 
 - [StayArrwhile itself](#stayarrwhile-itself)
 - [The image: Alpine Linux packages](#the-image-alpine-linux-packages), with ffmpeg
@@ -153,7 +153,7 @@ Packages marked **(copyleft)** are under the GPL or LGPL; their source is also a
 | x264-libs | 0.164.3108-r1 | GPL-2.0-or-later **(copyleft)** |
 | x265-libs | 4.1-r0 | GPL-2.0-or-later **(copyleft)** |
 | xvidcore | 1.3.7-r2 | GPL-2.0-or-later **(copyleft)** |
-| xz-libs | 5.8.4-r0 | 0BSD GPL-2.0-or-later LGPL-2.1-or-later AND Public-Domain **(copyleft)** |
+| xz-libs | 5.8.5-r0 | 0BSD GPL-2.0-or-later LGPL-2.1-or-later AND Public-Domain **(copyleft)** |
 | zimg | 3.0.6-r0 | WTFPL |
 | zix-libs | 0.8.0-r0 | ISC |
 | zlib | 1.4-r0 | Zlib |
@@ -198,7 +198,7 @@ StayArrwhile is one Go program. These are compiled into it. Their licence texts 
 | modernc.org/libc | v1.80.2 | BSD-3-Clause |
 | modernc.org/mathutil | v1.7.1 | BSD-3-Clause |
 | modernc.org/memory | v1.12.1 | BSD-3-Clause |
-| modernc.org/sqlite | v1.63.0 | BSD-3-Clause |
+| modernc.org/sqlite | v1.64.0 | BSD-3-Clause |
 | Go standard library | go1.26.11 | BSD-3-Clause |
 
 `modernc.org/sqlite` is SQLite (public domain) translated to Go; `modernc.org/libc` includes parts of musl (MIT) and Go; their third-party notices are in the licence texts.
@@ -209,7 +209,7 @@ The interface is built in, served by the program itself. It is built from these 
 
 **0BSD** (1): tslib 2.9.1
 
-**MIT** (96): @floating-ui/core 1.8.0, @floating-ui/dom 1.8.0, @floating-ui/react-dom 2.1.9, @floating-ui/utils 0.2.12, @radix-ui/number 1.1.3, @radix-ui/primitive 1.2.0, @radix-ui/react-accessible-icon 1.2.0, @radix-ui/react-accordion 1.3.1, @radix-ui/react-alert-dialog 1.2.1, @radix-ui/react-arrow 1.1.17, @radix-ui/react-aspect-ratio 1.2.0, @radix-ui/react-avatar 1.3.1, @radix-ui/react-checkbox 1.4.1, @radix-ui/react-collapsible 1.2.1, @radix-ui/react-collection 1.2.0, @radix-ui/react-compose-refs 1.1.5, @radix-ui/react-context 1.3.0, @radix-ui/react-context-menu 2.4.1, @radix-ui/react-dialog 1.3.1, @radix-ui/react-direction 1.2.0, @radix-ui/react-dismissable-layer 1.2.1, @radix-ui/react-dropdown-menu 2.2.1, @radix-ui/react-focus-guards 1.2.0, @radix-ui/react-focus-scope 1.3.1, @radix-ui/react-form 0.3.0, @radix-ui/react-hover-card 1.2.1, @radix-ui/react-id 1.1.4, @radix-ui/react-label 2.1.17, @radix-ui/react-menu 2.2.1, @radix-ui/react-menubar 1.2.1, @radix-ui/react-navigation-menu 1.4.1, @radix-ui/react-one-time-password-field 0.2.1, @radix-ui/react-password-toggle-field 0.2.1, @radix-ui/react-popover 1.3.1, @radix-ui/react-popper 1.4.0, @radix-ui/react-portal 1.2.0, @radix-ui/react-presence 1.1.11, @radix-ui/react-primitive 2.2.0, @radix-ui/react-progress 1.2.1, @radix-ui/react-radio-group 1.5.1, @radix-ui/react-roving-focus 1.2.1, @radix-ui/react-scroll-area 1.4.0, @radix-ui/react-select 2.4.1, @radix-ui/react-separator 1.2.0, @radix-ui/react-slider 1.6.1, @radix-ui/react-slot 1.5.0, @radix-ui/react-switch 1.4.1, @radix-ui/react-tabs 1.2.1, @radix-ui/react-toast 1.3.1, @radix-ui/react-toggle 1.2.1, @radix-ui/react-toggle-group 1.2.1, @radix-ui/react-toolbar 1.2.1, @radix-ui/react-tooltip 1.4.1, @radix-ui/react-use-callback-ref 1.1.5, @radix-ui/react-use-controllable-state 1.3.0, @radix-ui/react-use-effect-event 0.0.5, @radix-ui/react-use-escape-keydown 1.1.6, @radix-ui/react-use-is-hydrated 0.1.3, @radix-ui/react-use-layout-effect 1.1.4, @radix-ui/react-use-previous 1.1.4, @radix-ui/react-use-rect 1.1.4, @radix-ui/react-use-size 1.1.5, @radix-ui/react-visually-hidden 1.2.13, @radix-ui/rect 1.1.3, @tanstack/history 1.162.5, @tanstack/query-core 5.108.4, @tanstack/react-query 5.108.4, @tanstack/react-router 1.170.46, @tanstack/react-store 0.11.2, @tanstack/react-virtual 3.14.30, @tanstack/router-core 1.171.39, @tanstack/store 0.11.2, @tanstack/virtual-core 3.19.15, aria-hidden 1.2.6, cmdk 1.1.1, cookie-es 3.1.1, detect-node-es 1.1.0, framer-motion 14.14.0, get-nonce 1.0.1, motion 14.14.0, motion-dom 14.14.0, motion-utils 14.7.0, openapi-fetch 0.17.0, openapi-typescript-helpers 0.1.0, radix-ui 1.8.1, react 19.3.1, react-dom 19.3.1, react-remove-scroll 2.7.2, react-remove-scroll-bar 2.3.8, react-style-singleton 2.2.3, scheduler 0.28.0, seroval 1.8.2, seroval-plugins 1.8.0, use-callback-ref 1.3.3, use-sidecar 1.1.3, use-sync-external-store 1.7.0
+**MIT** (96): @floating-ui/core 1.8.0, @floating-ui/dom 1.8.0, @floating-ui/react-dom 2.1.9, @floating-ui/utils 0.2.12, @radix-ui/number 1.1.3, @radix-ui/primitive 1.2.0, @radix-ui/react-accessible-icon 1.2.0, @radix-ui/react-accordion 1.3.1, @radix-ui/react-alert-dialog 1.2.1, @radix-ui/react-arrow 1.1.17, @radix-ui/react-aspect-ratio 1.2.0, @radix-ui/react-avatar 1.3.1, @radix-ui/react-checkbox 1.4.1, @radix-ui/react-collapsible 1.2.1, @radix-ui/react-collection 1.2.0, @radix-ui/react-compose-refs 1.1.5, @radix-ui/react-context 1.3.0, @radix-ui/react-context-menu 2.4.1, @radix-ui/react-dialog 1.3.1, @radix-ui/react-direction 1.2.0, @radix-ui/react-dismissable-layer 1.2.1, @radix-ui/react-dropdown-menu 2.2.1, @radix-ui/react-focus-guards 1.2.0, @radix-ui/react-focus-scope 1.3.1, @radix-ui/react-form 0.3.0, @radix-ui/react-hover-card 1.2.1, @radix-ui/react-id 1.1.4, @radix-ui/react-label 2.1.17, @radix-ui/react-menu 2.2.1, @radix-ui/react-menubar 1.2.1, @radix-ui/react-navigation-menu 1.4.1, @radix-ui/react-one-time-password-field 0.2.1, @radix-ui/react-password-toggle-field 0.2.1, @radix-ui/react-popover 1.3.1, @radix-ui/react-popper 1.4.0, @radix-ui/react-portal 1.2.0, @radix-ui/react-presence 1.1.11, @radix-ui/react-primitive 2.2.0, @radix-ui/react-progress 1.2.1, @radix-ui/react-radio-group 1.5.1, @radix-ui/react-roving-focus 1.2.1, @radix-ui/react-scroll-area 1.4.0, @radix-ui/react-select 2.4.1, @radix-ui/react-separator 1.2.0, @radix-ui/react-slider 1.6.1, @radix-ui/react-slot 1.5.0, @radix-ui/react-switch 1.4.1, @radix-ui/react-tabs 1.2.1, @radix-ui/react-toast 1.3.1, @radix-ui/react-toggle 1.2.1, @radix-ui/react-toggle-group 1.2.1, @radix-ui/react-toolbar 1.2.1, @radix-ui/react-tooltip 1.4.1, @radix-ui/react-use-callback-ref 1.1.5, @radix-ui/react-use-controllable-state 1.3.0, @radix-ui/react-use-effect-event 0.0.5, @radix-ui/react-use-escape-keydown 1.1.6, @radix-ui/react-use-is-hydrated 0.1.3, @radix-ui/react-use-layout-effect 1.1.4, @radix-ui/react-use-previous 1.1.4, @radix-ui/react-use-rect 1.1.4, @radix-ui/react-use-size 1.1.5, @radix-ui/react-visually-hidden 1.2.13, @radix-ui/rect 1.1.3, @tanstack/history 1.162.5, @tanstack/query-core 5.108.4, @tanstack/react-query 5.108.4, @tanstack/react-router 1.170.46, @tanstack/react-store 0.11.2, @tanstack/react-virtual 3.14.32, @tanstack/router-core 1.171.39, @tanstack/store 0.11.2, @tanstack/virtual-core 3.19.17, aria-hidden 1.2.6, cmdk 1.1.1, cookie-es 3.1.1, detect-node-es 1.1.0, framer-motion 14.14.0, get-nonce 1.0.1, motion 14.14.0, motion-dom 14.14.0, motion-utils 14.7.0, openapi-fetch 0.17.0, openapi-typescript-helpers 0.1.0, radix-ui 1.8.1, react 19.3.1, react-dom 19.3.1, react-remove-scroll 2.7.2, react-remove-scroll-bar 2.3.8, react-style-singleton 2.2.3, scheduler 0.28.0, seroval 1.8.2, seroval-plugins 1.8.0, use-callback-ref 1.3.3, use-sidecar 1.1.3, use-sync-external-store 1.7.0
 
 **Unlicense** (1): isbot 5.2.3
 
@@ -766,7 +766,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 </details>
 
-<details><summary>BSD-3-Clause: modernc.org/sqlite v1.63.0</summary>
+<details><summary>BSD-3-Clause: modernc.org/sqlite v1.64.0</summary>
 
 ```text
 Copyright (c) 2017 The Sqlite Authors. All rights reserved.
@@ -866,7 +866,7 @@ SOFTWARE.
 
 <details><summary>MIT: @tanstack/history 1.162.5, @tanstack/query-core 5.108.4, @tanstack/react-query 5.108.4 and 4 more</summary>
 
-Used by: @tanstack/history 1.162.5, @tanstack/query-core 5.108.4, @tanstack/react-query 5.108.4, @tanstack/react-router 1.170.46, @tanstack/react-virtual 3.14.30, @tanstack/router-core 1.171.39, @tanstack/virtual-core 3.19.15
+Used by: @tanstack/history 1.162.5, @tanstack/query-core 5.108.4, @tanstack/react-query 5.108.4, @tanstack/react-router 1.170.46, @tanstack/react-virtual 3.14.32, @tanstack/router-core 1.171.39, @tanstack/virtual-core 3.19.17
 
 ```text
 MIT License
@@ -1579,7 +1579,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 </details>
 
-<details><summary>MIT: modernc.org/sqlite v1.63.0 (LICENSE-SQLITE_VEC)</summary>
+<details><summary>MIT: modernc.org/sqlite v1.64.0 (LICENSE-SQLITE_VEC)</summary>
 
 ```text
 MIT License
@@ -1761,7 +1761,7 @@ limitations under the License.
 
 </details>
 
-<details><summary>MIT and Apache-2.0: modernc.org/sqlite v1.63.0 (LICENSE-3RD-PARTY.md)</summary>
+<details><summary>MIT and Apache-2.0: modernc.org/sqlite v1.64.0 (LICENSE-3RD-PARTY.md)</summary>
 
 ```text
 # Third-Party Licenses
@@ -3475,7 +3475,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
 </details>
 
-<details><summary>Public domain (SQLite): modernc.org/sqlite v1.63.0 (LICENSE-SQLITE)</summary>
+<details><summary>Public domain (SQLite): modernc.org/sqlite v1.64.0 (LICENSE-SQLITE)</summary>
 
 ```text
 SQLite Is Public Domain
