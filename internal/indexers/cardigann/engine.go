@@ -1172,7 +1172,7 @@ func (e *Engine) Download(ctx context.Context, link string) (data []byte, name, 
 func (e *Engine) fetchFile(ctx context.Context, link string) ([]byte, string, string, error) {
 	c := *e.http
 	var magnet string
-	c.CheckRedirect = func(req *http.Request, via []*http.Request) error {
+	c.CheckRedirect = httpx.KeepSecretsHome(func(req *http.Request, via []*http.Request) error {
 		if strings.HasPrefix(strings.ToLower(req.URL.String()), "magnet:") {
 			magnet = req.URL.String()
 			return http.ErrUseLastResponse
@@ -1181,7 +1181,7 @@ func (e *Engine) fetchFile(ctx context.Context, link string) ([]byte, string, st
 			return errors.New("too many redirects")
 		}
 		return nil
-	}
+	})
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, link, nil)
 	if err != nil {
 		return nil, "", "", err

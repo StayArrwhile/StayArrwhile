@@ -343,7 +343,7 @@ func (s *Service) fetchFile(ctx context.Context, r dbgen.Indexer, link string) (
 	}
 	c := s.client(r.Flaresolverr != 0)
 	var magnet string
-	c.CheckRedirect = func(req *http.Request, via []*http.Request) error {
+	c.CheckRedirect = httpx.KeepSecretsHome(func(req *http.Request, via []*http.Request) error {
 		if strings.HasPrefix(strings.ToLower(req.URL.String()), "magnet:") {
 			magnet = req.URL.String()
 			return http.ErrUseLastResponse
@@ -352,7 +352,7 @@ func (s *Service) fetchFile(ctx context.Context, r dbgen.Indexer, link string) (
 			return errors.New("too many redirects")
 		}
 		return nil
-	}
+	})
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, link, nil)
 	if err != nil {
 		return nil, "", "", err

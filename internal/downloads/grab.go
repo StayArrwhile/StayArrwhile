@@ -347,12 +347,12 @@ func (s *Service) fetchRelease(ctx context.Context, link string) (data []byte, n
 		return nil, "", "", errors.New("the release has no download link")
 	}
 	hc := *s.HTTP
-	hc.CheckRedirect = func(req *http.Request, via []*http.Request) error {
+	hc.CheckRedirect = httpx.KeepSecretsHome(func(req *http.Request, via []*http.Request) error {
 		if len(via) > 5 {
 			return errors.New("too many redirects")
 		}
 		return nil
-	}
+	})
 	tr := hc.Transport
 	hc.Transport = roundTripFunc(func(req *http.Request) (*http.Response, error) {
 		resp, err := tr.RoundTrip(req)

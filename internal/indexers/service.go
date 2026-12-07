@@ -631,7 +631,7 @@ func (s *Service) client(fs bool) *http.Client {
 		// challenge: the indexer's budget (withBudget) limits it instead.
 		timeout = flareCap
 	}
-	return &http.Client{Timeout: timeout, Transport: s.FlareSolverr.Transport(base, fs)}
+	return &http.Client{Timeout: timeout, Transport: s.FlareSolverr.Transport(base, fs), CheckRedirect: httpx.KeepSecretsHome(nil)}
 }
 
 // searcher is what a search needs from an indexer of any kind.
