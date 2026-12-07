@@ -3,13 +3,13 @@
 // whichever PowerShell is here: Windows PowerShell on the build PC, pwsh on
 // GitHub's Linux runners. Skipped where there is none (the CI image).
 import assert from 'node:assert/strict'
-import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
+import { findShell, runPs } from './pwsh.mjs'
 
-const shell = ['pwsh', 'powershell'].find((s) => spawnSync(s, ['-NoProfile', '-Command', '$PSVersionTable.PSVersion.Major'], { encoding: 'utf8' }).status === 0)
+const shell = findShell()
 const script = (name) => fileURLToPath(new URL(`../../deploy/windows/${name}`, import.meta.url))
-const run = (name) => spawnSync(shell, ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', script(name)], { encoding: 'utf8' })
+const run = (name) => runPs(shell, ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', script(name)])
 
 test("where the installer gets the image: the file, this PC, Docker Hub, ghcr.io (image-source.test.ps1)", { skip: !shell && 'no PowerShell here' }, () => {
   const r = run('image-source.test.ps1')
