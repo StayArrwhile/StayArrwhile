@@ -263,14 +263,13 @@ func refusedWords(rs acquire.RealSize) string {
 }
 
 // refuseSize removes a download its profile refuses at its real size,
-// blocklists the release and searches again.
+// blocklists the release and searches again. One its client didn't remove
+// is still owed a removal, and a card says so (unremoved.go).
 func (s *Service) refuseSize(ctx context.Context, d dbgen.Download, title, size, why string, byHand bool) error {
 	reason := "Refused at its real size, " + size + ": " + why
-	words := "Removed with its data, blocklisted and searched again. It is " + size + ", and " + why
 	detail := d.Title
 	if byHand {
 		reason = "Refused at its real size by you, " + size
-		words = "Removed by you from Needs you, blocklisted and searched again. It is " + size
 		detail += " · by you"
 	}
 	done, err := s.Downloads.Refuse(ctx, d, reason)
@@ -281,6 +280,10 @@ func (s *Service) refuseSize(ctx context.Context, d dbgen.Download, title, size,
 		}
 		return nil // it finished or was removed meanwhile
 	}
+	words := removedWords(byHand, err) + ". It is " + size
+	if !byHand {
+		words += ", and " + why
+	}
 	e := Entry{Area: AreaSize, ItemKind: d.ItemKind, ItemID: d.ItemID, DownloadID: idp(d.ID), Title: title,
 		Action: ActRefused, Reason: words + ".", Detail: detail}
 	if err != nil {
@@ -288,6 +291,9 @@ func (s *Service) refuseSize(ctx context.Context, d dbgen.Download, title, size,
 	}
 	s.note(ctx, e)
 	s.drop(ctx, sizeKey(d.ID))
+	if err != nil {
+		s.unremoved(ctx, AreaSize, d, title, err)
+	}
 	return nil
 }
 
@@ -422,14 +428,15 @@ func (s *Service) keepSize(ctx context.Context, d dbgen.Download) error {
 }
 
 // tidySize closes the size cards whose download has left the queue another
-// way (it finished, or a person removed it).
+// way (it finished, or a person removed it). A card about a removal still
+// owed goes once that is done (tidyUnremoved).
 func (s *Service) tidySize(ctx context.Context) {
 	cs, err := s.DB.Q.ListAutopilotCards(ctx)
 	if err != nil {
 		return
 	}
 	for _, c := range cs {
-		if c.Area != AreaSize || c.DownloadID == nil {
+		if c.Area != AreaSize || c.DownloadID == nil || strings.HasPrefix(c.CardKey, unremovedPrefix) {
 			continue
 		}
 		d, err := s.DB.Q.GetDownload(ctx, *c.DownloadID)

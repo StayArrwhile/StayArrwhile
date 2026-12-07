@@ -221,8 +221,10 @@ func TestTheFitCardOnlyTells(t *testing.T) {
 	w.h.app.Autopilot.LookAtFits(ctx)
 	var cards cardList
 	expect(t, w.c.do("GET", "/api/v1/autopilot/cards", nil, &cards), http.StatusOK)
+	// The link is drawn only for an open choice (AutopilotCard.tsx).
 	if len(cards.Cards) != 1 || cards.Cards[0].Area != "fit" || cards.Cards[0].Title != "Northlight (2024)'s file doesn't fit its profile" ||
-		cards.Cards[0].Href != "/films?fit=misfit" || len(cards.Cards[0].Choices) != 1 || cards.Cards[0].Choices[0].Action != "later" {
+		cards.Cards[0].Href != "/films?fit=misfit" || len(cards.Cards[0].Choices) != 2 || cards.Cards[0].Choices[0].Action != "open" ||
+		cards.Cards[0].Choices[1].Action != "later" {
 		t.Fatalf("cards = %+v", cards.Cards)
 	}
 	if got := w.qbit.Added(); len(got) != 1 {

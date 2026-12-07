@@ -820,7 +820,8 @@ SELECT id, client_id, download_id, protocol, item_kind, item_id, item_ids_json, 
 `
 
 // Imported downloads to remove from their client once seeding stops
-// ("Remove after import", field notes item 14).
+// ("Remove after import", field notes item 14), and failed ones their
+// client didn't remove when they were refused or rescued (owed.go).
 func (q *Queries) ListCleanupDownloads(ctx context.Context) ([]Download, error) {
 	rows, err := q.db.QueryContext(ctx, listCleanupDownloads)
 	if err != nil {

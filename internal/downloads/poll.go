@@ -237,7 +237,9 @@ func (s *Service) Poll(ctx context.Context) (int, error) {
 	s.mu.Lock()
 	s.speed = total
 	s.mu.Unlock()
-	if s.AfterPoll != nil && len(seen) > 0 {
+	// With nothing in the queue too: a removal still owed may have landed
+	// (owed.go), and the card about it goes.
+	if s.AfterPoll != nil && (len(seen) > 0 || len(waiting) > 0) {
 		s.AfterPoll(ctx, seen)
 	}
 	if len(rows) == 0 {
@@ -429,7 +431,10 @@ func (s *Service) failFrom(ctx context.Context, d dbgen.Download, from, reason s
 // reason, if its status is still the one read (d.Status), then removed from
 // its client with its data, the release is blocklisted and a new search is
 // queued. History says it was rescued. false means the download had changed
-// meanwhile (finished, removed by a person) and nothing was done.
+// meanwhile (finished, removed by a person) and nothing was done. true with
+// an error: it was failed, blocklisted and searched again, but its client
+// didn't remove it; the removal is owed, and each poll tries it again
+// until the client no longer has it (owed.go).
 func (s *Service) Rescue(ctx context.Context, d dbgen.Download, reason string) (bool, error) {
 	return s.removeBlocked(ctx, d, reason, map[string]any{"rescue": true})
 }
@@ -443,8 +448,9 @@ func (s *Service) Rescue(ctx context.Context, d dbgen.Download, reason string) (
 // changes it in between (a download the size check has just paused goes
 // from downloading to paused at the next poll; failing from the status read
 // before, "Remove and search again" did nothing). false with no error means
-// it left the queue meanwhile (finished, removed by a person); an error
-// that it is still in the queue and wasn't removed.
+// it left the queue meanwhile (finished, removed by a person); false with an
+// error that it is still in the queue and wasn't removed. true with an
+// error, as for Rescue: failed, but the removal from its client is owed.
 func (s *Service) Refuse(ctx context.Context, d dbgen.Download, reason string) (bool, error) {
 	for try := 0; try < 3; try++ {
 		cur, err := s.DB.Q.GetDownload(ctx, d.ID)
@@ -466,7 +472,10 @@ func (s *Service) Refuse(ctx context.Context, d dbgen.Download, reason string) (
 var ErrKeptChanging = errors.New("it kept changing in the download client while it was being removed; try again")
 
 // removeBlocked is Rescue and Refuse: fail, blocklist on every indexer,
-// search again, then remove from the client with the data.
+// search again, then remove from the client with the data. A removal the
+// client doesn't make is owed (oweRemoval): the row is failed by then, so
+// nothing else would look at it again, and the download it stopped would
+// go on downloading in the client.
 func (s *Service) removeBlocked(ctx context.Context, d dbgen.Download, reason string, extra map[string]any) (bool, error) {
 	if d.Status != "queued" && d.Status != "downloading" && d.Status != "paused" {
 		return false, nil
@@ -476,10 +485,12 @@ func (s *Service) removeBlocked(ctx context.Context, d dbgen.Download, reason st
 	}
 	cfg, err := s.DB.Q.GetDownloadClient(ctx, d.ClientID)
 	if err != nil {
-		return true, fmt.Errorf("find the download's client: %w", err)
+		s.oweRemoval(ctx, d, "its download client", err)
+		return true, fmt.Errorf("its download client couldn't be read: %w", err)
 	}
 	if err := s.client(ctx, cfg).Remove(ctx, d.DownloadID, true); err != nil {
-		s.Log.Warn("remove a rescued download from the client", "download_id", d.ID, "client", cfg.Name, "err", err)
+		s.Log.Warn("remove a rescued download from the client; each poll tries again", "download_id", d.ID, "client", cfg.Name, "err", err)
+		s.oweRemoval(ctx, d, cfg.Name, err)
 		return true, fmt.Errorf("%s didn't remove it: %w", cfg.Name, err)
 	}
 	return true, nil

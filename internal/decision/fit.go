@@ -33,6 +33,12 @@ type FileFacts struct {
 	// judged it, or the file's own name states it), so the quality and size
 	// rules apply to it.
 	QualityStated bool
+	// Release: these are a release's facts, judged as the engine judges a
+	// release (the size check judging a download at its real size): with no
+	// runtime known for the title, its size limit is the one the grab used,
+	// over the runtimes the title likely has, where a file in place isn't
+	// held to one.
+	Release bool
 }
 
 // Misfit is one way a file breaks its profile, in plain words.
@@ -109,36 +115,61 @@ func CheckFit(ctx *Context, item Item, f FileFacts) []Misfit {
 	return ms
 }
 
-// CheckFitScore is CheckFit, with the file's score as a grab scores it (at
-// its real size): the library keeps both from the one look.
+// CheckFitScore is CheckFit, with the file's score as the verdict takes it:
+// at the kindest size within FitMargin of its own, so the score agrees
+// with the verdict. Scored at its exact size, a file just past a size
+// format's bound was kept as fitting while its score missed the cutoff,
+// and the release it came from was grabbed again as an upgrade over it.
+// The library keeps both from the one look.
 func CheckFitScore(ctx *Context, item Item, f FileFacts) ([]Misfit, int) {
 	in := fileInput(item, f)
-	matched, score := ScoreFormats(ctx.Formats, ctx.Profile, in)
-	exact := score
+	matched, score, used := FitScore(ctx, in)
 	var out []Misfit
 	if f.QualityStated || saysQuality(in.Parsed.Quality) {
 		if m, ok := qualityMisfit(ctx.Profile, in.Quality); ok {
 			out = append(out, m)
 		}
-		if _, maxB, ok := SizeLimits(ctx, item, in.Quality.ID); ok && maxB > 0 && f.Size > 0 && float64(f.Size) > maxB*(1+FitMargin) {
+		if maxB, on, ok := fitMaxSize(ctx, item, in.Quality.ID, f.Release); ok && maxB > 0 && f.Size > 0 && float64(f.Size) > maxB*(1+FitMargin) {
 			out = append(out, Misfit{Code: CodeSizeTooLarge, Text: fmt.Sprintf("%s, over the %s limit for %s on %s",
-				ShownBytes(f.Size), ShownBytes(int64(maxB)), in.Quality.Name, sizeSubject(item))})
+				ShownBytes(f.Size), ShownBytes(int64(maxB)), in.Quality.Name, on)})
 		}
 	}
-	// The score at the kindest size within the margin: a size condition
-	// counts only when it holds whichever way the size was rounded.
+	return append(out, scoreMisfits(ctx, used, matched, score, f.Size)...), score
+}
+
+// FitScore scores a file's formats (in, at its size) as the fit check takes
+// a score: at the kindest size within FitMargin of its own, since a size
+// condition counts only when it holds whichever way the size was rounded.
+// It returns the matches, the score and the input they were taken at. A
+// file's score is kept so wherever it is set (the library's look, an
+// import), so a file kept as fitting isn't one whose cutoff is unmet.
+func FitScore(ctx *Context, in FormatInput) ([]FormatMatch, int, FormatInput) {
+	matched, score := ScoreFormats(ctx.Formats, ctx.Profile, in)
 	used := in
-	for _, sz := range []int64{int64(float64(f.Size) / (1 + FitMargin)), int64(float64(f.Size) * (1 + FitMargin))} {
-		if f.Size <= 0 {
-			break
-		}
+	if in.Size <= 0 {
+		return matched, score, used
+	}
+	for _, sz := range []int64{int64(float64(in.Size) / (1 + FitMargin)), int64(float64(in.Size) * (1 + FitMargin))} {
 		g := in
 		g.Size = sz
 		if m, s := ScoreFormats(ctx.Formats, ctx.Profile, g); s > score {
 			matched, score, used = m, s, g
 		}
 	}
-	return append(out, scoreMisfits(ctx, used, matched, score, f.Size)...), exact
+	return matched, score, used
+}
+
+// fitMaxSize is a quality's size limit for a file, and what it is for: the
+// item's runtime's. A release (FileFacts.Release) is held to the engine's
+// own, over the runtimes the title likely has when its runtime isn't known
+// (releaseSizeLimits); a file in place isn't judged by size then.
+func fitMaxSize(ctx *Context, item Item, qualityID int, release bool) (float64, string, bool) {
+	if release {
+		_, maxB, _, on, ok := releaseSizeLimits(ctx, item, qualityID)
+		return maxB, on, ok
+	}
+	_, maxB, ok := SizeLimits(ctx, item, qualityID)
+	return maxB, sizeSubject(item), ok
 }
 
 // saysQuality reports whether a name gives a quality to judge a file by:
