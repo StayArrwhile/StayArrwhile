@@ -365,6 +365,7 @@ func (q *Queue) Enqueue(ctx context.Context, kind string, args any, o EnqueueOpt
 	var job dbgen.Job
 	created := false
 	var finishing <-chan struct{}
+	var mark chan struct{}
 	err = q.db.Tx(ctx, func(tx *dbgen.Queries) error {
 		existing, err := tx.FindActiveJob(ctx, dbgen.FindActiveJobParams{Kind: kind, ArgsJson: string(b)})
 		if err == nil {
@@ -396,11 +397,13 @@ func (q *Queue) Enqueue(ctx context.Context, kind string, args any, o EnqueueOpt
 		created = true
 		// Before the commit, so no worker can claim the job without seeing
 		// that its "queued" is still to come.
-		q.unsay(job.ID)
+		mark = q.unsay(job.ID)
 		return nil
 	})
 	if created {
-		defer q.said(job.ID)
+		// Once, as Enqueue returns: after its "queued" below, or at once if
+		// the write failed.
+		defer q.said(job.ID, mark)
 	}
 	if errors.Is(err, errFinishing) {
 		select {
@@ -419,7 +422,6 @@ func (q *Queue) Enqueue(ctx context.Context, kind string, args any, o EnqueueOpt
 			q.afterCommit(job.ID)
 		}
 		q.bus.Publish(events.JobProgress, events.Admins, v)
-		q.said(job.ID)
 		select {
 		case q.wake[k.Pool] <- struct{}{}:
 		default:
@@ -558,7 +560,7 @@ func (q *Queue) execute(root context.Context, job dbgen.Job) {
 		cancel()
 	}
 	q.mu.Unlock()
-	requeued := false
+	var requeue chan struct{} // a retry's mark, once it is put back
 	defer func() {
 		cancel()
 		q.mu.Lock()
@@ -570,8 +572,8 @@ func (q *Queue) execute(root context.Context, job dbgen.Job) {
 			delete(q.finishing, job.ID)
 		}
 		q.mu.Unlock()
-		if requeued {
-			q.said(job.ID) // its "queued" went out (or the re-queue failed)
+		if requeue != nil {
+			q.said(job.ID, requeue) // its "queued" went out (or the re-queue failed)
 		}
 	}()
 
@@ -627,8 +629,7 @@ func (q *Queue) execute(root context.Context, job dbgen.Job) {
 			// Back in the queue once written, so a worker may claim it
 			// before its "queued" below goes out (a short backoff): it
 			// waits for it, as for a new job's.
-			requeued = true
-			q.unsay(job.ID)
+			requeue = q.unsay(job.ID)
 			log.Warn("job failed; will retry", "err", err, "retry_in", delay)
 		} else {
 			msg := fmt.Sprintf("Failed: %v", err)
@@ -664,7 +665,7 @@ func (q *Queue) execute(root context.Context, job dbgen.Job) {
 		log.Error("could not record job result", "err", dbErr)
 		return
 	}
-	if requeued && q.afterCommit != nil {
+	if requeue != nil && q.afterCommit != nil {
 		q.afterCommit(job.ID)
 	}
 	q.bus.Publish(events.JobProgress, events.Admins, q.view(final))
