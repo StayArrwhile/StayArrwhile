@@ -25,7 +25,10 @@
 #
 # After a green run on main, the images job publishes the Nightly track's
 # image (the nightly tag) for that commit (.github/workflows/images.yml),
-# when the repo sets PUBLISH_IMAGES.
+# when the repo sets both PUBLISH_IMAGES and PUBLISH_NIGHTLY. The Nightly
+# track starts with v1.0.0: until then PUBLISH_NIGHTLY stays unset, and the
+# Nightly tests every commit it runs on but publishes nothing.
+# PUBLISH_IMAGES alone is what lets a release publish its images.
 #
 # Main's newest commit, each night at 01:30 UTC; skipped when a Nightly
 # already passed that commit, its stress run included. A run without the
@@ -253,7 +256,9 @@ jobs:
           fi
 
   # The Nightly track's image, for the commit this run proved green, its
-  # stress run included (the public repo only, once PUBLISH_IMAGES is true).
+  # stress run included (the public repo only, once PUBLISH_IMAGES and
+  # PUBLISH_NIGHTLY are both true). The Nightly track starts with v1.0.0, so
+  # PUBLISH_NIGHTLY stays unset until then and this job is skipped.
   # The called publish job runs in the Environment "registries" and takes
   # Docker Hub's sign-in from there (main may have it); the secrets passed
   # below only matter while they are still the repo's own.
@@ -262,6 +267,7 @@ jobs:
     needs: [verdict, stress]
     if: >-
       ${{ vars.PUBLISH_IMAGES == 'true'
+      && vars.PUBLISH_NIGHTLY == 'true'
       && needs.verdict.result == 'success'
       && needs.stress.result == 'success'
       && contains(fromJSON('["StayArrwhile/StayArrwhile"]'), github.repository)
