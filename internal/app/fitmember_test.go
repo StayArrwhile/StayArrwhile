@@ -61,4 +61,18 @@ func TestAMemberDoesntSeeWhyAFileDoesntFit(t *testing.T) {
 			t.Errorf("a member's list marks %q as not fitting", it.Title)
 		}
 	}
+	// Nor does the search (Ctrl K), which finds the same films.
+	var found struct {
+		Library []struct {
+			Title  string `json:"title"`
+			Misfit bool   `json:"misfit"`
+		} `json:"library"`
+	}
+	expect(t, sam.do("GET", "/api/v1/search?q=Northlight", nil, &found), http.StatusOK)
+	if len(found.Library) != 1 {
+		t.Fatalf("setup: the member's search finds %v", found.Library)
+	}
+	if found.Library[0].Misfit {
+		t.Errorf("a member's search marks %q as not fitting", found.Library[0].Title)
+	}
 }

@@ -9,6 +9,7 @@ import (
 
 	"github.com/stayarrwhile/stayarrwhile/internal/acquire"
 	apigen "github.com/stayarrwhile/stayarrwhile/internal/api/gen"
+	dbgen "github.com/stayarrwhile/stayarrwhile/internal/db/gen"
 	"github.com/stayarrwhile/stayarrwhile/internal/decision"
 )
 
@@ -35,6 +36,37 @@ func (s *Server) replaceFilmReleases(w http.ResponseWriter, r *http.Request, id 
 	ri.FileId, ri.Size, ri.Quality, ri.Release, ri.Fit = &info.FileID, &info.Size, &info.Quality, &info.Release, &fit
 	writeJSON(w, http.StatusOK, map[string]any{"filmId": res.FilmID, "decisions": res.Decisions, "indexers": res.Indexers,
 		"searchedAt": res.SearchedAt, "replace": ri})
+}
+
+// grabFunc grabs a release from a title's search.
+type grabFunc = func(ctx context.Context, id int64, guid string, indexerID int) (dbgen.Download, error)
+
+// filmReplaceGrab is a grab from a film's replace search, judged by the
+// search with the lower choice its copy was picked from (GrabInput.lower):
+// the server keeps one for each choice, and the dialog's two may end in
+// either order.
+func (s *Server) filmReplaceGrab(in apigen.GrabInput) grabFunc {
+	opts := acquire.ReplaceOptions{Lower: in.Lower != nil && *in.Lower}
+	return func(ctx context.Context, id int64, guid string, indexerID int) (dbgen.Download, error) {
+		return s.Acquire.GrabReplace(ctx, id, guid, indexerID, opts)
+	}
+}
+
+// seriesReplaceGrab is the same for a series, whose replace searches are
+// kept for each episode, or season, too (GrabInput.episodeId or season): a
+// search left running in one episode's dialog may end after the next's.
+func (s *Server) seriesReplaceGrab(in apigen.GrabInput) grabFunc {
+	opts := acquire.ReplaceOptions{Lower: in.Lower != nil && *in.Lower}
+	var scope acquire.ReplaceScope
+	switch {
+	case in.EpisodeId != nil:
+		scope.EpisodeID = *in.EpisodeId
+	case in.Season != nil:
+		scope.Season = *in.Season
+	}
+	return func(ctx context.Context, id int64, guid string, indexerID int) (dbgen.Download, error) {
+		return s.Acquire.GrabSeriesReplace(ctx, id, guid, indexerID, opts, scope)
+	}
 }
 
 // replaceInfo says how far a replace search went and where a replaced file
