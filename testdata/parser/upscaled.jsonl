@@ -119,3 +119,24 @@
 {"title": "Northlight (2019) - S01E05 - Rife with Danger [WEBDL-1080p].mkv", "kind": "tv", "expected": {"interpolated": false}, "src": "near-miss, re-check: a library file"}
 {"title": "2001.A.Rife.Odyssey.2019.1080p.WEB-DL.H.264-GRP", "kind": "film", "expected": {"interpolated": false}, "src": "near-miss, re-check"}
 {"title": "Blade.Runner.2049.Rife.2017.1080p.BluRay.x264-GRP", "kind": "film", "expected": {"interpolated": false}, "src": "near-miss, re-check"}
+{"title": "Northlight.2003.2160p.RealESRGAN.WEB-DL.x265-GRP", "kind": "film", "expected": {"quality": "WEBDL-2160p", "upscaled": true}, "src": "review: the tool's one-word spelling"}
+{"title": "Northlight.2003.2160p.RealESRGAN_x4plus.WEB-DL.x265-GRP", "kind": "film", "expected": {"upscaled": true}, "src": "review: the tool's model name"}
+{"title": "Northlight 2003 2160p WEB-DL x265 RealESRGAN-GRP", "kind": "film", "expected": {"upscaled": true}, "src": "review: the tool's name the last word before the group"}
+{"title": "Northlight.2003.2160p.Real-ESRGAN.WEB-DL.x265-GRP", "kind": "film", "expected": {"upscaled": true}, "src": "review: the tool's name with a hyphen"}
+{"title": "Northlight.2003.2160p.ESRGAN4x.WEB-DL.x265-GRP", "kind": "film", "expected": {"upscaled": true}, "src": "invented: the tool's name with its scale"}
+{"title": "Northlight.2003.2160p.WEB-DL.x265-RealESRGAN", "kind": "film", "expected": {"upscaled": true}, "src": "invented: the tool's name where the group goes"}
+{"title": "Northlight.S01E01.2160p.RealESRGAN.WEB-DL.x265-GRP", "kind": "tv", "expected": {"season": 1, "episodes": [1], "upscaled": true}, "src": "invented: an episode"}
+{"title": "Northlight.2003.2160p.TopazAI_Proteus.WEB-DL.x265-GRP", "kind": "film", "expected": {"upscaled": true}, "src": "invented: Topaz AI with its model's name"}
+{"title": "Northlight.2003.2160p.Native.4K.No.ESRGAN.WEB-DL.x265-GRP", "kind": "film", "expected": {"upscaled": false}, "src": "near-miss, invented: says it isn't"}
+{"title": "Topaz.Aisle.2003.1080p.BluRay.x264-GRP", "kind": "film", "expected": {"title": "Topaz Aisle", "upscaled": false}, "src": "near-miss, invented: Topaz and a word starting AI in a film's title"}
+{"title": "Northlight.2003.2160p.AI_Upscaled_x2.WEB-DL.x265-GRP", "kind": "film", "expected": {"upscaled": true}, "src": "review: joined by underscores"}
+{"title": "Northlight_2003_2160p_AI_Upscaled_WEB-DL_x265-GRP", "kind": "film", "expected": {"upscaled": true}, "src": "review: a name joined by underscores"}
+{"title": "Northlight_2003_2160p_Topaz_AI_WEB-DL_x265-GRP", "kind": "film", "expected": {"upscaled": true}, "src": "review: Topaz AI joined by underscores"}
+{"title": "Northlight_2003_2160p_Upscaled_WEB-DL_x265-GRP", "kind": "film", "expected": {"upscaled": true}, "src": "invented: the bare word after the resolution, joined by underscores"}
+{"title": "Northlight_2003_1080p_BluRay_60fps_x264-GRP", "kind": "film", "expected": {"interpolated": true}, "src": "invented: a frame rate joined by underscores"}
+{"title": "Northlight_2003_1080p_BluRay_Interpolated_x264-GRP", "kind": "film", "expected": {"interpolated": true}, "src": "invented: joined by underscores"}
+{"title": "Northlight.S01E01.2160p.AI_Upscaled.WEB-DL.x265-GRP", "kind": "tv", "expected": {"upscaled": true}, "src": "invented: an episode"}
+{"title": "Northlight_2003_2160p_Not_Upscaled_WEB-DL_x265-GRP", "kind": "film", "expected": {"upscaled": false}, "src": "near-miss, invented: a denial joined by underscores"}
+{"title": "Upscale_Living_2019_1080p_BluRay_x264-GRP", "kind": "film", "expected": {"upscaled": false}, "src": "near-miss, invented: the word in a film's title, joined by underscores"}
+{"title": "Northlight_S01E05_The_Upscale_Hotel_720p_HDTV_x264-GRP", "kind": "tv", "expected": {"upscaled": false}, "src": "near-miss, invented: an episode's title, joined by underscores"}
+{"title": "Northlight_2003_1080p_BluRay_x264-Upscale", "kind": "film", "expected": {"upscaled": false}, "src": "near-miss, invented: a group called Upscale"}
