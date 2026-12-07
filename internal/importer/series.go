@@ -205,7 +205,7 @@ func (im *Importer) importSeries(ctx context.Context, d dbgen.Download, o Option
 		}
 		ef := &episodeFile{video: v, parsed: p, eps: eps}
 		ef.quality = p.Quality
-		if fromFile := parser.ParseEpisodeQuality(filepath.Base(v.Name)); fromFile.Named() {
+		if fromFile := parser.ParseFileQuality(filepath.Base(v.Name), true); fromFile.Named() { // a title word isn't a proper
 			ef.quality = fromFile
 		}
 		ef.quality = fileQuality(ef.quality, grabbed) // audit R1-4, Q-2

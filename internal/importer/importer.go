@@ -466,9 +466,9 @@ func (im *Importer) importFilm(ctx context.Context, d dbgen.Download, o Options)
 	}
 
 	// Quality comes from the grabbed release when the file name says less,
-	// or only guesses its source (audit R1-4, Q-2).
+	// or only guesses its source (audit R1-4, Q-2); a title word isn't a proper.
 	q := parsed.Quality
-	if fromFile := parser.ParseQuality(filepath.Base(video.Name)); fromFile.Named() {
+	if fromFile := parser.ParseFileQuality(filepath.Base(video.Name), false); fromFile.Named() {
 		q = fromFile
 	}
 	q = fileQuality(q, grabbed)

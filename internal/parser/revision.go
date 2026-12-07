@@ -9,7 +9,9 @@ import (
 // A word of a title isn't a revision (StayArrwhile's own): "The Proper
 // Film", a series called "Proper Manors" or an episode called "A Proper
 // Send Off" is no proper, and "REAL STEEL" no REAL. parse reads the
-// revision with the titles masked.
+// revision with the titles masked, and every place that records a file's
+// revision reads it the same way (ParseFileQuality), so a file and the
+// releases it is compared with agree.
 
 // revisionWord reports whether a title's words hold a revision tag:
 // PROPER, REPACK, RERIP or REAL in capitals.
@@ -48,4 +50,42 @@ func episodeRevision(title string, r Release) quality.Revision {
 		return rev
 	}
 	return parseRevision(masked, strings.TrimSpace(strings.ReplaceAll(masked, "_", " ")), episodeQuality)
+}
+
+// ParseRevision is a release or file name's revision as the engine reads
+// it (parse, as ParseFilm or ParseEpisode would): a word of its title
+// isn't a proper, a repack or REAL. Only a name that holds a revision word
+// is parsed whole for it.
+func ParseRevision(name string, episode bool) quality.Revision {
+	rules, parseAs := filmQuality, ParseFilm
+	if episode {
+		rules, parseAs = episodeQuality, ParseEpisode
+	}
+	rev := quality.Revision{Version: 1}
+	if n := strings.TrimSpace(name); n != "" {
+		rev = parseRevision(n, strings.TrimSpace(strings.ReplaceAll(n, "_", " ")), rules)
+	}
+	if rev.Version < 2 && !rev.IsRepack && rev.Real == 0 {
+		return rev // masking a title only takes words away
+	}
+	if r := parseAs(name); r.Quality.Revision.Version >= 1 {
+		return r.Quality.Revision
+	}
+	return rev
+}
+
+// ParseFileQuality is a file's quality as it is recorded: its name's
+// (ParseQuality, or ParseEpisodeQuality for an episode) with the revision
+// the engine reads (ParseRevision). Read whole, the file of a film called
+// "The Proper Film" was recorded as a proper while its release had been
+// grabbed as version 1, and no copy of its quality could replace it after:
+// each read version 1, and an older revision never replaces a proper. The
+// import and Found on disk read a file's quality here.
+func ParseFileQuality(name string, episode bool) QualityResult {
+	q := ParseQuality(name)
+	if episode {
+		q = ParseEpisodeQuality(name)
+	}
+	q.Revision = ParseRevision(name, episode)
+	return q
 }
