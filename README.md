@@ -24,7 +24,7 @@
   <a href="CONTRIBUTING.md">Contribute</a> ·
   <a href="ROADMAP.md">Roadmap</a> ·
   <a href="PRIVACY.md">Privacy</a> ·
-  <a href="SECURITY.md">Security</a>
+  <a href=".github/SECURITY.md">Security</a>
 </p>
 
 <p align="center">
@@ -152,7 +152,7 @@ Pick titles one by one or all at once, then change their quality profile, monito
   <img src="assets/also-aboard.svg" width="100%" alt="Ten more things on board, each in short: the same as the table below.">
 </p>
 
-<sub>The privacy promises are in [PRIVACY.md](PRIVACY.md), and the release checks in [SECURITY.md](SECURITY.md).</sub>
+<sub>The privacy promises are in [PRIVACY.md](PRIVACY.md), and the release checks in [SECURITY.md](.github/SECURITY.md).</sub>
 
 <details>
 <summary>The same as a table</summary>
@@ -168,7 +168,7 @@ Pick titles one by one or all at once, then change their quality profile, monito
 | **Music, track by track** | MusicBrainz and the Cover Art Archive. Anything under 80% sure waits for you, with the tracks side by side. |
 | **Backups** | Scheduled, before every upgrade, and off-site to a second folder. |
 | **Made for everyone** | Keyboard first, visible focus, 4.5:1 contrast, reduced motion respected, 44 px targets on a phone, and every status with a symbol and a word as well as a colour. |
-| **Built to be trusted** | [No telemetry](PRIVACY.md). Every release signed, with a security report, SBOMs and vulnerability, secrets and ZAP scans ([SECURITY.md](SECURITY.md)). |
+| **Built to be trusted** | [No telemetry](PRIVACY.md). Every release signed, with a security report, SBOMs and vulnerability, secrets and ZAP scans ([SECURITY.md](.github/SECURITY.md)). |
 
 </details>
 
@@ -587,7 +587,7 @@ The most useful things to include:
 > [!IMPORTANT]
 > **Tidy your logs and screenshots first.** StayArrwhile already hides API keys and passwords in its logs, but your **IP addresses, host names, folder paths, user names and email addresses** are yours to remove. Replace them with something like `192.168.x.x`, `/media/…` or `me`.
 
-Security problems are different: please don't open an issue. [SECURITY.md](SECURITY.md) says how to report one privately, and what happens next.
+Security problems are different: please don't open an issue. [SECURITY.md](.github/SECURITY.md) says how to report one privately, and what happens next.
 
 <br>
 

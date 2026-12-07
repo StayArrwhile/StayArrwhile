@@ -71,4 +71,4 @@ Importing from Radarr, Sonarr, Lidarr, Prowlarr, Bazarr and Seerr is **read-only
 
 ## Reporting a problem
 
-If you find a privacy or security problem, please tell me privately rather than opening an issue. [SECURITY.md](SECURITY.md) says how.
+If you find a privacy or security problem, please tell me privately rather than opening an issue. [SECURITY.md](.github/SECURITY.md) says how.

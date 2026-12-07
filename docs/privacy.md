@@ -56,4 +56,4 @@ Importing from Radarr, Sonarr, Lidarr, Prowlarr, Bazarr and Seerr is **read-only
 
 ## Reporting a problem
 
-If you find a privacy or security issue, please report it privately rather than opening a public issue: use GitHub's private vulnerability reporting ([Report a vulnerability](https://github.com/StayArrwhile/StayArrwhile/security/advisories/new)), or e-mail **stayarrwhile@pm.me**. [SECURITY.md](../SECURITY.md) says what happens next.
+If you find a privacy or security issue, please report it privately rather than opening a public issue: use GitHub's private vulnerability reporting ([Report a vulnerability](https://github.com/StayArrwhile/StayArrwhile/security/advisories/new)), or e-mail **stayarrwhile@pm.me**. [SECURITY.md](../.github/SECURITY.md) says what happens next.
