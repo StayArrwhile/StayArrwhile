@@ -687,8 +687,10 @@ jobs:
       matrix:
         include:
           # deploy/ci-race.sh's parts: everything but internal/app, and the
-          # second pass, each in halves (whole, each took 8 to 10 minutes),
-          # and internal/app's eight shards two by two.
+          # second pass, each in halves (whole, they took 14 to 16 minutes of
+          # a 33-minute Full), and internal/app's eight shards two by two.
+          # The half that holds internal/downloads is the longest part: that
+          # package alone takes about 11 minutes under the race detector.
           - { part: race, args: rest0 }
           - { part: race, args: rest1 }
           - { part: race, args: twice0 }
@@ -698,7 +700,7 @@ jobs:
           - { part: race, args: app4 app5 }
           - { part: race, args: app6 app7 }
           # The binary, then the browser specs in six shares (web/e2e/lanes.ts;
-          # in four, each took 5 to 8 minutes).
+          # in four, each took 10 to 12 minutes; in six, 7 to 14).
           - { part: e2e, args: 1/6 }
           - { part: e2e, args: 2/6 }
           - { part: e2e, args: 3/6 }
