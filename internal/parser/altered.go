@@ -10,7 +10,10 @@ import "strings"
 // page, the engine and every install read a name the same way.
 //
 // The words that only ever mean an upscale ("AI Upscaled", "AI 4K", "Topaz
-// AI", "ESRGAN") count anywhere in the name, even before the year. A word a
+// AI", "ESRGAN") count anywhere in the name, even before the year. The
+// tools' names count glued to a word too, as they are written: ESRGAN
+// within one ("RealESRGAN", "RealESRGAN_x4plus", "ESRGAN4x"; no word
+// holds it), Topaz AI before a model's name ("TopazAI_Proteus"). A word a
 // title can hold too ("Upscale", "Up-scaled", "Topaz") counts only after a
 // resolution or source token ("2160p", "BluRay", "x265"), which is where
 // tags go, so "Upscale Living (2019)" or an episode called "The Upscale
@@ -41,7 +44,7 @@ const (
 var (
 	upscaleTagRe = mustRe(notBefore + `(?:` +
 		`\bA\.?I\.?[-_. ]?(?:Up[-_. ]?scal(?:e[ds]?|ing|er)|Enhance[ds]?|Enhancement|4K|Remaster(?:ed)?)\b|` +
-		`\bTopaz[-_. ]?(?:Video[-_. ]?)?AI\b|\bESRGAN\b|\bEnhanced[-_. ]by[-_. ]AI\b|` +
+		`\bTopaz[-_. ]?(?:Video[-_. ]?)?AI(?![a-z])|ESRGAN|\bEnhanced[-_. ]by[-_. ]AI\b|` +
 		`\bUp[-_. ]?scal(?:e[ds]?|ing)[-_. ]?4K\b|\b4K[-_. ]?Up[-_. ]?scal(?:e[ds]?|ing)\b)`)
 	upscaleWords  = `\b(?:Up[-_. ]?scal(?:e[ds]?|ing|er)|Upconvert(?:ed)?|UpRez|Topaz|Reescalad[oa]|Hochskaliert)\b`
 	upscaleWordRe = mustRe(`(?=\b(?:Up|Topaz|Reesc|Hochsk))` + tagsBefore + notBefore + upscaleWords)
