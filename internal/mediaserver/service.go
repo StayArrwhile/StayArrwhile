@@ -853,12 +853,12 @@ func containsStr(xs []string, v string) bool {
 
 // --- refresh after import ---
 
-// Run refreshes the affected folder on every server after each import
+// Run refreshes the affected folder on every server after each import (or rename)
 // until ctx ends.
 func (s *Service) Run(ctx context.Context) {
 	// Queued: every import must reach the servers, however slow they are to
 	// answer (v0.2.3, hardening E3).
-	sub := s.Bus.SubscribeQueued(func(e events.Event) bool { return e.Type == "import.done" || e.Type == "upgrade.done" })
+	sub := s.Bus.SubscribeQueued(func(e events.Event) bool { return refreshOn(e.Type) })
 	defer sub.Close()
 	for {
 		select {

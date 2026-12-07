@@ -561,7 +561,7 @@ function Naming({
               />
               <SwitchRow
                 title="Rename imported episodes"
-                help="Off keeps each file's own name (inside the season folder)."
+                help="On, a file also takes its episode's new number when TMDB renumbers a season, once the change has held for half a day. Off keeps each file's own name (inside the season folder)."
                 checked={s.renameEpisodes}
                 onCheckedChange={(v) => edit({ renameEpisodes: v })}
               />
