@@ -18,7 +18,7 @@ Written 26 Nov 2026. **The owner approved the proposal on 26 Nov 2026** (`propos
 - **One release per phase, each a gate.** Don't start v0.3.1 until v0.3.0's checks pass and the owner has used it.
 - **v2 is added beside D2, never swapped under it.** New tokens and primitives live next to the old ones. A screen moves over whole, in one PR. Nothing is half old and half new inside one screen.
 - **Before/after pictures are the first and last step of each release.** Before: run `tools\media.ps1 -Out <scratch>` on the fixture demo at the start, extended to the screens that release touches, at 1440 and 390 px. After: the same shots at the end. Both go in the release notes.
-- **Tokens, not hex.** `design/f25/proposal/tokens.css` is the proposed set. Copy the "New in v2" block into `web/src/styles/tokens.css` and the Tailwind `@theme`. v0.2.6 adds a cream token for Play: use its name, drop `--cream` here.
+- **Tokens, not hex.** `docs/design/f25/proposal/tokens.css` is the proposed set. Copy the "New in v2" block into `web/src/styles/tokens.css` and the Tailwind `@theme`. v0.2.6 adds a cream token for Play: use its name, drop `--cream` here.
 - **Every new primitive gets a story and a test**, and DESIGN-SYSTEM.md gets a version 2 written from `proposal/` (v0.3.0 writes §1–3 and §7, each later release adds its screens). Each release adds a DESIGN-DEVIATIONS section.
 - **The guards stay on.** `web/e2e/v024-phone.spec.ts` and `layout.ts` cover every route; new routes are added to their list in the PR that adds the route. axe runs at 1440 and 390 px as in vf2-discover.
 - **No new runtime dependencies** are expected. View Transitions are the browser's; TanStack Router already has `viewTransition`; Motion, Radix and cmdk are in.

@@ -95,7 +95,7 @@ var Films = []Film{
 	{ID: 812006, IMDb: "tt9120060", Title: "Copper Moon", Year: 2026, Runtime: 141, Language: "en", Overview: "Miners on the far side.", Digital: "2026-10-06", Status: "Released"},
 	{ID: 812007, IMDb: "tt9120070", Title: "Wren", Year: 2025, Runtime: 88, Language: "fr", Overview: "A small bird, a long migration.", Digital: "2025-08-19", Status: "Released"},
 	{ID: 812008, IMDb: "tt9120080", Title: "Fathom", Year: 2026, Runtime: 109, Language: "en", Overview: "Divers find something that should not be there.", Digital: "2026-11-26", Status: "In Production"},
-	// Phase 6 requests (design/fixtures.md): Saltmarsh (Sam, pending), Little
+	// Phase 6 requests (docs/design/fixtures.md): Saltmarsh (Sam, pending), Little
 	// Thunder (Theo, kids), Ferryman (Sam), Kite Season (Mia, Blu-ray Mon 23).
 	{ID: 812010, IMDb: "tt9120100", Title: "Saltmarsh", Year: 2026, Runtime: 101, Language: "en", Overview: "Two birdwatchers and a disappearing island.", Digital: "2026-10-20", Status: "Released", Cert: "15"},
 	{ID: 812011, IMDb: "tt9120110", Title: "Little Thunder", Year: 2025, Runtime: 84, Language: "en", Overview: "A storm cloud too small to rain.", Digital: "2025-07-01", Status: "Released", Cert: "U"},

@@ -89,7 +89,7 @@ test('v0.3.2 pictures: the title pages', async ({ page, context }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await login(page)
   const s = await subjects(page)
-  // The plan's list (design/f25/plan.md, this release's first check), the
+  // The plan's list (docs/design/f25/plan.md, this release's first check), the
   // title that isn't in the library, and Films (for the Collections row).
   const routes: Array<[string, string]> = [
     ['film-with-copy', `/films/${s.withCopy.id}`],

@@ -24,7 +24,7 @@ Also settled by the owner on 26 Nov: the admin side is called **The bridge**, an
 
 - Open `proposal/index.html` through any static file server (it loads its CSS and script by relative path, and three Google Fonts).
 - Mock screens are drawn at 1280 px and 390 px and zoomed to fit.
-- Posters and backdrops are CSS shapes. Titles, people, studios and addresses are the invented ones from `design/fixtures.md`, plus a few more invented for cast and studios.
+- Posters and backdrops are CSS shapes. Titles, people, studios and addresses are the invented ones from `docs/design/fixtures.md`, plus a few more invented for cast and studios.
 - To republish after an edit: publish the six files in `proposal/` to the artifact above.
 
 ## One finding that changes the build

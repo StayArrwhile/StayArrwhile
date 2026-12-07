@@ -71,7 +71,7 @@ test('v0.3.0 pictures', async ({ page, browser, baseURL, context }) => {
   const series = await api<{ items: Array<{ id: number; title: string }> }>(page, '/series')
   const film = films.items.find((f) => f.title === 'Northlight') ?? films.items[0]!
   const show = series.items.find((s) => s.title === 'Undertow') ?? series.items[0]!
-  // The plan's list (design/f25/plan.md, v0.3.0), plus the pages whose
+  // The plan's list (docs/design/f25/plan.md, v0.3.0), plus the pages whose
   // names or places changed.
   const routes: Array<[string, string]> = [
     ['home', '/'],

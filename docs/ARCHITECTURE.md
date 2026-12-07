@@ -69,7 +69,7 @@ web/
 testdata/
   parser/*.jsonl  migrate/<app>/<version>/*.json  cardigann/*.yml  ffprobe/*.json (recorded ffprobe output, hand-written; never from real media)
 deploy/ Dockerfile docker-compose.yml
-docs/ (this pack)  design/ (reference screens, fixtures)
+docs/ (this pack)  docs/design/ (reference screens, fixtures)
 ```
 
 ## 4. Data model (core tables)

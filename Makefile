@@ -130,7 +130,7 @@ docker-multi: ## Build the image for linux/amd64 and linux/arm64 (buildx; nothin
 soak: ## Start the 7-day soak against the fakes (deploy/soak; see docs/phases/phase-9-polish.md)
 	SOAK_IMAGE=$(IMAGE) docker compose -f deploy/soak/docker-compose.yml -p stayarr-soak up -d
 
-seed: ## Load design/fixtures data into the dev DB (SEED_OWNER_PASSWORD creates owner "owner")
+seed: ## Load docs/design/fixtures data into the dev DB (SEED_OWNER_PASSWORD creates owner "owner")
 	STAYARR_DEV=1 STAYARR_CONFIG=$(DEV_CONFIG) STAYARR_MEDIA=$(DEV_CONFIG)/media \
 		$(GO) run ./cmd/stayarrwhile seed --fixtures testdata/fixtures/fixtures.json
 

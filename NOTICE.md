@@ -38,4 +38,4 @@ The Go modules compiled into the program are under the MIT, BSD-3-Clause and Apa
 
 - This product uses the TMDB API but is not endorsed or certified by TMDB. Film and series details and artwork come from themoviedb.org, with the user's own API key.
 - Music details come from MusicBrainz (data under CC0) and the Cover Art Archive.
-- The brand (the anchored sofa, the wordmark and the artwork in `docs/brand/`) and the reference screens in `design/` are StayArrwhile's own.
+- The brand (the anchored sofa, the wordmark and the artwork in `docs/brand/`) and the reference screens in `docs/design/` are StayArrwhile's own.

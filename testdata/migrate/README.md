@@ -35,7 +35,7 @@ review the diff).
 The fixtures are generated: `go run ./internal/migrate/fixturegen`. Shapes
 follow the Servarr OpenAPI documents (Radarr, Sonarr, Lidarr, Prowlarr
 `develop` branches) and Bazarr's and Seerr's own APIs. All titles and people
-are invented (see `design/fixtures.md`). The owner's versions (Radarr 6.4, Sonarr 4.0, Prowlarr 2.7, Seerr 3.5) were
+are invented (see `docs/design/fixtures.md`). The owner's versions (Radarr 6.4, Sonarr 4.0, Prowlarr 2.7, Seerr 3.5) were
 checked against their real responses, comparing field names only (no values
 leave their machine): every field the importer reads is present, and the
 fixtures carry the fields those versions add.

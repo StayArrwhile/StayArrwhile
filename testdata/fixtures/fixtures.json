@@ -1,5 +1,5 @@
 {
-  "$comment": "Seed data from design/fixtures.md. All titles and people are invented. Used by `make seed` (Go) and by the Storybook stories (web). Tables that don't exist yet are skipped by the seeder until their phase.",
+  "$comment": "Seed data from docs/design/fixtures.md. All titles and people are invented. Used by `make seed` (Go) and by the Storybook stories (web). Tables that don't exist yet are skipped by the seeder until their phase.",
   "now": "2026-11-20T10:58:00Z",
   "timeZone": "Europe/London",
   "users": [

@@ -130,7 +130,7 @@ test('v0.3.3 pictures: Home, Activity, Requests and the bridge', async ({
   const users = await get<Array<{ id: number; displayName: string }>>(page, '/users')
   const sam = users.find((u) => u.displayName === 'Sam') ?? users[0]!
 
-  // design/f25/plan.md, this release's first check, and the reviewer's list.
+  // docs/design/f25/plan.md, this release's first check, and the reviewer's list.
   const hero = new Set(['home', 'artist', 'album'])
   const routes: Array<[string, string]> = [
     ['home', '/'],

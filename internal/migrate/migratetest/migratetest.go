@@ -25,7 +25,7 @@ func Dir() string {
 	return filepath.Join(filepath.Dir(file), "..", "..", "..", "testdata", "migrate")
 }
 
-// Primary is the design fixture stack (design/fixtures.md).
+// Primary is the design fixture stack (docs/design/fixtures.md).
 var Primary = map[string]string{
 	"radarr": "radarr/v5", "sonarr": "sonarr/v4", "lidarr": "lidarr/v2",
 	"prowlarr": "prowlarr/v1", "bazarr": "bazarr/v1", "seerr": "seerr/v2",

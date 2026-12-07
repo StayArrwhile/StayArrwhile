@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test'
 import { login } from './helpers'
 
 // v0.3.0 (F25 phase 1): time to first poster on Films with 10,000 films
-// (design/f25/plan.md: "no worse than v0.2.6"). With E2E_TIMING=<file> it
+// (docs/design/f25/plan.md: "no worse than v0.2.6"). With E2E_TIMING=<file> it
 // writes what it measured; skipped otherwise. The same file runs on the
 // release before, so it finds a poster by its shape and its link, not by
 // anything either shell names:
