@@ -250,8 +250,10 @@ func (s *Server) ListFilms(w http.ResponseWriter, r *http.Request, params apigen
 	if params.Genre != nil {
 		q.Genre = *params.Genre
 	}
-	if params.Fit != nil && p.IsAdmin() {
-		q.Fit = string(*params.Fit) // whether files fit is the owner's and admins'
+	// Whether files fit, and their scores, are the owner's and admins'.
+	q.Admin = p.IsAdmin()
+	if params.Fit != nil && q.Admin {
+		q.Fit = string(*params.Fit)
 	}
 	if !vf.Unlimited() {
 		q.CertFilter, q.Certs = true, users.AllowedCerts(vf.Country, vf.Limit)
@@ -272,14 +274,10 @@ func (s *Server) ListFilms(w http.ResponseWriter, r *http.Request, params apigen
 		return
 	}
 	misfits := 0
-	if p.IsAdmin() {
+	if q.Admin {
 		if misfits, err = s.Films.MisfitCount(r.Context(), q.CertFilter, q.Certs); err != nil {
 			s.fail(w, r, "count films", err)
 			return
-		}
-	} else {
-		for i := range rows {
-			rows[i].Misfit = false
 		}
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"items": rows, "total": total, "counts": counts, "misfits": misfits, "nextSearchAt": s.nextMissingSearch(r.Context())})
@@ -633,7 +631,7 @@ func (s *Server) CommandSearch(w http.ResponseWriter, r *http.Request, params ap
 		return
 	}
 	vf := s.viewFilter(r.Context(), p)
-	pq := library.PageQuery{Search: q, Limit: 8, Now: s.Clock.Now().UnixMilli(), Sort: "title"}
+	pq := library.PageQuery{Search: q, Limit: 8, Now: s.Clock.Now().UnixMilli(), Sort: "title", Admin: p.IsAdmin()}
 	if !vf.Unlimited() {
 		pq.CertFilter, pq.Certs = true, users.AllowedCerts(vf.Country, vf.Limit)
 	}

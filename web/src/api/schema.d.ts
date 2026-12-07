@@ -5458,7 +5458,10 @@ export interface components {
             fileQualityId: number;
             /** Format: int64 */
             fileSize: number;
-            /** Format: int64 */
+            /**
+             * Format: int64
+             * @description Owners and admins only: the file's custom-format score (0 for the household)
+             */
             fileScore: number;
             progress: number;
             downloadStatus: string;
@@ -5468,7 +5471,7 @@ export interface components {
              * @description When StayArrwhile last searched for it (0 = never; v0.1.4)
              */
             lastSearchAt: number;
-            /** @description Its file doesn't fit its profile as the profile stands today (FileFit says why) */
+            /** @description Owners and admins only: its file doesn't fit its profile as the profile stands today (FileFit says why). Always false for the household */
             misfit: boolean;
         };
         BulkInput: {

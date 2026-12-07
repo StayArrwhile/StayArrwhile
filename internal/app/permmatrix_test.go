@@ -63,6 +63,18 @@ type matrixOp struct {
 	query                    string
 	body                     string // "" when it takes none
 	kindPage                 string // the page of the kind asked for
+	// tmpl is the path as openapi.yaml writes it ("/films/{id}"), and params
+	// its path and query parameters (fitwalk_test.go fills them in).
+	tmpl   string
+	params []matrixParam
+}
+
+// matrixParam is one of an operation's path or query parameters.
+type matrixParam struct {
+	name, in string
+	required bool
+	enum     []string
+	sample   string // what the matrix sends
 }
 
 // skipWhenAllowed are operations whose allowed call would undo the test's
@@ -382,7 +394,7 @@ func matrixOps(t *testing.T) []matrixOp {
 			if !ok {
 				continue
 			}
-			op := matrixOp{method: strings.ToUpper(method), path: p}
+			op := matrixOp{method: strings.ToUpper(method), path: p, tmpl: p}
 			op.id, _ = o["operationId"].(string)
 			op.access, _ = o["x-access"].(string)
 			op.body = unreadableBody(resolve, o)
@@ -393,6 +405,15 @@ func matrixOps(t *testing.T) []matrixOp {
 				pm = resolve(pm)
 				name, _ := pm["name"].(string)
 				schema, _ := pm["schema"].(map[string]any)
+				in, _ := pm["in"].(string)
+				required, _ := pm["required"].(bool)
+				mp := matrixParam{name: name, in: in, required: required, sample: sample(name, schema)}
+				if enum, ok := resolve(schema)["enum"].([]any); ok {
+					for _, e := range enum {
+						mp.enum = append(mp.enum, fmt.Sprint(e))
+					}
+				}
+				op.params = append(op.params, mp)
 				switch pm["in"] {
 				case "path":
 					op.path = strings.ReplaceAll(op.path, "{"+name+"}", sample(name, schema))

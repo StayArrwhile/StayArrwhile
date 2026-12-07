@@ -6810,15 +6810,17 @@ type FilmRow struct {
 	DigitalRelease string `json:"digitalRelease"`
 	DownloadStatus string `json:"downloadStatus"`
 	FileQualityId  int64  `json:"fileQualityId"`
-	FileScore      int64  `json:"fileScore"`
-	FileSize       int64  `json:"fileSize"`
-	HasFile        bool   `json:"hasFile"`
-	Id             int64  `json:"id"`
+
+	// FileScore Owners and admins only: the file's custom-format score (0 for the household)
+	FileScore int64 `json:"fileScore"`
+	FileSize  int64 `json:"fileSize"`
+	HasFile   bool  `json:"hasFile"`
+	Id        int64 `json:"id"`
 
 	// LastSearchAt When StayArrwhile last searched for it (0 = never; v0.1.4)
 	LastSearchAt int64 `json:"lastSearchAt"`
 
-	// Misfit Its file doesn't fit its profile as the profile stands today (FileFit says why)
+	// Misfit Owners and admins only: its file doesn't fit its profile as the profile stands today (FileFit says why). Always false for the household
 	Misfit     bool      `json:"misfit"`
 	Monitored  bool      `json:"monitored"`
 	PosterPath string    `json:"posterPath"`

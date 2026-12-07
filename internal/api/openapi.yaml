@@ -6021,12 +6021,12 @@ components:
         certification: { type: string }
         fileQualityId: { type: integer, format: int64 }
         fileSize: { type: integer, format: int64 }
-        fileScore: { type: integer, format: int64 }
+        fileScore: { type: integer, format: int64, description: "Owners and admins only: the file's custom-format score (0 for the household)" }
         progress: { type: number }
         downloadStatus: { type: string }
         state: { $ref: "#/components/schemas/FilmState" }
         lastSearchAt: { type: integer, format: int64, description: "When StayArrwhile last searched for it (0 = never; v0.1.4)" }
-        misfit: { type: boolean, description: "Its file doesn't fit its profile as the profile stands today (FileFit says why)" }
+        misfit: { type: boolean, description: "Owners and admins only: its file doesn't fit its profile as the profile stands today (FileFit says why). Always false for the household" }
 
     BulkInput:
       type: object
