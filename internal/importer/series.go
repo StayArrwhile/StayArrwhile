@@ -211,7 +211,7 @@ func (im *Importer) importSeries(ctx context.Context, d dbgen.Download, o Option
 		ef.quality = fileQuality(ef.quality, grabbed) // audit R1-4, Q-2
 		ef.score = int(d.CfScore)
 		if grabbed.Candidate.Title == "" {
-			_, ef.score = decision.ScoreFormats(dctx.Formats, dctx.Profile, decision.FormatInput{Title: d.Title, Parsed: p,
+			_, ef.score, _ = decision.FitScore(dctx, decision.FormatInput{Title: d.Title, Parsed: p,
 				Quality: ef.quality.Quality, Languages: decision.ResolveLanguages(p.Languages, sr.OriginalLanguage), OriginalLanguage: sr.OriginalLanguage, Size: v.Size})
 		}
 		mapped = append(mapped, ef)

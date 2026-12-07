@@ -478,7 +478,7 @@ func (im *Importer) importFilm(ctx context.Context, d dbgen.Download, o Options)
 	}
 	score := int(d.CfScore)
 	if grabbed.Candidate.Title == "" {
-		_, score = decision.ScoreFormats(dctx.Formats, dctx.Profile, decision.FormatInput{Title: d.Title, Parsed: parsed, Quality: q.Quality,
+		_, score, _ = decision.FitScore(dctx, decision.FormatInput{Title: d.Title, Parsed: parsed, Quality: q.Quality,
 			Languages: decision.ResolveLanguages(parsed.Languages, film.OriginalLanguage), OriginalLanguage: film.OriginalLanguage, Size: video.Size})
 	}
 	over, keep, held := im.filmChecks(ctx, dctx, film, item, d, q, score, releaseGroup(grabbed, parsed), parsed.Languages, video, grabbed, files, o)

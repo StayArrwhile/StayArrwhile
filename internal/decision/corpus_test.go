@@ -131,6 +131,13 @@ type corpusCase struct {
 	Fits        *bool    `json:"fits"`
 	MisfitCodes []string `json:"misfitCodes"`
 	MisfitSays  []string `json:"misfitSays"`
+	// FileScore is the score the fit check gives File, the one the library
+	// keeps with it (CheckFitScore).
+	FileScore *int `json:"fileScore"`
+	// FileInPlace makes File the title's file, with that score, when the
+	// releases are judged; CutoffMet is whether it meets the cutoff then.
+	FileInPlace bool  `json:"fileInPlace"`
+	CutoffMet   *bool `json:"cutoffMet"`
 }
 
 func qualityID(t *testing.T, name string) int {
@@ -319,6 +326,16 @@ func TestDecisionCorpus(t *testing.T) {
 
 func runCorpusCase(t *testing.T, c corpusCase) {
 	ctx, it := corpusContext(t, c)
+	if c.FileInPlace && c.File != nil {
+		f := corpusFile(t, c)
+		_, score := CheckFitScore(ctx, it, f)
+		p := ParseFor(it, f.Title)
+		it.Existing = &ExistingFile{QualityID: f.QualityID, CFScore: score, Size: f.Size, Revision: p.Quality.Revision,
+			ReleaseGroup: p.ReleaseGroup, Languages: []string{"english"}}
+		if c.CutoffMet != nil && CutoffMet(ctx.Profile, it.Existing) != *c.CutoffMet {
+			t.Errorf("cutoff met with the file in place (score %d): %v, want %v", score, !*c.CutoffMet, *c.CutoffMet)
+		}
+	}
 	cands := make([]Candidate, 0, len(c.Releases))
 	for _, r := range c.Releases {
 		mods := []func(*Candidate){size(r.SizeGB)}
@@ -411,14 +428,24 @@ func runCorpusCase(t *testing.T, c corpusCase) {
 	}
 }
 
-// runFitCase checks the fit check's verdict on the case's file in place.
-func runFitCase(t *testing.T, c corpusCase, ctx *Context, it Item) {
+// corpusFile is the case's file in place as the fit check reads it.
+func corpusFile(t *testing.T, c corpusCase) FileFacts {
 	t.Helper()
 	f := FileFacts{Title: c.File.Title, QualityID: qualityID(t, c.File.Quality), Size: int64(c.File.SizeGB * (1 << 30))}
 	if c.File.Bytes != nil {
 		f.Size = *c.File.Bytes
 	}
-	ms := CheckFit(ctx, it, f)
+	return f
+}
+
+// runFitCase checks the fit check's verdict on the case's file in place.
+func runFitCase(t *testing.T, c corpusCase, ctx *Context, it Item) {
+	t.Helper()
+	f := corpusFile(t, c)
+	ms, score := CheckFitScore(ctx, it, f)
+	if c.FileScore != nil && score != *c.FileScore {
+		t.Errorf("the file's score %d, want %d", score, *c.FileScore)
+	}
 	var codes, texts []string
 	for _, m := range ms {
 		if m.Text == "" {
