@@ -191,6 +191,9 @@ test('the Nightly runs on GitHub\'s runners only, once a commit, and keeps what 
   assert.match(job('images'), /needs\.verdict\.result == 'success'/)
   assert.match(job('images'), /needs\.stress\.result == 'success'/)
   assert.match(job('images'), /github\.ref == 'refs\/heads\/main'/)
+  // The Nightly track starts with v1.0.0: its image needs PUBLISH_NIGHTLY as
+  // well as PUBLISH_IMAGES, which stays true for releases alone.
+  assert.match(job('images'), /vars\.PUBLISH_IMAGES == 'true'\n\s+&& vars\.PUBLISH_NIGHTLY == 'true'\n/)
 })
 
 test('a run without the stress run is never a Nightly, whoever started it', { skip: !hasSh && 'no sh here' }, () => {

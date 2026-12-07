@@ -280,8 +280,8 @@ Honest limits for an alpha. Anything with a version is on [the roadmap](ROADMAP.
 
 StayArrwhile is meant to be the calm part of your setup, so new versions arrive at a steady pace rather than in bursts.
 
-- **Today:** at most one release a week, each reviewed, tested and signed before it's shared. Only an urgent fix (security, your data at risk, downloads broken) comes sooner.
-- **From v0.7.0, two tracks to choose from:**
+- **Until v1.0.0:** a release when it's ready, each reviewed, tested and signed before it's shared. An urgent fix (security, your data at risk, downloads broken) goes out as soon as it's fixed.
+- **From v1.0.0, two tracks to choose from:**
 
 | Track | For | How often |
 |---|---|---|
