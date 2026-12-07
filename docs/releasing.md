@@ -59,7 +59,13 @@ The Nightly's call of `images.yml` runs those same jobs, which take the Environm
 1. Make the branch from main: `git switch -c work/release-vX.Y.Z origin/main`.
 2. Write, and commit:
    - `docs/release-notes-X.Y.Z.md`: the full notes.
-   - `release/vX.Y.Z/notes.md`: the GitHub release's text, just **Added** and **Fixed**, one short plain line for each public issue the release closes, ending with its number, for example `Requests from Overseerr download only what was asked for. (#12)`. Every issue in the release's milestone appears once, and a fix with no public issue gets no line. Check the coverage with `gh issue list --milestone vX.Y.Z --state all`. Install steps live only in the README.
+   - `release/vX.Y.Z/notes.md`: the GitHub release's text. It starts with the link to the full notes, pinned to the release's tag, then a blank line:
+
+     ```markdown
+     **Before you upgrade, read the [full release notes](https://github.com/StayArrwhile/StayArrwhile/blob/vX.Y.Z/docs/release-notes-X.Y.Z.md): what changes on its own, and everything else in this release.**
+     ```
+
+     The release page shows only this text, so the link is how anyone upgrading from it finds what the release changes on its own. Then just **Added** and **Fixed**, one short plain line for each public issue the release closes, ending with its number, for example `Requests from Overseerr download only what was asked for. (#12)`. Every issue in the release's milestone appears once, and a fix with no public issue gets no line. Check the coverage with `gh issue list --milestone vX.Y.Z --state all`. Install steps live only in the README.
    - When the interface changed, the pictures: `tools\media.ps1` for the release notes' screens, `tools\media.ps1 -Showcase` for the README's (see [tools/showcase/README.md](../tools/showcase/README.md)). Look at every picture for anything personal before committing.
 3. Run `powershell -ExecutionPolicy Bypass -File tools\release.ps1 -Version vX.Y.Z -Prepare`. It writes the version everywhere it's named (the Makefile, the image's build argument, the API description, the bug form, the Windows bundle's examples), commits that, pushes, and opens the pull request.
 4. It merges when its checks pass, like any pull request. main's rules have no exception for releases.
