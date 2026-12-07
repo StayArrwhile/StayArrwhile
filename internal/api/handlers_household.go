@@ -37,19 +37,19 @@ func requirePerson(w http.ResponseWriter, r *http.Request) (auth.Principal, bool
 	return p, true
 }
 
-// requireAdminPerson is requireAdmin for what links an outside account to
-// the caller: Connect Plex links the Plex account that approves the PIN to
-// whoever connects. The API key acts as an admin but is no one, and actor
-// would make it the owner, so signing in with that Plex account would then
-// make its holder the owner (item 159 A-1).
-func requireAdminPerson(w http.ResponseWriter, r *http.Request) (auth.Principal, bool) {
+// requireAdminPerson is requireAdmin for what needs a signed-in person:
+// Connect Plex links the approving Plex account to whoever connects (the
+// API key is no one, and actor would make it the owner: item 159 A-1), and
+// a new media server is somewhere people sign in. detail and fix say why.
+// A setting the key may save as it is refuses it only when it changes
+// (keyMayNotChangeTrust, keytrust.go).
+func requireAdminPerson(w http.ResponseWriter, r *http.Request, detail, fix string) (auth.Principal, bool) {
 	p, ok := requireAdmin(w, r)
 	if !ok {
 		return p, false
 	}
 	if p.Via == "apikey" {
-		problem(w, http.StatusForbidden, "Not with an API key", "Connecting Plex links your Plex account to you, and an API key isn't anyone's account.",
-			"Sign in as yourself to connect Plex.")
+		problem(w, http.StatusForbidden, "Not with an API key", detail, fix)
 		return p, false
 	}
 	return p, true

@@ -124,7 +124,8 @@ func (s *Server) GetGeneralSettings(w http.ResponseWriter, r *http.Request) {
 
 // PutGeneralSettings implements PUT /settings/general.
 func (s *Server) PutGeneralSettings(w http.ResponseWriter, r *http.Request) {
-	if _, ok := requireAdmin(w, r); !ok {
+	p, ok := requireAdmin(w, r)
+	if !ok {
 		return
 	}
 	var in apigen.GeneralSettings
@@ -133,7 +134,8 @@ func (s *Server) PutGeneralSettings(w http.ResponseWriter, r *http.Request) {
 	}
 	g := fromAPIGeneral(in)
 	// Values fixed by environment variables keep their stored value.
-	if cur, err := s.Settings.General(r.Context()); err == nil {
+	cur, err := s.Settings.General(r.Context())
+	if err == nil {
 		if _, ok := s.cfg.FromEnv["port"]; ok {
 			g.Server.Port = cur.Server.Port
 		}
@@ -144,6 +146,11 @@ func (s *Server) PutGeneralSettings(w http.ResponseWriter, r *http.Request) {
 		if _, ok := s.cfg.FromEnv["trusted_proxies"]; ok || in.Security.TrustedProxies == nil {
 			g.Security.TrustedProxies = cur.Security.TrustedProxies
 		}
+	}
+	// Security, the public address and the listening address are a
+	// signed-in person's to change (keytrust.go); unread, they count as changed.
+	if keyMayNotChangeTrust(w, p, err != nil || generalTrustChanges(cur, g), "Settings · General") {
+		return
 	}
 	if err := s.Settings.SaveGeneral(r.Context(), g); err != nil {
 		if !errorFor(w, err, s.loc()) {

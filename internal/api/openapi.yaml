@@ -3682,7 +3682,7 @@ paths:
   /mediaservers/jellyfin:
     post:
       operationId: connectJellyfin
-      x-access: admin
+      x-access: adminPerson
       summary: Test and save a Jellyfin connection (API key or admin sign-in)
       requestBody:
         required: true
@@ -3702,7 +3702,7 @@ paths:
   /mediaservers/emby:
     post:
       operationId: connectEmby
-      x-access: admin
+      x-access: adminPerson
       summary: Emby (interface stub; the connector arrives later)
       requestBody:
         required: true
@@ -3785,7 +3785,7 @@ paths:
         "422": { $ref: "#/components/responses/Problem" }
     delete:
       operationId: deleteMediaServer
-      x-access: admin
+      x-access: adminPerson
       summary: Disconnect (the server and its media are untouched)
       responses:
         "204": { description: Disconnected }

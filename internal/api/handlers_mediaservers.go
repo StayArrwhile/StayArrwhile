@@ -2,6 +2,8 @@ package api
 
 import (
 	"context"
+	"database/sql"
+	"errors"
 	"net/http"
 	"strconv"
 	"strings"
@@ -70,7 +72,8 @@ func (s *Server) ListMediaServers(w http.ResponseWriter, r *http.Request) {
 
 // PutMediaServerSettings implements PUT /mediaservers/settings.
 func (s *Server) PutMediaServerSettings(w http.ResponseWriter, r *http.Request) {
-	if _, ok := requireAdmin(w, r); !ok {
+	p, ok := requireAdmin(w, r)
+	if !ok {
 		return
 	}
 	var in apigen.MediaServerSettings
@@ -84,13 +87,16 @@ func (s *Server) PutMediaServerSettings(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	ctx := r.Context()
-	if err := s.Settings.SaveJSON(ctx, "media_servers", mediaSettings{PlayOpens: string(in.PlayOpens)}); err != nil {
-		s.fail(w, r, "save the settings", err)
-		return
-	}
 	g, err := s.Settings.General(ctx)
 	if err != nil {
 		s.fail(w, r, "load settings", err)
+		return
+	}
+	if keyMayNotChangeTrust(w, p, in.HouseholdSignIn != (g.Security.SignInMethods != "local"), "Settings · Connections · Media servers") {
+		return
+	}
+	if err := s.Settings.SaveJSON(ctx, "media_servers", mediaSettings{PlayOpens: string(in.PlayOpens)}); err != nil {
+		s.fail(w, r, "save the settings", err)
 		return
 	}
 	want := "local"
@@ -108,9 +114,18 @@ func (s *Server) PutMediaServerSettings(w http.ResponseWriter, r *http.Request) 
 	writeJSON(w, http.StatusOK, s.loadMediaSettings(ctx))
 }
 
+// The API key's answer to Connect Plex, which links the approving Plex
+// account to whoever connects. Connecting or disconnecting another media
+// server (somewhere people sign in) answers as every other sign-in change
+// does (keytrust.go).
+const (
+	plexConnectDetail = "Connecting Plex links your Plex account to you, and an API key isn't anyone's account."
+	plexConnectFix    = "Sign in as yourself to connect Plex."
+)
+
 // ConnectJellyfin implements POST /mediaservers/jellyfin.
 func (s *Server) ConnectJellyfin(w http.ResponseWriter, r *http.Request) {
-	if _, ok := requireAdmin(w, r); !ok {
+	if _, ok := requireAdminPerson(w, r, keyTrustDetail, "Sign in as the owner or an admin to connect Jellyfin."); !ok {
 		return
 	}
 	var in mediaserver.JellyfinInput
@@ -127,7 +142,7 @@ func (s *Server) ConnectJellyfin(w http.ResponseWriter, r *http.Request) {
 
 // ConnectEmby implements POST /mediaservers/emby (the stub).
 func (s *Server) ConnectEmby(w http.ResponseWriter, r *http.Request) {
-	if _, ok := requireAdmin(w, r); !ok {
+	if _, ok := requireAdminPerson(w, r, keyTrustDetail, "Sign in as the owner or an admin to connect Emby."); !ok {
 		return
 	}
 	var in mediaserver.JellyfinInput
@@ -143,7 +158,7 @@ func (s *Server) ConnectEmby(w http.ResponseWriter, r *http.Request) {
 
 // StartPlexConnect implements POST /mediaservers/plex/pin.
 func (s *Server) StartPlexConnect(w http.ResponseWriter, r *http.Request) {
-	p, ok := requireAdminPerson(w, r)
+	p, ok := requireAdminPerson(w, r, plexConnectDetail, plexConnectFix)
 	if !ok {
 		return
 	}
@@ -162,7 +177,7 @@ func (s *Server) StartPlexConnect(w http.ResponseWriter, r *http.Request) {
 
 // CheckPlexConnect implements GET /mediaservers/plex/pin/{flow}.
 func (s *Server) CheckPlexConnect(w http.ResponseWriter, r *http.Request, flow string) {
-	p, ok := requireAdminPerson(w, r)
+	p, ok := requireAdminPerson(w, r, plexConnectDetail, plexConnectFix)
 	if !ok {
 		return
 	}
@@ -181,7 +196,7 @@ func (s *Server) CheckPlexConnect(w http.ResponseWriter, r *http.Request, flow s
 
 // ConnectPlex implements POST /mediaservers/plex/connect.
 func (s *Server) ConnectPlex(w http.ResponseWriter, r *http.Request) {
-	p, ok := requireAdminPerson(w, r)
+	p, ok := requireAdminPerson(w, r, plexConnectDetail, plexConnectFix)
 	if !ok {
 		return
 	}
@@ -208,12 +223,25 @@ func (s *Server) ConnectPlex(w http.ResponseWriter, r *http.Request) {
 
 // PatchMediaServer implements PATCH /mediaservers/{id}.
 func (s *Server) PatchMediaServer(w http.ResponseWriter, r *http.Request, id int64) {
-	if _, ok := requireAdmin(w, r); !ok {
+	p, ok := requireAdmin(w, r)
+	if !ok {
 		return
 	}
 	var in mediaserver.Patch
 	if !decode(w, r, &in) {
 		return
+	}
+	if p.Via == "apikey" {
+		// The key may switch what leaves sign-in alone (keytrust.go). A
+		// missing server is Update's 404.
+		m, err := s.DB.Q.GetMediaServer(r.Context(), id)
+		if err != nil && !errors.Is(err, sql.ErrNoRows) {
+			s.fail(w, r, "load the connection", err)
+			return
+		}
+		if err == nil && keyMayNotChangeTrust(w, p, mediaServerSignInChanges(m, in), "Settings · Connections · Media servers") {
+			return
+		}
 	}
 	srv, err := s.Media.Update(r.Context(), id, in)
 	if err != nil {
@@ -225,7 +253,7 @@ func (s *Server) PatchMediaServer(w http.ResponseWriter, r *http.Request, id int
 
 // DeleteMediaServer implements DELETE /mediaservers/{id}.
 func (s *Server) DeleteMediaServer(w http.ResponseWriter, r *http.Request, id int64) {
-	if _, ok := requireAdmin(w, r); !ok {
+	if _, ok := requireAdminPerson(w, r, keyTrustDetail, "Sign in as the owner or an admin to disconnect it."); !ok {
 		return
 	}
 	if err := s.Media.Delete(r.Context(), id); err != nil {
