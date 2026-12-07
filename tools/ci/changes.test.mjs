@@ -10,7 +10,7 @@ import { test } from 'node:test'
 import { changedPaths, classify, diffRange, isDocumentation } from './changes.mjs'
 
 test('a documentation-only change: Markdown anywhere, docs/, the README pictures', () => {
-  const r = classify(['README.md', 'CONTRIBUTING.md', 'docs/releasing.md', 'docs/start-here/install.md', 'assets/showcase/home.webp', 'tools/showcase/README.md', '.github/pull_request_template.md'])
+  const r = classify(['README.md', 'CONTRIBUTING.md', 'docs/releasing.md', 'docs/start-here/install.md', 'docs/assets/showcase/home.webp', 'tools/showcase/README.md', '.github/pull_request_template.md'])
   assert.equal(r.docsOnly, true)
   assert.match(r.why, /^documentation only \(7 files\): the app's tests aren't needed$/)
 })

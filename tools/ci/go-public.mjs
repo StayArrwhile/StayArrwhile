@@ -286,7 +286,7 @@ export function ownerSteps(repo = DEFAULT_REPO) {
     '     sets the repo\'s own).',
     '',
     'Web only:',
-    `  5. ${repo} → Settings → General → Social preview → upload assets/social-preview.png.`,
+    `  5. ${repo} → Settings → General → Social preview → upload docs/assets/social-preview.png.`,
     '  6. The first image: publish the release again (Actions → Images → Run workflow, its tag), or wait for',
     `     the Nightly. Then https://github.com/orgs/${org}/packages/container/package/stayarrwhile →`,
     '     Package settings → Change visibility → Public (web only: the packages API has no visibility call).',

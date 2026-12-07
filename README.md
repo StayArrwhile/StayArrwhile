@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/hero.png" width="80%" alt="StayArrwhile: a line-drawn sofa on a teal wave above the name in lowercase serif letters, with arr in brass italic and the i drawn as an anchor. Drop anchor. Stay a while.">
+  <img src="docs/assets/hero.png" width="80%" alt="StayArrwhile: a line-drawn sofa on a teal wave above the name in lowercase serif letters, with arr in brass italic and the i drawn as an anchor. Drop anchor. Stay a while.">
 </p>
 
 <p align="center"><b>The whole *arr fleet in one ship.</b> Films, series and music: found, fetched, subtitled, sorted.</p>
@@ -29,8 +29,8 @@
 
 <p align="center">
   <picture>
-    <source media="(prefers-reduced-motion: reduce)" srcset="assets/showcase/home.webp">
-    <img src="assets/hero-reel.webp" width="100%" alt="A short tour of StayArrwhile: Home from its backdrop down to Needs you and the harbour board, Discover with a preview card and a row sliding along, Shōgun from its logo down to season 1 and its episodes, the Films grid, Daft Punk’s albums, Ctrl K finding Dune: Part Two, the VPN guard pausing and resuming downloads, a whole library’s quality profile change, and the app on three phones, each in turn scrolling down, up and down again, then approving a request, opening Breaking Bad’s preview and opening Dune: Part Two’s menu.">
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/assets/showcase/home.webp">
+    <img src="docs/assets/hero-reel.webp" width="100%" alt="A short tour of StayArrwhile: Home from its backdrop down to Needs you and the harbour board, Discover with a preview card and a row sliding along, Shōgun from its logo down to season 1 and its episodes, the Films grid, Daft Punk’s albums, Ctrl K finding Dune: Part Two, the VPN guard pausing and resuming downloads, a whole library’s quality profile change, and the app on three phones, each in turn scrolling down, up and down again, then approving a request, opening Breaking Bad’s preview and opening Dune: Part Two’s menu.">
   </picture>
 </p>
 <p align="center"><sub>A short compilation of some of StayArrwhile's screens and features.</sub></p>
@@ -67,8 +67,8 @@ These days, my part is mostly approving requests and watching things arrive.
 
 <p align="center">
   <picture>
-    <source media="(prefers-reduced-motion: reduce)" srcset="assets/clips/rescue-still.webp">
-    <img src="assets/clips/rescue.webp" width="100%" alt="Two cards in Activity's Needs you. The second says Furiosa: A Mad Max Saga (2024) is stuck: no seeders for 5 minutes, your rule is 5 minutes, with Rescue now and Keep waiting. The pointer presses Rescue now, the card goes, and the view moves down to the Autopilot list: Rescued, Furiosa: A Mad Max Saga (2024), no seeders for 5 min, by you, above Asked you for the same download.">
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/assets/clips/rescue-still.webp">
+    <img src="docs/assets/clips/rescue.webp" width="100%" alt="Two cards in Activity's Needs you. The second says Furiosa: A Mad Max Saga (2024) is stuck: no seeders for 5 minutes, your rule is 5 minutes, with Rescue now and Keep waiting. The pointer presses Rescue now, the card goes, and the view moves down to the Autopilot list: Rescued, Furiosa: A Mad Max Saga (2024), no seeders for 5 min, by you, above Asked you for the same download.">
   </picture>
 </p>
 
@@ -79,8 +79,8 @@ No seeders, no metadata, or crawling below your speed floor: it's removed, the r
 
 <p align="center">
   <picture>
-    <source media="(prefers-reduced-motion: reduce)" srcset="assets/clips/vpn-still.webp">
-    <img src="assets/clips/vpn.webp" width="100%" alt="Activity, At sea: Poor Things downloading at 60%, with Pause all. The VPN drops: the card turns to At sea, paused, and Pause all becomes Resume all. The VPN comes back and the download carries on. The view moves down to the Autopilot list: Resumed, VPN guard, the VPN is back, 37 torrents resumed, above Paused, VPN guard, the VPN is down: qBittorrent's interface wg0 is gone, 37 torrents paused.">
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/assets/clips/vpn-still.webp">
+    <img src="docs/assets/clips/vpn.webp" width="100%" alt="Activity, At sea: Poor Things downloading at 60%, with Pause all. The VPN drops: the card turns to At sea, paused, and Pause all becomes Resume all. The VPN comes back and the download carries on. The view moves down to the Autopilot list: Resumed, VPN guard, the VPN is back, 37 torrents resumed, above Paused, VPN guard, the VPN is down: qBittorrent's interface wg0 is gone, 37 torrents paused.">
   </picture>
 </p>
 
@@ -91,8 +91,8 @@ Nothing carries on over your own connection, and exactly the torrents it paused 
 
 <p align="center">
   <picture>
-    <source media="(prefers-reduced-motion: reduce)" srcset="assets/clips/found-still.webp">
-    <img src="assets/clips/found.webp" width="100%" alt="Found on disk: About Time (2013) is a sure match, with Add as About Time (2013), Match to and Ignore. The pointer presses Add, the view moves up to the note Added About Time (2013) from disk with a link, and the pointer follows it to the film's page: In your library, cutoff met.">
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/assets/clips/found-still.webp">
+    <img src="docs/assets/clips/found.webp" width="100%" alt="Found on disk: About Time (2013) is a sure match, with Add as About Time (2013), Match to and Ignore. The pointer presses Add, the view moves up to the note Added About Time (2013) from disk with a link, and the pointer follows it to the film's page: In your library, cutoff met.">
   </picture>
 </p>
 
@@ -102,8 +102,8 @@ Films, series and music in your folders but in no app are listed with a suggeste
 
 <p align="center">
   <picture>
-    <source media="(prefers-reduced-motion: reduce)" srcset="assets/clips/bulk-still.webp">
-    <img src="assets/clips/bulk.webp" width="100%" alt="Films as a table. The pointer presses Select, then Select all 29, then Quality profile. The dialog asks: Move 20 films from HD-1080p to UHD-2160p? and notes 9 already on UHD-2160p. The pointer presses Move 20 films, the Profile column changes to UHD-2160p, and a note offers Undo. The pointer presses Undo and every profile goes back to HD-1080p.">
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/assets/clips/bulk-still.webp">
+    <img src="docs/assets/clips/bulk.webp" width="100%" alt="Films as a table. The pointer presses Select, then Select all 29, then Quality profile. The dialog asks: Move 20 films from HD-1080p to UHD-2160p? and notes 9 already on UHD-2160p. The pointer presses Move 20 films, the Profile column changes to UHD-2160p, and a note offers Undo. The pointer presses Undo and every profile goes back to HD-1080p.">
   </picture>
 </p>
 
@@ -113,8 +113,8 @@ Pick titles one by one or all at once, then change their quality profile, monito
 
 <p align="center">
   <picture>
-    <source media="(prefers-reduced-motion: reduce)" srcset="assets/clips/ctrlk-still.webp">
-    <img src="assets/clips/ctrlk.webp" width="100%" alt="Ctrl K opens search over Home. With dune typed, it lists Dune and Dune: Part Two in the library, and series from TMDB that aren't, with a preview beside them. The pointer picks Dune: Part Two and its page opens.">
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/assets/clips/ctrlk-still.webp">
+    <img src="docs/assets/clips/ctrlk.webp" width="100%" alt="Ctrl K opens search over Home. With dune typed, it lists Dune and Dune: Part Two in the library, and series from TMDB that aren't, with a preview beside them. The pointer picks Dune: Part Two and its page opens.">
   </picture>
 </p>
 
@@ -123,7 +123,7 @@ Pick titles one by one or all at once, then change their quality profile, monito
 ### The whole autopilot
 
 <p align="center">
-  <img src="assets/autopilot-jobs.svg" width="100%" alt="The autopilot's six jobs, what each does, and what you'd use without it: the same as the table below.">
+  <img src="docs/assets/autopilot-jobs.svg" width="100%" alt="The autopilot's six jobs, what each does, and what you'd use without it: the same as the table below.">
 </p>
 
 <details>
@@ -149,7 +149,7 @@ Pick titles one by one or all at once, then change their quality profile, monito
 ## Also aboard
 
 <p align="center">
-  <img src="assets/also-aboard.svg" width="100%" alt="Ten more things on board, each in short: the same as the table below.">
+  <img src="docs/assets/also-aboard.svg" width="100%" alt="Ten more things on board, each in short: the same as the table below.">
 </p>
 
 <sub>The privacy promises are in [PRIVACY.md](PRIVACY.md), and the release checks in [SECURITY.md](.github/SECURITY.md).</sub>
@@ -177,27 +177,27 @@ Pick titles one by one or all at once, then change their quality profile, monito
 ## A look around
 
 <p align="center">
-  <img src="assets/showcase/discover.webp" width="100%" alt="Discover: All, Films and Series, then Trending this week and a row of recommendations, each poster with a corner badge that says where it stands: In library, At sea or Not here.">
+  <img src="docs/assets/showcase/discover.webp" width="100%" alt="Discover: All, Films and Series, then Trending this week and a row of recommendations, each poster with a corner badge that says where it stands: In library, At sea or Not here.">
 </p>
 <p align="center"><sub><b>Discover.</b> Every poster says where it stands: in the library, at sea, asked for, or not here.</sub></p>
 
 <p align="center">
-  <img src="assets/showcase/title.webp" width="100%" alt="Dune: Part Two's page: its logo over the backdrop, In your library with an upgrade wanted, year, certificate, running time and genres, Trailer, the Overview, Releases, Subtitles and History tabs, and Your copy.">
+  <img src="docs/assets/showcase/title.webp" width="100%" alt="Dune: Part Two's page: its logo over the backdrop, In your library with an upgrade wanted, year, certificate, running time and genres, Trailer, the Overview, Releases, Subtitles and History tabs, and Your copy.">
 </p>
 <p align="center"><sub><b>A title.</b> One page per film or series, with your copy in plain words.</sub></p>
 
 <p align="center">
-  <img src="assets/showcase/decision.webp" width="100%" alt="Interactive search for Dune: Part Two: each release with its indexer, size, age, seeders, quality and score, and under each rejected one the reason in words.">
+  <img src="docs/assets/showcase/decision.webp" width="100%" alt="Interactive search for Dune: Part Two: each release with its indexer, size, age, seeders, quality and score, and under each rejected one the reason in words.">
 </p>
 <p align="center"><sub><b>Why, not just what.</b> Each release's verdict, and its reasons.</sub></p>
 
 <p align="center">
-  <img src="assets/showcase/indexers.webp" width="100%" alt="The bridge · Indexers: the Example indexer, healthy, with its answers in the last 24 hours, and the search and FlareSolverr settings beside it.">
+  <img src="docs/assets/showcase/indexers.webp" width="100%" alt="The bridge · Indexers: the Example indexer, healthy, with its answers in the last 24 hours, and the search and FlareSolverr settings beside it.">
 </p>
 <p align="center"><sub><b>Indexers.</b> Health, limits and back-off for each one.</sub></p>
 
 <p align="center">
-  <img src="assets/showcase/phone.webp" width="100%" alt="Three phone screens side by side: Home, Discover and Dune: Part Two's page, each laid out for a 390-pixel-wide screen.">
+  <img src="docs/assets/showcase/phone.webp" width="100%" alt="Three phone screens side by side: Home, Discover and Dune: Part Two's page, each laid out for a 390-pixel-wide screen.">
 </p>
 <p align="center"><sub><b>On a phone.</b> The same app, laid out for a thumb.</sub></p>
 
@@ -208,7 +208,7 @@ Pick titles one by one or all at once, then change their quality profile, monito
 ## Compared with the six-app stack
 
 <p align="center">
-  <img src="assets/compare-six-app-stack.svg" width="100%" alt="The six-app stack against StayArrwhile, row by row: the same comparison as the table below.">
+  <img src="docs/assets/compare-six-app-stack.svg" width="100%" alt="The six-app stack against StayArrwhile, row by row: the same comparison as the table below.">
 </p>
 
 <details>
@@ -592,7 +592,7 @@ Security problems are different: please don't open an issue. [SECURITY.md](.gith
 <br>
 
 <p align="center">
-  <img src="assets/hero.png" width="360" alt="StayArrwhile. Drop anchor. Stay a while.">
+  <img src="docs/assets/hero.png" width="360" alt="StayArrwhile. Drop anchor. Stay a while.">
   <br>
   <sub>StayArrwhile is <a href="LICENSE">GPL-3.0-or-later</a>. Credits and licences of everything the bundle ships: <a href="docs/THIRD-PARTY.md">THIRD-PARTY.md</a>.</sub>
   <br>

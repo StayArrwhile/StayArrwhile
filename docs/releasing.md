@@ -122,7 +122,7 @@ Either run can be started by hand too: Actions → Release → Run workflow (sta
    - `ROADMAP.md`, "⛵ The course ahead": the release's row becomes ✅ Docked, the next queued one ⚓ (or 🔨 when it's being built), with any change of order. Keep the symbol-and-word legend;
    - `docs/THIRD-PARTY.md`, rebuilt from the release's SBOMs;
    - `docs/releases/vX.Y.Z/assets.txt`: the summary's list of files, sizes and SHA-256;
-   - the pictures, if they were retaken: copy them to `assets/showcase/`.
+   - the pictures, if they were retaken: copy them to `docs/assets/showcase/`.
    Check every changed file and picture for personal details (192.0.2.x, `//nas/share/Media` and `C:\Users\you` are the examples to use) and that every link and picture resolves on GitHub.
 3. **The update address.** Installs whose update check reads a version file (a gist holding `{"version": "vX.Y.Z"}`) learn of the release once it says the new version: `gh api -X PATCH gists/<id> -f "files[stayarrwhile-version.json][content]={\"version\": \"vX.Y.Z\"}"`, then read the raw file back. Only a published release moves it. The update check reads this repo's releases from v0.7.1, and this step goes.
 
