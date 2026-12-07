@@ -1,10 +1,12 @@
-# syntax=docker/dockerfile:1.7
 # StayArrwhile: one image, one binary. Build from the repo root:
 #   docker build -f deploy/Dockerfile -t stayarrwhile .
 # Both architectures (phase 9), with buildx:
 #   docker buildx build -f deploy/Dockerfile --platform linux/amd64,linux/arm64 -t stayarrwhile .
 # The web app and the Go binary build on the machine's own platform (Go
 # cross-compiles: no cgo); only alass and the runtime layer are per target.
+# The builder's own Dockerfile frontend reads this file: a syntax directive
+# at the top would pull another image to read it (tools/ci/image-pins.mjs
+# refuses one that isn't pinned by digest). Nothing here needs a newer one.
 
 # --- web ---------------------------------------------------------------
 FROM --platform=$BUILDPLATFORM node:26-alpine@sha256:454d0b047f8c94058fee4e5c4c05c6ff84eb61989321c334cbb6f343f295a9eb AS web
