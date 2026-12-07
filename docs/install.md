@@ -134,6 +134,30 @@ Docker Desktop's own **Run** button keeps `/config` in a volume with no name, wh
 
 `docker compose pull`, then `docker compose up -d`. Without Compose: `docker pull stayarrwhile/stayarrwhile:latest`, then `docker rm -f stayarrwhile` and the same `docker run`. Settings stay in the `stayarrwhile-config` volume, and StayArrwhile saves a "Before update" backup before any change to its database ([upgrade-and-backup.md](upgrade-and-backup.md)). `latest` follows the newest release; pin a `vX.Y.Z` tag to choose when you update.
 
+### From the release bundle
+
+For a server with no internet, or to keep each release's own compose file and pin it by version. Copy the release's zip to your server and open a terminal where it is. The offline zip (64-bit x86 only) carries the image; the other downloads it from Docker Hub.
+
+1. **Unzip it:**
+   ```sh
+   unzip stayarrwhile-<version>-windows-amd64.zip -d stayarrwhile
+   cd stayarrwhile
+   ```
+   With the offline zip, unzip `stayarrwhile-<version>-windows-amd64-offline.zip` instead, and load the image it carries: `docker load -i stayarrwhile-<version>-windows-amd64.tar.gz`.
+2. **Make its settings file**, `.env`, and a folder for backups. Change `Europe/London` to your time zone:
+   ```sh
+   mkdir -p backups
+   printf 'STAYARR_IMAGE=stayarrwhile/stayarrwhile:<version>\nSTAYARR_BACKUPS_DIR=./backups\nTZ=Europe/London\n' > .env
+   ```
+   With the offline zip, the image you loaded is `stayarrwhile:<version>`: write `STAYARR_IMAGE=stayarrwhile:<version>` instead.
+3. **Point it at your media.** Change `/srv/media` to the folder that holds your `Movies`, `TV` and `Music`:
+   ```sh
+   docker volume create --driver local --opt type=none --opt o=bind --opt device=/srv/media stayarrwhile-media
+   ```
+4. **Start it:** `docker compose -p stayarrwhile --env-file .env up -d`. Run `docker ps` until it shows `healthy` (about 30 seconds), then open `http://<host>:6262`. User `1000` needs to be able to write your media folders and `backups` (`sudo chown 1000:1000 backups`).
+
+**To upgrade,** copy the new `docker-compose.yml` over the old one, set `STAYARR_IMAGE` in `.env` to the new version (from the offline zip, `docker load` its image first and use `stayarrwhile:<version>`), then run the same `docker compose` command. If the port is taken, set `STAYARR_HOST_PORT` in `.env`.
+
 ### Users and permissions
 
 - The container runs as `1000:1000`. It must be able to read and write `/config` (the named volume above starts out owned by that user), and to write your root folders (imports rename and hardlink there). To run it as another user, set `user:` and give it a `/config` folder that user owns, such as `./config:/config`, instead of the volume.

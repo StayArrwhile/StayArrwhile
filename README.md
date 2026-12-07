@@ -404,10 +404,19 @@ StayArrwhile is meant to be the calm part of your setup, so new versions arrive 
 
 ## Install
 
-About 15 minutes. At the end, StayArrwhile is open in your browser, asking you to create your account. [Start here](docs/start-here/README.md) then takes you to your first film in four more short pages.
+About 15 minutes with the Windows installer, less with the [Quick start](#quick-start). At the end, StayArrwhile is open in your browser, asking you to create your account. [Start here](docs/start-here/README.md) then takes you to your first film in four more short pages.
 
 > [!IMPORTANT]
 > **Back up first:** your library folders, and your \*arr apps' own backups if you're moving in. StayArrwhile renames and moves files, as Radarr and Sonarr do, and it's an alpha.
+
+### Which way?
+
+| Your setup | Use |
+|---|---|
+| Linux, a NAS, Unraid, or Docker Desktop with your media on the PC | The [Quick start](#quick-start): a compose file, or one command |
+| Windows, with your library on a NAS share | The [Windows installer](#on-windows) below: it asks for the share and keeps its password in Docker. The Quick start's [NAS compose file](#media-on-a-nas-share) works too |
+| No internet on the server | The release bundle, which can carry StayArrwhile inside: [its steps](docs/install.md#from-the-release-bundle) |
+| Your own build, from the source | [Build it yourself](#build-it-yourself) |
 
 ### Before you start
 
@@ -426,9 +435,9 @@ About 15 minutes. At the end, StayArrwhile is open in your browser, asking you t
 ### On Windows
 
 1. **Start Docker Desktop**, and wait until it says the engine is running.
-2. **Download** `stayarrwhile-v0.4.5-windows-amd64.zip` from the [latest release](../../releases) (under **Assets**). You can [check it](#check-a-download) first. It's small: the installer downloads StayArrwhile itself. **No internet on this PC?** Take `stayarrwhile-v0.4.5-windows-amd64-offline.zip` instead (73 MB): it carries StayArrwhile inside, and downloads nothing.
+2. **Download** `stayarrwhile-v0.4.5-windows-amd64.zip` from the [latest release](../../releases) (under **Assets**). You can [check it](#check-a-download) first.
 3. **Unzip it:** right-click the zip, choose **Extract All…**, then **Extract**.
-4. **Double-click `install.cmd`** in the new folder. It checks Docker, then downloads StayArrwhile from Docker Hub, or GitHub's registry if Docker Hub doesn't answer, by the release's exact digest, so Docker checks every byte (from the offline zip, it checks the image file and loads it instead). Then it asks:
+4. **Double-click `install.cmd`** in the new folder. It checks Docker, downloads StayArrwhile, then asks:
 
    | It asks for | Type |
    |---|---|
@@ -442,37 +451,7 @@ About 15 minutes. At the end, StayArrwhile is open in your browser, asking you t
 
 **You'll see** the setup wizard's welcome page, asking you to create your owner account. That's it: carry on with [First run](#first-run).
 
-### On Linux, a NAS or another Docker host
-
-Copy the zip to your server, and open a terminal in the folder where it is. The zip holds the compose file; Docker downloads StayArrwhile itself from Docker Hub when it starts, for 64-bit x86 or ARM (a Raspberry Pi 4 or 5, say).
-
-1. **Unzip it:**
-   ```sh
-   unzip stayarrwhile-v0.4.5-windows-amd64.zip -d stayarrwhile
-   cd stayarrwhile
-   ```
-   **No internet on the server?** Unzip `stayarrwhile-v0.4.5-windows-amd64-offline.zip` instead (64-bit x86 only), and load the image it carries: `docker load -i stayarrwhile-v0.4.5-windows-amd64.tar.gz`.
-2. **Make its settings file**, `.env`, and a folder for backups. Change `Europe/London` to your time zone:
-   ```sh
-   mkdir -p backups
-   cat > .env <<'EOF'
-   STAYARR_IMAGE=stayarrwhile/stayarrwhile:v0.4.5
-   STAYARR_BACKUPS_DIR=./backups
-   TZ=Europe/London
-   EOF
-   ```
-   With the offline zip, the image you loaded is `stayarrwhile:v0.4.5`: write `STAYARR_IMAGE=stayarrwhile:v0.4.5` instead.
-3. **Point it at your media.** Change `/srv/media` to the folder that holds your `Movies`, `TV` and `Music`:
-   ```sh
-   docker volume create --driver local --opt type=none --opt o=bind --opt device=/srv/media stayarrwhile-media
-   ```
-4. **Start it.** The first start downloads the image (73 MB), unless you loaded it from the offline zip:
-   ```sh
-   docker compose -p stayarrwhile --env-file .env up -d
-   ```
-5. **Check it's healthy.** Run `docker ps`: after about 30 seconds, StayArrwhile's line says `healthy`. Then open **`http://<your-server>:6262`** in a browser.
-
-**You'll see** the setup wizard's welcome page. StayArrwhile runs as user `1000`, so that user needs to be able to write your media folders and `backups` (`sudo chown 1000:1000 backups`).
+<sub>No internet on this PC? Take `stayarrwhile-v0.4.5-windows-amd64-offline.zip` instead (73 MB): it carries StayArrwhile inside, and downloads nothing. How the installer gets and checks StayArrwhile is on [Start here's install page](docs/start-here/1-install.md).</sub>
 
 ### First run
 
@@ -489,23 +468,34 @@ The setup wizard takes a few minutes. Only the first step is needed now; you can
 
 Add your TMDB key when it asks. Then press <kbd>Ctrl</kbd> <kbd>K</kbd>, type a film's title and press **Add**. [Start here](docs/start-here/README.md) walks through each of these, with what to do when something doesn't work.
 
-### If a step doesn't work
-
-| If you see | Try this |
-|---|---|
-| The installer says Docker isn't running | Open Docker Desktop, wait until it says the engine is running, then double-click `install.cmd` again. |
-| The installer couldn't download the image | It says why. Check the PC is online (behind a proxy: Docker Desktop's Settings · Resources · Proxies), then double-click `install.cmd` again. Or use the offline zip, which downloads nothing. |
-| Nothing at `localhost:6262` | Give it 30 seconds; `docker ps` shows `healthy` when it's ready. If the port is taken, pick another with `install.cmd -Reconfigure` (Windows) or `STAYARR_HOST_PORT` in `.env`. |
-| "Docker could not open the share", or "Permission denied" | The share's user name or password is wrong: try them in File Explorer, then run `install.cmd -Reconfigure`. On a Docker host, let user `1000` write the media folders. |
-
-More in [If it doesn't work](#if-it-doesnt-work) below, and on [Start here's install page](docs/start-here/1-install.md).
-
 ### Upgrade
 
 Your settings, library and history stay as they are, and before any upgrade that touches the database, StayArrwhile saves a "Before update" backup.
 
-- **Windows:** unzip the new bundle and double-click its `install.cmd`. It sees the old install, asks nothing, gets the new version (downloaded, or from the offline zip) and restarts. To change your answers later, run `install.cmd -Reconfigure`.
-- **Docker host:** copy the new `docker-compose.yml` over the old one, set `STAYARR_IMAGE` in `.env` to the new version, such as `stayarrwhile/stayarrwhile:v0.4.5` (from the offline zip, `docker load` its image first and use `stayarrwhile:v0.4.5`), then `docker compose -p stayarrwhile --env-file .env up -d`.
+- **Windows installer:** unzip the new bundle and double-click its `install.cmd`. It sees the old install, asks nothing, gets the new version and restarts. To change your answers later, run `install.cmd -Reconfigure`.
+- **Compose:** `docker compose pull`, then `docker compose up -d`.
+- **One command:** `docker pull stayarrwhile/stayarrwhile:latest`, then `docker rm -f stayarrwhile` and the same `docker run`.
+- **The release bundle on a Docker host:** [its steps](docs/install.md#from-the-release-bundle).
+
+<br>
+
+## If it doesn't work
+
+**Start with the built-in check:** The bridge · System runs every health check (download clients, root folders and hardlinks, metadata, indexers, subtitles) and puts a fix link beside anything that isn't right. Anything that needs you now is also in Activity · Needs you.
+
+| What you see | Usually because | The fix |
+|---|---|---|
+| The installer says Docker isn't running | Docker Desktop hasn't finished starting | Open Docker Desktop, wait until it says the engine is running, then double-click `install.cmd` again |
+| The installer couldn't download the image | It says why | Check the PC is online (behind a proxy: Docker Desktop's Settings · Resources · Proxies), then double-click `install.cmd` again. Or use the offline zip, which downloads nothing |
+| "Docker could not open the share" | The share's user name or password is wrong | Try them in File Explorer, then run `install.cmd -Reconfigure`. With Compose, check `.env` |
+| Nothing on port 6262 | The container isn't healthy yet, or the port is taken | `docker ps` shows `healthy` about 30 s after the start. Change the port with `install.cmd -Reconfigure` on Windows, or the first `6262` under `ports:` in `docker-compose.yml` |
+| "Permission denied" when importing | StayArrwhile can't write your library | Windows: check the share's user name and password with `install.cmd -Reconfigure`. Docker host: let user `1000` write the library folders |
+| Imports copy instead of hardlink, and the disk fills twice | Downloads and the library are on different filesystems | Put both on one filesystem. System says "hardlinks OK" when they're right |
+| A download finishes but never imports | The client reports a path StayArrwhile can't see | Add a remote path mapping in The bridge · Connections; the screen suggests one |
+| An indexer says it's behind a browser challenge | The site checks for a real browser (Cloudflare) | Run [FlareSolverr](https://github.com/FlareSolverr/FlareSolverr), set its address in Indexers, and tick **Route through FlareSolverr** on that indexer |
+| A search finds nothing | Indexers resting after errors, or not asked | The search note names any indexer that didn't answer; Indexers shows each one's health, with **Try now** |
+| No posters or no Discover rows | No TMDB key, or a wrong one | The bridge · General · Metadata. The key is checked when you save it |
+| Subtitles never arrive | No subtitle provider | Add OpenSubtitles.com in The bridge · Connections |
 
 ### Forgot the owner password?
 
@@ -516,23 +506,6 @@ docker exec -it stayarrwhile stayarrwhile reset-owner
 ```
 
 It prints a new password once. Sign in with it, then choose your own under Account. Household members who forget theirs ask the owner, who resets them in The bridge · People.
-
-<br>
-
-## If it doesn't work
-
-**Start with the built-in check:** The bridge · System runs every health check (download clients, root folders and hardlinks, metadata, indexers, subtitles) and puts a fix link beside anything that isn't right. Anything that needs you now is also in Activity · Needs you.
-
-| What you see | Usually because | The fix |
-|---|---|---|
-| Nothing on port 6262 | The container isn't healthy yet, or the port is taken | `docker ps` shows `healthy` about 30 s after the start. Change the port with `install.cmd -Reconfigure` on Windows, or `STAYARR_HOST_PORT` in `.env` |
-| "Permission denied" when importing | StayArrwhile can't write your library | Windows: check the share's user name and password with `install.cmd -Reconfigure`. Docker host: let user `1000` write the library folders |
-| Imports copy instead of hardlink, and the disk fills twice | Downloads and the library are on different filesystems | Put both on one filesystem. System says "hardlinks OK" when they're right |
-| A download finishes but never imports | The client reports a path StayArrwhile can't see | Add a remote path mapping in The bridge · Connections; the screen suggests one |
-| An indexer says it's behind a browser challenge | The site checks for a real browser (Cloudflare) | Run [FlareSolverr](https://github.com/FlareSolverr/FlareSolverr), set its address in Indexers, and tick **Route through FlareSolverr** on that indexer |
-| A search finds nothing | Indexers resting after errors, or not asked | The search note names any indexer that didn't answer; Indexers shows each one's health, with **Try now** |
-| No posters or no Discover rows | No TMDB key, or a wrong one | The bridge · General · Metadata. The key is checked when you save it |
-| Subtitles never arrive | No subtitle provider | Add OpenSubtitles.com in The bridge · Connections |
 
 Still stuck? [Open an issue](#found-a-bug).
 
