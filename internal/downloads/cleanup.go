@@ -88,7 +88,7 @@ func (s *Service) cleanUp(ctx context.Context, cfg dbgen.DownloadClient, d dbgen
 		return
 	}
 	if RemovalOwed(cur) {
-		_ = s.removeOwed(ctx, cfg, cur, found) // a removal Rescue or Refuse still owes (owed.go)
+		_ = s.removeOwed(ctx, cfg, cur, found) // a removal Rescue, Refuse or a Remove still owes (owed.go)
 		return
 	}
 	if cfg.RemoveCompleted == 0 {

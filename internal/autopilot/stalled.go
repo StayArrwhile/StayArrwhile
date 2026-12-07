@@ -151,7 +151,7 @@ func (s *Service) judge(ctx context.Context, st Stalled, now time.Time, vpnDown 
 	case st.Mode == Ask:
 		s.ask(ctx, d, reason)
 	default:
-		s.rescue(ctx, d, reason, fmt.Sprintf("try %d of %d", tries+1, st.MaxTries), false)
+		_ = s.rescue(ctx, d, reason, fmt.Sprintf("try %d of %d", tries+1, st.MaxTries), false) // the next poll tries again
 	}
 }
 
@@ -178,15 +178,17 @@ func stallKey(downloadID int64) string { return "stalled:" + strconv.FormatInt(d
 
 // rescue removes a stuck download, blocklists it and searches again. One
 // its client didn't remove is still owed a removal, and a card says so
-// (unremoved.go).
-func (s *Service) rescue(ctx context.Context, d dbgen.Download, reason, detail string, byHand bool) {
-	cur, err := s.DB.Q.GetDownload(ctx, d.ID)
-	if err != nil {
-		return
-	}
-	done, err := s.Downloads.Rescue(ctx, cur, removedWords(byHand, nil)+": "+reason)
+// (unremoved.go). One still in the queue and not rescued (it kept changing
+// in its client) is an error: a card's Rescue now says so, and Automatic
+// tries again at the next poll.
+func (s *Service) rescue(ctx context.Context, d dbgen.Download, reason, detail string, byHand bool) error {
+	done, err := s.Downloads.Rescue(ctx, d, rescuedWords(byHand)+": "+reason)
 	if !done {
-		return // it finished or was removed meanwhile
+		if err != nil {
+			s.Log.Warn("a stuck download wasn't rescued; it is still in the queue", "download_id", d.ID, "title", d.Title, "err", err)
+			return fmt.Errorf("rescue it: %w", err)
+		}
+		return nil // it finished or was removed meanwhile
 	}
 	title := s.titleOf(ctx, d)
 	e := Entry{Area: AreaStalled, ItemKind: d.ItemKind, ItemID: d.ItemID, DownloadID: idp(d.ID), Title: title,
@@ -200,6 +202,17 @@ func (s *Service) rescue(ctx context.Context, d dbgen.Download, reason, detail s
 	if err != nil {
 		s.unremoved(ctx, AreaStalled, d, title, err)
 	}
+	return nil
+}
+
+// rescuedWords is why a rescued download failed, as Activity, History and
+// the blocklist keep it. It doesn't say it was removed: its client may not
+// have removed it yet (the log and the card say what happened).
+func rescuedWords(byHand bool) string {
+	if byHand {
+		return "Rescued by you from Needs you"
+	}
+	return "Rescued as stuck"
 }
 
 // ask raises a card: rescue it, or keep waiting?
@@ -274,7 +287,7 @@ func (s *Service) resolveStalled(ctx context.Context, c Card, action string) err
 	case "rescue":
 		reason := strings.TrimSuffix(strings.SplitN(c.Detail, ". ", 2)[0], ".")
 		_, _ = s.DB.Q.SetDownloadRescue(ctx, dbgen.SetDownloadRescueParams{ID: d.ID, Rescue: rescueNone, FromRescue: d.Rescue})
-		s.rescue(ctx, d, reason, "by you", true)
+		return s.rescue(ctx, d, reason, "by you", true)
 	case "keep":
 		if _, err := s.DB.Q.SetDownloadRescue(ctx, dbgen.SetDownloadRescueParams{ID: d.ID, Rescue: rescueKept, FromRescue: d.Rescue}); err != nil {
 			return fmt.Errorf("keep the download: %w", err)

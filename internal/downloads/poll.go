@@ -424,19 +424,24 @@ func (s *Service) trackFrom(ctx context.Context, cfg dbgen.DownloadClient, d dbg
 // failFrom marks a download failed (if its status is still from), writes
 // history, optionally blocklists the release and asks for a new search.
 func (s *Service) failFrom(ctx context.Context, d dbgen.Download, from, reason string, blocklist bool) {
-	s.failWith(ctx, d, from, reason, blocklist, nil)
+	s.failWith(ctx, d, from, reason, blocklist, nil, false)
 }
 
 // Rescue removes a stuck download (F8): it is marked failed with the
-// reason, if its status is still the one read (d.Status), then removed from
-// its client with its data, the release is blocklisted and a new search is
-// queued. History says it was rescued. false means the download had changed
-// meanwhile (finished, removed by a person) and nothing was done. true with
-// an error: it was failed, blocklisted and searched again, but its client
-// didn't remove it; the removal is owed, and each poll tries it again
-// until the client no longer has it (owed.go).
+// reason, removed from its client with its data, the release is
+// blocklisted on every indexer and a new search is queued. History says it
+// was rescued. As for Refuse, any status still in the client's queue will
+// do: the row is read afresh, and again if a poll changes it in between (a
+// torrent going from downloading to paused; failing from the status its
+// caller read, a card's Rescue now did nothing, and said nothing). false
+// with no error means it left the queue meanwhile (finished, removed by a
+// person); false with an error that it is still in the queue and wasn't
+// removed. true with an error: it was failed, blocklisted and searched
+// again, but its client didn't remove it (a *NotRemoved); the removal is
+// owed, and each poll tries it again until the client no longer has it
+// (owed.go).
 func (s *Service) Rescue(ctx context.Context, d dbgen.Download, reason string) (bool, error) {
-	return s.removeBlocked(ctx, d, reason, map[string]any{"rescue": true})
+	return s.removeQueued(ctx, d, reason, map[string]any{"rescue": true}, true)
 }
 
 // Refuse removes a download its client says is a size the profile turns
@@ -447,11 +452,21 @@ func (s *Service) Rescue(ctx context.Context, d dbgen.Download, reason string) (
 // client's queue will do: the row is read afresh, and again if a poll
 // changes it in between (a download the size check has just paused goes
 // from downloading to paused at the next poll; failing from the status read
-// before, "Remove and search again" did nothing). false with no error means
+// before, "Remove and search again" did nothing). byHand says the owner
+// asked for it (a card's Remove and search again); a refusal they didn't ask
+// for never applies once they have chosen the release (a grab by hand),
+// however late that lands, and answers ErrChosen. false with no error means
 // it left the queue meanwhile (finished, removed by a person); false with an
 // error that it is still in the queue and wasn't removed. true with an
 // error, as for Rescue: failed, but the removal from its client is owed.
-func (s *Service) Refuse(ctx context.Context, d dbgen.Download, reason string) (bool, error) {
+func (s *Service) Refuse(ctx context.Context, d dbgen.Download, reason string, byHand bool) (bool, error) {
+	return s.removeQueued(ctx, d, reason, map[string]any{"refused": "size"}, byHand)
+}
+
+// removeQueued is Rescue and Refuse: the row is read afresh, up to three
+// times, and removed from whatever status it has in the client's queue.
+// evenChosen: removed even when the owner has chosen its release.
+func (s *Service) removeQueued(ctx context.Context, d dbgen.Download, reason string, extra map[string]any, evenChosen bool) (bool, error) {
 	for try := 0; try < 3; try++ {
 		cur, err := s.DB.Q.GetDownload(ctx, d.ID)
 		if err != nil {
@@ -460,7 +475,10 @@ func (s *Service) Refuse(ctx context.Context, d dbgen.Download, reason string) (
 		if cur.Status != "queued" && cur.Status != "downloading" && cur.Status != "paused" {
 			return false, nil
 		}
-		if done, err := s.removeBlocked(ctx, cur, reason, map[string]any{"refused": "size"}); done {
+		if !evenChosen && ReleaseOf(cur).OwnerChose {
+			return false, ErrChosen
+		}
+		if done, err := s.removeBlocked(ctx, cur, reason, extra, evenChosen); done {
 			return true, err
 		}
 	}
@@ -471,36 +489,47 @@ func (s *Service) Refuse(ctx context.Context, d dbgen.Download, reason string) (
 // being removed, and is still in the queue.
 var ErrKeptChanging = errors.New("it kept changing in the download client while it was being removed; try again")
 
+// ErrChosen: a removal the owner didn't ask for found that they have chosen
+// the download's release (a grab by hand), so it is still in the queue.
+var ErrChosen = errors.New("you chose it yourself, so it wasn't removed")
+
 // removeBlocked is Rescue and Refuse: fail, blocklist on every indexer,
 // search again, then remove from the client with the data. A removal the
 // client doesn't make is owed (oweRemoval): the row is failed by then, so
 // nothing else would look at it again, and the download it stopped would
 // go on downloading in the client.
-func (s *Service) removeBlocked(ctx context.Context, d dbgen.Download, reason string, extra map[string]any) (bool, error) {
+func (s *Service) removeBlocked(ctx context.Context, d dbgen.Download, reason string, extra map[string]any, evenChosen bool) (bool, error) {
 	if d.Status != "queued" && d.Status != "downloading" && d.Status != "paused" {
 		return false, nil
 	}
-	if !s.failWith(ctx, d, d.Status, reason, true, extra) {
+	if beforeFail != nil {
+		beforeFail(d)
+	}
+	if !s.failWith(ctx, d, d.Status, reason, true, extra, !evenChosen) {
 		return false, nil
 	}
-	cfg, err := s.DB.Q.GetDownloadClient(ctx, d.ClientID)
-	if err != nil {
-		s.oweRemoval(ctx, d, "its download client", err)
-		return true, fmt.Errorf("its download client couldn't be read: %w", err)
-	}
-	if err := s.client(ctx, cfg).Remove(ctx, d.DownloadID, true); err != nil {
-		s.Log.Warn("remove a rescued download from the client; each poll tries again", "download_id", d.ID, "client", cfg.Name, "err", err)
-		s.oweRemoval(ctx, d, cfg.Name, err)
-		return true, fmt.Errorf("%s didn't remove it: %w", cfg.Name, err)
-	}
-	return true, nil
+	_, err := s.removeFromClient(ctx, d)
+	return true, err
 }
 
+// beforeFail lets a test change the row between a removal's read and its
+// write.
+var beforeFail func(d dbgen.Download)
+
 // failWith is failFrom with extra history data; it returns whether the
-// download was marked failed.
-func (s *Service) failWith(ctx context.Context, d dbgen.Download, from, reason string, blocklist bool, extra map[string]any) bool {
-	n, err := s.DB.Q.SetDownloadStatusFrom(ctx, dbgen.SetDownloadStatusFromParams{ID: d.ID, Status: "failed", Error: reason,
-		Now: s.Clock.Now().UnixMilli(), FinishedAt: s.Clock.Now().UnixMilli(), FromStatus: from})
+// download was marked failed. unchosen: only while the owner hasn't chosen
+// its release.
+func (s *Service) failWith(ctx context.Context, d dbgen.Download, from, reason string, blocklist bool, extra map[string]any, unchosen bool) bool {
+	now := s.Clock.Now().UnixMilli()
+	var n int64
+	var err error
+	if unchosen {
+		n, err = s.DB.Q.SetDownloadStatusFromUnchosen(ctx, dbgen.SetDownloadStatusFromUnchosenParams{ID: d.ID, Status: "failed", Error: reason,
+			Now: now, FinishedAt: now, FromStatus: from})
+	} else {
+		n, err = s.DB.Q.SetDownloadStatusFrom(ctx, dbgen.SetDownloadStatusFromParams{ID: d.ID, Status: "failed", Error: reason,
+			Now: now, FinishedAt: now, FromStatus: from})
+	}
 	if err != nil || n == 0 {
 		// Changed meanwhile (removed by a person, say): nothing to fail.
 		return false

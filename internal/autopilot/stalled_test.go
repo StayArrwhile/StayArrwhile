@@ -347,7 +347,7 @@ func TestAskMe(t *testing.T) {
 	if err := w.ap.Resolve(ctx, byDL[go1].ID, "rescue"); err != ErrNoCard {
 		t.Fatalf("a second click = %v, want ErrNoCard", err)
 	}
-	if d := w.download(t, go1); d.Status != "failed" || !strings.Contains(d.Error, "Removed by you from Needs you") {
+	if d := w.download(t, go1); d.Status != "failed" || !strings.Contains(d.Error, "Rescued by you from Needs you") {
 		t.Fatalf("rescued by hand: %s %q", d.Status, d.Error)
 	}
 	w.pollAt(t, start, 10*time.Hour)

@@ -3,6 +3,7 @@ package downloads
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 
 	dbgen "github.com/stayarrwhile/stayarrwhile/internal/db/gen"
@@ -91,13 +92,29 @@ func (s *Service) item(d dbgen.Download, names map[int64]string) QueueItem {
 	return q
 }
 
-// Remove removes a queue item: from the client (optionally deleting data),
-// optionally blocklisting it and searching again. The download is marked
-// removed before the client is asked: a poll that finds it gone from the
-// client must not take it for one that disappeared, mark it failed and
-// search again (v0.2.3, hardening D2). A person's Remove wins over any
-// status, so this write is unconditional.
+// Remove removes a queue item: from the client (with its data, unless
+// another download uses it), optionally blocklisting it and searching
+// again. The download is marked removed before the client is asked: a poll
+// that finds it gone from the client must not take it for one that
+// disappeared, mark it failed and search again (v0.2.3, hardening D2). A
+// person's Remove wins over any status, so this write is unconditional. A
+// removal the client doesn't make is owed (owed.go), and each poll tries it
+// again: it was only written to the log, and the download went on in the
+// client. Remove answers nil then, as the queue item is removed; RemoveOwing
+// says so.
 func (s *Service) Remove(ctx context.Context, id int64, fromClient, blocklist, search bool) error {
+	var owed *NotRemoved
+	if err := s.RemoveOwing(ctx, id, fromClient, blocklist, search); err != nil && !errors.As(err, &owed) {
+		return err
+	}
+	return nil
+}
+
+// RemoveOwing is Remove, and its error is a *NotRemoved when the client
+// didn't remove the download: it is blocklisted and searched again as
+// asked, and its removal is owed (the autopilot's Block and search again
+// says so, rather than "Removed with its data").
+func (s *Service) RemoveOwing(ctx context.Context, id int64, fromClient, blocklist, search bool) error {
 	d, err := s.DB.Q.GetDownload(ctx, id)
 	if err != nil {
 		return err
@@ -105,16 +122,22 @@ func (s *Service) Remove(ctx context.Context, id int64, fromClient, blocklist, s
 	if err := s.DB.Q.SetDownloadStatus(ctx, dbgen.SetDownloadStatusParams{ID: id, Status: "removed", Error: "Removed from the queue", Now: s.Clock.Now().UnixMilli(), FinishedAt: s.Clock.Now().UnixMilli()}); err != nil {
 		return err
 	}
-	if fromClient {
-		if cfg, err := s.DB.Q.GetDownloadClient(ctx, d.ClientID); err == nil {
-			if err := s.client(ctx, cfg).Remove(ctx, d.DownloadID, true); err != nil {
-				s.Log.Warn("remove from client", "download_id", id, "err", err)
-			} else if d.Protocol == "usenet" && d.OutputPath != "" {
-				if kept := s.removeOwnFolder(ctx, d, d.OutputPath); kept != "" {
-					s.Log.Info("removed a download; its folder was kept", "download_id", id, "reason", kept)
-				}
+	var owed error
+	switch {
+	case fromClient:
+		withData, err := s.removeFromClient(ctx, d)
+		owed = err
+		if withData && d.Protocol == "usenet" && d.OutputPath != "" {
+			if kept := s.removeOwnFolder(ctx, d, d.OutputPath); kept != "" {
+				s.Log.Info("removed a download; its folder was kept", "download_id", id, "reason", kept)
 			}
 		}
+	case d.Cleanup == "waiting":
+		// Out of the queue only, at a person's word: a removal owed, or an
+		// import's clean-up waiting, is left to them in the client.
+		s.cleanMu.Lock()
+		s.setCleanup(ctx, d, "kept", "Removed from the queue only, so it was left in its download client")
+		s.cleanMu.Unlock()
 	}
 	if blocklist {
 		s.Blocklist(ctx, d, "Removed and blocklisted by a person")
@@ -123,7 +146,7 @@ func (s *Service) Remove(ctx context.Context, id int64, fromClient, blocklist, s
 		s.searchAgain(ctx, d, jobs.TriggerManual)
 	}
 	s.Wake()
-	return nil
+	return owed
 }
 
 // SetPaused pauses or resumes a download in its client.
