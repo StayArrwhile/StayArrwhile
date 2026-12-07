@@ -263,6 +263,7 @@ The v0.4.3 audit (field notes items 125–138 and 155–163) found bugs in class
 
 - **Who may call what is written down.** Every operation in `openapi.yaml` has an `x-access` row (`public`, `user`, `person`, `page:<pages>`, `admin`, `adminPerson`, `owner`; described in the spec's `info`).
   - `TestPermissionMatrix` calls every operation as 14 kinds of caller (signed out, kids, members per page, a member who may decide requests, an admin, the API key, the owner) and checks each answer against the row.
+  - Signed in with Plex or Jellyfin, the owner is the owner: no operation refuses them, and no request asks for the caller's own password except changing it, since that owner may never use theirs (`TestAnOwnerWhoSignsInWithPlexOrJellyfinMayDoAllTheOwnerMay`, `TestNoRequestAsksForYourOwnPasswordButChangingIt`).
   - A refusal comes before anything in the request is read: 401 signed out, else 403 (`TestDecidingRequestsChecksThePermissionFirst`).
   - A new operation without a row fails `TestEveryOperationSaysWhoMayCallIt`.
   - The API key acts as an admin but is no one: it is refused wherever something links an account or acts as a person (item 159 A-1; `TestOnlyTheOwnerLinksAccountsToTheOwnerOrAdmins`).
