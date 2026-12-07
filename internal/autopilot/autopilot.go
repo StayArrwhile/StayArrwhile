@@ -549,6 +549,9 @@ func (s *Service) Resolve(ctx context.Context, id int64, action string) error {
 	if !ok {
 		return ErrUnknownChoice
 	}
+	if strings.HasPrefix(c.Key, unremovedPrefix) {
+		return s.resolveUnremoved(ctx, c, action)
+	}
 	switch c.Area {
 	case AreaStalled:
 		err = s.resolveStalled(ctx, c, action)
@@ -626,6 +629,7 @@ func (s *Service) Run(ctx context.Context) {
 		// nothing is in it).
 		s.tidyStalled(ctx)
 		s.tidySize(ctx)
+		s.tidyUnremoved(ctx)
 		s.leftoversTick(ctx)
 		s.fallbackTick(ctx)
 		s.diskTick(ctx)
