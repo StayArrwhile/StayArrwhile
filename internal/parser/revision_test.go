@@ -28,6 +28,10 @@ func TestParseFileQuality(t *testing.T) {
 		{"Undertow.S01E02.A.Proper.Send.Off.REPACK.1080p.WEB-DL.DDP5.1.H.264-GRP.mkv", true, 2, true},
 		{"Proper.Manors.S01.1080p.WEB-DL.DDP5.1.H.264-GRP", true, 1, false},
 		{"Undertow.S01E02.PROPER.1080p.WEB-DL.DDP5.1.H.264-GRP.mkv", true, 2, false},
+		{"Undertow - S02E03 - A Proper English Breakfast [WEBDL-1080p].mkv", true, 1, false},
+		{"Undertow.S02E03.Proper.Internal.Affairs.1080p.WEB.h264-GRP.mkv", true, 1, false},
+		{"Undertow.S02E03.Proper.Bluray.x264-GRP.mkv", true, 2, false},
+		{"Undertow.S02E03.Pilot.Repack.Internal.Bluray.x264-GRP.mkv", true, 2, true},
 	} {
 		got := ParseFileQuality(c.name, c.episode)
 		whole := ParseQuality(c.name)

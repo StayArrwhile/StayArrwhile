@@ -37,23 +37,39 @@ var titleCaseTags = map[string]bool{
 	"theatrical": true, "imax": true, "hybrid": true, "remux": true, "web": true, "webdl": true, "webrip": true,
 	"hdrip": true, "dvdrip": true, "bdrip": true, "brrip": true, "bluray": true, "hdtv": true, "xvid": true, "divx": true,
 	"hevc": true, "avc": true, "hdr": true, "sdr": true, "atmos": true, "multi": true, "dual": true, "dubbed": true,
-	"subbed": true, "retail": true, "festival": true, "readnfo": true, "dirfix": true, "nfofix": true,
+	"subbed": true, "retail": true, "readnfo": true, "dirfix": true, "nfofix": true,
 }
 
-// revisionTagAt reports whether the word at j of an episode name's tokens
-// is a tag rather than a word of a title, so that a revision word before
-// it is a tag too: a source, codec, edition or flag ("Proper.Bluray",
-// "Repack.Uncensored", "Proper.Internal"), a language ("Repack.German") or
-// the release group ("Repack-Ntb").
-func revisionTagAt(tokens string, locs [][]int, j int) bool {
-	if j >= len(locs) {
-		return false
+// titleCaseTag reports whether a word of an episode name reads as a tag
+// written in Title Case: a source, codec, edition or flag, or a language.
+func titleCaseTag(w string) bool {
+	return titleCaseTags[strings.ToLower(w)] || episodeQuality.source.is(" "+w+" ") || namesLanguage(w)
+}
+
+// revisionTagsAfter reports whether the revision word at i of an episode
+// name's tokens is a tag rather than a word of the episode's title: every
+// word after it in the Title Case run (to end) is a tag ("Proper.Bluray",
+// "Repack.German.Dubbed", "Pilot.Repack.Internal.Bluray"), or none is left
+// ("Pilot.Proper.720p"). One title word after it makes it the title's ("A
+// Proper English Breakfast", "Proper Internal Affairs", "A Proper Web of
+// Lies"). A hyphenated last word is the release group only when every
+// word before it is a tag too ("Repack-Ntb", not "The.Proper-Way").
+func revisionTagsAfter(tokens string, locs [][]int, i, end int) bool {
+	word := func(k int) string { return tokens[locs[k][0]:locs[k][1]] }
+	for j := i + 1; j < end; j++ {
+		if titleCaseTag(word(j)) {
+			continue
+		}
+		if j != len(locs)-1 || tokens[locs[j][0]-1] != '-' {
+			return false
+		}
+		for k := 0; k < j; k++ {
+			if !titleCaseTag(word(k)) {
+				return false
+			}
+		}
 	}
-	w := tokens[locs[j][0]:locs[j][1]]
-	if titleCaseTags[strings.ToLower(w)] || episodeQuality.source.is(" "+w+" ") || namesLanguage(w) {
-		return true
-	}
-	return j == len(locs)-1 && locs[j][0] > 0 && tokens[locs[j][0]-1] == '-'
+	return true
 }
 
 // episodeRevision is an episode's revision with its titles masked: the

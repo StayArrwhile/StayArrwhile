@@ -53,3 +53,25 @@
 {"title": "Undertow.S02E03.Repack-Ntb", "kind": "tv", "expected": {"version": 2, "repack": true}, "src": "invented: before the release group"}
 {"title": "Undertow.S02E03.The.Repack.Rats.720p.HDTV.x264-GRP", "kind": "tv", "expected": {"season": 2, "episodes": [3], "version": 1, "repack": false}, "src": "invented: a word of the episode's title, a title word after it"}
 {"title": "Undertow.S02E03.A.Proper.Send.Off.Bluray.x264-GRP", "kind": "tv", "expected": {"season": 2, "episodes": [3], "version": 1}, "src": "invented: a word of the episode's title before a source in Title Case"}
+{"title": "Undertow.S02E03.The.Proper.German.Way.1080p.WEB.h264-GRP", "kind": "tv", "expected": {"season": 2, "episodes": [3], "version": 1}, "src": "review: a language word inside the episode's title, a title word after it"}
+{"title": "Undertow.S02E03.A.Proper.Uncut.Life.1080p.WEB.h264-GRP", "kind": "tv", "expected": {"version": 1}, "src": "review: an edition word inside the episode's title"}
+{"title": "Undertow.S02E03.A.Proper.English.Breakfast.1080p.WEB.h264-GRP", "kind": "tv", "expected": {"version": 1}, "src": "review"}
+{"title": "Undertow.S02E03.A.Proper.French.Kiss.1080p.WEB.h264-GRP", "kind": "tv", "expected": {"version": 1}, "src": "review"}
+{"title": "Undertow.S02E03.Proper.Internal.Affairs.1080p.WEB.h264-GRP", "kind": "tv", "expected": {"version": 1}, "src": "review: Internal inside the episode's title"}
+{"title": "Undertow.S02E03.A.Proper.Extended.Family.1080p.WEB.h264-GRP", "kind": "tv", "expected": {"version": 1}, "src": "review"}
+{"title": "Undertow.S02E03.The.Proper.Complete.Works.1080p.WEB.h264-GRP", "kind": "tv", "expected": {"version": 1}, "src": "review"}
+{"title": "Undertow.S02E03.A.Proper.Web.of.Lies.1080p.WEB.h264-GRP", "kind": "tv", "expected": {"version": 1}, "src": "review: a small word after the source word"}
+{"title": "Undertow.S02E03.Proper.Real.Estate.1080p.WEB.h264-GRP", "kind": "tv", "expected": {"version": 1, "real": 0}, "src": "review"}
+{"title": "Undertow.S02E03.The.Repack.Festival.1080p.WEB.h264-GRP", "kind": "tv", "expected": {"version": 1, "repack": false}, "src": "review: Festival as the title's last word"}
+{"title": "Undertow.S02E03.A.Proper.Limited.Company.1080p.WEB.h264-GRP", "kind": "tv", "expected": {"version": 1}, "src": "review"}
+{"title": "Undertow.S02E03.The.Proper.Hybrid.Theory.1080p.WEB.h264-GRP", "kind": "tv", "expected": {"version": 1}, "src": "review"}
+{"title": "Undertow.S02E03.A.Proper.Pal.Indeed.1080p.WEB.h264-GRP", "kind": "tv", "expected": {"version": 1}, "src": "review: PAL is a source word"}
+{"title": "Undertow.S02E03.The.Proper-Way", "kind": "tv", "expected": {"version": 1}, "src": "review: a hyphenated last word after a title word isn't the release group"}
+{"title": "Undertow.2026.11.19.A.Proper.German.Welcome.720p.HDTV.x264-GRP", "kind": "tv", "expected": {"airDate": "2026-11-19", "version": 1}, "src": "review: a daily episode's title"}
+{"title": "Undertow - S02E03 - A Proper English Breakfast [WEBDL-1080p].mkv", "kind": "tv", "expected": {"version": 1}, "src": "review: a library file named by its episode's title"}
+{"title": "Undertow - S02E03 - Proper Internal Affairs [WEBDL-1080p].mkv", "kind": "tv", "expected": {"version": 1}, "src": "review: a library file named by its episode's title"}
+{"title": "Undertow.S02E03.Proper.Hdtv.x264-GRP", "kind": "tv", "expected": {"version": 2}, "src": "review: before a source in Title Case"}
+{"title": "Undertow.S02E03.Repack.Web.h264-GRP", "kind": "tv", "expected": {"version": 2, "repack": true}, "src": "review: before Web in Title Case"}
+{"title": "Undertow.S02E03.Repack.German.Dubbed.720p.WEB.h264-GRP", "kind": "tv", "expected": {"version": 2, "repack": true}, "src": "review: before a language and Dubbed"}
+{"title": "Undertow.S02E03.Proper.German.Bluray.x264-GRP", "kind": "tv", "expected": {"version": 2}, "src": "review: before a language and a source"}
+{"title": "Undertow.S02E03.Pilot.Repack.Internal.Bluray.x264-GRP", "kind": "tv", "expected": {"version": 2, "repack": true}, "src": "review: after an episode's title, before tags in Title Case"}
