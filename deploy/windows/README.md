@@ -10,7 +10,7 @@ From the repository folder, in PowerShell:
 powershell -ExecutionPolicy Bypass -File deploy\windows\build-bundle.ps1
 ```
 
-This packs the newest release (for example `v0.4.4`) into `dist\stayarrwhile-v0.4.4-windows-amd64.zip`, about 65 MB. It uses the image `stayarrwhile:v0.4.4` if it's already built. If not, it builds it, but only from a checkout that is exactly on that tag. Nothing is uploaded anywhere.
+This packs the newest release (for example `v0.4.5`) into `dist\stayarrwhile-v0.4.5-windows-amd64.zip`, about 65 MB. It uses the image `stayarrwhile:v0.4.5` if it's already built. If not, it builds it, but only from a checkout that is exactly on that tag. Nothing is uploaded anywhere.
 
 Once the images are published on Docker Hub and ghcr.io, a release passes `-ImageRef` with the published image's exact digest, and two zips are made:
 
@@ -19,7 +19,7 @@ Once the images are published on Docker Hub and ghcr.io, a release passes `-Imag
 
 ## 2. Copy the zip to the other PC
 
-Use whatever is easiest: a USB stick, a shared folder or OneDrive. Unzip it anywhere, for example `Downloads\stayarrwhile-v0.4.4-windows-amd64`.
+Use whatever is easiest: a USB stick, a shared folder or OneDrive. Unzip it anywhere, for example `Downloads\stayarrwhile-v0.4.5-windows-amd64`.
 
 ## 3. On the other PC: double-click `install.cmd`
 

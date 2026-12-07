@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: StayArrwhile API
-  version: 0.4.4
+  version: 0.4.5
   description: |
     Native API for StayArrwhile (`/api/v1`). This file is the source of truth:
     Go server types and the web client are generated from it (`make gen`).

@@ -16,7 +16,7 @@ body:
     attributes:
       label: Version
       description: System · About shows it.
-      placeholder: v0.4.4
+      placeholder: v0.4.5
     validations:
       required: true
   - type: dropdown
