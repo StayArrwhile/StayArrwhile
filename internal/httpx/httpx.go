@@ -72,7 +72,7 @@ func NewClient(timeout time.Duration, guard bool) *http.Client {
 		TLSHandshakeTimeout:   10 * time.Second,
 		ResponseHeaderTimeout: timeout,
 	}
-	return &http.Client{Timeout: timeout, Transport: tr}
+	return &http.Client{Timeout: timeout, Transport: tr, CheckRedirect: KeepSecretsHome(nil)}
 }
 
 // Limiter is a set of per-key token buckets with 429 back-off.
