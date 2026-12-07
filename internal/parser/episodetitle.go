@@ -38,8 +38,10 @@ func maskEpisodeTitle(tokens string) string { return maskEpisodeTitleWords(token
 
 // maskEpisodeRevisionTitle is maskEpisodeTitle for reading the revision: a
 // word of the episode's title isn't a proper or a repack ("A Proper Send
-// Off"), but the word that ends the run still is one, where a tag goes
-// ("S01E01.Pilot.Proper.720p"), as a film title's last word is (parse).
+// Off"), but one is a tag where a tag goes: ending the run
+// ("S01E01.Pilot.Proper.720p"), as a film title's last word is (parse), or
+// before another tag written in Title Case ("Proper.Bluray",
+// "Repack.Uncensored", "Repack-Ntb"; revisionTagAt).
 func maskEpisodeRevisionTitle(tokens string) string { return maskEpisodeTitleWords(tokens, true) }
 
 func maskEpisodeTitleWords(tokens string, keepLastRevision bool) string {
@@ -79,7 +81,7 @@ done:
 		if !titleCase(w) || i == tag {
 			continue
 		}
-		if keepLastRevision && i == runLast && (properRe.is(w) || repackRe.is(w)) {
+		if keepLastRevision && (properRe.is(w) || repackRe.is(w)) && (i == runLast || revisionTagAt(tokens, locs, i+1)) {
 			continue
 		}
 		if i+1 < len(locs) && episodeTitleTagFollowers[strings.ToLower(tokens[locs[i+1][0]:locs[i+1][1]])] {

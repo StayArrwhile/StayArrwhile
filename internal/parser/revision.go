@@ -29,10 +29,37 @@ func titleHead(title string) string {
 	return ""
 }
 
+// titleCaseTags are tags a name may write in Title Case, as words of an
+// episode's title are: sources, codecs, editions and flags.
+var titleCaseTags = map[string]bool{
+	"proper": true, "repack": true, "rerip": true, "real": true, "internal": true, "uncensored": true, "uncut": true,
+	"unrated": true, "extended": true, "remastered": true, "restored": true, "limited": true, "complete": true,
+	"theatrical": true, "imax": true, "hybrid": true, "remux": true, "web": true, "webdl": true, "webrip": true,
+	"hdrip": true, "dvdrip": true, "bdrip": true, "brrip": true, "bluray": true, "hdtv": true, "xvid": true, "divx": true,
+	"hevc": true, "avc": true, "hdr": true, "sdr": true, "atmos": true, "multi": true, "dual": true, "dubbed": true,
+	"subbed": true, "retail": true, "festival": true, "readnfo": true, "dirfix": true, "nfofix": true,
+}
+
+// revisionTagAt reports whether the word at j of an episode name's tokens
+// is a tag rather than a word of a title, so that a revision word before
+// it is a tag too: a source, codec, edition or flag ("Proper.Bluray",
+// "Repack.Uncensored", "Proper.Internal"), a language ("Repack.German") or
+// the release group ("Repack-Ntb").
+func revisionTagAt(tokens string, locs [][]int, j int) bool {
+	if j >= len(locs) {
+		return false
+	}
+	w := tokens[locs[j][0]:locs[j][1]]
+	if titleCaseTags[strings.ToLower(w)] || episodeQuality.source.is(" "+w+" ") || namesLanguage(w) {
+		return true
+	}
+	return j == len(locs)-1 && locs[j][0] > 0 && tokens[locs[j][0]-1] == '-'
+}
+
 // episodeRevision is an episode's revision with its titles masked: the
 // series' title, when a word other than its last is a revision word, and
-// the episode's title after the numbering, all but a revision word that
-// ends it, where a tag goes (maskEpisodeRevisionTitle). Masking only takes
+// the episode's title after the numbering, all but a revision word where a
+// tag goes (maskEpisodeRevisionTitle). Masking only takes
 // words away, so a name that reads as no revision is left as it is.
 func episodeRevision(title string, r Release) quality.Revision {
 	rev := r.Quality.Revision

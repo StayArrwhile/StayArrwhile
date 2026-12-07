@@ -41,3 +41,15 @@
 {"title": "The.Rerip.Years.2019.1080p.BluRay.x264-GRP", "kind": "film", "expected": {"title": "The Rerip Years", "year": 2019, "version": 1, "repack": false}, "src": "invented: a film's title word isn't a rerip"}
 {"title": "The.Rerip.Years.2019.RERIP.1080p.BluRay.x264-GRP", "kind": "film", "expected": {"title": "The Rerip Years", "year": 2019, "version": 2, "repack": true}, "src": "invented: the tag after the title still is"}
 {"title": "The.Proper.Film.2024.v2.1080p.BluRay.x264-GRP", "kind": "film", "expected": {"title": "The Proper Film", "year": 2024, "version": 2}, "src": "invented: v2 after a title holding Proper is version 2, not 3"}
+{"title": "Undertow.S02E03.Proper.Bluray.x264-GRP", "kind": "tv", "expected": {"season": 2, "episodes": [3], "version": 2}, "src": "review: a Title Case tag before a source written in Title Case is still a proper"}
+{"title": "Undertow.S02E03.Repack.Uncensored.1080p.WEB-DL.DDP5.1.H.264-GRP", "kind": "tv", "expected": {"season": 2, "episodes": [3], "version": 2, "repack": true}, "src": "review: before an edition word"}
+{"title": "Undertow.S02E03.Proper.Internal.720p.HDTV.x264-GRP", "kind": "tv", "expected": {"season": 2, "episodes": [3], "version": 2}, "src": "review: before INTERNAL in Title Case"}
+{"title": "Undertow.S02E03.Pilot.Proper.Bluray.x264-GRP", "kind": "tv", "expected": {"season": 2, "episodes": [3], "version": 2}, "src": "review: after an episode's title, before a source in Title Case"}
+{"title": "Undertow.S02E03.Proper.Extended.720p.HDTV.x264-GRP", "kind": "tv", "expected": {"version": 2}, "src": "invented: before Extended"}
+{"title": "Undertow.S02E03.Proper.Remastered.1080p.BluRay.x264-GRP", "kind": "tv", "expected": {"version": 2}, "src": "invented: before Remastered"}
+{"title": "Undertow.S02E03.Proper.Webrip.x264-GRP", "kind": "tv", "expected": {"version": 2}, "src": "invented: before a source in Title Case"}
+{"title": "Undertow.S02E03.Proper.Xvid-GRP", "kind": "tv", "expected": {"version": 2}, "src": "invented: before a codec in Title Case"}
+{"title": "Undertow.S02E03.Repack.German.720p.HDTV.x264-GRP", "kind": "tv", "expected": {"version": 2, "repack": true}, "src": "invented: before a language"}
+{"title": "Undertow.S02E03.Repack-Ntb", "kind": "tv", "expected": {"version": 2, "repack": true}, "src": "invented: before the release group"}
+{"title": "Undertow.S02E03.The.Repack.Rats.720p.HDTV.x264-GRP", "kind": "tv", "expected": {"season": 2, "episodes": [3], "version": 1, "repack": false}, "src": "invented: a word of the episode's title, a title word after it"}
+{"title": "Undertow.S02E03.A.Proper.Send.Off.Bluray.x264-GRP", "kind": "tv", "expected": {"season": 2, "episodes": [3], "version": 1}, "src": "invented: a word of the episode's title before a source in Title Case"}
