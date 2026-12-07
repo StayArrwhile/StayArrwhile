@@ -1,5 +1,7 @@
 import { QueryClient } from '@tanstack/react-query'
 import { describe, expect, it } from 'vitest'
+import { refreshShown } from './events'
+import { fitKeys } from './fit'
 import { markArtistAdded, musicKeys } from './music'
 
 // Item 160 W-1, over its class (stability rule 8): "every refresh of a
@@ -59,5 +61,23 @@ describe('an artist just added', () => {
       qc.getQueryData<Array<{ mbid: string; artistId?: number }>>(musicKeys.lookup('northern'))?.[1]
         ?.artistId,
     ).toBeUndefined()
+  })
+})
+
+describe("the Replace dialog's search", () => {
+  // A reconnect refreshes what is shown but the owner's own searches, and
+  // the dialog's search wasn't keyed as one: with the dialog open, the
+  // stream opening again sent it to every indexer again.
+  it('is left alone when the live stream opens again', () => {
+    const qc = new QueryClient()
+    const searches = [
+      fitKeys.replace({ kind: 'film', id: 1 }, true),
+      fitKeys.replace({ kind: 'series', id: 2, episodeId: 3 }, false),
+    ]
+    for (const k of searches) qc.setQueryData(k, { decisions: [] })
+    qc.setQueryData(['films', 'page', 1], { items: [] })
+    refreshShown(qc)
+    for (const k of searches) expect(qc.getQueryState(k)?.isInvalidated).toBe(false)
+    expect(qc.getQueryState(['films', 'page', 1])?.isInvalidated).toBe(true)
   })
 })

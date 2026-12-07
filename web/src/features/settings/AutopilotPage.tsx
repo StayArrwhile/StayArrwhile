@@ -42,7 +42,9 @@ export function AutopilotPage() {
   usePageTitle('Autopilot')
   const q = useQuery(autopilotSettingsQuery)
   const d = q.data
-  const on = d
+  // Every group's mode: how many are on is said out of these, so a new
+  // group can't leave the total behind.
+  const modes = d
     ? [
         d.stalled.mode,
         d.size.mode,
@@ -52,8 +54,9 @@ export function AutopilotPage() {
         d.fallback.mode,
         d.disk.mode,
         d.fit.mode,
-      ].filter((m) => m !== 'off').length
-    : 0
+      ]
+    : []
+  const on = modes.filter((m) => m !== 'off').length
   return (
     <Page>
       <PageHead
@@ -66,7 +69,11 @@ export function AutopilotPage() {
               Activity
             </Link>{' '}
             with its reason, and anything it can't fix waits for you in Needs you with what it tried.{' '}
-            {d ? <StatusText tone={on ? 'ok' : 'idle'}>{on} of 7 on</StatusText> : null}
+            {d ? (
+              <StatusText tone={on ? 'ok' : 'idle'}>
+                {on} of {modes.length} on
+              </StatusText>
+            ) : null}
           </>
         }
         saves="Each group saves on its own."

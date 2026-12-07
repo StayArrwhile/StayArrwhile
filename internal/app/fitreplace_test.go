@@ -181,7 +181,8 @@ func TestAnAIUpscaleIsReplacedByARealBluRay(t *testing.T) {
 			t.Fatalf("with lower allowed (to 1080p), the DVD rip is offered: %+v", d)
 		}
 	}
-	expect(t, w.c.do("POST", fmt.Sprintf("/api/v1/films/%d/releases/grab", id), map[string]any{"guid": guid, "indexerId": idx, "replace": true}, nil), http.StatusCreated)
+	// Picked from the search with a lower quality allowed: the grab says so.
+	expect(t, w.c.do("POST", fmt.Sprintf("/api/v1/films/%d/releases/grab", id), map[string]any{"guid": guid, "indexerId": idx, "replace": true, "lower": true}, nil), http.StatusCreated)
 	var film map[string]any
 	waitFor(t, "the BluRay in place of the upscale", 30*time.Second, func() bool {
 		w.c.do("GET", fmt.Sprintf("/api/v1/films/%d", id), nil, &film)
@@ -308,7 +309,8 @@ func TestAnEpisodeOverItsSizeLimitIsReplaced(t *testing.T) {
 	if title != single {
 		t.Fatalf("the dialog picks %q: %+v", title, rs.Decisions)
 	}
-	expect(t, w.c.do("POST", fmt.Sprintf("/api/v1/series/%s/releases/grab", jsonNum(id)), map[string]any{"guid": guid, "indexerId": idx, "replace": true}, nil), http.StatusCreated)
+	expect(t, w.c.do("POST", fmt.Sprintf("/api/v1/series/%s/releases/grab", jsonNum(id)),
+		map[string]any{"guid": guid, "indexerId": idx, "replace": true, "episodeId": e3["id"]}, nil), http.StatusCreated)
 	waitFor(t, "the copy that fits in place", 30*time.Second, func() bool {
 		f, _ := w.episodes(t, id)["S01E03"]["file"].(map[string]any)
 		return f != nil && f["fit"] == nil && f["size"].(float64) < 2<<30

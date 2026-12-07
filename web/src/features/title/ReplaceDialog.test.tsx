@@ -13,12 +13,15 @@ import { ReplaceDialog } from './ReplaceDialog'
 // next grab.
 const server = vi.hoisted(() => ({
   searches: [] as boolean[],
-  grabs: [] as Array<{ guid: string }>,
+  grabs: [] as Array<{ guid: string; indexerId?: number; lower: boolean }>,
   resolution: 2160,
   lowerTo: 1080,
   recycleDays: 7,
   decisions: undefined as unknown[] | undefined,
   grabError: false,
+  // failLower fails every search with the switch on (a network or server
+  // error).
+  failLower: false,
 }))
 
 const bluray = {
@@ -43,6 +46,7 @@ vi.mock('@/api/fit', async () => {
         queryKey: ['fit', 'replace', lower],
         queryFn: () => {
           server.searches.push(lower)
+          if (lower && server.failLower) return Promise.reject(new Error('The indexers didn’t answer'))
           const held = {
             ...bluray,
             recommended: false,
@@ -50,6 +54,7 @@ vi.mock('@/api/fit', async () => {
           }
           return {
             label: '',
+            lower,
             decisions: server.decisions ?? [lower ? bluray : held],
             replace: {
               lower,
@@ -63,7 +68,7 @@ vi.mock('@/api/fit', async () => {
       }),
     useReplaceGrab: () =>
       rq.useMutation({
-        mutationFn: (b: { guid: string }) => {
+        mutationFn: (b: { guid: string; indexerId?: number; lower: boolean }) => {
           server.grabs.push(b)
           if (server.grabError) {
             server.grabError = false
@@ -137,7 +142,8 @@ describe('Replace with a copy that fits (the title page)', () => {
     expect(screen.getByText(/recycle bin \(\/media\/_recycle\) for 7 days/)).toBeTruthy()
     await userEvent.click(screen.getByRole('button', { name: 'Replace with this lower-quality copy' }))
     await waitFor(() => expect(onClose).toHaveBeenCalled())
-    expect(server.grabs).toEqual([{ guid: 'g-bluray', indexerId: 1 }])
+    // The grab says which answer the copy was picked from (the switch on).
+    expect(server.grabs).toEqual([{ guid: 'g-bluray', indexerId: 1, lower: true }])
     expect(server.searches).toEqual([false, true])
   })
 })
@@ -226,6 +232,65 @@ describe('Replace with a copy that fits: what it offers', () => {
     await waitFor(() => expect(server.searches.length).toBeGreaterThan(before))
     expect(screen.queryByText(/Run the search again/)).toBeNull()
     server.decisions = undefined
+  })
+
+  it('searches again once, as the switch stands, and grabs from the answer it shows', async () => {
+    // With the switch on, a search with it off as well would race the shown
+    // one for the server's replace search (both used to run).
+    server.searches = []
+    server.grabs = []
+    const onClose = vi.fn()
+    render(
+      wrap(
+        <ReplaceDialog
+          target={{ kind: 'film', id: 6 }}
+          name="Northlight (2024)"
+          file={file}
+          onClose={onClose}
+        />,
+      ),
+    )
+    expect(await screen.findByText(/Nothing that fits was found/)).toBeTruthy()
+    await userEvent.click(screen.getByRole('switch', { name: /Allow one step down, to 1080p/ }))
+    server.grabError = true
+    await userEvent.click(await screen.findByRole('button', { name: 'Replace with this lower-quality copy' }))
+    expect(await screen.findByText(/Run the search again/)).toBeTruthy()
+    expect(server.searches).toEqual([false, true])
+    await userEvent.click(screen.getByRole('button', { name: 'Search again' }))
+    await waitFor(() => expect(server.searches).toEqual([false, true, true]))
+    await userEvent.click(await screen.findByRole('button', { name: 'Replace with this lower-quality copy' }))
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+    expect(server.grabs).toEqual([
+      { guid: 'g-bluray', indexerId: 1, lower: true },
+      { guid: 'g-bluray', indexerId: 1, lower: true },
+    ])
+    // A while later, nothing else was searched.
+    await new Promise((r) => setTimeout(r, 50))
+    expect(server.searches).toEqual([false, true, true])
+  })
+
+  it('keeps the switch, and how far it goes, when the search it started fails', async () => {
+    // The file's quality isn't in the list, so its resolution is the server's.
+    server.failLower = true
+    render(
+      wrap(
+        <ReplaceDialog
+          target={{ kind: 'film', id: 7 }}
+          name="Northlight (2024)"
+          file={{ ...file, quality: 'Remux-2160p' }}
+          onClose={() => {}}
+        />,
+      ),
+    )
+    await userEvent.click(await screen.findByRole('switch', { name: /Allow one step down, to 1080p/ }))
+    expect(await screen.findByText(/The indexers didn’t answer/)).toBeTruthy()
+    const sw = screen.getByRole('switch', { name: /Allow one step down, to 1080p/ })
+    expect(sw.getAttribute('aria-checked')).toBe('true')
+    expect(screen.getByText(/a copy may be 1080p instead of 2160p, never lower/)).toBeTruthy()
+    // Off again, the search at the file's own resolution answers.
+    server.failLower = false
+    await userEvent.click(sw)
+    expect(await screen.findByText(/Nothing that fits was found/)).toBeTruthy()
   })
 
   it('gives a next step when nothing fits and there is no step down', async () => {

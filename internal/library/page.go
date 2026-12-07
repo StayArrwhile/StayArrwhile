@@ -27,12 +27,14 @@ type FilmRow struct {
 	Certification  string  `json:"certification"`
 	FileQualityID  int64   `json:"fileQualityId"`
 	FileSize       int64   `json:"fileSize"`
+	// FileScore is the file's custom-format score: 0 unless PageQuery.Admin.
 	FileScore      int64   `json:"fileScore"`
 	Progress       float64 `json:"progress"`
 	DownloadStatus string  `json:"downloadStatus"`
 	// State is downloading | ondisk | unmonitored | wanted | upcoming.
 	State string `json:"state"`
-	// Misfit: its file doesn't fit its profile (misfit_files).
+	// Misfit: its file doesn't fit its profile (misfit_files). Always false
+	// unless PageQuery.Admin.
 	Misfit bool `json:"misfit"`
 	// LastSearchAt is when it was last searched for (0 = never; v0.1.4).
 	LastSearchAt int64 `json:"lastSearchAt"`
@@ -62,6 +64,12 @@ type PageQuery struct {
 	IDs []int64
 	// NoCount skips counting the matches: a row only needs its first few.
 	NoCount bool
+	// Admin says the rows are for an owner or admin, the only people told
+	// whether a file fits its profile (FilmRow.Misfit) and its score
+	// (FilmRow.FileScore). Left false, as for a household member, no row
+	// says either: whoever builds a page for someone else gets the safe
+	// answer without having to remember to clear it.
+	Admin bool
 }
 
 // States a film can be in.
@@ -218,11 +226,15 @@ func (f *Films) Page(ctx context.Context, q PageQuery) ([]FilmRow, int, error) {
 	if q.Sort == "status" {
 		oargs = append(oargs, q.Now)
 	}
+	score, misfit := "0", "0"
+	if q.Admin {
+		score, misfit = "coalesce(mf.cf_score, 0)", misfitExpr
+	}
 	//nolint:gosec // only fixed fragments are joined; values are bound parameters
 	query := `SELECT f.id, f.tmdb_id, f.title, f.year, f.poster_path, f.monitored, f.profile_id, f.file_id IS NOT NULL,
   f.added_at, f.runtime, f.rating, f.available_at, f.digital_release, f.certification,
-  coalesce(mf.quality_id, 0), coalesce(mf.size, 0), coalesce(mf.cf_score, 0),
-  coalesce(d.progress, 0), coalesce(d.status, ''), ` + stateExpr + `, f.last_search_at, ` + misfitExpr + `
+  coalesce(mf.quality_id, 0), coalesce(mf.size, 0), ` + score + `,
+  coalesce(d.progress, 0), coalesce(d.status, ''), ` + stateExpr + `, f.last_search_at, ` + misfit + `
 ` + from + `
 ORDER BY ` + order + ` LIMIT ? OFFSET ?`
 	all := append(append(append([]any{q.Now}, wargs...), oargs...), q.Limit, q.Offset)
