@@ -58,7 +58,7 @@ RUN cargo install alass-cli --version 2.0.0 --locked --root /out
 # a new value runs apk upgrade again, where a cached layer would keep the
 # packages of the day it was made (v0.4.3's rehearsal shipped busybox
 # 1.37.0-r20 and OpenSSL 3.5.9-r2 from one, with -r21 and 3.5.10-r0 out).
-FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+FROM alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc
 ARG PACKAGES_AS_OF=unset
 RUN echo "Alpine packages as of ${PACKAGES_AS_OF}" \
  && apk upgrade --no-cache \
