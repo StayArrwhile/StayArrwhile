@@ -87,29 +87,45 @@ func TestAGrabsLinkReachesNoLocalAddressButTheIndexers(t *testing.T) {
 	fake := &addsClient{}
 	s.clients[cfg.ID] = fake
 	link := "http://192.0.2.10/dl/1.torrent"
+	magnet := "magnet:?xt=urn:btih:1111111111111111111111111111111111111111&dn=Northlight"
+	// A "magnet" with a second line carries a link of its own: qBittorrent
+	// reads each line of its links as one and fetches an http one itself.
+	twoLines := magnet + "\nhttp://192.0.2.10/admin/reboot?now=1"
 	for _, c := range []struct {
-		name   string
-		data   []byte
-		magnet string
-		handed bool
+		name    string
+		data    []byte
+		magnet  string // what the indexer's fetch brought back
+		link    string // the release's link ("": an http link)
+		indexer int    // 0: no indexer, so a magnet link isn't fetched
+		proto   decision.Protocol
+		wantErr error // nil: handed over
 	}{
-		{"nothing came back", nil, "", false},
-		{"blank came back", []byte(" \n"), "", false},
-		{"a magnet came back", nil, "magnet:?xt=urn:btih:1111111111111111111111111111111111111111", true},
-		{"the release came back", []byte("d8:announce35:http://tracker.example/announce4:infod4:name4:Wreneee"), "", true},
+		{"nothing came back", nil, "", "", 3, decision.Torrent, errNothingCameBack},
+		{"blank came back", []byte(" \n"), "", "", 3, decision.Torrent, errNothingCameBack},
+		{"a magnet came back", nil, magnet, "", 3, decision.Torrent, nil},
+		{"a magnet with a line break at its end came back", nil, magnet + "\r\n", "", 3, decision.Torrent, nil},
+		{"the release came back", []byte("d8:announce35:http://tracker.example/announce4:infod4:name4:Wreneee"), "", "", 3, decision.Torrent, nil},
+		{"a magnet with a second line came back (LF)", nil, twoLines, "", 3, decision.Torrent, errNotOneMagnet},
+		{"a magnet with a second line came back (CRLF)", nil, strings.ReplaceAll(twoLines, "\n", "\r\n"), "", 3, decision.Torrent, errNotOneMagnet},
+		{"a magnet link with a second line, no indexer", nil, "", twoLines, 0, decision.Torrent, errNotOneMagnet},
+		{"a magnet link with a tab inside, no indexer", nil, "", strings.Replace(magnet, "&", "\t&", 1), 0, decision.Torrent, errNotOneMagnet},
 	} {
 		s.FetchRelease = func(context.Context, int64, string) ([]byte, string, string, error) {
 			return c.data, "1.torrent", c.magnet, nil
 		}
+		dl := link
+		if c.link != "" {
+			dl = c.link
+		}
 		before := len(fake.handed())
 		_, err := s.Grab(ctx, GrabRequest{ItemKind: "film", ItemID: 1, Manual: true, Decision: decision.Decision{
-			Candidate: decision.Candidate{Title: "Northlight.2024.1080p", Indexer: "Quay", IndexerID: 3, Protocol: decision.Torrent, DownloadURL: link}}})
+			Candidate: decision.Candidate{Title: "Northlight.2024.1080p", Indexer: "Quay", IndexerID: c.indexer, Protocol: c.proto, DownloadURL: dl}}})
 		got := fake.handed()[before:]
 		switch {
-		case !c.handed && (!errors.Is(err, errNothingCameBack) || len(got) != 0):
-			t.Errorf("%s: %v, handed %+v; want it refused, nothing handed", c.name, err, got)
-		case c.handed && (len(got) != 1 || (len(got[0].Data) == 0 && !strings.HasPrefix(got[0].URL, "magnet:"))):
-			t.Errorf("%s: handed %+v, want the release or the magnet", c.name, got)
+		case c.wantErr != nil && (!errors.Is(err, c.wantErr) || len(got) != 0):
+			t.Errorf("%s: %v, handed %+v; want %v, nothing handed", c.name, err, got, c.wantErr)
+		case c.wantErr == nil && (len(got) != 1 || (len(got[0].Data) == 0 && got[0].URL != magnet)):
+			t.Errorf("%s: %v, handed %+v; want the release or the one-line magnet", c.name, err, got)
 		}
 	}
 }

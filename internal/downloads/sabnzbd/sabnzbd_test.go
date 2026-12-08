@@ -50,3 +50,23 @@ func TestCategoriesSABnzbdLacks(t *testing.T) {
 		t.Fatalf("Items(\"Films\") doesn't list %s, filed under \"films\": %+v", id, items)
 	}
 }
+
+// SABnzbd is never given a link to fetch itself: that fetch could reach
+// this machine or the local network, past the guard every fetch
+// StayArrwhile makes keeps. An Add without the NZB is refused, and nothing
+// is sent.
+func TestSABnzbdIsNeverGivenALinkToFetch(t *testing.T) {
+	ctx := context.Background()
+	sab := testfakes.NewSAB("k", t.TempDir())
+	t.Cleanup(sab.Close)
+	sab.Cats = []string{"*", "films"}
+	c := &Client{BaseURL: sab.URL, APIKey: "k", HTTP: sab.Client()}
+	for _, link := range []string{"http://192.0.2.10/1.nzb", "magnet:?xt=urn:btih:1111111111111111111111111111111111111111"} {
+		if id, err := c.Add(ctx, client.Add{Title: "Film.2024.1080p", Category: "films", URL: link}); err == nil {
+			t.Errorf("Add(%q) took a link: %s", link, id)
+		}
+	}
+	if items, err := c.Items(ctx, "films"); err != nil || len(items) != 0 {
+		t.Fatalf("after refused links: %v %+v", err, items)
+	}
+}
