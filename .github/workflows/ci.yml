@@ -19,13 +19,16 @@
 # once (60 on its Team plan), and a Full is a dozen or more, so Full runs
 # only where a verdict is needed:
 #   a push to main                Quick and Full
-#   a push to a work/ or
-#     dependabot/ branch          Quick only (Full comes with its pull request)
-#   a pull request into main      Quick and Full, once it is ready for review
-#     (from a branch or a fork)   (a draft runs nothing; marking it ready
-#                                 starts both: the ready_for_review event)
+#   a pull request into main      Quick from its first push, draft or not, and
+#     (from a branch or a fork,   Full once it is ready for review (marking a
+#     Dependabot's too)           draft ready starts both: ready_for_review)
 #   a merge group (main's queue)  Quick and Full, on GitHub's runners only
 #   a manual run                  as chosen (Run workflow)
+# A push to any other branch runs nothing: a branch's CI comes with its pull
+# request, so each commit runs Quick once, not once for the push and again
+# for the pull request. Iterate on a draft pull request (Quick only), and
+# mark it ready for Full. A branch with no pull request can still be run by
+# hand (Actions, CI, Run workflow).
 # main's ruleset requires the checks "Quick (GitHub's runners)" and "Full (in
 # parts)" (tools/ci/go-public.mjs). Each is one job's name, and the name says
 # the required words exactly when the job's own if says it runs: a skipped
@@ -62,7 +65,7 @@
 # Where Full runs: the repo variable FULL_RUNNER, or a manual run's choice:
 #   pc (or unset)  the build PC, one job (full), as before.
 #   hosted         GitHub's runners, split into parallel parts (full-part):
-#                  the race suite in six parts, the browser specs in four
+#                  the race suite in eight parts, the browser specs in six
 #                  shares (each after the foundation, in one lane), and the
 #                  security checks, each in deploy/ci.Dockerfile's base image
 #                  (tools/ci/full-part.mjs), built once a run (full-base) and
@@ -102,18 +105,15 @@
 name: CI
 
 on:
+  # main only: a branch's runs come with its pull request (the table above).
   push:
-    # Work branches are work/<topic>.
-    branches:
-      - main
-      - 'work/**'
-      - 'dependabot/**'
-    # Every push runs, docs-only ones too: main's ruleset requires the Quick
-    # check on every pull request, and a skipped run never reports it.
+    branches: [main]
   # Pull requests into main, from a branch or a fork, on GitHub's runners
-  # only: Quick and Full once ready for review (ready_for_review starts them
-  # when a draft is marked ready). Never pull_request_target: it would hand a
-  # fork's code this repo's token.
+  # only: Quick on every push, a draft's too, and Full once ready for review
+  # (ready_for_review starts both when a draft is marked ready). Every push
+  # runs, documentation-only ones too: main's ruleset requires the Quick
+  # check on every pull request, and a skipped run never reports it. Never
+  # pull_request_target: it would hand a fork's code this repo's token.
   pull_request:
     branches: [main]
     types: [opened, synchronize, reopened, ready_for_review]
@@ -155,7 +155,7 @@ on:
 permissions:
   contents: read
 
-# A newer push to a work/ or dependabot/ branch, or to a pull request,
+# A newer push to a pull request (or a manual run on the same branch)
 # cancels the older run. On main nothing is cancelled: every commit there
 # needs a verdict (a release needs green on the tagged commit), so each main
 # run is a group of its own (GitHub keeps only one pending run per group and
@@ -169,12 +169,12 @@ concurrency:
 jobs:
   quick:
     # A required check (tools/ci/go-public.mjs): named so exactly when it runs.
-    # The merge queue and a ready pull request: always, and always here.
-    # A draft: not yet. A push or a manual run: QUICK_RUNNER, or the run's choice.
-    name: ${{ (github.event_name == 'merge_group' || inputs.simulate == 'merge-group' || github.event_name == 'pull_request' && !github.event.pull_request.draft || github.event_name != 'pull_request' && ((inputs.quick_runner && inputs.quick_runner != 'default') && inputs.quick_runner || vars.QUICK_RUNNER) != 'pc') && 'Quick (GitHub''s runners)' || 'Quick (not run here)' }}
+    # The merge queue and a pull request, a draft's too: always, and always
+    # here. A push or a manual run: QUICK_RUNNER, or the run's choice.
+    name: ${{ (github.event_name == 'merge_group' || inputs.simulate == 'merge-group' || github.event_name == 'pull_request' || github.event_name != 'pull_request' && ((inputs.quick_runner && inputs.quick_runner != 'default') && inputs.quick_runner || vars.QUICK_RUNNER) != 'pc') && 'Quick (GitHub''s runners)' || 'Quick (not run here)' }}
     if: >-
       ${{ github.event_name == 'merge_group' || inputs.simulate == 'merge-group'
-      || github.event_name == 'pull_request' && !github.event.pull_request.draft
+      || github.event_name == 'pull_request'
       || github.event_name != 'pull_request' && ((inputs.quick_runner && inputs.quick_runner != 'default') && inputs.quick_runner || vars.QUICK_RUNNER) != 'pc' }}
     runs-on: ubuntu-latest
     permissions:
@@ -562,12 +562,21 @@ jobs:
   # alone and kept for a day. (On the build PC, split-pc, each part builds
   # it from the PC's own layer cache, as before.) Not for a change that is
   # documentation only (changes), nor are the parts, which need it.
+  #
+  # It starts beside Quick rather than after it (the parts still wait for
+  # Quick to pass), and keeps the dependencies' layers (deploy/ci.Dockerfile's
+  # deps stage) in GitHub's cache, keyed on the files that name them: a run
+  # whose dependencies didn't change builds only the checkout's layers. The
+  # cache is written only by trusted runs, main's pushes and manual runs (a
+  # push to another branch never writes it, whatever the triggers say); a
+  # pull request or a merge group only reads it. GitHub scopes the cache by
+  # branch: what main writes, every branch, pull request and merge group
+  # reads; what a manual run on a work branch writes stays on that branch.
   full-base:
     name: Full, the base image
-    needs: [quick, quick-pc, changes]
+    needs: [changes]
     if: >-
       ${{ !cancelled()
-      && (needs.quick.outputs.passed == 'true' || needs.quick-pc.result == 'success')
       && needs.changes.outputs.docs_only != 'true'
       && (github.event_name == 'merge_group' || inputs.simulate == 'merge-group'
       || github.event_name == 'pull_request' && !github.event.pull_request.draft
@@ -581,10 +590,32 @@ jobs:
       - name: Room on the disk
         run: |
           df -h /
-          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
-          df -h /
+          ( sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+            touch "$RUNNER_TEMP/room-cleared" ) > /dev/null 2>&1 &
+      - name: The dependencies' layers, from GitHub's cache
+        id: deps
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/deps-cache
+          key: ci-deps-${{ hashFiles('deploy/ci.Dockerfile', 'Makefile', 'go.mod', 'go.sum', 'web/package.json', 'web/package-lock.json') }}
+          # An older entry still holds the layers that didn't change.
+          restore-keys: ci-deps-
       - name: The base image (tools/ci/full-part.mjs base)
-        run: node tools/ci/full-part.mjs base --save "$RUNNER_TEMP/full-base/base.tar"
+        env:
+          # Written back only on an exact miss, and only by a trusted run:
+          # main's push, or a manual run (on its own branch's cache).
+          WRITE: ${{ steps.deps.outputs.cache-hit != 'true' && (github.event_name == 'push' && github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch') && 'true' || '' }}
+        run: |
+          for i in $(seq 300); do test -f "$RUNNER_TEMP/room-cleared" && break; sleep 2; done
+          DEPS="$RUNNER_TEMP/deps-cache"
+          node tools/ci/full-part.mjs base --save "$RUNNER_TEMP/full-base/base.tar" --cache-from "$DEPS" ${WRITE:+--cache-to "$DEPS-new"}
+          if [ -n "$WRITE" ]; then rm -rf "$DEPS" && mv "$DEPS-new" "$DEPS"; fi
+      - name: The dependencies' layers, kept for the next run
+        if: steps.deps.outputs.cache-hit != 'true' && (github.event_name == 'push' && github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch')
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/deps-cache
+          key: ci-deps-${{ hashFiles('deploy/ci.Dockerfile', 'Makefile', 'go.mod', 'go.sum', 'web/package.json', 'web/package-lock.json') }}
       - name: Hand it to the parts
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -655,19 +686,27 @@ jobs:
       fail-fast: false # every part's verdict, in one run
       matrix:
         include:
-          # deploy/ci-race.sh's parts: everything but internal/app, the
-          # second pass, and internal/app's eight shards two by two.
-          - { part: race, args: rest }
-          - { part: race, args: twice }
+          # deploy/ci-race.sh's parts: everything but internal/app, and the
+          # second pass, each in halves (whole, they took 14 to 16 minutes of
+          # a 33-minute Full), and internal/app's eight shards two by two.
+          # The half that holds internal/downloads is the longest part: that
+          # package alone takes about 11 minutes under the race detector.
+          - { part: race, args: rest0 }
+          - { part: race, args: rest1 }
+          - { part: race, args: twice0 }
+          - { part: race, args: twice1 }
           - { part: race, args: app0 app1 }
           - { part: race, args: app2 app3 }
           - { part: race, args: app4 app5 }
           - { part: race, args: app6 app7 }
-          # The binary, then the browser specs in four shares (web/e2e/lanes.ts).
-          - { part: e2e, args: 1/4 }
-          - { part: e2e, args: 2/4 }
-          - { part: e2e, args: 3/4 }
-          - { part: e2e, args: 4/4 }
+          # The binary, then the browser specs in six shares (web/e2e/lanes.ts;
+          # in four, each took 10 to 12 minutes; in six, 7 to 14).
+          - { part: e2e, args: 1/6 }
+          - { part: e2e, args: 2/6 }
+          - { part: e2e, args: 3/6 }
+          - { part: e2e, args: 4/6 }
+          - { part: e2e, args: 5/6 }
+          - { part: e2e, args: 6/6 }
           - { part: security, args: '' }
     env:
       PART_NAME: ${{ matrix.part }} ${{ matrix.args }}

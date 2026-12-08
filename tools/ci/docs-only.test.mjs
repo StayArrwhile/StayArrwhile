@@ -31,7 +31,7 @@ function runOf(jobText, name) {
   const m = /\n {8}run: \|\n((?: {10}.*\n|\n)+)/.exec(jobText.slice(i))
   return m[1].replace(/^ {10}/gm, '')
 }
-const HOSTED_FULL = ifOf(job('full-base')).replace(/^\$\{\{ !cancelled\(\) && \(needs\.quick[^)]*\) && needs\.changes\.outputs\.docs_only != 'true' && /, '').replace(/ \}\}$/, '')
+const HOSTED_FULL = ifOf(job('full-base')).replace(/^\$\{\{ !cancelled\(\) && needs\.changes\.outputs\.docs_only != 'true' && /, '').replace(/ \}\}$/, '')
 
 test('the changes job: where Full runs on GitHub\'s runners, read-only, beside Quick', () => {
   const changes = job('changes')
@@ -50,7 +50,10 @@ test('the changes job: where Full runs on GitHub\'s runners, read-only, beside Q
 })
 
 test("for documentation only, Full's base image and parts are skipped; the verdict runs under its required name and says so", () => {
-  assert.match(job('full-base'), /\n {4}needs: \[quick, quick-pc, changes\]\n/)
+  // The base image starts beside Quick, once the changes job has decided;
+  // the parts it feeds still wait for Quick to pass.
+  assert.match(job('full-base'), /\n {4}needs: \[changes\]\n/)
+  assert.match(ifOf(job('full-part')), /&& \(needs\.quick\.outputs\.passed == 'true' \|\| needs\.quick-pc\.result == 'success'\)/)
   assert.match(ifOf(job('full-base')), /&& needs\.changes\.outputs\.docs_only != 'true' &&/)
   // The parts need the base image (on GitHub's runners), so they go with it.
   assert.match(ifOf(job('full-part')), /needs\.full-base\.result == 'success'/)

@@ -210,6 +210,15 @@ test('an upload of a hidden folder or file must include hidden files', () => {
   assert.match(auditUploads(upload('.stress/').replace(/^ {6}/gm, '    ')).join(), /include-hidden-files/)
 })
 
+test("the runner context only in steps: a job's env, if or runs-on with it fails the whole workflow", () => {
+  // The base image's first try at a cache folder in the job's env: the run started no job.
+  has(workflow(job({ extra: '    env:\n      DEPS: ${{ runner.temp }}/deps-cache' })), /its env uses the runner context/)
+  has(workflow(job({ cond: "runner.os == 'Linux'" })), /its if uses the runner context/)
+  // In a step it's fine.
+  assert.deepEqual(problems(workflow(job({ steps: '      - run: echo hi\n        env:\n          T: ${{ runner.temp }}' }))), [])
+  assert.deepEqual(problems(workflow(job({ steps: "      - run: echo hi\n        if: runner.environment == 'github-hosted'" }))), [])
+})
+
 test('work started in the background runs under a time limit, records its exit code, and its output is always printed', () => {
   const start = (work = 'timeout -k 30s 8m ./node_modules/.bin/vitest run', errexit = 'set +e; ') =>
     `      - run: ( ${errexit}cd web && ${work} > "$RUNNER_TEMP/vitest.log" 2>&1; echo $? > "$RUNNER_TEMP/vitest.code" ) &`

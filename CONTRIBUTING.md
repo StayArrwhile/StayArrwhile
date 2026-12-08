@@ -97,7 +97,7 @@ make ci           # the whole CI pipeline, locally, in Docker
 3. Run the checks: `make gen` if you changed `openapi.yaml` or a query (commit what it generates), then `make lint` and `make test`, or `make preflight` for all of it.
 4. Open the pull request, saying what it changes and why, and linking its issue.
 
-CI runs the same checks on GitHub's runners: a push runs the quick checks (Quick), and the full ones (Full: the race suite, the browser tests, the security checks) run on the pull request once it is ready for review, so open it as a draft while you work. A change that is only documentation (Markdown, `docs/`, the README's pictures, but not `docs/brand/` or anything else a build or a test reads: [`tools/ci/changes.mjs`](tools/ci/changes.mjs)) skips Full's long tests, and Full's check says so. A first-time contributor's run waits for a maintainer to approve it.
+CI runs the same checks on GitHub's runners, on the pull request: every push to it runs the quick checks (Quick), a draft's too, and the full ones (Full: the race suite, the browser tests, the security checks) run once it is ready for review, so open it as a draft while you work. A push to a branch with no pull request runs nothing. A change that is only documentation (Markdown, `docs/`, the README's pictures, but not `docs/brand/` or anything else a build or a test reads: [`tools/ci/changes.mjs`](tools/ci/changes.mjs)) skips Full's long tests, and Full's check says so. A first-time contributor's run waits for a maintainer to approve it.
 
 ## The commit standard
 

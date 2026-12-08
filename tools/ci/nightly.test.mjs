@@ -93,9 +93,33 @@ test('every stage the green target needs has a part in the Nightly', () => {
     assert.ok(covers[stage], `green's stage ${stage} has no Nightly part: add one to nightly.yml and tools/ci/full-part.mjs`)
     for (const p of covers[stage]) assert.ok(parts.includes(p), `nightly.yml runs ${p} (green's ${stage})`)
   }
-  // ci.yml's Full parts are all here too.
+  // ci.yml's Full parts are all here too, or what they split: a half of the
+  // race suite's rest or second pass is in the whole one, and a share of
+  // the browser specs in the Nightly's own shares, which run every spec.
   const ci = read('.github/workflows/ci.yml')
-  for (const m of ci.matchAll(/- \{ part: ([a-z0-9-]+), args: '?([^'}]*?)'? \}/g)) assert.ok(parts.includes(`${m[1]} ${m[2]}`.trim()), `${m[1]} ${m[2]}`)
+  for (const m of ci.matchAll(/- \{ part: ([a-z0-9-]+), args: '?([^'}]*?)'? \}/g)) {
+    const part = `${m[1]} ${m[2]}`.trim()
+    assert.ok(nightlyCovers(parts, part), `the Nightly runs ci.yml's Full part "${part}"`)
+  }
+})
+
+/** Whether the Nightly's parts run what one of ci.yml's Full parts runs. */
+function nightlyCovers(parts, part) {
+  if (parts.includes(part)) return true
+  const half = /^race (rest|twice)[01]$/.exec(part)
+  if (half) return parts.includes(`race ${half[1]}`)
+  const share = /^e2e \d+\/\d+$/.test(part)
+  if (!share) return false
+  const n = parts.map((p) => /^e2e \d+\/(\d+)$/.exec(p)?.[1]).find(Boolean)
+  return Boolean(n) && Array.from({ length: Number(n) }, (_, i) => `e2e ${i + 1}/${n}`).every((p) => parts.includes(p))
+}
+
+test("the Nightly covers ci.yml's Full parts: whole, or split there and whole here", () => {
+  const nightly = ['race rest', 'race twice', 'e2e 1/4', 'e2e 2/4', 'e2e 3/4', 'e2e 4/4', 'security']
+  for (const p of ['race rest0', 'race rest1', 'race twice0', 'race twice1', 'e2e 1/6', 'e2e 6/6', 'security']) assert.ok(nightlyCovers(nightly, p), p)
+  assert.ok(!nightlyCovers(['race twice', 'e2e 1/4', 'e2e 2/4', 'e2e 3/4', 'e2e 4/4'], 'race rest0'), 'a half needs its whole')
+  assert.ok(!nightlyCovers(['race rest', 'e2e 1/4', 'e2e 2/4', 'e2e 4/4'], 'e2e 1/6'), 'every share of the specs')
+  assert.ok(!nightlyCovers(nightly, 'race app0 app1'), 'anything else by name')
 })
 
 test("the green stages and the Nightly's parts run the same scripts", () => {
@@ -153,7 +177,7 @@ test("the stress run: shares of internal/app's tests and the rest, three times e
 })
 
 test("a part's findings reach this machine through --out", () => {
-  assert.deepEqual(parseArgs(['security', '', '--load', 'b.tar', '--out', '/tmp/o']), { part: 'security', args: [''], save: '', load: 'b.tar', out: '/tmp/o' })
+  assert.deepEqual(parseArgs(['security', '', '--load', 'b.tar', '--out', '/tmp/o']), { part: 'security', args: [''], save: '', load: 'b.tar', out: '/tmp/o', cacheFrom: '', cacheTo: '' })
   assert.throws(() => parseArgs(['security', '--out']), /--out needs a folder/)
   assert.equal(partCommand('security', [], { out: true }).env.SEC_OUT, '/out')
   assert.equal(partCommand('security').env.SEC_OUT, '/tmp/security')

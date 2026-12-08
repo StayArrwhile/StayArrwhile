@@ -45,7 +45,7 @@
 // load) and run times, the image's size, the container's peak writable
 // layer and memory, and, on a Linux host, the disk the job used at its peak.
 import { execFileSync, spawn, spawnSync } from 'node:child_process'
-import { appendFileSync, mkdirSync, readdirSync, rmSync, statSync } from 'node:fs'
+import { appendFileSync, existsSync, mkdirSync, readdirSync, rmSync, statSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { gitContextArgs } from './git-context.mjs'
@@ -214,23 +214,47 @@ function sample(name) {
  */
 export function parseArgs(argv) {
   const rest = []
-  const files = { save: '', load: '', out: '' }
+  const files = { save: '', load: '', out: '', cacheFrom: '', cacheTo: '' }
+  const names = { save: 'save', load: 'load', out: 'out', 'cache-from': 'cacheFrom', 'cache-to': 'cacheTo' }
   for (let i = 0; i < argv.length; i++) {
-    const flag = /^--(save|load|out)$/.exec(argv[i])
+    const flag = /^--(save|load|out|cache-from|cache-to)$/.exec(argv[i])
     if (!flag) {
       rest.push(argv[i])
       continue
     }
     const file = argv[i + 1] ?? ''
-    if (!file || file.startsWith('--')) throw new Error(`${argv[i]} needs a ${flag[1] === 'out' ? 'folder' : 'file'}`)
-    files[flag[1]] = file
+    if (!file || file.startsWith('--')) throw new Error(`${argv[i]} needs a ${flag[1] === 'out' || flag[1].startsWith('cache') ? 'folder' : 'file'}`)
+    files[names[flag[1]]] = file
     i++
   }
   const [part, ...args] = rest
   if (part === 'base' && !files.save) throw new Error('base needs --save <file>')
   if (part === 'base' && files.load) throw new Error('base builds the image: --load is for a part')
   if (part !== 'base' && files.save) throw new Error('--save is for base: a part runs, it saves nothing')
+  if (part !== 'base' && (files.cacheFrom || files.cacheTo)) throw new Error('--cache-from and --cache-to are for base: a part loads the image')
   return { part, args, ...files }
+}
+
+// The base image's build with the dependencies' layers kept between runs:
+// BuildKit in a container of its own (the docker-container driver can read
+// and write a layer cache), pinned as in deploy/tool-images.Dockerfile.
+export const CACHE_BUILDER = 'stayarr-ci-base'
+export const BUILDKIT_IMAGE = 'moby/buildkit:v0.35.1@sha256:baf6138eb8c37644800c7c913fba051e840ebb9ba13eaf92d92ef9a1712d0b4c'
+
+/**
+ * buildx's arguments for the cached build: the deps stage from (and, given
+ * cacheTo, to) the cache folder, then base, from the same builder, written
+ * straight to a file docker load reads. Only deps is cached: base's layers
+ * are the checkout, new every commit.
+ */
+export function cachedBuildArgs({ image, file, cacheFrom = '', cacheTo = '', context = [] }) {
+  const common = ['buildx', 'build', '--builder', CACHE_BUILDER, ...context, '-f', 'deploy/ci.Dockerfile', '--progress=plain']
+  const from = cacheFrom ? ['--cache-from', `type=local,src=${cacheFrom}`] : []
+  const to = cacheTo ? ['--cache-to', `type=local,dest=${cacheTo},mode=min`] : []
+  return {
+    deps: [...common, '--target', 'deps', ...from, ...to, '--output', 'type=cacheonly', '.'],
+    base: [...common, '--target', 'base', ...from, '-t', image, '--output', `type=docker,dest=${file}`, '.'],
+  }
 }
 
 /** The base image's tag for a commit: the same in every job of a run. */
@@ -264,33 +288,52 @@ function summary(lines) {
 }
 
 /** base --save: builds the base image once, and saves it for the parts. */
-async function saveBase(image, file) {
-  console.log(`full-part: the base image, saved to ${file}`)
-  const t0 = Date.now()
-  buildBase(image)
-  const buildMs = Date.now() - t0
+async function saveBase(image, file, { cacheFrom = '', cacheTo = '' } = {}) {
+  const cached = Boolean(cacheFrom || cacheTo)
+  console.log(`full-part: the base image, saved to ${file}${cached ? " (the dependencies' layers from and to the cache)" : ''}`)
   mkdirSync(dirname(file), { recursive: true })
-  const t1 = Date.now()
-  const code = spawnSync('docker', saveArgs(image, file), { cwd: ROOT, stdio: 'inherit' }).status ?? 1
-  const saveMs = Date.now() - t1
-  if (code !== 0) {
-    console.error(`✕ full-part: the base image didn't save to ${file} (exit ${code})`)
-    process.exit(1)
+  const t0 = Date.now()
+  let saveMs = 0
+  let cache = 'not used'
+  if (cached) {
+    const usable = Boolean(cacheFrom) && existsSync(join(cacheFrom, 'index.json'))
+    cache = usable ? 'restored' : 'none yet'
+    quiet('docker', ['buildx', 'rm', CACHE_BUILDER])
+    const made = spawnSync('docker', ['buildx', 'create', '--name', CACHE_BUILDER, '--driver', 'docker-container', '--driver-opt', `image=${BUILDKIT_IMAGE}`, '--bootstrap'], { cwd: ROOT, stdio: 'inherit' })
+    if (made.status !== 0) {
+      console.error(`✕ full-part: couldn't start BuildKit for the cached build (exit ${made.status})`)
+      process.exit(1)
+    }
+    try {
+      const args = cachedBuildArgs({ image, file, cacheFrom: usable ? cacheFrom : '', cacheTo, context: gitContextArgs(ROOT) })
+      for (const [what, a] of [['the dependencies', args.deps], ['the base image', args.base]]) {
+        const r = spawnSync('docker', a, { cwd: ROOT, stdio: 'inherit' })
+        if (r.status !== 0) {
+          console.error(`✕ full-part: ${what} didn't build (exit ${r.status})`)
+          process.exit(1)
+        }
+      }
+    } finally {
+      quiet('docker', ['buildx', 'rm', CACHE_BUILDER])
+    }
+  } else {
+    buildBase(image)
+    const t1 = Date.now()
+    const code = spawnSync('docker', saveArgs(image, file), { cwd: ROOT, stdio: 'inherit' }).status ?? 1
+    saveMs = Date.now() - t1
+    if (code !== 0) {
+      console.error(`✕ full-part: the base image didn't save to ${file} (exit ${code})`)
+      process.exit(1)
+    }
   }
-  const row = {
-    part: 'base',
-    build: minutes(buildMs),
-    save: minutes(saveMs),
-    image: gb(Number(quiet('docker', ['image', 'inspect', '-f', '{{.Size}}', image])) || 0),
-    file: gb(statSync(file).size),
-  }
+  const row = { part: 'base', cache, build: minutes(Date.now() - t0 - saveMs), save: minutes(saveMs), file: gb(statSync(file).size) }
   console.log(`full-part: ${JSON.stringify(row)}`)
   summary([
     '### Full, the base image: ● built',
     '',
-    '| Build | Save | Image | File |',
+    "| Dependencies' cache | Build | Save | File |",
     '|---|---|---|---|',
-    `| ${row.build} | ${row.save} | ${row.image} | ${row.file} |`,
+    `| ${row.cache} | ${row.build} | ${row.save} | ${row.file} |`,
   ])
 }
 
@@ -316,10 +359,10 @@ async function main() {
     return
   }
 
-  const { part, args, save, load, out } = parseArgs(argv)
+  const { part, args, save, load, out, cacheFrom, cacheTo } = parseArgs(argv)
   const sha = process.env.GITHUB_SHA || quiet('git', ['rev-parse', 'HEAD']) || 'local'
   const image = baseImage(sha)
-  if (part === 'base') return saveBase(image, save)
+  if (part === 'base') return saveBase(image, save, { cacheFrom, cacheTo })
 
   const { env, script: command } = partCommand(part, args, { out: Boolean(out) })
   const owner = out && typeof process.getuid === 'function' ? `${process.getuid()}:${process.getgid()}` : ''

@@ -46,7 +46,11 @@ COPY --from=nogit /nogit/ /
 
 # Playwright's image ships Node and the browsers that match @playwright/test.
 # ffmpeg (with ffprobe) and alass run the real-tool subtitle test.
-FROM mcr.microsoft.com/playwright:v1.65.2-noble@sha256:d25b33f3d4d72b7cdc149823ebe8ced8df5d9cd2ceb543cfc92e1bfac071d2e5 AS base
+# deps holds every tool and dependency, and nothing of the checkout but the
+# files that name them: GitHub's runners keep its layers between runs
+# (tools/ci/full-part.mjs base --cache-from/--cache-to, keyed on those files),
+# so a run whose dependencies didn't change builds only the stage below it.
+FROM mcr.microsoft.com/playwright:v1.65.2-noble@sha256:d25b33f3d4d72b7cdc149823ebe8ced8df5d9cd2ceb543cfc92e1bfac071d2e5 AS deps
 RUN apt-get update \
  && apt-get install -y --no-install-recommends make gcc libc6-dev git ffmpeg \
  && rm -rf /var/lib/apt/lists/*
@@ -78,6 +82,8 @@ COPY web/package.json web/package-lock.json web/
 RUN --mount=type=cache,id=stayarr-ci-npm,target=/root/.npm \
     make web-deps
 
+# The checkout, on the dependencies: the image every check runs in.
+FROM deps AS base
 COPY . .
 COPY --from=gitcommon / /git-common/
 RUN if [ -f .git ]; then \

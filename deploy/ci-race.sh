@@ -51,15 +51,22 @@ wanted() { # name: in RACE_ONLY, or RACE_ONLY unset
   case " $only " in *" $1 "*) return 0 ;; esac
   return 1
 }
+# Unset, rest and twice run whole: their halves only when asked for by name.
+wanted_half() { [ -n "$only" ] && wanted "$1"; }
+half() { # h, packages…: every other package, from the h-th
+  h=$1
+  shift
+  printf '%s\n' "$@" | awk -v h="$h" 'NR % 2 == h' | paste -sd ' ' -
+}
 
 if [ -n "$only" ]; then
   [ "$part" = main ] || { echo "race: RACE_ONLY is for the main suite, not $part"; exit 2; }
   for p in $only; do
     case "$p" in
-      rest | twice) ;;
+      rest | twice | rest[01] | twice[01]) ;;
       app[0-9] | app[0-9][0-9])
         [ "${p#app}" -lt "$shards" ] || { echo "race: RACE_ONLY names $p, but there are $shards shards (app0 to app$((shards - 1)))"; exit 2; } ;;
-      *) echo "race: RACE_ONLY names $p: the parts are rest, twice and app0 to app$((shards - 1))"; exit 2 ;;
+      *) echo "race: RACE_ONLY names $p: the parts are rest, twice, rest0, rest1, twice0, twice1 and app0 to app$((shards - 1))"; exit 2 ;;
     esac
   done
 fi
@@ -99,6 +106,18 @@ else
     # shellcheck disable=SC2086
     start twice go test -race -count=2 -shuffle=on -timeout 20m $twice
   fi
+  # rest0 and rest1, twice0 and twice1: each half of its package list
+  # (every other package), for runners that take one half each.
+  for h in 0 1; do
+    if wanted_half "rest$h"; then
+      # shellcheck disable=SC2086
+      start "rest$h" go test -race -count=1 -shuffle=on -timeout 30m $(half "$h" $rest)
+    fi
+    if wanted_half "twice$h"; then
+      # shellcheck disable=SC2086
+      start "twice$h" go test -race -count=2 -shuffle=on -timeout 20m $(half "$h" $twice)
+    fi
+  done
   i=0
   while [ "$i" -lt "$shards" ]; do
     # Every shards-th test from the i-th: an even mix of fast and slow.
