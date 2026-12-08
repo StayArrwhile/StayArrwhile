@@ -386,9 +386,10 @@ func TestOwnEntryTakesOnlyItsOwnFolder(t *testing.T) {
 	if got := ownEntry(g, dbgen.Download{ID: 1, Title: title}, deep); got != deep {
 		t.Fatalf("own entry %s, want the file itself: %s", got, deep)
 	}
-	// A folder only a second copy's number longer is still the release's;
-	// one whose name only starts with the title isn't.
-	for name, want := range map[string]bool{title + ".1": true, title + ".12": true, title + ".PROPER": false, title + "-x": false} {
+	// A folder only a second copy's number or a tag longer is still the
+	// release's; one whose name only starts with the title isn't.
+	for name, want := range map[string]bool{title + ".1": true, title + ".12": true, title + "[TGx]": true, title + "-xpost": true,
+		title + ".PROPER": false, title + "-x": false, title + " Extras": false} {
 		local := in(w, name, title+".mkv")
 		file(t, local, 10)
 		g := w.s.guardFor(ctx, cfg, holders([]entryAt{{1, pathKey(local), false, normName(title)}}))

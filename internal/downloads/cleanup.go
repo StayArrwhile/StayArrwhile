@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -150,15 +151,15 @@ func (s *Service) removeImported(ctx context.Context, cfg dbgen.DownloadClient, 
 	}
 	if deleteData {
 		// A cross-seeded torrent (another hash, the same files) seeds from
-		// them, and the client would delete them from under it (item 157
-		// D-2). When the client can't say, the next poll asks again.
-		user, err := s.clientUses(ctx, cfg, local, d.DownloadID)
+		// them, in this client or another, and the client would delete them
+		// from under it. When a client can't say, the next poll asks again.
+		clients, err := s.askEveryClient(ctx)
 		if err != nil {
 			s.Log.Warn("remove imported download from client", "download_id", d.ID, "client", cfg.Name, "err", err)
 			return
 		}
-		if user != "" {
-			deleteData, note = false, "Removed from "+cfg.Name+"; its files were kept: "+user+" in "+cfg.Name+" uses them too"
+		if user := s.usedBy(ctx, clients, d, local); user != "" {
+			deleteData, note = false, "Removed from "+cfg.Name+"; its files were kept: "+user+" uses them too"
 		}
 	}
 	if err := s.client(ctx, cfg).Remove(ctx, d.DownloadID, deleteData); err != nil {
@@ -166,7 +167,12 @@ func (s *Service) removeImported(ctx context.Context, cfg dbgen.DownloadClient, 
 		return // tried again on the next poll
 	}
 	if deleteData && d.Protocol == "usenet" {
-		if kept := s.removeOwnFolder(ctx, d, remote); kept != "" {
+		_, kept, err := s.removeOwnFolder(ctx, cfg, d, remote, false)
+		if err != nil {
+			s.Log.Warn("keep a finished download's folder: a download client didn't say what it has", "download_id", d.ID, "err", err)
+			kept = "its folder was kept: a download client didn't say what it has, so Left in the download folder looks at it later"
+		}
+		if kept != "" {
 			note = "Removed from " + cfg.Name + "; " + kept
 		}
 	}
@@ -188,10 +194,10 @@ func (s *Service) setCleanup(ctx context.Context, d dbgen.Download, state, note 
 // download folder when it removed the download by itself (item 124), and
 // says what it did, for the clean-up note ("" when nothing was left). Only
 // the download's own folder or file goes (removeOwnFolder's guards), only
-// when every file its import placed is still in the library, and only once
-// the client has said nothing it still has uses them (item 157 D-2). later
-// is true when the client couldn't say: nothing is done, and a later poll
-// looks again.
+// when every file its import placed is still in the library, only once
+// every client has said nothing it still has uses them, and only when
+// nothing in it changed in the last half hour. later is true when a client
+// couldn't say: nothing is done, and a later poll looks again.
 func (s *Service) removeLeftFiles(ctx context.Context, cfg dbgen.DownloadClient, d dbgen.Download) (note string, later bool) {
 	if d.OutputPath == "" {
 		return "", false
@@ -203,58 +209,133 @@ func (s *Service) removeLeftFiles(ctx context.Context, cfg dbgen.DownloadClient,
 	if missing := s.missingImports(ctx, d); missing != "" {
 		return "its files were kept: the imported file " + missing + " isn't in the library any more, so the download may be the only copy", false
 	}
-	if _, changed := sizeOf(local); s.recent(changed) {
-		// Something wrote there in the last half hour: perhaps the same
-		// release grabbed again (v0.4.3). Left in the download folder
-		// looks again once it has been quiet.
-		return "its folder " + filepath.ToSlash(local) + " changed in the last half hour, so it was kept for now", false
-	}
-	user, err := s.clientUses(ctx, cfg, local, d.DownloadID)
-	if err != nil {
-		s.Log.Info("a dropped download's files wait for its client to answer", "download_id", d.ID, "client", cfg.Name, "err", err)
+	gone, kept, err := s.removeOwnFolder(ctx, cfg, d, d.OutputPath, true)
+	switch {
+	case err != nil:
+		s.Log.Info("a dropped download's files wait for the download clients to answer", "download_id", d.ID, "err", err)
 		return "", true
-	}
-	if user != "" {
-		return "its folder " + filepath.ToSlash(local) + " was kept: " + user + " in " + cfg.Name + " still uses it", false
-	}
-	if kept := s.removeOwnFolder(ctx, d, d.OutputPath); kept != "" {
+	case kept != "":
 		return kept, false
+	case gone == "":
+		return "", false
 	}
-	return "StayArrwhile deleted the files it left in " + filepath.ToSlash(filepath.Dir(local)), false
+	return "StayArrwhile deleted " + gone + ", which it had left behind", false
 }
 
 // removeOwnFolder deletes a finished download's own folder (usenet; and a
 // torrent the client removed by itself, item 124).
 // SABnzbd's "delete with files" removes only a job's incomplete folder,
 // never the finished one, so it was left behind (audit C1-4); Sonarr deletes
-// it itself the same way. It deletes only a folder that exists, isn't in
-// (or holding) a library root folder, and is named after the download, as
-// SABnzbd names a job's folder. It returns "" when the folder is gone, or
-// why it was kept, in words for the clean-up note.
-func (s *Service) removeOwnFolder(ctx context.Context, d dbgen.Download, remote string) string {
+// it itself the same way. It deletes only what exists, isn't in (or
+// holding) a library root folder, and is named after the download: a
+// folder by its whole name, as SABnzbd names a job's folder (releaseFolder:
+// with a second copy's number or a tag after the title, never a folder
+// whose name only starts with the title, which may be a category's or
+// someone's), a file by its start. Nothing any enabled client has is at,
+// in or around it, and a one-file torrent's file goes with the folder of
+// its own it is in, within the look's bounds (oneFileFolder). With quiet,
+// nothing in it may have changed in the last half hour.
+//
+// It reads the database and asks every client first, and looks at what is
+// on disk last, just before it deletes: a file written while a client was
+// being asked is seen, and keeps what it is in.
+//
+// gone says what went ("the folder …", "" when nothing was there), kept
+// why it stayed, in words for the clean-up note. An error: a client
+// couldn't be asked what it has, nothing was deleted, and a later look
+// decides.
+func (s *Service) removeOwnFolder(ctx context.Context, cfg dbgen.DownloadClient, d dbgen.Download, remote string, quiet bool) (gone, kept string, err error) {
 	if remote == "" {
-		return "it didn't say where the files are, so they were kept"
+		return "", "it didn't say where the files are, so they were kept", nil
 	}
 	local := filepath.Clean(filepath.FromSlash(s.LocalPath(ctx, d.ClientID, remote)))
-	if _, err := os.Stat(local); errors.Is(err, os.ErrNotExist) {
-		return ""
+	fi, err := os.Stat(local)
+	if errors.Is(err, os.ErrNotExist) {
+		return "", "", nil
 	} else if err != nil {
-		return "its files couldn't be looked at (" + err.Error() + "), so they were kept"
+		return "", "its files couldn't be looked at (" + err.Error() + "), so they were kept", nil
+	}
+	what := "its folder " + filepath.ToSlash(local)
+	if !fi.IsDir() {
+		what = "its file " + filepath.ToSlash(local)
 	}
 	if root := s.insideLibrary(ctx, local); root != "" {
-		return "its files were kept because they are inside the library folder " + root
+		return "", "its files were kept because they are inside the library folder " + root, nil
 	}
-	if !namedAfter(filepath.Base(local), d.Title) {
-		return "its folder " + filepath.ToSlash(local) + " isn't named after the download, so it was kept"
+	if fi.IsDir() && !releaseFolder(filepath.Base(local), d.Title) || !fi.IsDir() && !namedAfter(filepath.Base(local), d.Title) {
+		return "", what + " isn't named after the download, so it was kept", nil
 	}
 	if other := s.sharedWith(ctx, d, local); other != "" {
-		return "its folder " + filepath.ToSlash(local) + " was kept: the download " + other + " uses it now"
+		return "", what + " was kept: the download " + other + " uses it now", nil
 	}
-	if err := os.RemoveAll(local); err != nil {
-		s.Log.Warn("delete a finished download's folder", "download_id", d.ID, "path", filepath.ToSlash(local), "err", err)
-		return "its folder " + filepath.ToSlash(local) + " couldn't be deleted: " + err.Error()
+	asked, err := s.askEveryClient(ctx)
+	if err != nil {
+		return "", "", err
 	}
-	s.Log.Info("deleted a finished download's folder", "download_id", d.ID, "path", filepath.ToSlash(local))
+	if user := s.usedBy(ctx, asked, d, local); user != "" {
+		return "", what + " was kept: " + user + " still uses it", nil
+	}
+	own := local
+	if !fi.IsDir() {
+		own = s.oneFileFolder(ctx, cfg, d, local, asked) // what is on disk last
+	}
+	if own == local && quiet {
+		if _, changed := sizeOf(local); s.recent(changed) {
+			// Something wrote there in the last half hour: perhaps the same
+			// release grabbed again (v0.4.3). Left in the download folder
+			// looks again once it has been quiet.
+			return "", what + " changed in the last half hour, so it was kept for now", nil
+		}
+	}
+	if own != local {
+		what = "its folder " + filepath.ToSlash(own)
+	}
+	if err := os.RemoveAll(own); err != nil {
+		s.Log.Warn("delete a finished download's folder", "download_id", d.ID, "path", filepath.ToSlash(own), "err", err)
+		return "", what + " couldn't be deleted: " + err.Error(), nil
+	}
+	s.Log.Info("deleted a finished download's folder", "download_id", d.ID, "path", filepath.ToSlash(own))
+	return "the " + strings.TrimPrefix(what, "its "), "", nil
+}
+
+// askEveryClient asks every enabled download client what it has, in every
+// category. A download's files may be seeded by another client too (two
+// clients saving into one folder, a cross-seed). An error: one couldn't be
+// asked, and has said nothing, so the caller deletes nothing.
+func (s *Service) askEveryClient(ctx context.Context) ([]asked, error) {
+	clients, err := s.DB.Q.ListDownloadClients(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("read the download clients: %w", err)
+	}
+	var out []asked
+	for _, cfg := range clients {
+		if cfg.Enabled == 0 {
+			continue
+		}
+		items, err := s.client(ctx, cfg).Items(ctx, "")
+		if err != nil {
+			return nil, fmt.Errorf("ask %s what it has: %w", cfg.Name, err)
+		}
+		out = append(out, asked{cfg: cfg, items: items})
+	}
+	return out, nil
+}
+
+// usedBy names an item the clients have, other than download d itself,
+// whose files are at local, in it or around it ("" when none).
+func (s *Service) usedBy(ctx context.Context, clients []asked, d dbgen.Download, local string) string {
+	for _, a := range clients {
+		self := ""
+		if a.cfg.ID == d.ClientID {
+			self = d.DownloadID
+		}
+		if it, ok := s.itemAt(ctx, a.cfg, a.items, local, self); ok {
+			if it.Title != "" {
+				return it.Title + " in " + a.cfg.Name
+			}
+			return it.ID + " in " + a.cfg.Name
+		}
+	}
 	return ""
 }
 

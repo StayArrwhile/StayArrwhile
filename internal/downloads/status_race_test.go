@@ -4,7 +4,6 @@ import (
 	"context"
 	"io"
 	"log/slog"
-	"path/filepath"
 	"testing"
 	"time"
 
@@ -23,7 +22,7 @@ var statusNow = time.Date(2026, 11, 20, 10, 0, 0, 0, time.UTC)
 func statusWorld(t *testing.T, status string) (*Service, dbgen.DownloadClient, dbgen.Download) {
 	t.Helper()
 	ctx := context.Background()
-	d, err := db.Open(ctx, filepath.Join(t.TempDir(), "stayarrwhile.db"))
+	d, err := db.Open(ctx, migratedDB(t, t.TempDir()))
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -382,8 +382,10 @@ func (failingClient) Items(context.Context, string) ([]client.Item, error) {
 // A download's recorded path that is a folder not named after it (a folder
 // the client doesn't name now, holding the download's file and someone's
 // own) is never taken whole as the download's: Remove all imported leaves
-// it, and when another download leads the look to the folder around it,
-// it isn't listed and the look says why.
+// it. Whether or not another download leads the look to the folder around
+// it, it is listed only as unknown, saying what is in it, for a person to
+// remove after Remove's confirm (TestAFolderWithANameOfItsOwnIsListedAsUnknown
+// has a client that can't list its folders: then it isn't listed at all).
 func TestAFolderNotNamedAfterItsDownloadIsNeverTakenWhole(t *testing.T) {
 	for _, beside := range []bool{false, true} {
 		w := newLeftWorld(t)
@@ -409,17 +411,12 @@ func TestAFolderNotNamedAfterItsDownloadIsNeverTakenWhole(t *testing.T) {
 		touch(t, save, statusNow.Add(-2*time.Hour))
 
 		found, removed := lookAndRemoveAll(t, w)
-		if _, ok := listedAt(found, old); ok || len(removed) != 0 {
-			t.Fatalf("beside %v: listed %+v, removed %+v; want the folder left alone", beside, found.Items, removed)
+		l, ok := listedAt(found, old)
+		if !ok || l.Kind != LeftUnknown || len(removed) != 0 {
+			t.Fatalf("beside %v: listed %+v, removed %+v; want the folder listed as unknown and left alone", beside, found.Items, removed)
 		}
-		if beside {
-			said := false
-			for _, s := range found.Skipped {
-				said = said || (strings.Contains(s, "old-films") && strings.Contains(s, "isn't named after the download"))
-			}
-			if !said {
-				t.Fatalf("the look doesn't say why the folder wasn't listed: %q", found.Skipped)
-			}
+		if !strings.Contains(l.Note, "isn't the download's") || !strings.Contains(l.Note, "It holds holiday-2019.mp4 and saltwater.cd1.mkv.") {
+			t.Fatalf("beside %v: its note doesn't say why it's unknown and what is in it: %q", beside, l.Note)
 		}
 		mustStay(t, "Remove all imported", stranger)
 	}

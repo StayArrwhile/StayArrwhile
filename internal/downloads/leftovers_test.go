@@ -235,7 +235,7 @@ func TestDroppedAfterImportLeavesNothing(t *testing.T) {
 		d, _ = w.s.DB.Q.GetDownload(ctx, 1)
 		_, err := os.Stat(nl)
 		switch {
-		case !keep && (!errors.Is(err, os.ErrNotExist) || !strings.Contains(d.CleanupNote, "StayArrwhile deleted the files it left")):
+		case !keep && (!errors.Is(err, os.ErrNotExist) || !strings.Contains(d.CleanupNote, "StayArrwhile deleted the folder "+filepath.ToSlash(nl)+", which it had left behind")):
 			t.Fatalf("the folder it left: %v, note %q", err, d.CleanupNote)
 		case keep && (err != nil || !strings.Contains(d.CleanupNote, "may be the only copy")):
 			t.Fatalf("a download whose library file is gone: %v, note %q", err, d.CleanupNote)

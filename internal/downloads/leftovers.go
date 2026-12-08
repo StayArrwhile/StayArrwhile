@@ -147,7 +147,7 @@ func (s *Service) RemoveLeftover(ctx context.Context, path string) (Leftover, er
 	}
 	for _, l := range found.Items {
 		if pathKey(filepath.FromSlash(l.Path)) == pathKey(filepath.FromSlash(path)) {
-			return l, s.removeLeftover(ctx, l, "a person")
+			return l, s.removeLeftover(ctx, l, "a person", false)
 		}
 	}
 	return Leftover{}, ErrNotLeftover
@@ -172,7 +172,7 @@ func (s *Service) RemoveImportedLeftovers(ctx context.Context, by string) (remov
 			kept = append(kept, l)
 			continue
 		}
-		if err := s.removeLeftover(ctx, l, by); err != nil {
+		if err := s.removeLeftover(ctx, l, by, true); err != nil {
 			var k *KeptError
 			if errors.As(err, &k) {
 				// Changed since the look: kept, and said so, not a failure.
@@ -245,7 +245,11 @@ func (s *Service) LeftoversAhead() []Leftover {
 	return out
 }
 
-func (s *Service) removeLeftover(ctx context.Context, l Leftover, by string) error {
+// removeLeftover deletes one leftover, after checking it again (stillOwn).
+// quiet (Remove all imported, Automatic): nothing in it may have changed in
+// the last half hour, looked at last, just before it goes, as the look
+// that found it may be some removals old.
+func (s *Service) removeLeftover(ctx context.Context, l Leftover, by string, quiet bool) error {
 	p := filepath.FromSlash(l.Path)
 	if root := s.insideLibrary(ctx, p); root != "" {
 		return fmt.Errorf("%s is inside the library folder %s, so it was kept", l.Name, root)
@@ -255,6 +259,11 @@ func (s *Service) removeLeftover(ctx context.Context, l Leftover, by string) err
 	}
 	if why := s.stillOwn(ctx, l, p); why != "" {
 		return &KeptError{Name: l.Name, Why: why}
+	}
+	if quiet {
+		if _, changed := sizeOf(p); s.recent(changed) {
+			return &KeptError{Name: l.Name, Why: "something in it changed in the last half hour"}
+		}
 	}
 	if err := os.RemoveAll(p); err != nil {
 		return fmt.Errorf("delete %s: %w", l.Name, err)

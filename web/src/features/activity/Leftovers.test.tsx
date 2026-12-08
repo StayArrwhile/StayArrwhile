@@ -110,6 +110,26 @@ describe('Left in the download folder (item 124)', () => {
     )
   })
 
+  // A download's folder with a name of its own is unknown: only a person
+  // removes it, after a confirm that says what is in it.
+  it("an unknown folder's confirm says what is in it", async () => {
+    const note =
+      "Its name isn't the download's (Cormorant.Tally.2025.1080p.WEB-DL), so it may hold more than that download's files: it's never removed by itself. Imported; the library has its own copy. It holds Cormorant.Tally.mkv and holiday-2019.mp4."
+    const folder = {
+      ...found.items[1]!,
+      path: '/media/Downloads/stayarr-films/Cormorant Tally (2025) [1080p] [WEBRip]',
+      name: 'Cormorant Tally (2025) [1080p] [WEBRip]',
+      downloadId: 2,
+      note,
+    }
+    await show({ ...found, items: [folder] })
+    expect(screen.queryByRole('button', { name: /Remove all imported/ })).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: `Remove ${folder.name}` }))
+    const dialog = await screen.findByRole('alertdialog')
+    expect(dialog).toHaveTextContent('It holds Cormorant.Tally.mkv and holiday-2019.mp4.')
+    expect(server.removes).toHaveLength(0)
+  })
+
   it('Remove all imported asks for the imported ones only', async () => {
     await show(found)
     await userEvent.click(screen.getByRole('button', { name: /Remove all imported/ }))
