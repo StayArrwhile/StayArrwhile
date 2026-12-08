@@ -241,7 +241,7 @@ func TestRemoveChecksAgainJustBeforeItDeletes(t *testing.T) {
 		w, l, dir := setup(t)
 		stranger := filepath.Join(dir, "holiday-2019.mp4")
 		file(t, stranger, 10)
-		if err := w.s.removeLeftover(ctx, l, "a person"); err == nil || !strings.Contains(err.Error(), "holiday-2019.mp4") {
+		if err := w.s.removeLeftover(ctx, l, "a person", false); err == nil || !strings.Contains(err.Error(), "holiday-2019.mp4") {
 			t.Fatalf("removing the stale leftover: %v, want it kept", err)
 		}
 		mustStay(t, "Remove", stranger)
@@ -249,14 +249,14 @@ func TestRemoveChecksAgainJustBeforeItDeletes(t *testing.T) {
 	t.Run("a download on its way writes there now", func(t *testing.T) {
 		w, l, dir := setup(t)
 		w.download(t, 2, title+".1", "downloading", 0.1, dir, "")
-		if err := w.s.removeLeftover(ctx, l, "a person"); err == nil || !strings.Contains(err.Error(), "uses it now") {
+		if err := w.s.removeLeftover(ctx, l, "a person", false); err == nil || !strings.Contains(err.Error(), "uses it now") {
 			t.Fatalf("removing the stale leftover: %v, want it kept", err)
 		}
 		mustStay(t, "Remove", dir)
 	})
 	t.Run("nothing changed", func(t *testing.T) {
 		w, l, dir := setup(t)
-		if err := w.s.removeLeftover(ctx, l, "a person"); err != nil {
+		if err := w.s.removeLeftover(ctx, l, "a person", false); err != nil {
 			t.Fatal(err)
 		}
 		if _, err := os.Stat(dir); !errors.Is(err, os.ErrNotExist) {

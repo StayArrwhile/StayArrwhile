@@ -3,6 +3,7 @@ package downloads
 import (
 	"context"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -150,10 +151,17 @@ func systemEntry(name string) bool {
 // cruft is what a system puts beside a file on its own, and nothing anyone
 // keeps: a folder holding it besides the download's file is still only the
 // download's (and goes with it). Narrower than systemEntry: a "#notes"
-// file or a .hidden folder may be someone's.
-func cruft(name string) bool {
-	switch strings.ToLower(name) {
-	case ".ds_store", "@eadir", ".appledouble", "thumbs.db", "desktop.ini":
+// file or a .hidden folder may be someone's. Files and folders apart: a
+// system's own file names (.DS_Store, Thumbs.db, a Mac's "._" resource
+// fork) and its own folders (a NAS's @eaDir, .AppleDouble); a folder called
+// "._stash" or "Thumbs.db" is someone's.
+func cruft(e fs.DirEntry) bool {
+	name := strings.ToLower(e.Name())
+	if e.IsDir() {
+		return name == "@eadir" || name == ".appledouble"
+	}
+	switch name {
+	case ".ds_store", "thumbs.db", "desktop.ini":
 		return true
 	}
 	return strings.HasPrefix(name, "._") // a Mac's resource fork beside a file
@@ -179,13 +187,15 @@ func releaseFolder(folder, title string) bool {
 }
 
 // titleTag is what may follow a release's title in its own folder's name,
-// and nothing else: one to three of a tracker's or uploader's tag in
-// brackets ("[TGx]", " [rarbg]", "(eztv.re)"), or a usenet poster's repost
-// word after a dash ("-xpost", "-postbot", "-Obfuscated": the words Radarr
+// and nothing else: one to three of a tracker's or uploader's tag, one word
+// of letters, digits, dots, dashes or underscores in square or round
+// brackets ("[TGx]", " [rarbg]", "(eztv.re)"), or a usenet poster's repost word
+// after a dash ("-xpost", "-postbot", "-Obfuscated": the words Radarr
 // strips from a group). A word that merely follows the title (".PROPER",
-// "-x", " Extras") is no tag: such a folder may be another release's, or
-// someone's.
-var titleTag = regexp.MustCompile(`^(?:[ ._-]*(?:\[[^\[\]]{1,32}\]|\([^()]{1,32}\)|\{[^{}]{1,32}\})|` +
+// "-x", " Extras"), words in brackets ("(another copy)", "(Director's
+// Cut)") and a media server's braces ("{tmdb-438631}") are no tag: such a
+// folder may be another release's, or someone's.
+var titleTag = regexp.MustCompile(`^(?:[ ._-]*(?:\[[A-Za-z0-9._-]{1,32}\]|\([A-Za-z0-9._-]{1,32}\))|` +
 	`-(?i:xpost|postbot|obfuscated|obfuscation|scrambled|rp|nzbgeek|rakuv[a-z0-9]*|whiterev|buymore|asrequested|` +
 	`alternativetorequested|gerov|z0ids3n|chamele0n|4p|4planet|altezachen|repackpost)){1,3}\s*$`)
 
@@ -283,34 +293,64 @@ func (s *Service) everyDownload(ctx context.Context, clients []dbgen.DownloadCli
 // oneFileFolder is what a clean-up deletes for download d whose file is at
 // local (removeOwnFolder): the folder of its own a one-file torrent is in,
 // within ownEntry's bounds (one level up, named after the release, holding
-// only what is named after it, never a folder the client saves into, a
+// only what is named after it, never a folder a client saves into, a
 // library folder or one holding another download's files), and only when
-// nothing the client has is in it, no download on its way uses it, and it
-// has been quiet for half an hour. Otherwise the file alone: its folder
-// stays, and Left in the download folder lists it once it is empty.
-func (s *Service) oneFileFolder(ctx context.Context, cfg dbgen.DownloadClient, d dbgen.Download, local string) string {
-	clients, err := s.DB.Q.ListDownloadClients(ctx)
+// nothing any enabled client has (clients: what each said) is at, in or
+// around it, no download on its way uses it, and it has been quiet for
+// half an hour. Otherwise the file alone: its folder stays, and Left in the
+// download folder lists it once it is empty.
+//
+// The database and the clients come first; what is on disk (what the
+// folder holds, and when it last changed) is read last, just before the
+// folder is handed back to be deleted, so a file written while a client was
+// being asked keeps the folder.
+func (s *Service) oneFileFolder(ctx context.Context, cfg dbgen.DownloadClient, d dbgen.Download, local string, clients []asked) string {
+	parent := filepath.Dir(local)
+	if s.sharedWith(ctx, d, parent) != "" || s.insideLibrary(ctx, parent) != "" || s.usedBy(ctx, clients, d, parent) != "" {
+		return local
+	}
+	rows, err := s.DB.Q.ListDownloadClients(ctx)
 	if err != nil {
 		return local
 	}
-	_, all, err := s.everyDownload(ctx, clients)
+	_, all, err := s.everyDownload(ctx, rows)
 	if err != nil {
 		return local
 	}
-	own := ownEntry(s.guardFor(ctx, cfg, holders(all)), d, local)
-	if own == local {
+	g, ok := s.everyFolderGuard(ctx, cfg, rows, holders(all))
+	if !ok {
 		return local
 	}
-	if _, changed := sizeOf(own); s.recent(changed) {
+	// What is on disk, last.
+	if ownEntry(g, d, local) != parent {
 		return local
 	}
-	if user, err := s.clientUses(ctx, cfg, own, d.DownloadID); err != nil || user != "" {
+	if _, changed := sizeOf(parent); s.recent(changed) {
 		return local
 	}
-	if s.sharedWith(ctx, d, own) != "" || s.insideLibrary(ctx, own) != "" {
-		return local
+	return parent
+}
+
+// everyFolderGuard is cfg's guard (guardFor) with the folders every other
+// enabled client saves into added, as the look never takes a folder any
+// client saves into. ok is false when cfg can't list its folders, or
+// another client that lists them didn't answer.
+func (s *Service) everyFolderGuard(ctx context.Context, cfg dbgen.DownloadClient, rows []dbgen.DownloadClient, held map[string]heldBy) (ownGuard, bool) {
+	g := s.guardFor(ctx, cfg, held)
+	if g.folders == nil {
+		return g, false
 	}
-	return own
+	for _, o := range rows {
+		if o.ID == cfg.ID || o.Enabled == 0 {
+			continue
+		}
+		og := s.guardFor(ctx, o, held)
+		if og.failed {
+			return g, false
+		}
+		g.folders = append(g.folders, og.folders...)
+	}
+	return g, true
 }
 
 // onlyItsOwn says what in dir isn't named after the download ("" when
@@ -321,7 +361,7 @@ func onlyItsOwn(dir, title string) string {
 		return "it couldn't be looked in"
 	}
 	for _, e := range entries {
-		if !cruft(e.Name()) && !namedAfter(e.Name(), title) {
+		if !cruft(e) && !namedAfter(e.Name(), title) {
 			return "it holds " + e.Name() + ", which isn't named after the download"
 		}
 	}

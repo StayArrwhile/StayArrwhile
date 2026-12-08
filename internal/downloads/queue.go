@@ -110,8 +110,8 @@ func (s *Service) Remove(ctx context.Context, id int64, fromClient, blocklist, s
 			if err := s.client(ctx, cfg).Remove(ctx, d.DownloadID, true); err != nil {
 				s.Log.Warn("remove from client", "download_id", id, "err", err)
 			} else if d.Protocol == "usenet" && d.OutputPath != "" {
-				if kept := s.removeOwnFolder(ctx, cfg, d, d.OutputPath); kept != "" {
-					s.Log.Info("removed a download; its folder was kept", "download_id", id, "reason", kept)
+				if _, kept, err := s.removeOwnFolder(ctx, cfg, d, d.OutputPath, false); kept != "" || err != nil {
+					s.Log.Info("removed a download; its folder was kept", "download_id", id, "reason", kept, "err", err)
 				}
 			}
 		}

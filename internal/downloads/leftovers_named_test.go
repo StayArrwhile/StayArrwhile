@@ -44,6 +44,12 @@ func TestReleaseFolderTakesATagAfterTheTitle(t *testing.T) {
 		{quay + "[TGx] Extras", quay, false},
 		{quay + "[a][b][c][d]", quay, false},
 		{quay + "[" + strings.Repeat("x", 33) + "]", quay, false},
+		// Words in brackets, and a media server's braces, are no tag.
+		{quay + " (another copy)", quay, false},
+		{quay + " (Director's Cut)", quay, false},
+		{quay + " [do not delete - mine]", quay, false},
+		{quay + " {extras}", quay, false},
+		{"Dune (2021) {tmdb-438631}", "Dune", false},
 		{"Cormorant Tally (2025) [1080p] [WEBRip]", quay, false},
 		{"movies", "Movie", false},
 		{"uploads", "Up", false},
@@ -153,23 +159,27 @@ func TestAFolderWithANameOfItsOwnIsListedAsUnknown(t *testing.T) {
 }
 
 // The class: no clean-up removes a folder a download's files are in by
-// itself unless it is named after the download (releaseFolder). Each path
-// that deletes a folder without a person's confirm naming it is tried on
-// each shape of an unknown folder holding the download's file and someone's
-// own: the folder and the other file stay. A tagged folder is the control:
-// each path does remove that one, so the refusals aren't for want of trying.
+// itself unless it is named after the download (releaseFolder) and nothing
+// any client has is in it. Each path that deletes a folder without a
+// person's confirm naming it is tried on each shape of an unknown folder
+// holding the download's file and someone's own, and on the download's own
+// folder holding a file another client seeds: the folder and the other file
+// stay. A tagged folder is the control: each path does remove that one, so
+// the refusals aren't for want of trying.
 func TestNoCleanUpRemovesAnUnknownFolderByItself(t *testing.T) {
 	ctx := context.Background()
 	type shape struct {
 		name, title, folder string
 		unknown             bool
+		second              bool // another client seeds a file in it
 	}
 	shapes := []shape{
-		{"a name of its own", quay, "Cormorant Tally (2025) [1080p] [WEBRip]", true},
-		{"a name a short title only starts", "Movie", "movies", true},
-		{"a word after the title", quay, quay + " Extras", true},
-		{"a tracker's tag after the title", quay, quay + "[TGx]", false},
-		{"a poster's repost word after the title", quay, quay + "-xpost", false},
+		{"a name of its own", quay, "Cormorant Tally (2025) [1080p] [WEBRip]", true, false},
+		{"a name a short title only starts", "Movie", "movies", true, false},
+		{"a word after the title", quay, quay + " Extras", true, false},
+		{"its own name, another client's torrent in it", quay, quay, false, true},
+		{"a tracker's tag after the title", quay, quay + "[TGx]", false, false},
+		{"a poster's repost word after the title", quay, quay + "-xpost", false, false},
 	}
 	paths := []struct {
 		name, protocol, status string
@@ -207,16 +217,21 @@ func TestNoCleanUpRemovesAnUnknownFolderByItself(t *testing.T) {
 				if sh.unknown {
 					file(t, stranger, 500)
 				}
+				if sh.second {
+					stranger = filepath.Join(dir, sh.title+".nfo")
+					file(t, stranger, 10)
+					secondClient(t, w, "Second client").items = []client.Item{{ID: "hashOther", OutputPath: filepath.ToSlash(stranger), State: client.Completed}}
+				}
 				lib := filepath.Join(w.lib, "A Film (2025)", "A Film (2025).mkv")
 				file(t, lib, 2000)
 				w.download(t, 1, sh.title, p.status, 1, dir, lib)
-				if _, err := w.s.DB.SQL.Exec(`UPDATE downloads SET protocol = ?`, p.protocol); err != nil {
+				if _, err := w.s.DB.SQL.Exec(`UPDATE downloads SET protocol = ? WHERE id = 1`, p.protocol); err != nil {
 					t.Fatal(err)
 				}
 				p.run(t, w)
 				_, err := os.Stat(dir)
 				switch {
-				case sh.unknown:
+				case sh.unknown || sh.second:
 					mustStay(t, p.name, dir, stranger)
 				case !errors.Is(err, os.ErrNotExist):
 					t.Fatalf("the download's own folder is still there: %v", err)
@@ -251,41 +266,71 @@ func TestAOneFileTorrentsFolderGoesWithItsFile(t *testing.T) {
 	ctx := context.Background()
 	cases := []struct {
 		name   string
-		tagged bool // the torrent's folder and file carry a tracker's tag
+		tagged bool // the torrent's folder (and file) carry a tracker's tag
 		// set makes the world around the download's folder dir; folderGoes
 		// says whether the folder goes with the file.
 		set        func(t *testing.T, w *leftWorld, dir string)
 		folderGoes bool
 		keep       []string // more that must stay, relative to the category folder
+		file       string   // the torrent's file, when not named as its folder
 	}{
-		{"its own folder", false, func(t *testing.T, w *leftWorld, dir string) { w.saves() }, true, nil},
-		{"its own folder, named with a tracker's tag", true, func(t *testing.T, w *leftWorld, dir string) { w.saves() }, true, nil},
+		{"its own folder", false, func(t *testing.T, w *leftWorld, dir string) { w.saves() }, true, nil, ""},
+		{"its own folder, named with a tracker's tag", true, func(t *testing.T, w *leftWorld, dir string) { w.saves() }, true, nil, ""},
+		{"another client has a file in it", false, func(t *testing.T, w *leftWorld, dir string) {
+			w.saves()
+			nfo := filepath.Join(dir, quay+".nfo")
+			file(t, nfo, 10)
+			secondClient(t, w, "Second client").items = []client.Item{{ID: "hashOther", OutputPath: filepath.ToSlash(nfo), State: client.Completed}}
+		}, false, []string{filepath.Join(quay, quay+".nfo")}, ""},
+		// Written while the clients are asked, after they were once read:
+		// someone's file, dated as old as the rest (what the folder holds
+		// is read last), and a file named after the download, written now
+		// (when it last changed is read last).
+		{"someone's file is written in it while the clients are asked", false, func(t *testing.T, w *leftWorld, dir string) {
+			w.s.clients[w.cfg.ID] = &writingClient{savingClient: w.saves(), write: func() { file(t, filepath.Join(dir, "holiday-2019.mp4"), 10) }}
+		}, false, []string{filepath.Join(quay, "holiday-2019.mp4")}, ""},
+		{"its own file is written in it while the clients are asked", false, func(t *testing.T, w *leftWorld, dir string) {
+			w.s.clients[w.cfg.ID] = &writingClient{savingClient: w.saves(), write: func() {
+				if err := os.WriteFile(filepath.Join(dir, quay+".srt"), make([]byte, 10), 0o644); err != nil {
+					t.Error(err)
+				}
+			}}
+		}, false, []string{filepath.Join(quay, quay+".srt")}, ""},
+		{"a download on its way is named after the folder", true, func(t *testing.T, w *leftWorld, dir string) {
+			w.saves()
+			w.download(t, 2, quay+"[TGx]", "downloading", 0, "", "") // grabbed, before its first poll
+		}, false, nil, quay + ".mkv"},
+		{"a folder that only looks like a system's own is in it", false, func(t *testing.T, w *leftWorld, dir string) {
+			w.saves()
+			file(t, filepath.Join(dir, "._stash", "wedding.mov"), 10)
+			touch(t, dir, statusNow.Add(-2*time.Hour))
+		}, false, []string{filepath.Join(quay, "._stash", "wedding.mov")}, ""},
 		{"someone's file is in it", false, func(t *testing.T, w *leftWorld, dir string) {
 			w.saves()
 			file(t, filepath.Join(dir, "holiday-2019.mp4"), 10)
-		}, false, []string{filepath.Join(quay, "holiday-2019.mp4")}},
-		{"the client can't list every folder it saves into", false, func(t *testing.T, w *leftWorld, dir string) {}, false, nil},
+		}, false, []string{filepath.Join(quay, "holiday-2019.mp4")}, ""},
+		{"the client can't list every folder it saves into", false, func(t *testing.T, w *leftWorld, dir string) {}, false, nil, ""},
 		{"it is the client's save folder", false, func(t *testing.T, w *leftWorld, dir string) {
 			w.saves(client.Folder{Path: filepath.ToSlash(dir), Role: "save"})
-		}, false, nil},
+		}, false, nil, ""},
 		{"another torrent in the client has a file in it", false, func(t *testing.T, w *leftWorld, dir string) {
 			w.saves()
 			file(t, filepath.Join(dir, quay+".nfo"), 10)
 			w.fc.items = []client.Item{{ID: "hashOther", OutputPath: filepath.ToSlash(filepath.Join(dir, quay+".nfo")), State: client.Completed}}
-		}, false, []string{filepath.Join(quay, quay+".nfo")}},
+		}, false, []string{filepath.Join(quay, quay+".nfo")}, ""},
 		{"another download's files are in it", false, func(t *testing.T, w *leftWorld, dir string) {
 			w.saves()
 			other := filepath.Join(dir, quay+".PROPER.mkv")
 			file(t, other, 10)
 			w.download(t, 2, quay+".PROPER", "imported", 1, other, "")
-		}, false, []string{filepath.Join(quay, quay+".PROPER.mkv")}},
+		}, false, []string{filepath.Join(quay, quay+".PROPER.mkv")}, ""},
 		{"something was written in it in the last half hour", false, func(t *testing.T, w *leftWorld, dir string) {
 			w.saves()
 			srt := filepath.Join(dir, quay+".srt")
 			file(t, srt, 10)
 			touch(t, srt, statusNow.Add(-time.Minute))
 			touch(t, dir, statusNow.Add(-time.Minute))
-		}, false, []string{filepath.Join(quay, quay+".srt")}},
+		}, false, []string{filepath.Join(quay, quay+".srt")}, ""},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -296,6 +341,9 @@ func TestAOneFileTorrentsFolderGoesWithItsFile(t *testing.T) {
 			}
 			dir := filepath.Join(w.cat, name)
 			f := filepath.Join(dir, name+".mkv")
+			if c.file != "" {
+				f = filepath.Join(dir, c.file)
+			}
 			file(t, f, 2000)
 			lib := filepath.Join(w.lib, "Cormorant Tally (2025)", "Cormorant Tally (2025).mkv")
 			file(t, lib, 2000)
@@ -368,4 +416,58 @@ func TestWhatsInAnUnknownFolder(t *testing.T) {
 	if got := whatsIn(filepath.Join(dir, "gone")); !strings.Contains(got, "couldn't be read") {
 		t.Errorf("unreadable: %q", got)
 	}
+	// A system's own files only: never "empty". Folders are always named,
+	// a system's own too, and so are folders that only look like one.
+	sys := t.TempDir()
+	file(t, filepath.Join(sys, "._tax-return.pdf"), 10)
+	if got := whatsIn(sys); got != "It holds only a system's own files, such as ._tax-return.pdf." {
+		t.Errorf("only a system's own files: %q", got)
+	}
+	file(t, filepath.Join(sys, "._stash", "wedding.mov"), 10)
+	file(t, filepath.Join(sys, "@eaDir", "notes.txt"), 10)
+	file(t, filepath.Join(sys, "Thumbs.db", "kept-here.mkv"), 10)
+	if got := whatsIn(sys); got != "It holds the folder ._stash, the folder @eaDir and the folder Thumbs.db." {
+		t.Errorf("folders that look like a system's own: %q", got)
+	}
+}
+
+// writingClient is a savingClient that writes a file the first time it is
+// asked what it has: someone's file landing while the clients are asked.
+type writingClient struct {
+	*savingClient
+	write func()
+}
+
+func (c *writingClient) Items(ctx context.Context, cat string) ([]client.Item, error) {
+	if c.write != nil {
+		c.write()
+		c.write = nil
+	}
+	return c.savingClient.Items(ctx, cat)
+}
+
+// Remove all imported (and Automatic) removes what one look found, one
+// after another, so a leftover may change after the look that found it
+// quiet: a file named after the download written since keeps it, looked at
+// last, just before it goes, and it is counted as kept, not as a failure.
+func TestRemoveAllImportedLooksLastAtWhenItChanged(t *testing.T) {
+	ctx := context.Background()
+	w := newLeftWorld(t)
+	w.saves()
+	dir := filepath.Join(w.cat, quay)
+	file(t, filepath.Join(dir, quay+".mkv"), 2000)
+	lib := filepath.Join(w.lib, "Cormorant Tally (2025)", "Cormorant Tally (2025).mkv")
+	file(t, lib, 2000)
+	w.download(t, 1, quay, "imported", 1, dir, lib)
+	beforeRemoval = func(Leftover) {
+		if err := os.WriteFile(filepath.Join(dir, quay+".srt"), make([]byte, 10), 0o644); err != nil {
+			t.Error(err)
+		}
+	}
+	defer func() { beforeRemoval = nil }()
+	removed, kept, err := w.s.RemoveImportedLeftovers(ctx, "the autopilot")
+	if err != nil || len(removed) != 0 || len(kept) != 1 || !strings.Contains(kept[0].KeptWhy, "changed in the last half hour") {
+		t.Fatalf("removed %+v, kept %+v, %v; want it kept, saying why", removed, kept, err)
+	}
+	mustStay(t, "Remove all imported", filepath.Join(dir, quay+".srt"))
 }

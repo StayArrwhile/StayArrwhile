@@ -319,7 +319,9 @@ func (g ownGuard) within(p string) bool {
 
 // whatsIn names what is in an unknown folder, for its line and Remove's
 // confirm: a person deciding to delete a folder StayArrwhile can't vouch
-// for sees what goes with it. A system's cruft isn't named.
+// for sees what goes with it. A system's own files (.DS_Store, "._" forks)
+// aren't named; every folder is, a system's own too, as it may hold
+// anything.
 func whatsIn(dir string) string {
 	entries, err := os.ReadDir(dir)
 	if err != nil {
@@ -327,17 +329,17 @@ func whatsIn(dir string) string {
 	}
 	var names []string
 	for _, e := range entries {
-		if cruft(e.Name()) {
-			continue
-		}
-		if e.IsDir() {
+		switch {
+		case e.IsDir():
 			names = append(names, "the folder "+e.Name())
-		} else {
+		case !cruft(e):
 			names = append(names, e.Name())
 		}
 	}
 	const shown = 5
 	switch n := len(names); {
+	case n == 0 && len(entries) > 0:
+		return "It holds only a system's own files, such as " + entries[0].Name() + "."
 	case n == 0:
 		return "It's empty."
 	case n == 1:
@@ -357,7 +359,7 @@ func emptyDir(p string) bool {
 		return false
 	}
 	for _, e := range entries {
-		if !cruft(e.Name()) {
+		if !cruft(e) {
 			return false
 		}
 	}
