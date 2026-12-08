@@ -25,8 +25,13 @@ func TestLocal(t *testing.T) {
 		{"169.254.169.254", true}, {"fe80::1", true}, {"fd00:ec2::254", true}, {"fd12:3456::1", true},
 		{"100.64.0.1", true}, {"100.100.100.200", true}, {"0.0.0.0", true}, {"0.1.2.3", true}, {"::", true},
 		{"224.0.0.1", true}, {"ff02::1", true}, {"::ffff:192.168.1.20", true}, {"::ffff:127.0.0.1", true},
+		// IPv6's old private range, and a cloud's host agent.
+		{"fec0::1", true}, {"168.63.129.16", true},
+		// NAT64 and 6to4 addresses, by the IPv4 address they carry.
+		{"64:ff9b::7f00:1", true}, {"64:ff9b::a01:203", true}, {"64:ff9b:1::c0a8:114", true}, {"2002:7f00:1::1", true},
+		{"2002:a9fe:a9fe::1", true}, {"64:ff9b::c000:20a", false}, {"64:ff9b:1::cb00:7109", false}, {"2002:c000:20a::1", false},
 		{"192.0.2.10", false}, {"203.0.113.9", false}, {"172.32.0.1", false}, {"8.8.8.8", false}, {"2001:db8::1", false},
-		{"::ffff:203.0.113.9", false},
+		{"::ffff:203.0.113.9", false}, {"168.63.129.17", false},
 	} {
 		if got := Local(netip.MustParseAddr(c.addr)); got != c.local {
 			t.Errorf("Local(%s) = %v, want %v", c.addr, got, c.local)
@@ -123,8 +128,8 @@ func TestAHandedLinkReachesOnlyTheServicesOwnLocalAddress(t *testing.T) {
 	}
 }
 
-// A base that isn't an *http.Transport, and a link a download client will
-// fetch, are checked by name.
+// A base that isn't an *http.Transport is checked by name: only http and
+// https, and no local address but the service's own.
 func TestCheckedByName(t *testing.T) {
 	t.Parallel()
 	own, other := server(t, "own"), server(t, "other")
@@ -141,11 +146,17 @@ func TestCheckedByName(t *testing.T) {
 	if _, err := get(t, rt, other.URL); !errors.Is(err, ErrLocal) || called != 1 {
 		t.Fatalf("other: %v, base called %d times", err, called)
 	}
-	ctx := context.Background()
-	for link, want := range map[string]error{own.URL + "/x.nzb": nil, other.URL + "/x.nzb": ErrLocal, "http://public.test/x.nzb": nil} {
-		if err := ts.Check(ctx, link, own.URL); !errors.Is(err, want) {
-			t.Errorf("Check(%s) = %v, want %v", link, err, want)
+	for _, link := range []string{"ftp://127.0.0.1/x.nzb", "gopher://192.0.2.10/x", "//127.0.0.1/x.nzb", "file:///etc/passwd", "ws://127.0.0.1/x"} {
+		req, err := http.NewRequestWithContext(context.Background(), http.MethodGet, link, nil)
+		if err != nil {
+			t.Fatal(err)
 		}
+		if _, err := rt.RoundTrip(req); !errors.Is(err, ErrNotWeb) {
+			t.Errorf("%s: %v, want ErrNotWeb", link, err)
+		}
+	}
+	if called != 1 {
+		t.Errorf("the base was called %d times, want once", called)
 	}
 }
 
