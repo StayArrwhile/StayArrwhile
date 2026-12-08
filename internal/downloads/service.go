@@ -50,11 +50,7 @@ type Service struct {
 	// FetchRelease downloads a release through the indexer that listed it
 	// (its sign-in, FlareSolverr and grab limit); nil fetches directly.
 	FetchRelease func(ctx context.Context, indexerID int64, link string) (data []byte, name, magnet string, err error)
-	// CheckLink holds a release's link that the download client will fetch
-	// itself to the rule the indexer's own fetches keep (fetchguard); nil
-	// allows no local address at all.
-	CheckLink func(ctx context.Context, indexerID int64, link string) error
-	guards    fetchguard.Transports // grab.go: fetchRelease's transport
+	guards       fetchguard.Transports // grab.go: fetchRelease's transport
 	// AlbumArtist names the artist of an album download's history rows
 	// (phase 8).
 	AlbumArtist func(ctx context.Context, albumID int64) int64

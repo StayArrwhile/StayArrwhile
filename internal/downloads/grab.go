@@ -1,6 +1,7 @@
 package downloads
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -225,8 +226,11 @@ func (s *Service) Grab(ctx context.Context, g GrabRequest) (dbgen.Download, erro
 			add.Data, add.FileName = data, name
 		}
 	}
-	if err := s.checkClientLink(ctx, c.IndexerID, add); err != nil {
-		return dbgen.Download{}, &FetchError{Indexer: c.Indexer, Err: err}
+	// Only the release itself, or a magnet, goes to the download client,
+	// never a link for it to fetch: that fetch could reach this machine or
+	// the local network, past the guard every fetch here keeps (fetchguard).
+	if len(bytes.TrimSpace(add.Data)) == 0 && !strings.HasPrefix(strings.ToLower(add.URL), "magnet:") {
+		return dbgen.Download{}, &FetchError{Indexer: c.Indexer, Err: errNothingCameBack}
 	}
 	if err := s.sameFailedTorrent(ctx, g, add); err != nil {
 		return dbgen.Download{}, err
@@ -390,6 +394,9 @@ func (s *Service) fetchRelease(ctx context.Context, link string) (data []byte, n
 	if err != nil {
 		return nil, "", "", err
 	}
+	if len(bytes.TrimSpace(b)) == 0 {
+		return nil, "", "", errNothingCameBack
+	}
 	name = path.Base(resp.Request.URL.Path)
 	if cd := resp.Header.Get("Content-Disposition"); strings.Contains(cd, "filename=") {
 		name = strings.Trim(strings.SplitN(cd, "filename=", 2)[1], `"; `)
@@ -397,18 +404,9 @@ func (s *Service) fetchRelease(ctx context.Context, link string) (data []byte, n
 	return b, name, "", nil
 }
 
-// checkClientLink holds a link the download client will fetch itself
-// (nothing was fetched for it here, and it isn't a magnet) to the rule a
-// fetch of it here keeps: no local address but the indexer's own.
-func (s *Service) checkClientLink(ctx context.Context, indexerID int, add client.Add) error {
-	if len(add.Data) > 0 || add.URL == "" || strings.HasPrefix(strings.ToLower(add.URL), "magnet:") {
-		return nil
-	}
-	if s.CheckLink != nil && indexerID > 0 {
-		return s.CheckLink(ctx, int64(indexerID), add.URL)
-	}
-	return s.guards.Check(ctx, add.URL)
-}
+// errNothingCameBack is a fetch that answered with nothing: there is no
+// release to hand to the download client, and it isn't handed the link.
+var errNothingCameBack = errors.New("the link answered with nothing, not the release, and the download client isn't given links to fetch itself")
 
 type magnetRedirect string
 

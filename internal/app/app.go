@@ -342,7 +342,6 @@ func Build(ctx context.Context, cfg config.Config, o Options) (*App, error) {
 	a.Downloads = downloads.New(a.DB, a.Secrets, a.Clock, a.Bus, a.Log, a.Jobs)
 	a.Downloads.HostPaths = hostPaths
 	a.Downloads.FetchRelease = a.Indexers.Fetch
-	a.Downloads.CheckLink = a.Indexers.CheckLink
 	a.Jobs.Register(jobs.Kind{Name: "indexer_health", Label: "Indexer health", Pool: "search", Handler: a.indexerHealth})
 	if o.PollActive > 0 {
 		a.Downloads.PollActive, a.Downloads.PollIdle = o.PollActive, o.PollActive
