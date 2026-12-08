@@ -180,9 +180,10 @@ func (c *Client) Add(ctx context.Context, a client.Add) (string, error) {
 			return "", err
 		}
 	} else {
-		if err := c.get(ctx, url.Values{"mode": {"addurl"}, "name": {a.URL}, "cat": {a.Category}, "nzbname": {a.Title}}, &out); err != nil {
-			return "", err
-		}
+		// Never a link for SABnzbd to fetch itself: that fetch could reach
+		// this machine or the local network, past the guard every fetch
+		// StayArrwhile makes keeps (fetchguard). The grab fetches the NZB.
+		return "", errors.New("SABnzbd needs the NZB file itself, and it isn't given links to fetch")
 	}
 	if !out.Status || len(out.IDs) == 0 {
 		return "", errors.New("SABnzbd didn't accept the NZB")

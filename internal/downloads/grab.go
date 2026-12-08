@@ -1,6 +1,7 @@
 package downloads
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -206,7 +207,7 @@ func (s *Service) Grab(ctx context.Context, g GrabRequest) (dbgen.Download, erro
 	if err != nil {
 		return dbgen.Download{}, err
 	}
-	add := client.Add{Title: c.Title, URL: c.DownloadURL, Category: CategoryFor(cfg, g.ItemKind)}
+	add := client.Add{Title: c.Title, URL: strings.TrimSpace(c.DownloadURL), Category: CategoryFor(cfg, g.ItemKind)}
 	// A magnet goes through the indexer that listed it too, which counts it
 	// as a grab, against its limit (field notes item 132, R8-5).
 	magnetLink := strings.HasPrefix(strings.ToLower(c.DownloadURL), "magnet:")
@@ -220,10 +221,23 @@ func (s *Service) Grab(ctx context.Context, g GrabRequest) (dbgen.Download, erro
 			return dbgen.Download{}, &FetchError{Indexer: c.Indexer, Err: err}
 		}
 		if magnet != "" {
-			add.URL = magnet
+			add.URL = strings.TrimSpace(magnet)
 		} else {
 			add.Data, add.FileName = data, name
 		}
+	}
+	// Only the release itself, or one magnet link for a torrent client, goes
+	// to the download client, never a link for it to fetch: that fetch could
+	// reach this machine or the local network, past the guard every fetch
+	// here keeps (fetchguard). A "magnet" with a second line would carry one
+	// (qBittorrent reads each line of its links as a link of its own).
+	switch {
+	case len(bytes.TrimSpace(add.Data)) > 0:
+	case c.Protocol == decision.Torrent && qbittorrent.IsMagnet(add.URL):
+	case strings.HasPrefix(strings.ToLower(add.URL), "magnet:"):
+		return dbgen.Download{}, &FetchError{Indexer: c.Indexer, Err: errNotOneMagnet}
+	default:
+		return dbgen.Download{}, &FetchError{Indexer: c.Indexer, Err: errNothingCameBack}
 	}
 	if err := s.sameFailedTorrent(ctx, g, add); err != nil {
 		return dbgen.Download{}, err
@@ -353,7 +367,8 @@ func (s *Service) fetchRelease(ctx context.Context, link string) (data []byte, n
 		}
 		return nil
 	}
-	tr := hc.Transport
+	// A link no indexer fetched for us reaches no local address (fetchguard).
+	tr := s.guards.For(hc.Transport)
 	hc.Transport = roundTripFunc(func(req *http.Request) (*http.Response, error) {
 		resp, err := tr.RoundTrip(req)
 		if err != nil {
@@ -386,12 +401,23 @@ func (s *Service) fetchRelease(ctx context.Context, link string) (data []byte, n
 	if err != nil {
 		return nil, "", "", err
 	}
+	if len(bytes.TrimSpace(b)) == 0 {
+		return nil, "", "", errNothingCameBack
+	}
 	name = path.Base(resp.Request.URL.Path)
 	if cd := resp.Header.Get("Content-Disposition"); strings.Contains(cd, "filename=") {
 		name = strings.Trim(strings.SplitN(cd, "filename=", 2)[1], `"; `)
 	}
 	return b, name, "", nil
 }
+
+// errNothingCameBack is a fetch that answered with nothing: there is no
+// release to hand to the download client, and it isn't handed the link.
+var errNothingCameBack = errors.New("the link answered with nothing, not the release, and the download client isn't given links to fetch itself")
+
+// errNotOneMagnet is a magnet link that isn't one torrent client's single
+// line: one holding more than one line, or one for a Usenet release.
+var errNotOneMagnet = errors.New("the magnet link isn't a single link for a torrent client, so it wasn't sent to the download client")
 
 type magnetRedirect string
 

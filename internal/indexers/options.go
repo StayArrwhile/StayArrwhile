@@ -341,7 +341,7 @@ func (s *Service) fetchFile(ctx context.Context, r dbgen.Indexer, link string) (
 	if strings.HasPrefix(strings.ToLower(link), "magnet:") {
 		return nil, "", link, nil
 	}
-	c := s.client(r.Flaresolverr != 0)
+	c := s.client(r.Flaresolverr != 0, r.Url)
 	var magnet string
 	c.CheckRedirect = func(req *http.Request, via []*http.Request) error {
 		if strings.HasPrefix(strings.ToLower(req.URL.String()), "magnet:") {

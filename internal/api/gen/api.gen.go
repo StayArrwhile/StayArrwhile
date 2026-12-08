@@ -7170,6 +7170,8 @@ type GeneralSettings struct {
 		MusicBrainzUrl     string  `json:"musicBrainzUrl"`
 	} `json:"metadata"`
 	Security struct {
+		// RequireSignInOnLan Not used: StayArrwhile never skips sign-in by network, so everyone signs in, on the local network too. Kept so API clients that send it still work.
+		// Deprecated: this property has been marked as deprecated upstream, but no `x-deprecated-reason` was set
 		RequireSignInOnLan bool                                 `json:"requireSignInOnLan"`
 		SignInMethods      GeneralSettingsSecuritySignInMethods `json:"signInMethods"`
 		TrustProxyHeaders  bool                                 `json:"trustProxyHeaders"`

@@ -70,7 +70,7 @@ func New(base string) *Client {
 	return &Client{
 		BaseURL:   func(context.Context) string { return base },
 		Interval:  func(string) time.Duration { return time.Second },
-		HTTP:      httpx.NewClient(30*time.Second, false),
+		HTTP:      httpx.NewClient(30*time.Second, true), // the owner types its address: guarded like every typed one
 		UserAgent: func() string { return UserAgentFor("dev", "") },
 	}
 }

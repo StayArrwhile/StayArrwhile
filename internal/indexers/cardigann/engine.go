@@ -1202,9 +1202,9 @@ func (e *Engine) fetchFile(ctx context.Context, link string) ([]byte, string, st
 	if err != nil {
 		return nil, "", "", err
 	}
-	ct := strings.ToLower(resp.Header.Get("Content-Type"))
-	if strings.Contains(ct, "text/html") || bytes.HasPrefix(bytes.TrimSpace(bytes.ToLower(b)), []byte("<!doctype html")) {
-		return nil, "", "", fmt.Errorf("%s sent a web page instead of the torrent; its sign-in may have expired", e.Name)
+	// The torrent itself, not a web page or nothing (fetchcheck.go).
+	if err := e.notATorrent(resp.Header.Get("Content-Type"), b); err != nil {
+		return nil, "", "", err
 	}
 	name := path.Base(resp.Request.URL.Path)
 	if cd := resp.Header.Get("Content-Disposition"); strings.Contains(cd, "filename=") {

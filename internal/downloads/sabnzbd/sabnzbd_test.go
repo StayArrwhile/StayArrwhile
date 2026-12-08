@@ -3,7 +3,11 @@ package sabnzbd
 import (
 	"context"
 	"errors"
+	"io"
+	"net/http"
+	"net/http/httptest"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/stayarrwhile/stayarrwhile/internal/downloads/client"
@@ -48,5 +52,42 @@ func TestCategoriesSABnzbdLacks(t *testing.T) {
 	}
 	if !found {
 		t.Fatalf("Items(\"Films\") doesn't list %s, filed under \"films\": %+v", id, items)
+	}
+}
+
+// SABnzbd is never given a link to fetch itself (its addurl): that fetch
+// could reach this machine or the local network, past the guard every
+// fetch StayArrwhile makes keeps. An Add without the NZB is refused, and
+// SABnzbd is never asked to fetch anything. (The shared fake has no addurl,
+// so this SABnzbd records what it is asked.)
+func TestSABnzbdIsNeverGivenALinkToFetch(t *testing.T) {
+	ctx := context.Background()
+	var mu sync.Mutex
+	var asked []string
+	sab := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mode := r.URL.Query().Get("mode")
+		mu.Lock()
+		asked = append(asked, mode)
+		mu.Unlock()
+		w.Header().Set("Content-Type", "application/json")
+		if mode == "get_cats" {
+			_, _ = io.WriteString(w, `{"categories":["*","films"]}`)
+			return
+		}
+		_, _ = io.WriteString(w, `{"status":true,"nzo_ids":["SABnzbd_nzo_1"]}`)
+	}))
+	t.Cleanup(sab.Close)
+	c := &Client{BaseURL: sab.URL, APIKey: "k", HTTP: sab.Client()}
+	for _, link := range []string{"http://192.0.2.10/1.nzb", "magnet:?xt=urn:btih:1111111111111111111111111111111111111111"} {
+		if id, err := c.Add(ctx, client.Add{Title: "Film.2024.1080p", Category: "films", URL: link}); err == nil {
+			t.Errorf("Add(%q) took a link: %s", link, id)
+		}
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	for _, m := range asked {
+		if m != "get_cats" {
+			t.Errorf("SABnzbd was asked %q; it should only have been asked for its categories", m)
+		}
 	}
 }

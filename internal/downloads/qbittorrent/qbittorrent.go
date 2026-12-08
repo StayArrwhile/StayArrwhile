@@ -18,6 +18,7 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode"
 
 	"github.com/stayarrwhile/stayarrwhile/internal/downloads/client"
 	"github.com/stayarrwhile/stayarrwhile/internal/httpx"
@@ -141,6 +142,14 @@ func (c *Client) Test(ctx context.Context) (string, error) {
 
 var btih = regexp.MustCompile(`(?i)xt=urn:btih:([a-z0-9]{32,40})`)
 
+// IsMagnet reports whether s is one magnet link: "magnet:", and nothing
+// that could start a second line. qBittorrent reads each line of its urls
+// field as a link of its own, and fetches an http one itself.
+func IsMagnet(s string) bool {
+	return strings.HasPrefix(strings.ToLower(s), "magnet:") &&
+		!strings.ContainsFunc(s, func(r rune) bool { return unicode.IsSpace(r) || unicode.IsControl(r) })
+}
+
 // HashFromMagnet extracts the info hash from a magnet link.
 func HashFromMagnet(m string) string {
 	s := btih.FindStringSubmatch(m)
@@ -181,7 +190,7 @@ func (c *Client) Add(ctx context.Context, a client.Add) (string, error) {
 			_, err = fw.Write(a.Data)
 			return err
 		}
-	case strings.HasPrefix(strings.ToLower(a.URL), "magnet:"):
+	case IsMagnet(a.URL):
 		hash = HashFromMagnet(a.URL)
 		fields = func(w *multipart.Writer) error { return w.WriteField("urls", a.URL) }
 	default:

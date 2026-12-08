@@ -5,12 +5,11 @@ import (
 	"path/filepath"
 	"time"
 
+	"github.com/stayarrwhile/stayarrwhile/internal/fetchguard"
 	"github.com/stayarrwhile/stayarrwhile/internal/filefacts"
 	"github.com/stayarrwhile/stayarrwhile/internal/httpx"
 	"github.com/stayarrwhile/stayarrwhile/internal/subtitles"
-
-	// The OpenSubtitles.com provider registers itself with subtitles.
-	_ "github.com/stayarrwhile/stayarrwhile/internal/subtitles/opensubtitles"
+	"github.com/stayarrwhile/stayarrwhile/internal/subtitles/opensubtitles" // registers the OpenSubtitles.com provider
 )
 
 // buildSubtitles wires phase 7: subtitle profiles, providers, ffprobe and
@@ -44,9 +43,15 @@ func (a *App) buildSubtitles() error {
 	if o.SubtitleSyncer != nil {
 		syncer = o.SubtitleSyncer
 	}
+	// A provider hands out addresses (OpenSubtitles' API host for the
+	// account, its download links): they reach this machine or the local
+	// network only at the provider's address set up here (fetchguard).
+	osURL := firstOf(o.OpenSubtitlesURL, cfg.OpenSubtitlesURL)
+	osHTTP := httpx.NewClient(30*time.Second, !o.UnguardedHTTP)
+	osHTTP.Transport = (&fetchguard.Transports{}).For(osHTTP.Transport, firstOf(osURL, opensubtitles.DefaultBaseURL))
 	a.Subtitles = &subtitles.Service{DB: a.DB, Secrets: a.Secrets, Settings: a.Settings, Clock: a.Clock, Bus: a.Bus, Jobs: a.Jobs,
 		Log: a.Log, Zone: zone, Prober: prober, Facts: a.FileFacts, Syncer: syncer, Recycle: a.Importer.Recycle,
-		HTTP: httpx.NewClient(30*time.Second, !o.UnguardedHTTP), OpenSubtitlesURL: firstOf(o.OpenSubtitlesURL, cfg.OpenSubtitlesURL),
+		HTTP: osHTTP, OpenSubtitlesURL: osURL,
 		Version: o.Version,
 		// v0.4.0, item 64: work files on the app's own disk, never in the library.
 		WorkDir: filepath.Join(cfg.ConfigDir, "cache", "subtitle-work"),

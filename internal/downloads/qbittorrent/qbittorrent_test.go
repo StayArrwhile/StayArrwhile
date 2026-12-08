@@ -86,6 +86,39 @@ func TestInfoHashMatchesFake(t *testing.T) {
 	}
 }
 
+// qBittorrent reads each line of its links as a link of its own and fetches
+// an http one itself, so a "magnet" with a second line would have it fetch
+// whatever that line names: only one line is a magnet, and Add refuses the
+// rest before anything is sent.
+func TestAMagnetIsOneLine(t *testing.T) {
+	const m = "magnet:?xt=urn:btih:1111111111111111111111111111111111111111&dn=Northlight"
+	for s, want := range map[string]bool{
+		m: true,
+		"MAGNET:?xt=urn:btih:1111111111111111111111111111111111111111": true,
+		m + "\nhttp://192.0.2.10/x":                                    false,
+		m + "\r\nhttp://192.0.2.10/x":                                  false,
+		m + "\rhttp://192.0.2.10/x":                                    false,
+		m + " http://192.0.2.10/x":                                     false,
+		m + "\x00":                                                     false,
+		"http://192.0.2.10/1.torrent":                                  false,
+		"":                                                             false,
+	} {
+		if got := IsMagnet(s); got != want {
+			t.Errorf("IsMagnet(%q) = %v, want %v", s, got, want)
+		}
+	}
+
+	q := testfakes.NewQBit("admin", "s3cret", t.TempDir())
+	t.Cleanup(q.Close)
+	c := &Client{BaseURL: q.URL, Username: "admin", Password: "s3cret", HTTP: &http.Client{Timeout: 5 * time.Second}}
+	if _, err := c.Add(context.Background(), client.Add{Title: "Northlight", URL: m + "\nhttp://192.0.2.10/x", Category: "films"}); err == nil {
+		t.Fatal("Add took a magnet with a second line")
+	}
+	if items, err := c.Items(context.Background(), "films"); err != nil || len(items) != 0 {
+		t.Fatalf("after a refused Add: %v %+v", err, items)
+	}
+}
+
 // A torrent that has finished in qBittorrent's incomplete folder ("Keep
 // incomplete torrents in") isn't ready: qBittorrent moves it to the save
 // path next. Field notes item 12: the owner's albums were imported from
