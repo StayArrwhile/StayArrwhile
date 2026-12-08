@@ -47,7 +47,8 @@ Where StayArrwhile has been, and where it's sailing next. Every automation on th
 | 🌊 | **v0.6.0** | Import lists and automation profiles (follow an actor, or "rated 8 and up"), smarter auto-approve, **a native Discord bot** |
 | 🌊 | **v0.6.1** | Collections and finishing franchises |
 | 🌊 | **v0.6.2** | StayArrwhile in your language (English and Hungarian first, then most of Europe), and downloads in it: your language's audio, or its subtitles when there's no dub |
-| 🌊 | **v0.7.0** | "When this happens, do that" rules, and the OpenSSF Best Practices **silver** badge. **The public beta** |
+| 🌊 | **v0.7.0** | "When this happens, do that" rules, a page that shows every host StayArrwhile talks to, and the OpenSSF Best Practices **silver** badge. **The public beta** |
+| 🌊 | **v0.7.1** | Update notices, and automatic updates you can switch on (off by default) |
 
 ### Open waters
 
