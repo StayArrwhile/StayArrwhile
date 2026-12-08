@@ -12654,7 +12654,7 @@ type ServerInterface interface {
 	// UnlinkUser Unlink a media server account (the account itself is untouched)
 	// (DELETE /users/{id}/links/{serverId})
 	UnlinkUser(w http.ResponseWriter, r *http.Request, id int64, serverId int64)
-	// SetUserPassword Set a new password for someone with a local password (owner and admins; only the owner for an admin, never the owner's); their sessions end
+	// SetUserPassword Set a new password for someone with a local password (owner and admins, signed in; only the owner for an admin, never the owner's); their sessions end
 	// (POST /users/{id}/password)
 	SetUserPassword(w http.ResponseWriter, r *http.Request, id int64)
 }

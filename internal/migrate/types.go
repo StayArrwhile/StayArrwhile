@@ -378,6 +378,3 @@ type seerrRequest struct {
 		ID int `json:"id"`
 	} `json:"requestedBy"`
 }
-
-// Seerr permission bits (server/lib/permissions.ts).
-const seerrAdmin = 2

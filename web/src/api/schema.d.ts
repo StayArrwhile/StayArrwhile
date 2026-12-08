@@ -166,6 +166,7 @@ export interface paths {
             cookie?: never;
         };
         get: operations["getGeneralSettings"];
+        /** @description With the API key, a save that changes the Security group, the public URL, or the address or port StayArrwhile listens on gets a 403 and saves nothing: who is trusted changes only when someone is signed in. They're compared as GET shows them, so the form sent back as it is still saves. */
         put: operations["putGeneralSettings"];
         post?: never;
         delete?: never;
@@ -2273,7 +2274,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Confirm the dry run and start the import (resumable) */
+        /**
+         * Confirm the dry run and start the import (resumable)
+         * @description Seerr's users come in as members, its admins too: only the owner makes admins, in People.
+         */
         post: operations["startMigrateRun"];
         delete?: never;
         options?: never;
@@ -2834,7 +2838,10 @@ export interface paths {
         delete: operations["deleteUser"];
         options?: never;
         head?: never;
-        /** Change roles, permissions, profiles, quotas, notifications, suspension */
+        /**
+         * Change roles, permissions, profiles, quotas, notifications, suspension
+         * @description Only the owner makes someone an admin or unmakes one, and suspends or reinstates an admin; anyone else, the API key included, gets a 403.
+         */
         patch: operations["patchUser"];
         trace?: never;
     };
@@ -2888,7 +2895,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Set a new password for someone with a local password (owner and admins; only the owner for an admin, never the owner's); their sessions end */
+        /** Set a new password for someone with a local password (owner and admins, signed in; only the owner for an admin, never the owner's); their sessions end */
         post: operations["setUserPassword"];
         delete?: never;
         options?: never;
@@ -3164,7 +3171,10 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Where Play hands off, and whether the household signs in with server accounts */
+        /**
+         * Where Play hands off, and whether the household signs in with server accounts
+         * @description With the API key, a save that turns household sign-in on or off gets a 403 and saves nothing: how people sign in changes only when someone is signed in.
+         */
         put: operations["putMediaServerSettings"];
         post?: never;
         delete?: never;
@@ -3276,7 +3286,10 @@ export interface paths {
         delete: operations["deleteMediaServer"];
         options?: never;
         head?: never;
-        /** Rename, re-address, re-key or switch options */
+        /**
+         * Rename, re-address, re-key or switch options
+         * @description With the API key, a patch that changes the address, the sign-in switch or the on/off switch gets a 403 and saves nothing: how people sign in changes only when someone is signed in.
+         */
         patch: operations["patchMediaServer"];
         trace?: never;
     };
@@ -12537,6 +12550,7 @@ export interface operations {
                     "application/json": components["schemas"]["MigrateSources"];
                 };
             };
+            403: components["responses"]["Problem"];
             422: components["responses"]["Problem"];
         };
     };
@@ -12578,6 +12592,7 @@ export interface operations {
                     "application/json": components["schemas"]["MigrateRun"];
                 };
             };
+            403: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
         };
     };
@@ -12649,6 +12664,7 @@ export interface operations {
                     "application/json": components["schemas"]["MigratePlan"];
                 };
             };
+            403: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
         };
     };
@@ -12676,6 +12692,7 @@ export interface operations {
                     "application/json": components["schemas"]["MigrateRun"];
                 };
             };
+            403: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
             422: components["responses"]["Problem"];
         };
@@ -13690,6 +13707,7 @@ export interface operations {
                     "application/json": components["schemas"]["HouseholdUser"];
                 };
             };
+            403: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
         };
     };
@@ -14157,6 +14175,7 @@ export interface operations {
                     "application/json": components["schemas"]["MediaServerSettings"];
                 };
             };
+            403: components["responses"]["Problem"];
         };
     };
     connectJellyfin: {
@@ -14319,6 +14338,7 @@ export interface operations {
                     "application/json": components["schemas"]["MediaServer"];
                 };
             };
+            403: components["responses"]["Problem"];
             422: components["responses"]["Problem"];
         };
     };

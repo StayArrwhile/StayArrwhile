@@ -78,10 +78,20 @@ func boot(t *testing.T, dir string) *harness {
 // bootWith is boot with extra options.
 func bootWith(t *testing.T, dir string, more func(*app.Options)) *harness {
 	t.Helper()
+	return bootWithConfig(t, dir, nil, more)
+}
+
+// bootWithConfig is bootWith with a change to the configuration as well
+// (what config.yaml or an environment variable would set).
+func bootWithConfig(t *testing.T, dir string, conf func(*config.Config), more func(*app.Options)) *harness {
+	t.Helper()
 	cfg := config.Defaults()
 	cfg.ConfigDir = dir
 	cfg.MediaDir = filepath.Join(dir, "media")
 	cfg.LogLevel = "debug"
+	if conf != nil {
+		conf(&cfg)
+	}
 	logs := &syncBuffer{}
 	opts := app.Options{
 		Version: "test", Web: webFS, Stdout: logs,

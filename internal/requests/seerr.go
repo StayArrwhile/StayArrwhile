@@ -11,7 +11,6 @@ import (
 
 	"github.com/stayarrwhile/stayarrwhile/internal/db"
 	dbgen "github.com/stayarrwhile/stayarrwhile/internal/db/gen"
-	"github.com/stayarrwhile/stayarrwhile/internal/users"
 )
 
 // The phase 3 import carried Seerr's users, quotas and requests (outcome
@@ -43,7 +42,6 @@ type carriedUser struct {
 	User   json.RawMessage `json:"user"`
 	Quota  json.RawMessage `json:"quota"`
 	MapTo  string          `json:"mapTo"`
-	Role   string          `json:"role"`
 	SignIn string          `json:"signIn"`
 }
 
@@ -300,20 +298,12 @@ func (s *Service) bringUser(ctx context.Context, q *dbgen.Queries, c carriedUser
 			return existing, nil
 		}
 	}
+	// A member, whatever role the carried user had in Seerr or the carried
+	// item says: only the owner makes admins here, and promotes whoever
+	// should be one.
 	row, err := s.Users.CreateExternalTx(ctx, q, source, ext, u.name(), u.Email)
 	if err != nil {
 		return row, err
-	}
-	role := c.Role
-	if role != users.RoleAdmin {
-		role = users.RoleMember
-	}
-	if role != row.Role {
-		if err := q.UpdateUserProfile(ctx, dbgen.UpdateUserProfileParams{ID: row.ID, DisplayName: row.DisplayName, Email: row.Email,
-			Role: role, AutoApprove: row.AutoApprove, MaxCertification: row.MaxCertification, NotifyJson: row.NotifyJson, Now: s.Clock.Now().UnixMilli()}); err != nil {
-			return row, fmt.Errorf("set %s's role: %w", row.DisplayName, err)
-		}
-		row.Role = role
 	}
 	// Quotas: the per-user limits Seerr had (the /quota answer, else the
 	// user's own fields); none means no limit.

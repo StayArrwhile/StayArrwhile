@@ -520,7 +520,7 @@ type WatchlistFlag struct {
 }
 
 // Update applies a patch. The owner's role can't change, and only the
-// owner may make or unmake admins.
+// owner may make or unmake admins, or suspend or reinstate one.
 func (s *Service) Update(ctx context.Context, actorRole string, id int64, p Patch) (User, error) {
 	u, err := s.DB.Q.GetUser(ctx, id)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -528,6 +528,9 @@ func (s *Service) Update(ctx context.Context, actorRole string, id int64, p Patc
 	}
 	if err != nil {
 		return User{}, err
+	}
+	if p.Suspended != nil && *p.Suspended != (u.Suspended == 1) && u.Role == RoleAdmin && actorRole != RoleOwner {
+		return User{}, &library.Problem{Status: 403, Title: "Only the owner can do that", Detail: "Only the owner can suspend or reinstate an admin.", Fix: "Ask the owner."}
 	}
 	cur, err := s.view(ctx, u)
 	if err != nil {
