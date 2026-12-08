@@ -349,7 +349,7 @@ func (e *Engine) login(ctx context.Context) error {
 				form.Set(name, val)
 			}
 			if act, ok := f.Attr("action"); ok && l.SubmitPath == "" {
-				submit = e.resolve(act, landing.url)
+				submit = e.resolve(firstNonEmpty(act, landing.url.String()), landing.url)
 			}
 			if m, ok := f.Attr("method"); ok && strings.EqualFold(m, "get") {
 				postMethod = http.MethodGet
@@ -369,7 +369,7 @@ func (e *Engine) login(ctx context.Context) error {
 			}
 			form.Set(name, v)
 		}
-		p, err := e.request(ctx, postMethod, submit, form, l.Headers, vars)
+		p, err := e.submitLogin(ctx, postMethod, submit, form, l.Headers, vars)
 		if err != nil {
 			var se *httpx.StatusError
 			if errors.As(err, &se) && (se.Code == 401 || se.Code == 403) {
