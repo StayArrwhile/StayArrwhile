@@ -39,8 +39,8 @@ Where StayArrwhile has been, and where it's sailing next. Every automation on th
 | ✅ | **v0.4.4** | A review of v0.4.3's new code, with every bug it found fixed, security first. Plus artists added back keeping the albums already in their folder, an album folder in the Music folder read as an album, Various Artists folders taken one compilation at a time, films whose original language isn't the one they're spoken in, and the installer keeping your memory limit |
 | ✅ | **The code** | Open, every line, under GPL-3.0: build it yourself, and pull requests are welcome (5 Dec 2026) |
 | ✅ | **v0.4.5** | **Doesn't fit**: files that don't fit their profile are found, with the reason, and replaced one title at a time. Sizes read right, and a release whose size can't be read isn't grabbed by itself. Plus the music inbox, **Add all** on Found on disk (and Automatic adds music too), and images to pull from Docker Hub and GitHub, for ARM too. The first release built in the open |
-| ⚓ | **v0.4.6** | Fixes only, no new features: every bug v0.4.5's reviews found, fixed |
-| 🌊 | **v0.4.7** | A weekly autopilot report, and download windows |
+| 🔨 | **v0.4.6** | Fixes, and no new app features: every bug v0.4.5's reviews found, fixed, plus signed build provenance on the images and a one-line upgrade in the README |
+| ⚓ | **v0.4.7** | A weekly autopilot report, and download windows |
 | 🌊 | **v0.4.8** | Music on Discover (what's trending, by week, month and year), and replacing many titles that don't fit at once |
 | 🌊 | **v0.5.0** | Library clean-up rules: Leaving soon, based on watch history |
 | 🌊 | **v0.5.1** | TRaSH Guides sync, indexers that look after themselves |
