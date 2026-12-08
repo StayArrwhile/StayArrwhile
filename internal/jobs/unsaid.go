@@ -10,27 +10,32 @@ import (
 	"time"
 )
 
-// unsay marks a job's "queued" as still to come. It is called before the
-// write that lets a worker claim the job (a new job's insert, a retry's
-// re-queue), and the same goroutine always calls said once the event is
-// out or the write failed: nothing it waits on in between but Publish.
-func (q *Queue) unsay(id int64) {
+// unsay marks a job's "queued" as still to come, and returns the mark. It
+// is called before the write that lets a worker claim the job (a new job's
+// insert, a retry's re-queue), and the same goroutine clears that mark with
+// said, exactly once, when the event is out or the write failed: nothing
+// it waits on in between but Publish. Every mark is a new one. A later
+// mark for the same id (a retry; a new job that took the id of one whose
+// write failed) takes its place, and clearing the earlier mark late never
+// touches it: that cleared a retry's mark once, and its "running" went out
+// before its "queued".
+func (q *Queue) unsay(id int64) chan struct{} {
+	ch := make(chan struct{})
 	q.mu.Lock()
-	defer q.mu.Unlock()
-	if _, ok := q.unsaid[id]; !ok {
-		q.unsaid[id] = make(chan struct{})
-	}
+	q.unsaid[id] = ch
+	q.mu.Unlock()
+	return ch
 }
 
-// said marks a job's "queued" as gone out (or never to: its write
-// failed), letting a worker that claimed it say "running".
-func (q *Queue) said(id int64) {
+// said clears a mark unsay made: a worker waiting on it may say "running".
+// The mark leaves the map only if no newer one has taken its place.
+func (q *Queue) said(id int64, ch chan struct{}) {
 	q.mu.Lock()
-	defer q.mu.Unlock()
-	if ch, ok := q.unsaid[id]; ok {
-		close(ch)
+	if q.unsaid[id] == ch {
 		delete(q.unsaid, id)
 	}
+	q.mu.Unlock()
+	close(ch)
 }
 
 // afterSaid waits until a job's "queued" has gone out, when a worker
